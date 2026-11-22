@@ -1,0 +1,20 @@
+{
+  "command": [
+    "node",
+    "e-shop-tray/scripts/build-network-addon.mjs",
+    "--candidate"
+  ],
+  "removedOnlyLauncherVariables": [
+    "GIT_PAGER"
+  ],
+  "source": {
+    "head": "fadad0343ea5930c8dbce98da0a0f93c86909710",
+    "main": "5938499bfa582828ebfa3e7fb302940d6c3df462",
+    "root": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant",
+    "status": ""
+  },
+  "startedUTC": "2026-11-22T19:00:40.834841+00:00",
+  "durationSeconds": 32.71,
+  "exitCode": 0,
+  "mode": "INTERNAL TEST ONLY"
+}

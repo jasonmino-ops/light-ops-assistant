@@ -1,0 +1,15 @@
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/BUILD-ATTEMPT.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/BUILD.stderr.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/BUILD.stdout.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/CHECKSUMS.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/DESKTOP-PREFLIGHT.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/GUARD-TEST.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/INDEPENDENT-REVIEW.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/LINEAGE.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/LIVE-SCOPE.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/PRODUCT-LINEAGE.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/RESULT.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/SUMMARY.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/addon-builder.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/conditional-main/candidate-build-manifest.json ALLOWED
+PASS

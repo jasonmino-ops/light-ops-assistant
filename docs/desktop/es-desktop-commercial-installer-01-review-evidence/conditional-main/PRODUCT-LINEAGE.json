@@ -1,0 +1,50 @@
+{
+  "lineage": [
+    {
+      "stage": "main-base",
+      "commit": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+      "tree": "be15a6274eb30bf1fe7ac72786c38faf959f97d9"
+    },
+    {
+      "stage": "P1-P3",
+      "commit": "37eb28fdbc9fcd483aa7aea1b8c9fbd9cf47cf99",
+      "tree": "bdb7e3a540e85bfea934c5160172ec30b86ff914",
+      "previousStageAncestor": true
+    },
+    {
+      "stage": "G2-fix",
+      "commit": "08dba13af7576e430c7cad796a6011c48c08f842",
+      "tree": "aab0da327ce99d89fa4cd238fa263b577f1da8c2",
+      "previousStageAncestor": true
+    },
+    {
+      "stage": "G2-product",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "tree": "acb811c67ca77902a63c7673647aebc37ff8662b",
+      "previousStageAncestor": true
+    },
+    {
+      "stage": "G3-product",
+      "commit": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+      "tree": "640cded4320880acd6615838b0a9b1478c07eac7",
+      "previousStageAncestor": true
+    },
+    {
+      "stage": "G4-product",
+      "commit": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+      "tree": "85215c70731dddc00892f1f4793573559bbb4ed5",
+      "previousStageAncestor": true
+    },
+    {
+      "stage": "current-source",
+      "commit": "fa00602ae2515f6e7aca28ba731ca720fe497d26",
+      "tree": "606436c6d3c977e880f6c36a3b695bdfdb4a815c",
+      "previousStageAncestor": true
+    }
+  ],
+  "addonInputsMatchedProductAndWorkingTree": 43,
+  "addonMappingSHA256": "0df2579eb50b594240dbad56838d6f8b6a8df58435992c5409e66f5bc022587b",
+  "guardAndRegistrySourceCandidateCommit": "5938499bfa582828ebfa3e7fb302940d6c3df462",
+  "mainBase": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "status": "PASS"
+}

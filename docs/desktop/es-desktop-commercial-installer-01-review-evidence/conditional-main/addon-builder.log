@@ -1,0 +1,14 @@
+  • electron-builder  version=25.1.8 os=25.3.0
+  • loaded configuration  file=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/packaging/candidate-builder.json
+  • Specified application directory equals to project dir — superfluous or wrong configuration  appDirectory=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/app
+  • author is missed in the package.json  appPackageFile=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/app/package.json
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=win32 arch=x64 electron=44.3.0 appOutDir=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/win-unpacked
+  • updating asar integrity executable resource  executablePath=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/win-unpacked/E-Shop-Network-Print-Addon.exe
+  • building        target=nsis file=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe archs=x64 oneClick=true perMachine=false
+  • signing with signtool.exe  path=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/__uninstaller-nsis-eshop-network-print-addon.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • signing with signtool.exe  path=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • building block map  blockMapFile=/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ShBOz1/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe.blockmap
+

@@ -1,0 +1,18 @@
+{
+  "status": "BLOCKED_READ_ONLY_OUTER_PACKAGING_PREFLIGHT",
+  "notACanonicalDesktopBuilderRejection": true,
+  "desktopBuilderInvoked": false,
+  "completeDesktopRC1Generated": false,
+  "requestedDesktopVersion": "0.3.0-rc.1",
+  "packageVersion": "0.2.0-pilot.2",
+  "contractVersion": "0.2.0-pilot.2",
+  "verifierPinnedVersion": "0.2.0-pilot.2",
+  "configuredProviderPath": "/Users/jason/.codex/worktrees/99a3/eshop-windows-provider/artifacts/eshop-windows-provider",
+  "configuredProviderPathExists": false,
+  "otherLocalProviderRepository": "/Users/jason/eshop-windows-provider",
+  "otherLocalProviderHEAD": "c5cc86b35fa185aac795d0e141de549858b81f8b",
+  "otherLocalArtifactExists": true,
+  "otherLocalArtifactCandidateBinding": "UNKNOWN_NOT_CONSUMED",
+  "remainingScope": "Bind trusted Provider artifact to isolated packaging input and align RC1 exact version metadata without lowering guards",
+  "stopAuthority": "Founder Conditional Main Admission step 9: stop on new blocker"
+}
