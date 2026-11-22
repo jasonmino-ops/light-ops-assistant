@@ -24,6 +24,7 @@ class Installer {
   shell = true
   admin = false
   inner = false
+  updated = false
   nativeFailure = ''
   failAt = ''
   processResults: number[] = []
@@ -82,7 +83,7 @@ class Installer {
     if (s === '${Errors}') return this.errors
     if (s === '${UAC_IsAdmin}') return this.admin
     if (s === '${UAC_IsInnerInstance}') return this.inner
-    if (s === '${isUpdated}') return false
+    if (s === '${isUpdated}') return this.updated
     const file = s.match(/^\$\{FileExists\} (.+)$/)
     if (file) return this.files.has(this.value(file[1]))
     const m = s.match(/^(\S+) (==|!=) (.+)$/)
@@ -134,7 +135,13 @@ class Installer {
   }
   run(name: string) {
     const ops = this.compile(this.expand(name)); const labels = new Map<string, number>()
-    ops.forEach((o, i) => { if (o.text.endsWith(':')) labels.set(o.text.slice(0, -1), i) })
+    ops.forEach((o, i) => {
+      if (o.text.endsWith(':')) {
+        const label = o.text.slice(0, -1)
+        if (labels.has(label)) throw new Error(`duplicate source label ${label}`)
+        labels.set(label, i)
+      }
+    })
     const jump = (target: string, pc: number) => target === '0' ? pc + 1 : labels.get(target) ?? (() => { throw new Error(`unknown jump ${target}`) })()
     for (let pc = 0, budget = 10000; pc < ops.length; budget--) {
       if (!budget) throw new Error('source loop budget')
@@ -173,10 +180,11 @@ class Installer {
         this.events.push(event); const fail = this.failAt === event; this.errors = false; this.vars[t.match(/\$(R\d)$/)![1]] = fail ? '5' : '0'
         if (event === 'addon-install') { this.addonAttempts++; if (!fail) this.installAddon() }
         if (event === 'desktop-remove' && !fail) { this.oldDesktop = false; this.registry.delete(this.key('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); this.registry.delete(this.key('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString')); this.files.delete(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}')) }
-      } else if (t.startsWith('IntOp ')) this.vars.R3 = String(Number(this.vars.R3) + 1)
+      } else if (t === 'IntOp $R3 $R3 + 1') this.vars.R3 = String(Number(this.vars.R3) + 1)
       else if (t.startsWith('IntCmp ')) { const m = t.split(' '); next = jump(m[Number(this.value(m[1])) === Number(m[2]) ? 3 : Number(this.value(m[1])) < Number(m[2]) ? 4 : 5], pc) }
       else if (t.startsWith('Sleep ')) this.events.push('sleep:' + t.slice(6))
-      else if (!/^(DetailPrint|IfSilent|MessageBox|InitPluginsDir|SetOutPath|File |[\w$\{\}-]+:)/.test(t)) throw new Error(`unmodelled instruction ${t}`)
+      else if (t === 'IfSilent +2 0' || /^MessageBox MB_OK\|MB_ICONSTOP "/.test(t)) { /* diagnostic-only OK dialog */ }
+      else if (!/^(DetailPrint|InitPluginsDir|SetOutPath|File |[\w$\{\}-]+:)/.test(t)) throw new Error(`unmodelled instruction ${t}`)
       pc = next
     }
   }
@@ -220,7 +228,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     if (failure === 'dual-hive') vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
     if (failure === 'wrong-path') vm.setReg('HKCU', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', 'C:\\Other')
     if (failure === 'forced-mode') { vm.registry.clear(); vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR') }
-    expect(() => vm.prepare()).toThrow(/QUIT:(4|6|7)/); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+    expect(() => vm.prepare()).toThrow('QUIT:' + ({ 'dual-hive': 6, 'wrong-path': 4, 'forced-mode': 7 })[failure]); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
   })
   it.each(['CurrentUser', 'all'])('prepares dependency before the same-hive Desktop handoff: %s', mode => {
     const vm = new Installer(); if (mode === 'all') { vm.registry.clear(); vm.vars.installMode = 'all'; vm.context = 'all'; vm.admin = true; vm.setReg('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR'); vm.setReg('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', "'\"$INSTDIR\\${UNINSTALL_FILENAME}\"'") }
@@ -245,12 +253,18 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     const vm = new Installer(); vm.failAt = 'desktop-remove'; expect(() => vm.prepare()).toThrow('QUIT:5'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe(''); expect(vm.events.some(e => e === 'registry-write:E-Shop Desktop')).toBe(false)
   })
   it('cannot commit without the pre-removal dependency gate', () => { const vm = new Installer(); expect(() => vm.run('customInstall')).toThrow('QUIT:38') })
+  it('an updated Desktop uninstaller retains the managed dependency and its configuration', () => {
+    const vm = new Installer(); vm.installAddon(); vm.updated = true; vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true')
+    vm.run('customUnInit'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
+  })
   it('does not claim automatic rollback after a generic builder/OS failure', () => {
     const vm = new Installer(); vm.prepare(); expect(vm.oldDesktop).toBe(false); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe(''); expect(vm.events).not.toContain('rollback-success')
   })
   it('uses unique inline labels and a bounded safe-exit wait, without killing a process', () => {
     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = [0, 0, 603]; vm.run('eshopCheckNetworkAddonInstallState'); expect(vm.events).toContain('safe-exit')
     expect(source.split('\n').filter(line => !line.trimStart().startsWith(';')).join('\n')).not.toMatch(/taskkill|_KillProcess|SetTokenInformation|DuplicateTokenEx/)
+    const ids = [...source.matchAll(/!insertmacro eshopCheckNetworkAddonProcess (\w+)/g)].map(m => m[1])
+    expect(ids).toEqual(['state', 'uninstall', 'prepared']); expect(new Set(ids).size).toBe(ids.length)
   })
   it('waits at most 120 polls before refusing a managed process that did not exit', () => {
     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = Array(122).fill(0)

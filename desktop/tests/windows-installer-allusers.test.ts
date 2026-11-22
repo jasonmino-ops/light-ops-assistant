@@ -89,6 +89,7 @@ describe('ES-DIAMOND-V3-PROVIDER-INSTALLER-ALLUSERS-01 context contract', () => 
   it('keeps the sole HKCU autorun lifecycle and refuses an existing machine autorun duplicate', () => {
     expect(source.match(/^\s*WriteRegStr HKCU \"\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}/gm)).toHaveLength(1)
     expect(source.match(/^\s*DeleteRegValue HKCU "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/gm)).toHaveLength(1)
+    expect(source.match(/^\s*DeleteRegValue HKCU /gm)).toHaveLength(5)
     expect(body('eshopVerifyInstallContext')).toContain('ReadRegStr $R9 HKLM "${ESHOP_DESKTOP_AUTOSTART_KEY}"')
     expect(source).not.toMatch(/(?:WriteReg\w*|DeleteReg\w*)\s+HKLM\b/i)
     const instructions = source.split('\n').filter((line) => !line.trimStart().startsWith(';')).join('\n')

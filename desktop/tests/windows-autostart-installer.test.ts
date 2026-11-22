@@ -60,6 +60,13 @@ describe('ES-DESKTOP-AUTOSTART-01 Windows installer registration', () => {
     expect(deletes).toEqual([
       'DeleteRegValue HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}"',
     ])
+    expect(matchingLines(/^DeleteRegValue\b/)).toEqual([
+      'DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion',
+      'DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingDesktopPath',
+      'DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingMode',
+      'DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingInstallerSha256',
+      'DeleteRegValue HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}"',
+    ])
   })
 
   it('does not add an alternate startup system or Activation-bypass argument', () => {
