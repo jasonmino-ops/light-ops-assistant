@@ -1,0 +1,40 @@
+Unicode true
+RequestExecutionLevel user
+Name "G4-COMPILE-ONLY-NOT-DEPLOYABLE"
+!addincludedir "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop/node_modules/app-builder-lib/templates/nsis/include"
+!addplugindir /x86-unicode "/Users/jason/Library/Caches/electron-builder/nsis/nsis-resources-3.4.1/plugins/x86-unicode"
+!include LogicLib.nsh
+!include FileFunc.nsh
+!include UAC.nsh
+!include StdUtils.nsh
+!define INSTALL_REGISTRY_KEY "Software\G4CompileOnly"
+!define UNINSTALL_REGISTRY_KEY "Software\G4CompileOnlyUninstall"
+!define APP_EXECUTABLE_FILENAME "G4CompileOnly.exe"
+!define UNINSTALL_FILENAME "G4CompileOnlyUninstall.exe"
+!define UNINSTALLER_OUT_FILE "/private/tmp/es-g4-compile-only-0da2dg0g/dummy-uninstaller.bin"
+!define BUILD_RESOURCES_DIR "/private/tmp/es-g4-compile-only-0da2dg0g"
+!define isUpdated '1 == 0'
+Var installMode
+Var isForceCurrentInstall
+!include "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop/build/installer.nsh"
+OutFile "/private/tmp/es-g4-compile-only-0da2dg0g/install-COMPILE-ONLY.exe"
+Function .onInit
+!insertmacro preInit
+!insertmacro customInstallMode
+StrCpy $installMode "CurrentUser"
+!insertmacro customInit
+FunctionEnd
+!macro setInstallModePerAllUsers
+!error "Unsafe inherited machine mode was expanded"
+!macroend
+!insertmacro customHeader
+Function testMachineFallback
+!insertmacro setInstallModePerAllUsers
+FunctionEnd
+Section
+!insertmacro customCheckAppRunning
+!insertmacro customInstall
+WriteUninstaller "$TEMP\G4CompileOnlyUninstall.exe"
+SectionEnd
+Section "Uninstall"
+SectionEnd

@@ -1,0 +1,22 @@
+desktop/build/installer.nsh ALLOWED
+desktop/build/current-user-mode.nsh ALLOWED
+desktop/electron-builder.yml ALLOWED
+desktop/tests/windows-installer-user-recovery.test.ts ALLOWED
+desktop/tests/windows-installer-current-user.test.ts ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/V727-READONLY-PREFLIGHT.stderr.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/COMPILE-ONLY-install.nsi.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/compile-uninstall.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/COMPILE-ONLY-uninstall.nsi.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/PRESERVATION.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/V727-READONLY-PREFLIGHT-METADATA.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/TARGET-DIRECTORY.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/compile-results.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/focused-tests.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/compile-install.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/V727-READONLY-PREFLIGHT.stdout.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/V727-READONLY-PREFLIGHT.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/INITIAL-VALIDATION.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/scope-initial.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/READINESS-AUTHORIZATION.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4/V727-READONLY-PREFLIGHT.ps1.txt ALLOWED
+PASS

@@ -1,0 +1,18 @@
+{
+  "observedUTC": "2026-11-22T17:58:45.479880+00:00",
+  "founderTarget": "V727 / 100.108.88.51",
+  "matches": [
+    {
+      "hostname": "PC-20260119FZUI",
+      "ips": [
+        "100.108.88.51",
+        "fd7a:115c:a1e0::428:5834"
+      ],
+      "os": "windows",
+      "online": true,
+      "sshHostKeysPresent": false
+    }
+  ],
+  "remoteConnectionMade": false,
+  "installationOrPrinting": false
+}

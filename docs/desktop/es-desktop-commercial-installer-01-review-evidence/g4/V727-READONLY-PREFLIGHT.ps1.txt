@@ -1,0 +1,22 @@
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+
+$ErrorActionPreference = 'Stop'
+$os = Get-CimInstance Win32_OperatingSystem
+$cs = Get-CimInstance Win32_ComputerSystem
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+$id = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($id)
+$roots = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+$apps = @()
+foreach ($root in $roots) {
+ if (Test-Path $root) {
+  $apps += @(Get-ItemProperty "$root\*" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'E-Shop.*Desktop|E-Shop.*Print.*Addon|E-Shop.*Print.*Add-on' } | Select-Object @{n='RegistryRoot';e={$root}},DisplayName,DisplayVersion,InstallLocation,InstallDate)
+ }
+}
+$processes = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^E-Shop|^eshop|^eshop-windows-provider' } | Select-Object ProcessName,Id,SessionId)
+[ordered]@{
+ ComputerName=$env:COMPUTERNAME; OS=$os.Caption; OSVersion=$os.Version; OSArchitecture=$os.OSArchitecture; NativeCPUArchitecture=$cpu.Architecture; Manufacturer=$cs.Manufacturer; Model=$cs.Model;
+ QueryIdentity=$id.Name; QuerySID=$id.User.Value; QueryIsAdmin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); InteractiveUser=$cs.UserName;
+ LastBootUpTime=$os.LastBootUpTime.ToUniversalTime().ToString('o'); Applications=$apps; RelatedProcesses=$processes;
+ ReadOnly=$true; ConfigurationFilesRead=$false; InstallOrPrintExecuted=$false; BusinessIsolation='UNKNOWN_REQUIRES_FOUNDER_CONFIRMATION'; CashierHKCU='NOT_ASSUMED_EQUAL_TO_SSH_ACCOUNT'
+} | ConvertTo-Json -Depth 5 -Compress

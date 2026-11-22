@@ -7,6 +7,7 @@
 ; includes. Load LogicLib here because the managed Add-on safe-exit function
 ; uses the fail-closed ${If}/${ElseIf} predicates during parsing.
 !include LogicLib.nsh
+!include x64.nsh
 
 ; electron-builder 25 writes the embedded uninstaller and then patches its
 ; icon. Keep both icons byte-compatible so that patching cannot invalidate the
@@ -32,6 +33,69 @@
 
 Var /GLOBAL eshopInteractiveUserVerified
 Var /GLOBAL eshopInteractiveUserSid
+Var /GLOBAL eshopMachineKeyStatus
+
+; Reject presence AND unreadable state, including partial/empty registrations.
+; Both registry views matter even though this package itself is native x64.
+!macro eshopRejectMachineKey key view
+  System::Store S
+  StrCpy $0 0
+  StrCpy $1 -1
+  System::Call 'advapi32::RegOpenKeyExW(p 0x80000002, w "${key}", i 0, i ${view}, *p.r0) i.r1'
+  StrCpy $eshopMachineKeyStatus $1
+  ${If} $1 == 0
+  ${AndIf} $0 != 0
+    System::Call 'advapi32::RegCloseKey(p r0)'
+  ${EndIf}
+  System::Store L
+  ${If} $eshopMachineKeyStatus != 2
+  ${AndIf} $eshopMachineKeyStatus != 3
+    DetailPrint "A machine-wide installation or unreadable registration is incompatible with this current-user package. Nothing was replaced."
+    SetErrorLevel 46
+    Quit
+  ${EndIf}
+!macroend
+
+!macro eshopVerifyCurrentUserScope
+  ${IfNot} ${IsNativeAMD64}
+    DetailPrint "This package requires native Windows x64. Stopping."
+    SetErrorLevel 45
+    Quit
+  ${EndIf}
+  ${If} ${UAC_IsInnerInstance}
+    SetErrorLevel 37
+    Quit
+  ${EndIf}
+  !insertmacro eshopRequireUnelevatedLifecycle
+  ; Use the same parameter parser as the builder's isForAllUsers predicate.
+  ${StdUtils.TestParameter} $R0 "allusers"
+  ${If} $R0 != "false"
+    DetailPrint "This package supports current-user installation only. Stopping."
+    SetErrorLevel 44
+    Quit
+  ${EndIf}
+  !insertmacro eshopRejectMachineKey "${INSTALL_REGISTRY_KEY}" 0x20119
+  !insertmacro eshopRejectMachineKey "${UNINSTALL_REGISTRY_KEY}" 0x20119
+  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" 0x20119
+  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" 0x20119
+  !insertmacro eshopRejectMachineKey "${ESHOP_DESKTOP_OWNER_KEY}" 0x20119
+  !insertmacro eshopRejectMachineKey "${INSTALL_REGISTRY_KEY}" 0x20219
+  !insertmacro eshopRejectMachineKey "${UNINSTALL_REGISTRY_KEY}" 0x20219
+  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" 0x20219
+  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" 0x20219
+  !insertmacro eshopRejectMachineKey "${ESHOP_DESKTOP_OWNER_KEY}" 0x20219
+!macroend
+
+!macro preInit
+  !ifndef BUILD_UNINSTALLER
+    !insertmacro eshopVerifyCurrentUserScope
+  !endif
+!macroend
+
+!macro customInstallMode
+  !insertmacro eshopVerifyCurrentUserScope
+  StrCpy $isForceCurrentInstall "1"
+!macroend
 
 ; A shell-context switch does not change HKCU or the process token. Only the
 ; actual interactive user's token may own the per-user Add-on and Run value.
@@ -178,6 +242,12 @@ FunctionEnd
 !macroend
 
 !macro eshopVerifyInstallContext
+  !insertmacro eshopVerifyCurrentUserScope
+  ${If} $installMode != "CurrentUser"
+    DetailPrint "An unsupported Desktop installation context was selected. Stopping."
+    SetErrorLevel 44
+    Quit
+  ${EndIf}
   !insertmacro eshopVerifyInteractiveUser
   ; initMultiUser owns mode selection and normal Windows elevation. Never
   ; migrate an existing installation to another hive, even via CLI switches.
@@ -593,6 +663,9 @@ FunctionEnd
 !macroend
 
 !macro customCheckAppRunning
+  ; Also runs before initMultiUser in a silent uninstaller. Do not let the
+  ; builder's machine-mode initialization elevate before customUnInit.
+  !insertmacro eshopVerifyCurrentUserScope
   ; This macro replaces electron-builder's tasklist/find + taskkill fallback.
   ; nsProcess result 0 means running and 603 means verified absence. Any other
   ; result fails closed rather than risking an in-use upgrade.
@@ -669,6 +742,13 @@ FunctionEnd
 ; execute only after confirmation (or an explicit /S), unlike customUnInit.
 ; Do not replace builder's file-removal implementation or confirmation pages.
 !macro customHeader
+  ; Assisted builder initialization may elevate an HKLM uninstaller before
+  ; customUnInit. Replace only its machine-mode initializer at this supported
+  ; late hook; retain the existing current-user initializer and builder files.
+  !ifmacrodef setInstallModePerAllUsers
+    !macroundef setInstallModePerAllUsers
+  !endif
+  !include "${BUILD_RESOURCES_DIR}\current-user-mode.nsh"
   !ifdef BUILD_UNINSTALLER
     Section "un.-E-Shop lifecycle"
       !insertmacro eshopConfirmedUninstall
@@ -752,6 +832,7 @@ FunctionEnd
 !macroend
 
 !macro customInstall
+  !insertmacro eshopVerifyCurrentUserScope
   !insertmacro eshopVerifyInteractiveUser
   !insertmacro eshopRequireUnelevatedLifecycle
   ${If} $eshopAddonPrepared != "1"
@@ -776,6 +857,7 @@ FunctionEnd
 !macroend
 
 !macro customUnInstall
+  !insertmacro eshopVerifyCurrentUserScope
   !insertmacro eshopVerifyInteractiveUser
   !insertmacro eshopRequireUnelevatedLifecycle
   SetShellVarContext current

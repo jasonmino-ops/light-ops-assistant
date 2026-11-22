@@ -1,0 +1,70 @@
+{
+  "desktop/src/main/provider/providerSupervisor.ts": {
+    "sha256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12",
+    "equalsG3Product": true
+  },
+  "desktop/src/main/provider/namedPipeClient.ts": {
+    "sha256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d",
+    "equalsG3Product": true
+  },
+  "desktop/tests/provider-startup-retry.test.ts": {
+    "sha256": "eac5149fc69be9bc5c62a57bb6fd96f26aa6bf9be845d0decd61fd21bf5fb72b",
+    "equalsG3Product": true
+  },
+  "desktop/src/main/managedPrintChildHandoff.ts": {
+    "sha256": "c50eb45a757d410ed903418487da3a9d29927548855c6afe89235757325a7855",
+    "equalsG3Product": true
+  },
+  "desktop/tests/managed-print-child-handoff.test.ts": {
+    "sha256": "7d730a411460bc4f21c3e55ae201b9f0aa6b2da36e4ee06ee98c6dbd353443b3",
+    "equalsG3Product": true
+  },
+  "e-shop-tray/src/managedPrintChildIdentity.ts": {
+    "sha256": "faae75428bb3594164611a7b92ae40c7d24668d59d6475e273d35c73c78bfd99",
+    "equalsG3Product": true
+  },
+  "e-shop-tray/tests/managed-print-child-identity.test.ts": {
+    "sha256": "15152a4adb29fdf51ea38ddec5bccf90f99d130ec6e059b2ab7a08ae7483db8c",
+    "equalsG3Product": true
+  },
+  "e-shop-tray/tests/network-addon-entry.test.ts": {
+    "sha256": "bcb5bb23c1afa82f54a4939e90b85a631bc0d487507b9085a24c010f1954d118",
+    "equalsG3Product": true
+  },
+  "desktop/scripts/release-foundation.mjs": {
+    "sha256": "fa21716420d3e061878b30408a1570dce0fd18968eb192ba6e2081acc9f917fc",
+    "equalsG3Product": true
+  },
+  "desktop/tests/release-foundation.test.ts": {
+    "sha256": "596ac754c1c978a9e806a39c64c7438a55c91fb13908f0c8cb461b3d7ea8c56b",
+    "equalsG3Product": true
+  },
+  "scripts/test/run-root-full-suite.mjs": {
+    "sha256": "58d38e5a58fc6b76f5aa5fa74e2d000b354378992de5eec880cdd3bf1a35f221",
+    "equalsG3Product": true
+  },
+  "scripts/test/manifests/root-core-tests.json": {
+    "sha256": "937428edcf7cc1ec61dc811a9eb365d9e5f5f824bfea40521f63124081dadde9",
+    "equalsG3Product": true
+  },
+  "scripts/test/manifests/root-integration-tests.json": {
+    "sha256": "8c855abc582121055bc5c48be944fb8c08be3e081695ea18cdd527747c7145e9",
+    "equalsG3Product": true
+  },
+  "scripts/guards/check-change-scope.js": {
+    "sha256": "5081a836751f7bdcc0272e28e099e3a31ed9960b7a9254cb65c5108a1d502283",
+    "equalsG3Product": true
+  },
+  "docs/change-gates/gate-config.json": {
+    "sha256": "0410ac1629d87ea99d4089ef38184617a657e866282c0cc5c5048ce607fabd9f",
+    "equalsG3Product": true
+  },
+  "e-shop-tray/scripts/build-network-addon.mjs": {
+    "sha256": "fc7bee4fabd9280a6f8a90e7088e96624c2e7826fd505895aec029ffb5dd0ef8",
+    "equalsG3Product": true
+  },
+  "desktop/scripts/single-installer-contract.mjs": {
+    "sha256": "a85d5c3289255527c3e6841002cc63fb4b069fafe66fc280b3c675f501718f04",
+    "equalsG3Product": true
+  }
+}

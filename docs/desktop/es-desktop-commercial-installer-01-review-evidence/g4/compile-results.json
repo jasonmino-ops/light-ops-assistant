@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "install",
+    "exitCode": 0,
+    "executed": false,
+    "fixtureOnly": true,
+    "lateMachineOverrideExercised": true,
+    "logSHA256": "1e5f0617a647e885623bd8603c799dfdec62dead6377c9b28ffd70336992bca6"
+  },
+  {
+    "mode": "uninstall",
+    "exitCode": 0,
+    "executed": false,
+    "fixtureOnly": true,
+    "lateMachineOverrideExercised": true,
+    "logSHA256": "738778e323e03687b9b5a46adeb301e0fbbab1b37b5240233761f4be62cca86d"
+  }
+]
