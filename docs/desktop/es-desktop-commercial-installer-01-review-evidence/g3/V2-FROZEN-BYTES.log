@@ -1,0 +1,10 @@
+I-2a PASS：10 个 v2 专属文件内容未变化（基线 5a2c4dcb30de）
+✔ tests/v2-invariance-frozen-files.test.cjs (50.927291ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55.181167

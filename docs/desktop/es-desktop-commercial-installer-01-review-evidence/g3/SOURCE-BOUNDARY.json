@@ -1,0 +1,13 @@
+{
+  "comparedAgainst": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "candidate": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "unchangedTrees": [
+    "desktop/src",
+    "e-shop-tray/src",
+    "lib",
+    "app",
+    "prisma"
+  ],
+  "gitDiffExitCode": 0,
+  "meaning": "P1/P3 and V3/cashier/identity runtime code preserved; not native FIELD or all-users compatibility"
+}

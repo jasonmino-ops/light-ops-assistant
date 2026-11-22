@@ -1,0 +1,17 @@
+{
+  "reviewType": "test",
+  "targetCommit": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "startedUTC": "2026-11-22T17:39:19.812618+00:00",
+  "inputBytes": 101665,
+  "inputSHA256": "cbcdf939a5b4a05ddf1a07eaa2529e8dd2b7ccbae9817d361e65d52c980f00d7",
+  "freshContext": true,
+  "toolsEnabled": false,
+  "writesAllowed": false,
+  "reason": "same exact input; first sandbox run had DNS and keychain helper access errors",
+  "exitCode": null,
+  "status": "TIMED_OUT",
+  "elapsedSeconds": 240.02,
+  "outputBytes": 0,
+  "stderrBytes": 0,
+  "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

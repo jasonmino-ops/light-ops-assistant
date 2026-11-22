@@ -1,0 +1,8 @@
+{
+  "cachedRuntimeVersion": "33.4.11",
+  "archiveSHA256": "9c763751c280b20ec93cecdc7f369bed876fc6728863a9ba5d7435096401f048",
+  "matchesInstalledElectronChecksum": true,
+  "overrideDistPath": "/private/tmp/es-g3-electron-tests-mw0ubyb8",
+  "runtimeExecuted": false,
+  "purpose": "Resolve installed npm electron package import; no dependency or repository modification"
+}

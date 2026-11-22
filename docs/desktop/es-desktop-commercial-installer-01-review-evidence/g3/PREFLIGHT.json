@@ -1,0 +1,18 @@
+{
+  "clientDate": "2026-11-23",
+  "startingHead": "87812fc4da5ede532e2d21735c9413a516edb775",
+  "archivedG2REvidenceCommit": "7907480e",
+  "productCandidate": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "branch": "codex/es-desktop-commercial-installer-01",
+  "trustedMain": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "liveGitHubMain": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "production": "b36c47e137693e067a7d26d40706df8f89610f29",
+  "productionDeployment": "dpl_Enq3R1v2BezAHNh7G1mW6KYdj53g",
+  "productionState": "READY/PROMOTED",
+  "productionSource": "fresh scoped Vercel CLI /v7/deployments query target=production&state=READY&limit=2; connector404/403 and sandbox network error retained in task transcript; successful escalated CLI fallback",
+  "lineage": "CLEAN PASS CONTENT_SUBSET",
+  "strictAncestry": false,
+  "docsOnlyExceptionUsed": false,
+  "existingWorktreeReusedPerFounder": true,
+  "externalMutation": false
+}

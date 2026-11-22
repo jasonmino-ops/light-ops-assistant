@@ -1,0 +1,48 @@
+{
+  "candidate": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "baseline": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "candidateCounts": {
+    "numTotalTests": 561,
+    "numPassedTests": 558,
+    "numFailedTests": 2,
+    "numPendingTests": 1
+  },
+  "baselineCounts": {
+    "numTotalTests": 541,
+    "numPassedTests": 538,
+    "numFailedTests": 2,
+    "numPendingTests": 1
+  },
+  "rawStatus": "BLOCKED",
+  "failuresIdentical": true,
+  "failures": [
+    {
+      "file": "release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source",
+      "diagnostic": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    },
+    {
+      "file": "release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes",
+      "diagnostic": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    }
+  ],
+  "newFailedTestIdentities": [],
+  "originalEnvironment": "four test suites could not load due missing electron path (retained raw report); G2 also contained these suite-load failures; not silently counted PASS",
+  "baselineFixture": "initial extra2 failures caused by untracked dependency symlink mounts; raw retained; clone-local git exclude only mounts fixed clean precondition; no test/assertion/guard edited",
+  "rootCore": "NOT_RUN/BLOCKED; unchanged original 129 discovered vs104CORE+24INTEGRATION=128, missing cashier-large-cart-query.test.cjs; G2 proposal only, no manifest edit/database action",
+  "windows": "NOT_RUN",
+  "signedInstaller": "NOT_BUILT",
+  "typecheck": {
+    "command": "npm run typecheck (desktop)",
+    "exitCode": 0,
+    "sourceUnchangedSinceRun": true
+  },
+  "compile": {
+    "command": "npm run compile (desktop)",
+    "exitCode": 0,
+    "output": "JS/assets only; no installer"
+  },
+  "nsisFixtures": "2 compile PASS, never executed",
+  "v2Invariants": "3/3 PASS"
+}

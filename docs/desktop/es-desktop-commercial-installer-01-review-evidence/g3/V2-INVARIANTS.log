@@ -1,0 +1,14 @@
+I-3 PASS：3 个共享分发点的既有 v2 判定行完整且顺序不变；1 个非分发点仍保持零版本判定（原 G1 5a2c4dcb30de + ES-DIAMOND-V3-PRINT-FROZEN-SUCCESSOR-01）
+✔ tests/v2-invariance-extension-points.test.cjs (53.810417ms)
+I-2a PASS：10 个 v2 专属文件内容未变化（基线 5a2c4dcb30de）
+✔ tests/v2-invariance-frozen-files.test.cjs (52.636208ms)
+I-2b PASS：16 个 v2 执行分支逐字冻结、头部、17 个顶层函数集合/顺序、16 个函数间隙、尾部均冻结、扩展点 enqueueRelayPrintJob 的 4 条 v2 判定行完整保留（原 G1 5a2c4dcb30de + ES-DIAMOND-V3-PRINT-FROZEN-SUCCESSOR-01）
+✔ tests/v2-invariance-service-regions.test.cjs (52.037709ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59.606958

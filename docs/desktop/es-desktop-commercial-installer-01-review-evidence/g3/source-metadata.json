@@ -1,0 +1,16 @@
+{
+  "reviewType": "source",
+  "targetCommit": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "startedUTC": "2026-11-22T17:35:42.215711+00:00",
+  "inputBytes": 66635,
+  "inputSHA256": "784325c67b361bf1c1392f3c712888bb0580191968129e7134818c04993d4772",
+  "freshContext": true,
+  "toolsEnabled": false,
+  "writesAllowed": false,
+  "exitCode": 1,
+  "status": "RETURNED",
+  "elapsedSeconds": 183.24,
+  "outputBytes": 1206,
+  "stderrBytes": 233,
+  "outputSHA256": "f97175fb0ceff83f06d44ea71f9d57f67d6744ad9ac7e120d9494d17d84d1e10"
+}

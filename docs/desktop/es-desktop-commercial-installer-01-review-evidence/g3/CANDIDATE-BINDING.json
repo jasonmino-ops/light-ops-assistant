@@ -1,0 +1,25 @@
+{
+  "candidate": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "parentProduct": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "candidateTree": "640cded4320880acd6615838b0a9b1478c07eac7",
+  "productChangedFiles": {
+    "desktop/build/installer.nsh": "2d5824e5712fec574ecfdb407899915f246d135c4c70ac320328d64f1bf73f55",
+    "desktop/tests/single-installer-packaging.test.ts": "92058cd188a6e471f93f26136820c82843430a0db649df0319aa16cc632df5e0",
+    "desktop/tests/windows-installer-allusers.test.ts": "4402c737ae1bf9dcd9568a37f07f786ad1df37f9367aba82ad8b087f64f7269b",
+    "desktop/tests/windows-installer-user-recovery.test.ts": "fa8e1ec1354f5075b2cd7c94fa7ccf60929aedfb7571b9d8973a4676eaa7fd00"
+  },
+  "productDeltaSHA256": "ef15ca0ecdef1c4633fe83db300b5ef1b1d6820e5d03eb6bfe4f3e9f49bf67f2",
+  "installerVersion": "0.2.0-pilot.2 (unchanged pilot source, no new package)",
+  "installerSHA256": null,
+  "merchantInstallerBuilt": false,
+  "allUsersOwnerProvisioning": "NOT_IMPLEMENTED/BLOCKED",
+  "elevatedCombinedLifecycle": "BLOCKED",
+  "sourceReview": "UNKNOWN_CHANNEL_ERROR_THEN_240S_TIMEOUT",
+  "buildAdmission": "BLOCKED",
+  "testQualityReview": "UNKNOWN_CHANNEL_ERROR_THEN_240S_TIMEOUT",
+  "threeRiskDisposition": {
+    "machineOwner": "FAIL_CLOSED_ONLY_FULL_LIFECYCLE_UNIMPLEMENTED",
+    "uninstallCancel": "SOURCE_FIX_AUTOMATED_PASS_NATIVE_NOT_RUN",
+    "elevatedExecution": "BLOCKED_NO_BROKER"
+  }
+}

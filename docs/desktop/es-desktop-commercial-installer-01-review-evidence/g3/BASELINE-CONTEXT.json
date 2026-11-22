@@ -1,0 +1,8 @@
+{
+  "path": "/private/tmp/es-g3-baseline-u5k9qfvk/repo",
+  "head": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "dependencies": "symlinked original exact locked packages",
+  "runtimeOverride": "/private/tmp/es-g3-electron-tests-mw0ubyb8",
+  "notNewDevelopmentLine": true,
+  "externalWrites": false
+}

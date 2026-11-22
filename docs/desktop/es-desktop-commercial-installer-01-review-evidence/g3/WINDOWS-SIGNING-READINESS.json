@@ -1,0 +1,80 @@
+{
+  "observedUTC": "2026-11-22T17:36:51.784166+00:00",
+  "windowsConnectionsMade": false,
+  "installationOrVMStart": false,
+  "vms": [
+    {
+      "id": "54286286-2b69-4b8e-be5a-00d34bbfd08a",
+      "name": "ES-H5-Renderer-Ubuntu-24.04-ARM64",
+      "state": "stopped",
+      "cpu": {
+        "cpus": 2,
+        "auto": "off",
+        "VT-x": true,
+        "hotplug": false,
+        "accl": "high",
+        "mode": "64",
+        "type": "arm"
+      },
+      "network": {
+        "enabled": true,
+        "type": "shared",
+        "mac": "001C42467727",
+        "card": "virtio"
+      },
+      "sharing": null
+    },
+    {
+      "id": "932132fd-2d78-429c-ba3f-1f7565b365f2",
+      "name": "Windows 11",
+      "state": "stopped",
+      "cpu": {
+        "cpus": 4,
+        "auto": "on",
+        "VT-x": true,
+        "hotplug": false,
+        "accl": "high",
+        "mode": "64",
+        "type": "arm"
+      },
+      "network": {
+        "enabled": true,
+        "type": "bridged",
+        "iface": "Wi-Fi",
+        "mac": "001C429F9C4A",
+        "card": "virtio"
+      },
+      "sharing": null
+    }
+  ],
+  "networkInventory": [
+    {
+      "host": "DESKTOP-N39GSA4",
+      "os": "windows",
+      "online": true,
+      "qualifiedForG3": false
+    },
+    {
+      "host": "PC-20260119FZUI",
+      "os": "windows",
+      "online": true,
+      "qualifiedForG3": false
+    },
+    {
+      "host": "PC-202510221653",
+      "os": "windows",
+      "online": false,
+      "qualifiedForG3": false
+    },
+    {
+      "host": "DESKTOP-E475FJ4",
+      "os": "windows",
+      "online": false,
+      "qualifiedForG3": false
+    }
+  ],
+  "signingVariableNamesPresent": [],
+  "legalSignerCertificateAvailability": "UNKNOWN",
+  "formalSigningAndManifestRoute": "UNCONFIGURED_FROM_UNCHANGED_SOURCE",
+  "qualifiedNativeX64NonBusinessHost": "NOT_IDENTIFIED"
+}
