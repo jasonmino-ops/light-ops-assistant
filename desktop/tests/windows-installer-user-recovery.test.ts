@@ -1,0 +1,259 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const source = readFileSync(join(__dirname, '../build/installer.nsh'), 'utf8')
+// Execute the actual NSIS control flow, replacing only OS/plugin effects.
+// This is fault injection, NOT Windows/DPAPI/installer FIELD evidence.
+type Op = { text: string; target?: number; conditions?: string[] }
+class Installer {
+  vars: Record<string, string> = { INSTDIR: 'C:\\Desktop', LOCALAPPDATA: 'C:\\User',
+    PLUGINSDIR: 'C:\\Private', TEMP: 'C:\\Temp', DESKTOP: 'C:\\Links', SMPROGRAMS: 'C:\\Menu', installMode: 'CurrentUser' }
+  registry = new Map<string, string>()
+  files = new Set<string>()
+  events: string[] = []
+  stack: string[] = []
+  context = 'current'
+  errors = false
+  exit = 0
+  user = 'cashier'
+  shellUser = 'cashier'
+  shellSession = '1'
+  session = '1'
+  consoleSession = '1'
+  shell = true
+  admin = false
+  inner = false
+  nativeFailure = ''
+  failAt = ''
+  processResults: number[] = []
+  oldDesktop = true
+  addonAttempts = 0
+  installerHash = 'a'.repeat(64)
+  allocations = 0
+  constructor() {
+    this.setReg('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
+    this.setReg('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', "'\"$INSTDIR\\${UNINSTALL_FILENAME}\"'")
+    this.files.add(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}'))
+    this.files.add(this.value('$INSTDIR\\${UNINSTALL_FILENAME}'))
+  }
+  value(s: string): string {
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) s = s.slice(1, -1)
+    for (let i = 0; i < 5; i++) s = s.replace(/\$\{(ESHOP_\w+)\}/g, (raw, key) => {
+      const m = source.match(new RegExp(`!define ${key} "([^"\\n]*)"`)); return m?.[1] ?? raw
+    }).replace(/\$(R?\d|[a-zA-Z]\w*)/g, (_, key) => this.vars[key] ?? '')
+    return s
+  }
+  key(hive: string, path: string, name: string): string {
+    return `${hive === 'SHELL_CONTEXT' ? (this.context === 'all' ? 'HKLM' : 'HKCU') : hive}|${this.value(path)}|${this.value(name)}`
+  }
+  setReg(h: string, p: string, n: string, v: string) { this.registry.set(this.key(h, p, n), this.value(v)) }
+  reg(p: string, n: string) { return this.registry.get(this.key('HKCU', p, n)) ?? '' }
+  body(name: string): string {
+    if (name === 'eshopCheckInteractiveUser' || name === 'un.eshopCheckInteractiveUser') {
+      return source.match(/Function \$\{prefix\}eshopCheckInteractiveUser\n([\s\S]*?)FunctionEnd/)![1]
+    }
+    const m = source.match(new RegExp(`!macro ${name}([^\\n]*)\\n([\\s\\S]*?)!macroend`))
+    if (!m) throw new Error(`unknown source macro ${name}`)
+    return m[2]
+  }
+  expand(name: string, args: string[] = []): string[] {
+    let text = this.body(name)
+    const params = source.match(new RegExp(`!macro ${name}([^\\n]*)`))?.[1].trim().split(/\s+/) ?? []
+    params.forEach((p, i) => { if (p && args[i]) text = text.replaceAll('${' + p + '}', args[i]) })
+    const lines: string[] = []; const included = [true]
+    for (let line of text.split('\n')) {
+      line = line.trim(); if (!line || line.startsWith(';')) continue
+      const ifdef = line.match(/^!(ifn?def) BUILD_UNINSTALLER/)
+      if (ifdef) { included.push(included.at(-1)! && ifdef[1] === 'ifndef'); continue }
+      if (line === '!else') { const old = included.pop(); included.push(included.at(-1)! && !old); continue }
+      if (line === '!endif') { included.pop(); continue }
+      if (!included.at(-1)) continue
+      if (line.startsWith('!define ESHOP_MANAGED_ADDON_EXIT_ID')) continue
+      if (line.startsWith('!undef ')) continue
+      line = line.replaceAll('${ESHOP_MANAGED_ADDON_EXIT_ID}', args[0] ?? '')
+      const macro = line.match(/^!insertmacro (\w+)(.*)$/)
+      if (macro && macro[1] !== 'eshopGetQuotedPath') lines.push(...this.expand(macro[1], macro[2].trim().split(/\s+/)))
+      else lines.push(line)
+    }
+    return lines
+  }
+  condition(s: string): boolean {
+    if (s === '${Errors}') return this.errors
+    if (s === '${UAC_IsAdmin}') return this.admin
+    if (s === '${UAC_IsInnerInstance}') return this.inner
+    if (s === '${isUpdated}') return false
+    const file = s.match(/^\$\{FileExists\} (.+)$/)
+    if (file) return this.files.has(this.value(file[1]))
+    const m = s.match(/^(\S+) (==|!=) (.+)$/)
+    if (!m) throw new Error(`unmodelled source condition ${s}`)
+    return (this.value(m[1]) === this.value(m[3])) === (m[2] === '==')
+  }
+  compile(lines: string[]): Op[] {
+    const ops: Op[] = []; let i = 0
+    const block = () => {
+      while (i < lines.length && !/^\$\{(?:Else|ElseIf|EndIf)/.test(lines[i])) {
+        const start = lines[i++].match(/^\$\{(If|IfNot)\} (.*)$/)
+        if (!start) { ops.push({ text: lines[i - 1] }); continue }
+        const exits: Op[] = []; let condition = (start[1] === 'IfNot' ? '!' : '') + start[2]
+        while (true) {
+          const conditions = [condition]
+          while (i < lines.length && /^\$\{(?:AndIf|OrIf)/.test(lines[i])) conditions.push(lines[i++])
+          const branch: Op = { text: '@if', conditions }; ops.push(branch); block()
+          const exit: Op = { text: '@goto' }; ops.push(exit); exits.push(exit); branch.target = ops.length
+          const next = lines[i++]
+          if (next?.startsWith('${ElseIf} ')) { condition = next.slice(10); continue }
+          if (next === '${Else}') { block(); if (lines[i++] !== '${EndIf}') throw new Error('unbalanced else') }
+          else if (next !== '${EndIf}') throw new Error(`unbalanced if ${next}`)
+          exits.forEach(op => { op.target = ops.length }); break
+        }
+      }
+    }
+    block(); return ops
+  }
+  native(text: string) {
+    this.events.push(text)
+    if (text.includes('GetShellWindow')) this.vars['6'] = this.shell ? '100' : '0'
+    else if (text.includes('GetWindowThreadProcessId')) { this.vars['7'] = '101'; this.vars['8'] = '1' }
+    else if (text.includes('GetCurrentProcessId')) this.vars['8'] = '202'
+    else if (text.includes('ProcessIdToSessionId(i r7')) { this.vars['4'] = this.shellSession; this.vars['8'] = '1' }
+    else if (text.includes('ProcessIdToSessionId(i r8')) { this.vars['9'] = this.session; this.vars['8'] = '1' }
+    else if (text.includes('WTSGetActiveConsoleSessionId')) this.vars['8'] = this.consoleSession
+    else if (text.includes('::OpenProcess(')) this.vars['0'] = '1001'
+    else if (text.includes('OpenProcessToken')) { this.vars[text.includes('p r0') ? '1' : '5'] = '1002'; this.vars['8'] = '1' }
+    else if (text.includes('GetTokenInformation')) this.vars['8'] = '1'
+    else if (text.includes('GetCurrentProcess()')) this.vars['4'] = '-1'
+    else if (text.includes('*$2')) this.vars['6'] = this.shellUser
+    else if (text.includes('*$3')) this.vars['7'] = this.user
+    else if (text.includes('IsValidSid')) this.vars['8'] = '1'
+    else if (text.includes('EqualSid')) this.vars['8'] = this.vars['6'] === this.vars['7'] ? '1' : '0'
+    else if (!text.includes('CloseHandle')) throw new Error(`unmodelled API ${text}`)
+    if (this.nativeFailure && text.includes(this.nativeFailure)) {
+      const result = text.match(/[ip]\.r(\d)'$/)?.[1]; if (result) this.vars[result] = '0'
+    }
+  }
+  run(name: string) {
+    const ops = this.compile(this.expand(name)); const labels = new Map<string, number>()
+    ops.forEach((o, i) => { if (o.text.endsWith(':')) labels.set(o.text.slice(0, -1), i) })
+    const jump = (target: string, pc: number) => target === '0' ? pc + 1 : labels.get(target) ?? (() => { throw new Error(`unknown jump ${target}`) })()
+    for (let pc = 0, budget = 10000; pc < ops.length; budget--) {
+      if (!budget) throw new Error('source loop budget')
+      const op = ops[pc], t = op.text; let next = pc + 1
+      if (t === '@goto') next = op.target!
+      else if (t === '@if') {
+        let yes = op.conditions![0].startsWith('!') ? !this.condition(op.conditions![0].slice(1)) : this.condition(op.conditions![0])
+        for (const term of op.conditions!.slice(1)) {
+          const m = term.match(/^\$\{(AndIf|OrIf)(Not)?\} (.*)$/)!; const v = this.condition(m[3]) !== Boolean(m[2]); yes = m[1] === 'AndIf' ? yes && v : yes || v
+        }
+        if (!yes) next = op.target!
+      } else if (t.startsWith('StrCpy ')) { const m = t.match(/^StrCpy \$(\w+) (.+)$/)!; this.vars[m[1]] = this.value(m[2]) }
+      else if (t.startsWith('StrLen ')) { const m = t.split(' '); this.vars[m[1].slice(1)] = String(this.value(m[2]).length) }
+      else if (t.startsWith('${StdUtils.HashFile} ')) this.vars.eshopInstallerSha256 = this.installerHash
+      else if (t.startsWith('StrCmp ')) { const m = t.match(/'[^']*'|"[^"]*"|\S+/g)!; next = jump(this.value(m[1]) === this.value(m[2]) ? m[3] : m[4] ?? '0', pc) }
+      else if (t.startsWith('Goto ')) next = jump(t.slice(5), pc)
+      else if (t.startsWith('Call ')) this.run(t.slice(5))
+      else if (t === 'Quit') throw new Error(`QUIT:${this.exit}`)
+      else if (t.startsWith('SetErrorLevel ')) this.exit = Number(t.slice(14))
+      else if (t === 'ClearErrors') this.errors = false
+      else if (t.startsWith('SetShellVarContext ')) this.context = t.slice(19)
+      else if (t.startsWith('ReadRegStr ')) { const m = t.match(/^ReadRegStr \$(\w+) (\w+) "([^"]+)" (.+)$/)!; this.vars[m[1]] = this.registry.get(this.key(m[2], m[3], m[4])) ?? '' }
+      else if (t.startsWith('WriteRegStr ')) {
+        const m = t.match(/^WriteRegStr (\w+) "([^"]+)" ("[^"]+"|\S+) (.+)$/)!; this.events.push('registry-write:' + this.value(m[3])); this.errors = this.failAt === 'registry'
+        if (!this.errors) this.setReg(m[1], m[2], m[3], m[4])
+      } else if (t.startsWith('DeleteRegValue ')) { const m = t.match(/^DeleteRegValue (\w+) "([^"]+)" (.+)$/)!; this.registry.delete(this.key(m[1], m[2], m[3])) }
+      else if (t.startsWith('IfFileExists ')) { const m = t.match(/^IfFileExists "([^"]+)" (\S+) (\S+)$/)!; next = jump(this.files.has(this.value(m[1])) ? m[2] : m[3], pc) }
+      else if (t.startsWith('nsProcess::')) this.stack.push(String(this.processResults.shift() ?? 603))
+      else if (t.startsWith('Pop ')) this.vars[t.slice(5)] = this.stack.pop() ?? ''
+      else if (t.startsWith('System::Alloc')) this.stack.push(String(++this.allocations))
+      else if (t.startsWith('System::Call')) this.native(t)
+      else if (t.startsWith('System::Store') || t.startsWith('System::Free')) this.events.push(t)
+      else if (t.startsWith('!insertmacro eshopGetQuotedPath')) this.vars.R3 = this.vars.R2.match(/"([^"]+)"/)?.[1] ?? ''
+      else if (t.startsWith('ExecWait ')) {
+        const event = t.includes('preflight.exe') ? 'addon-install' : t.includes('--install-shortcuts') ? 'shortcuts' : t.includes('eshop-current-uninstaller') ? 'desktop-remove' : 'safe-exit'
+        this.events.push(event); const fail = this.failAt === event; this.errors = false; this.vars[t.match(/\$(R\d)$/)![1]] = fail ? '5' : '0'
+        if (event === 'addon-install') { this.addonAttempts++; if (!fail) this.installAddon() }
+        if (event === 'desktop-remove' && !fail) { this.oldDesktop = false; this.registry.delete(this.key('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); this.registry.delete(this.key('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString')); this.files.delete(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}')) }
+      } else if (t.startsWith('IntOp ')) this.vars.R3 = String(Number(this.vars.R3) + 1)
+      else if (t.startsWith('IntCmp ')) { const m = t.split(' '); next = jump(m[Number(this.value(m[1])) === Number(m[2]) ? 3 : Number(this.value(m[1])) < Number(m[2]) ? 4 : 5], pc) }
+      else if (t.startsWith('Sleep ')) this.events.push('sleep:' + t.slice(6))
+      else if (!/^(DetailPrint|IfSilent|MessageBox|InitPluginsDir|SetOutPath|File |[\w$\{\}-]+:)/.test(t)) throw new Error(`unmodelled instruction ${t}`)
+      pc = next
+    }
+  }
+  installAddon() {
+    for (const [key, value] of [['InstallLocation', '${ESHOP_NETWORK_ADDON_ROOT}'], ['KeepShortcuts', 'true'], ['ShortcutName', 'E-Shop Network Print Add-on']]) this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}', key, value)
+    this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'UninstallString', '"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /currentuser')
+    this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'DisplayVersion', '${ESHOP_NETWORK_ADDON_VERSION}')
+    for (const f of ['${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe', '${ESHOP_NETWORK_ADDON_UNINSTALLER}', '$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\管理与维护\\Network 打印设置.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk', '$SMPROGRAMS\\店小二\\卸载 Network Print.lnk']) this.files.add(this.value(f))
+  }
+  prepare() { this.vars.eshopDesktopInstallerPhase = 'install'; this.run('customCheckAppRunning') }
+}
+
+describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', () => {
+  it.each(['cashier', 'administrator'])('permits only the same interactive SID: %s', user => {
+    const vm = new Installer(); vm.user = vm.shellUser = user; vm.run('eshopVerifyInteractiveUser'); expect(vm.vars.eshopInteractiveUserVerified).toBe('1')
+    expect(vm.events.filter(e => e.includes('CloseHandle'))).toHaveLength(3)
+  })
+  it('rejects the elevating administrator when the actual cashier is another account before any write', () => {
+    const vm = new Installer(); vm.user = 'administrator'; expect(() => vm.run('customInit')).toThrow('QUIT:36'); expect(vm.events.some(e => e.startsWith('registry-write:'))).toBe(false); expect(vm.oldDesktop).toBe(true)
+  })
+  it.each(['GetWindowThreadProcessId', 'ProcessIdToSessionId', 'OpenProcess(', 'OpenProcessToken', 'GetTokenInformation', 'IsValidSid', 'EqualSid'])('fails closed on native query failure: %s', api => {
+    const vm = new Installer(); vm.nativeFailure = api; expect(() => vm.run('eshopVerifyInteractiveUser')).toThrow('QUIT:36'); expect(vm.events).not.toContain('addon-install')
+  })
+  it.each(['no-shell', 'other-session', 'remote-admin-session', 'console-unknown'])('rejects unverifiable interactive ownership: %s', failure => {
+    const vm = new Installer(); if (failure === 'no-shell') vm.shell = false; else if (failure === 'other-session') vm.shellSession = '2'; else vm.consoleSession = failure === 'console-unknown' ? '-1' : '2'; expect(() => vm.run('customInit')).toThrow('QUIT:36')
+  })
+  it('stops an inner elevation instance before the builder can skip the section preflight', () => {
+    const vm = new Installer(); vm.inner = true; expect(() => vm.run('customInit')).toThrow('QUIT:37'); expect(vm.events).toEqual([])
+  })
+  it('cancellation before the install section has no installer side effects', () => {
+    const vm = new Installer(); vm.run('customInit'); expect(vm.events).not.toContain('addon-install'); expect(vm.oldDesktop).toBe(true); expect(vm.addonAttempts).toBe(0)
+  })
+  it('refuses machine installation without pre-existing same-account elevation', () => {
+    const vm = new Installer(); vm.vars.installMode = 'all'; expect(() => vm.run('customInit')).toThrow('QUIT:8'); expect(vm.oldDesktop).toBe(true); expect(vm.addonAttempts).toBe(0)
+  })
+  it('rejects cross-account uninstall before removing the actual cashier Add-on', () => {
+    const vm = new Installer(); vm.user = 'another-admin'; expect(() => vm.run('customUnInit')).toThrow('QUIT:36'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
+  })
+  it.each(['dual-hive', 'wrong-path', 'forced-mode'])('rejects unsafe HKLM/HKCU handoff before dependency changes: %s', failure => {
+    const vm = new Installer()
+    if (failure === 'dual-hive') vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
+    if (failure === 'wrong-path') vm.setReg('HKCU', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', 'C:\\Other')
+    if (failure === 'forced-mode') { vm.registry.clear(); vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR') }
+    expect(() => vm.prepare()).toThrow(/QUIT:(4|6|7)/); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+  })
+  it.each(['CurrentUser', 'all'])('prepares dependency before the same-hive Desktop handoff: %s', mode => {
+    const vm = new Installer(); if (mode === 'all') { vm.registry.clear(); vm.vars.installMode = 'all'; vm.context = 'all'; vm.admin = true; vm.setReg('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR'); vm.setReg('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', "'\"$INSTDIR\\${UNINSTALL_FILENAME}\"'") }
+    vm.prepare(); expect(vm.events.indexOf('addon-install')).toBeLessThan(vm.events.indexOf('desktop-remove')); expect(vm.vars.eshopAddonPrepared).toBe('1'); expect(vm.context).toBe(mode === 'all' ? 'all' : 'current')
+    vm.prepare(); expect(vm.events.filter(e => e === 'desktop-remove')).toHaveLength(1)
+    vm.run('customInstall'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe(''); expect(vm.events.filter(e => e === 'addon-install')).toHaveLength(1)
+  })
+  it.each(['addon-install', 'shortcuts', 'registry'])('dependency failure preserves the predecessor and stops before Desktop replacement: %s', failure => {
+    const vm = new Installer(); vm.failAt = failure; expect(() => vm.prepare()).toThrow(/QUIT:/); expect(vm.oldDesktop).toBe(true); expect(vm.events).not.toContain('desktop-remove'); expect(vm.vars.eshopAddonPrepared).not.toBe('1')
+  })
+  it('retries only the same bound dependency after a failed attempt; no arbitrary adoption', () => {
+    const vm = new Installer(); vm.failAt = 'addon-install'; expect(() => vm.prepare()).toThrow('QUIT:20'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    vm.failAt = ''; vm.prepare(); expect(vm.oldDesktop).toBe(false); expect(vm.addonAttempts).toBe(2); expect(vm.vars.eshopAddonPrepared).toBe('1')
+  })
+  it.each(['PendingVersion', 'PendingDesktopPath', 'PendingMode', 'PendingInstallerSha256'])('rejects a recovery binding mismatch: %s', field => {
+    const vm = new Installer(); vm.failAt = 'addon-install'; expect(() => vm.prepare()).toThrow('QUIT:20'); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', field, 'another'); vm.failAt = ''; expect(() => vm.prepare()).toThrow('QUIT:40'); expect(vm.addonAttempts).toBe(1); expect(vm.oldDesktop).toBe(true)
+  })
+  it('cannot mutate a dependency when the running installer file cannot be hashed', () => {
+    const vm = new Installer(); vm.installerHash = 'error'; expect(() => vm.prepare()).toThrow('QUIT:41'); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+  })
+  it('preserves pending recovery if predecessor removal fails; never reports completed install', () => {
+    const vm = new Installer(); vm.failAt = 'desktop-remove'; expect(() => vm.prepare()).toThrow('QUIT:5'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe(''); expect(vm.events.some(e => e === 'registry-write:E-Shop Desktop')).toBe(false)
+  })
+  it('cannot commit without the pre-removal dependency gate', () => { const vm = new Installer(); expect(() => vm.run('customInstall')).toThrow('QUIT:38') })
+  it('does not claim automatic rollback after a generic builder/OS failure', () => {
+    const vm = new Installer(); vm.prepare(); expect(vm.oldDesktop).toBe(false); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe(''); expect(vm.events).not.toContain('rollback-success')
+  })
+  it('uses unique inline labels and a bounded safe-exit wait, without killing a process', () => {
+    const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = [0, 0, 603]; vm.run('eshopCheckNetworkAddonInstallState'); expect(vm.events).toContain('safe-exit')
+    expect(source.split('\n').filter(line => !line.trimStart().startsWith(';')).join('\n')).not.toMatch(/taskkill|_KillProcess|SetTokenInformation|DuplicateTokenEx/)
+  })
+  it('waits at most 120 polls before refusing a managed process that did not exit', () => {
+    const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = Array(122).fill(0)
+    expect(() => vm.run('eshopCheckNetworkAddonInstallState')).toThrow('QUIT:27'); expect(vm.events.filter(e => e === 'sleep:250')).toHaveLength(120); expect(vm.oldDesktop).toBe(true)
+  })
+})

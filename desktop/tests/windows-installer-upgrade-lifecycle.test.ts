@@ -167,7 +167,8 @@ describe('ES-DESKTOP-INSTALLER-UPGRADE-LIFECYCLE-FIX-01', () => {
     expect(installerInclude).toContain('!define /ifndef MUI_UNICON "${MUI_ICON}"')
     expect(installerInclude).toContain('!if "${MUI_ICON}" != "${MUI_UNICON}"')
     expect(installerInclude.match(/^\s*WriteRegStr HKCU "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/gm)).toHaveLength(1)
-    expect(installerInclude.match(/^\s*DeleteRegValue HKCU /gm)).toHaveLength(1)
+    expect(installerInclude.match(/^\s*DeleteRegValue HKCU "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/gm)).toHaveLength(1)
+    expect(installerInclude.match(/^\s*DeleteRegValue HKCU "\$\{ESHOP_NETWORK_ADDON_MARKER_KEY\}" Pending\w+/gm)).toHaveLength(4)
     expect(installerInclude).toContain('"${ESHOP_DESKTOP_AUTOSTART_VALUE}"')
   })
 

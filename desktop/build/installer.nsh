@@ -27,6 +27,94 @@
 !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
 !define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.10"
 
+Var /GLOBAL eshopInteractiveUserVerified
+
+; A shell-context switch does not change HKCU or the process token. Only the
+; actual interactive user's token may own the per-user Add-on and Run value.
+; Refuse missing shells, another session, another account and unreadable tokens.
+!macro eshopInteractiveUserFunction prefix
+Function ${prefix}eshopCheckInteractiveUser
+  System::Store S
+  StrCpy $eshopInteractiveUserVerified "0"
+  StrCpy $0 0
+  StrCpy $1 0
+  StrCpy $2 0
+  StrCpy $3 0
+  StrCpy $5 0
+  System::Call 'user32::GetShellWindow() p.r6'
+  StrCmp $6 0 eshopUserDone
+  System::Call 'user32::GetWindowThreadProcessId(p r6, *i.r7) i.r8'
+  StrCmp $8 0 eshopUserDone
+  StrCmp $7 0 eshopUserDone
+  System::Call 'kernel32::ProcessIdToSessionId(i r7, *i.r4) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call 'kernel32::GetCurrentProcessId() i.r8'
+  System::Call 'kernel32::ProcessIdToSessionId(i r8, *i.r9) i.r8'
+  StrCmp $8 0 eshopUserDone
+  StrCmp $4 $9 0 eshopUserDone
+  System::Call 'kernel32::WTSGetActiveConsoleSessionId() i.r8'
+  StrCmp $8 -1 eshopUserDone
+  StrCmp $4 $8 0 eshopUserDone
+  System::Call 'kernel32::OpenProcess(i 0x1000, i 0, i r7) p.r0'
+  StrCmp $0 0 eshopUserDone
+  System::Call 'advapi32::OpenProcessToken(p r0, i 8, *p.r1) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Alloc 256
+  Pop $2
+  StrCmp $2 0 eshopUserDone
+  System::Alloc 256
+  Pop $3
+  StrCmp $3 0 eshopUserDone
+  System::Call 'advapi32::GetTokenInformation(p r1, i 1, p r2, i 256, *i.r9) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call 'kernel32::GetCurrentProcess() p.r4'
+  System::Call 'advapi32::OpenProcessToken(p r4, i 8, *p.r5) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call 'advapi32::GetTokenInformation(p r5, i 1, p r3, i 256, *i.r9) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call '*$2(p.r6)'
+  System::Call '*$3(p.r7)'
+  System::Call 'advapi32::IsValidSid(p r6) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call 'advapi32::IsValidSid(p r7) i.r8'
+  StrCmp $8 0 eshopUserDone
+  System::Call 'advapi32::EqualSid(p r6, p r7) i.r8'
+  StrCmp $8 0 eshopUserDone
+  StrCpy $eshopInteractiveUserVerified "1"
+  eshopUserDone:
+  ${If} $5 != 0
+    System::Call 'kernel32::CloseHandle(p r5)'
+  ${EndIf}
+  ${If} $1 != 0
+    System::Call 'kernel32::CloseHandle(p r1)'
+  ${EndIf}
+  ${If} $0 != 0
+    System::Call 'kernel32::CloseHandle(p r0)'
+  ${EndIf}
+  System::Free $2
+  System::Free $3
+  System::Store L
+FunctionEnd
+!macroend
+!ifdef BUILD_UNINSTALLER
+  !insertmacro eshopInteractiveUserFunction "un."
+!else
+  !insertmacro eshopInteractiveUserFunction ""
+!endif
+
+!macro eshopVerifyInteractiveUser
+  !ifdef BUILD_UNINSTALLER
+    Call un.eshopCheckInteractiveUser
+  !else
+    Call eshopCheckInteractiveUser
+  !endif
+  ${If} $eshopInteractiveUserVerified != "1"
+    DetailPrint "Installer account must match the interactive Windows user. Installation stopped."
+    SetErrorLevel 36
+    Quit
+  ${EndIf}
+!macroend
+
 !macro eshopRestoreDesktopContext
   ${If} $installMode == "all"
     SetShellVarContext all
@@ -39,6 +127,7 @@
 !macroend
 
 !macro eshopVerifyInstallContext
+  !insertmacro eshopVerifyInteractiveUser
   ; initMultiUser owns mode selection and normal Windows elevation. Never
   ; migrate an existing installation to another hive, even via CLI switches.
   ReadRegStr $R5 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
@@ -56,6 +145,11 @@
   ${EndIf}
 
   ${If} $installMode == "all"
+    ${IfNot} ${UAC_IsAdmin}
+      DetailPrint "Start this installer already elevated as the same interactive Windows account."
+      SetErrorLevel 8
+      Quit
+    ${EndIf}
     SetShellVarContext all
     ${If} $R5 != ""
     ${OrIf} $R6 != ""
@@ -107,6 +201,8 @@
 !ifndef BUILD_UNINSTALLER
 Var /GLOBAL eshopDesktopInstallerPhase
 Var /GLOBAL eshopPriorUninstallHandled
+Var /GLOBAL eshopAddonPrepared
+Var /GLOBAL eshopInstallerSha256
 
 ; The custom include is expanded before electron-builder's installUtil.nsh, so
 ; its GetInQuotes helper is not available to customInit. Keep a private,
@@ -253,7 +349,7 @@ FunctionEnd
       SetErrorLevel 27
       Quit
     ${EndIf}
-    IntCmp $R3 120 eshopNetworkAddonExitTimeout_${ESHOP_MANAGED_ADDON_EXIT_ID} eshopNetworkAddonExitTimeout_${ESHOP_MANAGED_ADDON_EXIT_ID} eshopNetworkAddonExitSleep_${ESHOP_MANAGED_ADDON_EXIT_ID}
+    IntCmp $R3 120 eshopNetworkAddonExitTimeout_${ESHOP_MANAGED_ADDON_EXIT_ID} eshopNetworkAddonExitSleep_${ESHOP_MANAGED_ADDON_EXIT_ID} eshopNetworkAddonExitTimeout_${ESHOP_MANAGED_ADDON_EXIT_ID}
   eshopNetworkAddonExitSleep_${ESHOP_MANAGED_ADDON_EXIT_ID}:
     Sleep 250
     IntOp $R3 $R3 + 1
@@ -272,15 +368,24 @@ FunctionEnd
   !undef ESHOP_MANAGED_ADDON_EXIT_ID
 !macroend
 
-!macro eshopCheckNetworkAddonProcess
+!macro eshopCheckNetworkAddonProcess id
   ; Run before any Desktop predecessor handoff or Desktop file removal. A
   ; verified managed resident is asked to drain and exit; every other process
   ; state fails closed before files or registrations can be replaced.
-  !insertmacro eshopRequestManagedAddonExit ${__LINE__}
+  !insertmacro eshopRequestManagedAddonExit ${id}
 !macroend
 
 !macro eshopCheckNetworkAddonInstallState
-  !insertmacro eshopCheckNetworkAddonProcess
+  ; Recovery belongs to these exact outer installer bytes, including its
+  ; embedded dependency, not merely a reused version string or local marker.
+  ${StdUtils.HashFile} $eshopInstallerSha256 "SHA2-256" "$EXEPATH"
+  StrLen $R7 $eshopInstallerSha256
+  ${If} $R7 != 64
+    DetailPrint "The installer recovery identity could not be verified. Stopping."
+    SetErrorLevel 41
+    Quit
+  ${EndIf}
+  !insertmacro eshopCheckNetworkAddonProcess state
   ; Mirror the Add-on installer's fail-closed identity checks before the
   ; Desktop predecessor can be removed. An unrelated machine-wide install or
   ; malformed current-user install must never be silently replaced.
@@ -293,6 +398,37 @@ FunctionEnd
   ReadRegStr $R4 HKCU "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" InstallLocation
   ReadRegStr $R5 HKCU "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" UninstallString
   ReadRegStr $R6 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" Managed
+  ReadRegStr $R7 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion
+  ${If} $R7 != ""
+    ReadRegStr $R8 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingDesktopPath
+    ReadRegStr $R9 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingMode
+    ${If} $R7 != "${ESHOP_NETWORK_ADDON_VERSION}"
+    ${OrIf} $R8 != "$INSTDIR"
+    ${OrIf} $R9 != "$installMode"
+      DetailPrint "A different installer recovery is pending. Nothing was replaced."
+      SetErrorLevel 40
+      Quit
+    ${EndIf}
+    ReadRegStr $R8 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingInstallerSha256
+    ${If} $R8 != "$eshopInstallerSha256"
+      DetailPrint "Recovery requires the exact original installer file. Nothing was replaced."
+      SetErrorLevel 40
+      Quit
+    ${EndIf}
+    ; Retry only our fixed embedded installer, never an arbitrary registered
+    ; command. Its own fail-closed partial-install checks remain authoritative.
+    ${If} $R4 != ""
+    ${AndIf} $R4 != "${ESHOP_NETWORK_ADDON_ROOT}"
+      SetErrorLevel 29
+      Quit
+    ${EndIf}
+    ${If} $R5 != ""
+    ${AndIf} $R5 != '"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /currentuser'
+      SetErrorLevel 29
+      Quit
+    ${EndIf}
+    Goto eshopNetworkAddonStateChecked
+  ${EndIf}
   ${If} $R4 != ""
   ${OrIf} $R5 != ""
     ${If} $R6 != "true"
@@ -338,7 +474,7 @@ FunctionEnd
       SetErrorLevel 25
       Quit
     ${EndIf}
-    !insertmacro eshopCheckNetworkAddonProcess
+    !insertmacro eshopCheckNetworkAddonProcess uninstall
     IfFileExists "${ESHOP_NETWORK_ADDON_UNINSTALLER}" 0 eshopNetworkAddonUninstallerMissingPreflight
     ClearErrors
     ExecWait '"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /S' $R2
@@ -428,6 +564,9 @@ FunctionEnd
       !insertmacro eshopVerifyInstallContext
       SetShellVarContext current
       !insertmacro eshopCheckNetworkAddonInstallState
+      ${If} $eshopAddonPrepared != "1"
+        !insertmacro eshopPrepareNetworkAddon
+      ${EndIf}
       !insertmacro eshopRestoreDesktopContext
     ${EndIf}
     ${If} $eshopDesktopInstallerPhase == "install"
@@ -438,6 +577,13 @@ FunctionEnd
 !macroend
 
 !macro customInit
+  ; Builder skips the section process/predecessor check in an elevated inner
+  ; instance. Do not let that path bypass our pre-removal dependency gate.
+  ${If} ${UAC_IsInnerInstance}
+    DetailPrint "Restart the installer already elevated as the same interactive Windows account."
+    SetErrorLevel 37
+    Quit
+  ${EndIf}
   !insertmacro eshopVerifyInstallContext
   StrCpy $eshopDesktopInstallerPhase "init"
   !insertmacro customCheckAppRunning
@@ -467,10 +613,10 @@ FunctionEnd
   SetOutPath "$TEMP"
 !macroend
 
-!macro customInstall
+!macro eshopPrepareNetworkAddon
   SetShellVarContext current
-  ; The merchant-facing package owns the Add-on install. The Add-on remains a
-  ; separate runtime process and retains its own state/lifecycle implementation.
+  ; All fallible Add-on work precedes the Desktop predecessor handoff. The
+  ; existing Desktop and its user data are retained on any dependency failure.
   ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed"
   ReadRegStr $R2 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version"
   ${If} $R1 == "true"
@@ -479,12 +625,24 @@ FunctionEnd
     SetErrorLevel 24
     Quit
   ${EndIf}
-  IfFileExists "${ESHOP_NETWORK_ADDON_INSTALLER}" 0 eshopNetworkAddonInstallerMissing
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File /oname=eshop-network-addon-preflight.exe "${BUILD_RESOURCES_DIR}\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"
+  SetOutPath "$TEMP"
   ClearErrors
-  ExecWait '"${ESHOP_NETWORK_ADDON_INSTALLER}" /S' $R0
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion "${ESHOP_NETWORK_ADDON_VERSION}"
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingDesktopPath "$INSTDIR"
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingMode "$installMode"
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingInstallerSha256 "$eshopInstallerSha256"
+  ${If} ${Errors}
+    SetErrorLevel 39
+    Quit
+  ${EndIf}
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\eshop-network-addon-preflight.exe" /S' $R0
   ${If} ${Errors}
   ${OrIf} $R0 != 0
-    DetailPrint "The bundled Network Print Add-on installer failed with exit code $R0. Stopping."
+    DetailPrint "The Add-on install failed. Desktop was not replaced. Retry this same installer to repair the dependency before using Desktop."
     SetErrorLevel 20
     Quit
   ${EndIf}
@@ -502,17 +660,42 @@ FunctionEnd
   ${EndIf}
   ; /S must leave no resident process behind. Re-check the same managed
   ; lifecycle boundary before accepting registration and runtime artifacts.
-  !insertmacro eshopCheckNetworkAddonProcess
+  !insertmacro eshopCheckNetworkAddonProcess prepared
   !insertmacro eshopVerifyManagedAddonLifecycle
-  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"
+  ClearErrors
   WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version" "${ESHOP_NETWORK_ADDON_VERSION}"
-  WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
-  Goto eshopNetworkAddonInstallDone
-  eshopNetworkAddonInstallerMissing:
-    DetailPrint "The bundled Network Print Add-on payload is missing. Stopping."
-    SetErrorLevel 21
+  ${If} ${Errors}
+    SetErrorLevel 39
     Quit
-  eshopNetworkAddonInstallDone:
+  ${EndIf}
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"
+  ${If} ${Errors}
+    SetErrorLevel 39
+    Quit
+  ${EndIf}
+  StrCpy $eshopAddonPrepared "1"
+!macroend
+
+!macro customInstall
+  !insertmacro eshopVerifyInteractiveUser
+  ${If} $eshopAddonPrepared != "1"
+    DetailPrint "The pre-removal Add-on preparation was not completed. Stopping."
+    SetErrorLevel 38
+    Quit
+  ${EndIf}
+  SetShellVarContext current
+  ClearErrors
+  WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
+  ${If} ${Errors}
+    ; Pending recovery is retained: an installer retry must verify the same
+    ; dependency before another predecessor handoff, never a success flag.
+    SetErrorLevel 39
+    Quit
+  ${EndIf}
+  DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion
+  DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingDesktopPath
+  DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingMode
+  DeleteRegValue HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingInstallerSha256
   !insertmacro eshopRestoreDesktopContext
 !macroend
 

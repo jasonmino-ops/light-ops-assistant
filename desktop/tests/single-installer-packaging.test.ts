@@ -12,7 +12,7 @@ describe('single installer packaging contract', () => {
     const contract = read('scripts/single-installer-contract.mjs')
     expect(config).toContain('to: network-print-addon')
     expect(config).toContain('E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe')
-    expect(installer).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_INSTALLER}" /S\' $R0')
+    expect(installer).toContain('ExecWait \'"$PLUGINSDIR\\eshop-network-addon-preflight.exe" /S\' $R0')
     expect(installer).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts\' $R6')
     expect(installer).toContain('The managed Network Print Add-on shortcut contract could not be verified or repaired. Stopping.')
     expect(installer).toContain('SetErrorLevel 35')
@@ -30,15 +30,15 @@ describe('single installer packaging contract', () => {
     expect(installer).toContain('An independently installed Network Print Add-on cannot be adopted. Stopping.')
     expect(installer).toContain('ESHOP_NETWORK_ADDON_UNINSTALLER')
     expect(installer).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /S\' $R2')
-    expect(installer).toContain('!insertmacro eshopRequestManagedAddonExit ${__LINE__}')
+    expect(installer).toContain('!insertmacro eshopRequestManagedAddonExit ${id}')
     expect(installer).toContain('The managed Network Print Add-on did not exit safely before timeout. Stopping.')
     expect(installer).toContain('The managed Network Print Add-on executable is missing. Stopping.')
-    const install = installer.split('!macro customInstall\n')[1].split('!macroend')[0]
+    const install = installer.split('!macro eshopPrepareNetworkAddon\n')[1].split('!macroend')[0]
     expect(install.indexOf('!insertmacro eshopVerifyManagedAddonLifecycle')).toBeGreaterThan(
-      install.indexOf('ExecWait \'"${ESHOP_NETWORK_ADDON_INSTALLER}" /S\' $R0'),
+      install.indexOf('ExecWait \'"$PLUGINSDIR\\eshop-network-addon-preflight.exe" /S\' $R0'),
     )
     expect(install.indexOf('ExecWait \'"${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts\' $R6')).toBeGreaterThan(
-      install.indexOf('ExecWait \'"${ESHOP_NETWORK_ADDON_INSTALLER}" /S\' $R0'),
+      install.indexOf('ExecWait \'"$PLUGINSDIR\\eshop-network-addon-preflight.exe" /S\' $R0'),
     )
     expect(install.indexOf('ExecWait \'"${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts\' $R6')).toBeLessThan(
       install.indexOf('!insertmacro eshopVerifyManagedAddonLifecycle'),
@@ -61,7 +61,7 @@ describe('single installer packaging contract', () => {
       running.indexOf('!insertmacro eshopUninstallPriorVersion'),
     )
     expect(running).toContain('${If} $eshopDesktopInstallerPhase == "install"')
-    expect(uninit.indexOf('!insertmacro eshopPrepareManagedAddonUninstall')).toBeLessThan(
+    expect(uninit.indexOf('!insertmacro eshopUninstallCurrentUserAddon')).toBeLessThan(
       uninit.indexOf('SetOutPath "$TEMP"'),
     )
     expect(installer).toMatch(/\$\{IfNot\} \$\{isUpdated\}[\s\S]*?DeleteRegKey HKCU "\$\{ESHOP_NETWORK_ADDON_MARKER_KEY\}"/)

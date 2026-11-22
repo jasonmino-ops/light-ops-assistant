@@ -55,7 +55,7 @@ describe('ES-DESKTOP-AUTOSTART-01 Windows installer registration', () => {
   })
 
   it('deletes the exact registration during uninstall', () => {
-    const deletes = matchingLines(/^DeleteRegValue\b/)
+    const deletes = matchingLines(/^DeleteRegValue HKCU "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/)
 
     expect(deletes).toEqual([
       'DeleteRegValue HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}"',
