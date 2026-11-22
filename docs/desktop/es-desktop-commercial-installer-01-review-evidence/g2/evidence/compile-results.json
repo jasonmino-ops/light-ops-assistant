@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "install",
+    "exitCode": 0,
+    "fixtureOnly": true,
+    "executed": false,
+    "directory": "/private/tmp/es-g2-compile-only-vcs63ez2"
+  },
+  {
+    "mode": "uninstall",
+    "exitCode": 0,
+    "fixtureOnly": true,
+    "executed": false,
+    "directory": "/private/tmp/es-g2-compile-only-vcs63ez2"
+  }
+]

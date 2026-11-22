@@ -1,0 +1,13 @@
+{
+  "batch": "code",
+  "startedUTC": "2026-11-22T06:44:07.916184+00:00",
+  "elapsedSeconds": 32.18,
+  "status": "RETURNED",
+  "exitCode": 0,
+  "inputSHA256": "b778e116c4e92e46050b2bcc1a94fc8cff45e81910492d8e0b666ba2f78143d5",
+  "inputBytes": 48202,
+  "outputSHA256": "667a6a28323924e07ceef6e76b3837e21fe7458d1c2945e41fefd0280d9ed110",
+  "outputBytes": 7144,
+  "freshContext": true,
+  "noTools": true
+}

@@ -1,0 +1,34 @@
+{
+  "desktop/src/main/provider/providerSupervisor.ts": {
+    "sha256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12",
+    "equalsOriginalProduct": true
+  },
+  "desktop/src/main/provider/namedPipeClient.ts": {
+    "sha256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d",
+    "equalsOriginalProduct": true
+  },
+  "desktop/tests/provider-startup-retry.test.ts": {
+    "sha256": "eac5149fc69be9bc5c62a57bb6fd96f26aa6bf9be845d0decd61fd21bf5fb72b",
+    "equalsOriginalProduct": true
+  },
+  "desktop/src/main/managedPrintChildHandoff.ts": {
+    "sha256": "c50eb45a757d410ed903418487da3a9d29927548855c6afe89235757325a7855",
+    "equalsOriginalProduct": true
+  },
+  "desktop/tests/managed-print-child-handoff.test.ts": {
+    "sha256": "7d730a411460bc4f21c3e55ae201b9f0aa6b2da36e4ee06ee98c6dbd353443b3",
+    "equalsOriginalProduct": true
+  },
+  "e-shop-tray/src/managedPrintChildIdentity.ts": {
+    "sha256": "faae75428bb3594164611a7b92ae40c7d24668d59d6475e273d35c73c78bfd99",
+    "equalsOriginalProduct": true
+  },
+  "e-shop-tray/tests/managed-print-child-identity.test.ts": {
+    "sha256": "15152a4adb29fdf51ea38ddec5bccf90f99d130ec6e059b2ab7a08ae7483db8c",
+    "equalsOriginalProduct": true
+  },
+  "e-shop-tray/tests/network-addon-entry.test.ts": {
+    "sha256": "bcb5bb23c1afa82f54a4939e90b85a631bc0d487507b9085a24c010f1954d118",
+    "equalsOriginalProduct": true
+  }
+}

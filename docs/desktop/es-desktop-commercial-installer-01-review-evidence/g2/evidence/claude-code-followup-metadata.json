@@ -1,0 +1,12 @@
+{
+  "startedUTC": "2026-11-22T06:45:55.007970+00:00",
+  "elapsedSeconds": 180.01,
+  "status": "TIMED_OUT_NO_RESULT",
+  "exitCode": null,
+  "inputSHA256": "76a5e054671f6371efec2c073cf91d553c4e2b1616f0b8b7f4f09c2f4dff7956",
+  "inputBytes": 53876,
+  "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "outputBytes": 0,
+  "freshContext": true,
+  "noTools": true
+}

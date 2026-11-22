@@ -1,0 +1,25 @@
+MakeNSIS v3.04 - Copyright 1999-2018 Contributors
+See the file COPYING for license details.
+Credits can be found in the Users Manual.
+
+Processing script file: "/private/tmp/es-g2-compile-only-vcs63ez2/uninstall.nsi" (UTF8)
+
+Processed 1 file, writing output (x86-unicode):
+warning 6001: Variable "installMode" not referenced or never set, wasting memory!
+
+Output: "/private/tmp/es-g2-compile-only-vcs63ez2/uninstall-COMPILE-ONLY.exe"
+Install: 1 page (64 bytes), 1 section (32792 bytes), 2 instructions (56 bytes), 183 strings (1174 bytes), 1 language table (194 bytes).
+Uninstall: 1 page (128 bytes), 1 section (32792 bytes), 376 instructions (10528 bytes), 729 strings (8270 bytes), 1 language table (198 bytes).
+
+Using zlib compression.
+
+EXE header size:               37888 / 39424 bytes
+Install code:                    781 / 18288 bytes
+Install data:                      0 / 8 bytes
+Uninstall code+data:           20821 / 21340 bytes
+CRC (0x0EEA6807):                  4 / 4 bytes
+
+Total size:                    59494 / 79064 bytes (75.2%)
+
+1 warning:
+  6001: Variable "installMode" not referenced or never set, wasting memory!

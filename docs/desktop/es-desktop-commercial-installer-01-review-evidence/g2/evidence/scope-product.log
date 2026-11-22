@@ -1,0 +1,8 @@
+desktop/build/installer.nsh ALLOWED
+desktop/tests/single-installer-packaging.test.ts ALLOWED
+desktop/tests/windows-autostart-installer.test.ts ALLOWED
+desktop/tests/windows-installer-allusers.test.ts ALLOWED
+desktop/tests/windows-installer-upgrade-lifecycle.test.ts ALLOWED
+desktop/tests/windows-installer-user-recovery.test.ts ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2/READINESS-AUTHORIZATION.md ALLOWED
+PASS

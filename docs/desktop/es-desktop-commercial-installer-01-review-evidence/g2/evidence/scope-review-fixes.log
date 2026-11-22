@@ -1,0 +1,5 @@
+desktop/tests/windows-installer-allusers.test.ts ALLOWED
+desktop/tests/windows-installer-upgrade-lifecycle.test.ts ALLOWED
+desktop/tests/windows-autostart-installer.test.ts ALLOWED
+desktop/tests/windows-installer-user-recovery.test.ts ALLOWED
+PASS

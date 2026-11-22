@@ -1,0 +1,26 @@
+{
+  "meaning": "Syntax/link fixtures only; dummy child/uninstaller payloads; generated fixture exes NEVER EXECUTED; not a Desktop commercial installer",
+  "nsisSourceSHA256": "20206065d5ad5f893f9a1283119dce34ee0ff8d95cbdeb2727a60d966d37ffab",
+  "compilerSHA256": "f409ceaceb3a424c60f897d826a9bf894b6c6a67c7aae0b44c705c03c981fcb3",
+  "pluginSHA256": {
+    "StdUtils.dll": "b72e9013a6204e9f01076dc38dabbf30870d44dfc66962adbf73619d4331601e",
+    "UAC.dll": "2f7f8fc05dc4fd0d5cda501b47e4433357e887bbfed7292c028d99c73b52dc08",
+    "nsProcess.dll": "30c6c3dd3cc7fcea6e6081ce821adc7b2888542dae30bf00e881c0a105eb4d11"
+  },
+  "fixtureResults": [
+    {
+      "mode": "install",
+      "exitCode": 0,
+      "fixtureOnly": true,
+      "executed": false,
+      "directory": "/private/tmp/es-g2-compile-only-vcs63ez2"
+    },
+    {
+      "mode": "uninstall",
+      "exitCode": 0,
+      "fixtureOnly": true,
+      "executed": false,
+      "directory": "/private/tmp/es-g2-compile-only-vcs63ez2"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "productCommit": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "implementationCommit": "08dba13af7576e430c7cad796a6011c48c08f842",
+  "installerBytesUnchangedFromImplementation": true,
+  "focused": {
+    "pass": 64,
+    "fail": 0
+  },
+  "fullDesktop": {
+    "total": 497,
+    "pass": 494,
+    "fail": 2,
+    "skip": 1,
+    "status": "BLOCKED",
+    "baselineFailureSetUnchanged": true
+  },
+  "typecheck": "PASS",
+  "compile": "PASS_AT_UNCHANGED_IMPLEMENTATION",
+  "nsisHookCompileOnly": "PASS_INSTALL_AND_UNINSTALL_NEVER_EXECUTED",
+  "v2Invariants": "PASS_3_OF_3",
+  "p1P3Hashes": "UNCHANGED_8_OF_8",
+  "nativeWindows": "NOT_RUN",
+  "rootCORE": "BLOCKED_NOT_EXECUTED",
+  "signing": "NOT_CONFIGURED",
+  "commercialInstaller": null,
+  "sourceReview": "UNKNOWN",
+  "testQualityReview": "PASS_BOUNDED",
+  "candidateGate": "BLOCKED"
+}

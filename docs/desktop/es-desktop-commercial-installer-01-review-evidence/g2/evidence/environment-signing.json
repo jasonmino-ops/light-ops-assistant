@@ -1,0 +1,69 @@
+{
+  "observedUTC": "2026-11-22T06:41:45.078268+00:00",
+  "windowsConnectionsMade": false,
+  "sources": {
+    "vms": [
+      {
+        "id": "54286286-2b69-4b8e-be5a-00d34bbfd08a",
+        "name": "ES-H5-Renderer-Ubuntu-24.04-ARM64",
+        "state": "stopped",
+        "cpu": {
+          "cpus": 2,
+          "auto": "off",
+          "VT-x": true,
+          "hotplug": false,
+          "accl": "high",
+          "mode": "64",
+          "type": "arm"
+        },
+        "networkType": "shared",
+        "sharedProfile": false
+      },
+      {
+        "id": "932132fd-2d78-429c-ba3f-1f7565b365f2",
+        "name": "Windows 11",
+        "state": "stopped",
+        "cpu": {
+          "cpus": 4,
+          "auto": "on",
+          "VT-x": true,
+          "hotplug": false,
+          "accl": "high",
+          "mode": "64",
+          "type": "arm"
+        },
+        "networkType": "bridged",
+        "sharedProfile": true
+      }
+    ],
+    "networkInventory": [
+      {
+        "host": "DESKTOP-N39GSA4",
+        "os": "windows",
+        "online": true,
+        "nonBusinessQualified": false
+      },
+      {
+        "host": "PC-20260119FZUI",
+        "os": "windows",
+        "online": false,
+        "nonBusinessQualified": false
+      },
+      {
+        "host": "PC-202510221653",
+        "os": "windows",
+        "online": true,
+        "nonBusinessQualified": false
+      },
+      {
+        "host": "DESKTOP-E475FJ4",
+        "os": "windows",
+        "online": false,
+        "nonBusinessQualified": false
+      }
+    ]
+  },
+  "signingEnvironmentVariableNames": [],
+  "signerAvailability": "UNKNOWN_NOT_CONFIGURED",
+  "sourceGuardChanged": false
+}

@@ -1,0 +1,13 @@
+{
+  "batch": "tests",
+  "startedUTC": "2026-11-22T06:44:07.916359+00:00",
+  "elapsedSeconds": 210.01,
+  "status": "TIMED_OUT_NO_RESULT",
+  "exitCode": null,
+  "inputSHA256": "45256e57440fc280cdeb6d4d6fed1bb4b893b2d2a42533ba3db3f31d812af6c6",
+  "inputBytes": 56997,
+  "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "outputBytes": 0,
+  "freshContext": true,
+  "noTools": true
+}

@@ -1,0 +1,12 @@
+{
+  "startedUTC": "2026-11-22T06:48:24.084971+00:00",
+  "elapsedSeconds": 70.94,
+  "status": "RETURNED",
+  "exitCode": 0,
+  "inputSHA256": "23dabd190b7293891420a88ac457b079b507e2961e9eecb2dc5191c2cedc09d6",
+  "inputBytes": 29008,
+  "outputSHA256": "fd6b17d48a74c4fea2bce8fbbe2289bfcc492cae57c06e2bc36b47fc1492f0e7",
+  "outputBytes": 5040,
+  "freshContext": true,
+  "noTools": true
+}
