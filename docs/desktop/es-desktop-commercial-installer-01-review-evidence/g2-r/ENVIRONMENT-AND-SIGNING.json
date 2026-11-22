@@ -1,0 +1,75 @@
+{
+  "observedUTC": "2026-11-22T12:37:02.950543+00:00",
+  "windowsConnectionsMade": false,
+  "vmMutations": false,
+  "sources": {
+    "vms": [
+      {
+        "id": "54286286-2b69-4b8e-be5a-00d34bbfd08a",
+        "name": "ES-H5-Renderer-Ubuntu-24.04-ARM64",
+        "state": "stopped",
+        "cpu": {
+          "cpus": 2,
+          "auto": "off",
+          "VT-x": true,
+          "hotplug": false,
+          "accl": "high",
+          "mode": "64",
+          "type": "arm"
+        },
+        "network": "shared",
+        "sharedProfile": false
+      },
+      {
+        "id": "932132fd-2d78-429c-ba3f-1f7565b365f2",
+        "name": "Windows 11",
+        "state": "stopped",
+        "cpu": {
+          "cpus": 4,
+          "auto": "on",
+          "VT-x": true,
+          "hotplug": false,
+          "accl": "high",
+          "mode": "64",
+          "type": "arm"
+        },
+        "network": "bridged",
+        "sharedProfile": true
+      }
+    ],
+    "windowsPeers": [
+      {
+        "host": "DESKTOP-N39GSA4",
+        "os": "windows",
+        "online": true,
+        "nonBusinessQualification": "UNKNOWN_OR_PROTECTED"
+      },
+      {
+        "host": "PC-20260119FZUI",
+        "os": "windows",
+        "online": false,
+        "nonBusinessQualification": "UNKNOWN_OR_PROTECTED"
+      },
+      {
+        "host": "PC-202510221653",
+        "os": "windows",
+        "online": false,
+        "nonBusinessQualification": "UNKNOWN_OR_PROTECTED"
+      },
+      {
+        "host": "DESKTOP-E475FJ4",
+        "os": "windows",
+        "online": false,
+        "nonBusinessQualification": "UNKNOWN_OR_PROTECTED"
+      }
+    ]
+  },
+  "signingVariableNames": [],
+  "signerConfigured": false,
+  "organizationSignerAvailability": "UNKNOWN",
+  "unchangedSigningAndReleaseGuardSHA256": {
+    "e-shop-tray/scripts/build-network-addon.mjs": "fc7bee4fabd9280a6f8a90e7088e96624c2e7826fd505895aec029ffb5dd0ef8",
+    "e-shop-tray/network-addon/electron-builder.cjs": "81962606c88086a8de8b39858375011430d5870204e74404380577c3538d9d4a",
+    "desktop/scripts/single-installer-contract.mjs": "a85d5c3289255527c3e6841002cc63fb4b069fafe66fc280b3c675f501718f04"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "phase": "G2-R",
+  "product": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "startedUTC": "2026-11-22T12:36:31.707657+00:00",
+  "elapsedSeconds": 210.03,
+  "status": "TIMED_OUT_NO_RESULT",
+  "exitCode": null,
+  "inputSHA256": "264e7894ff86ba1bd5dc36ab5d8332356e9a5f75c0b79255d680c5dae29dfd61",
+  "inputBytes": 171532,
+  "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "outputBytes": 0,
+  "stderrBytes": 0,
+  "freshContext": true,
+  "toolsEnabled": false,
+  "sessionPersistence": false,
+  "structuredVerdictRequired": true
+}

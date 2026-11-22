@@ -1,0 +1,18 @@
+{
+  "installer.nsi": {
+    "matchesG1FrozenEvidenceSnapshot": true,
+    "sha256": "468de2e9587b9036b3b025719c2843745d5224758851b04a56d95d90ed768b6e"
+  },
+  "installSection.nsh": {
+    "matchesG1FrozenEvidenceSnapshot": true,
+    "sha256": "74c4dbb4163cdd90ca4850b75d304e916235c882d6af7b5cdad63bffbc977072"
+  },
+  "multiUser.nsh": {
+    "matchesG1FrozenEvidenceSnapshot": true,
+    "sha256": "afa9046492317e72e79e022cdb1f42edba4687ea605300bfc01c002f3106201c"
+  },
+  "multiUserUi.nsh": {
+    "matchesG1FrozenEvidenceSnapshot": true,
+    "sha256": "f7a4524244e68dc0782a759e076e5e55fadef0f22bbccf33100a4ab59d69c066"
+  }
+}

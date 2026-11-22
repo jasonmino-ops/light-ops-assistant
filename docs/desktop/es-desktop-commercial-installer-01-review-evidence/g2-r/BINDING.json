@@ -1,0 +1,117 @@
+{
+  "task": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "phase": "G2-R",
+  "createdUTC": "2026-11-22T12:35:22.941301+00:00",
+  "productCommit": "03491093338d69d13dec694f51f9839e7f60ac30",
+  "baseline": "cc0ef52a42aa193284260c072c8d470a27ba4c73",
+  "evidenceHead": "87812fc4da5ede532e2d21735c9413a516edb775",
+  "reviewPack": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/P2-SOURCE-REVIEW-PACK.md",
+  "reviewPackSHA256": "264e7894ff86ba1bd5dc36ab5d8332356e9a5f75c0b79255d680c5dae29dfd61",
+  "bytes": 171532,
+  "sourceFiles": [
+    {
+      "path": "desktop/build/installer.nsh",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "20206065d5ad5f893f9a1283119dce34ee0ff8d95cbdeb2727a60d966d37ffab",
+      "kind": "complete-source"
+    },
+    {
+      "path": "desktop/tests/windows-installer-user-recovery.test.ts",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "103324674632739c8729c53759873d7c3ebb7fc52ab72ea62284634e9cdd24b9",
+      "kind": "complete-source"
+    },
+    {
+      "path": "desktop/tests/windows-installer-allusers.test.ts",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "eac9080338cc61b12d4c2e198f210a860074e836c738bbf86cae23b07d24b119",
+      "kind": "complete-source"
+    },
+    {
+      "path": "desktop/tests/windows-autostart-installer.test.ts",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "5025ebff8d2815789fce4357d7e4ef3454d1f25abf977d369c2d4949bff29f7f",
+      "kind": "complete-source"
+    },
+    {
+      "path": "desktop/tests/windows-installer-upgrade-lifecycle.test.ts",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "393c0e964f4f456e9eb4711e6cb8df94905d3a3b19680cf0a4c1ee0bd5729f38",
+      "kind": "complete-source"
+    },
+    {
+      "path": "desktop/tests/single-installer-packaging.test.ts",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "c0cab1647b9ee928d7bd4a032d4a22538c61e164fb4334f8584bfd0088f73d5b",
+      "kind": "complete-source"
+    },
+    {
+      "path": "e-shop-tray/network-addon/installer.nsh",
+      "commit": "03491093338d69d13dec694f51f9839e7f60ac30",
+      "sha256": "82d9505545ee64b819f62edb229063e44657a1999e532cf4aacfd0feb231c746",
+      "kind": "complete-necessary-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/installer.nsi",
+      "lines": [
+        1,
+        124
+      ],
+      "wholeFileSHA256": "468de2e9587b9036b3b025719c2843745d5224758851b04a56d95d90ed768b6e",
+      "kind": "locked-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/installSection.nsh",
+      "lines": [
+        1,
+        110
+      ],
+      "wholeFileSHA256": "74c4dbb4163cdd90ca4850b75d304e916235c882d6af7b5cdad63bffbc977072",
+      "kind": "locked-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/multiUser.nsh",
+      "lines": [
+        1,
+        93
+      ],
+      "wholeFileSHA256": "afa9046492317e72e79e022cdb1f42edba4687ea605300bfc01c002f3106201c",
+      "kind": "locked-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/multiUserUi.nsh",
+      "lines": [
+        1,
+        230
+      ],
+      "wholeFileSHA256": "f7a4524244e68dc0782a759e076e5e55fadef0f22bbccf33100a4ab59d69c066",
+      "kind": "complete-locked-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/uninstaller.nsh",
+      "lines": [
+        1,
+        245
+      ],
+      "wholeFileSHA256": "cf22e42a863c186e281e208abd7574af2863c080f1fb6567fe6ee05c439c0f24",
+      "kind": "complete-locked-context"
+    },
+    {
+      "path": "desktop/node_modules/app-builder-lib/templates/nsis/include/installUtil.nsh",
+      "lines": [
+        142,
+        248
+      ],
+      "wholeFileSHA256": "97bd546b5cd2aaf16b77bc9e2be8a18962dd74ab5c4d23b35b163ca89bf4dd2a",
+      "kind": "locked-context"
+    }
+  ],
+  "P1P3Preserved": true,
+  "G2EvidenceChecksumsVerified": 43,
+  "productFilesVerified": 7,
+  "testCases": 64,
+  "sourceChanges": false,
+  "nativeWindows": "NOT_RUN",
+  "presentationNote": "New test addition is shown once as complete source; existing-file delta exact. Full UI/uninstaller context included.",
+  "builderContextMatchesG1Evidence": true
+}

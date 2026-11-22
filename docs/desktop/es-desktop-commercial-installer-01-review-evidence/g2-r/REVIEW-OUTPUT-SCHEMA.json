@@ -1,0 +1,120 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_verdict",
+    "reviewed_product",
+    "review_pack_sha256",
+    "reviewer_declaration",
+    "blocking_issues",
+    "nonblocking_issues",
+    "boundary_violations",
+    "missing_evidence",
+    "architecture_risks",
+    "acceptance_recommendation"
+  ],
+  "properties": {
+    "source_verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN"
+      ]
+    },
+    "reviewed_product": {
+      "const": "03491093338d69d13dec694f51f9839e7f60ac30"
+    },
+    "review_pack_sha256": {
+      "const": "264e7894ff86ba1bd5dc36ab5d8332356e9a5f75c0b79255d680c5dae29dfd61"
+    },
+    "reviewer_declaration": {
+      "type": "object",
+      "required": [
+        "materials_received",
+        "shared_implementer_context",
+        "edited_files",
+        "executed_tests"
+      ],
+      "properties": {
+        "materials_received": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shared_implementer_context": {
+          "const": false
+        },
+        "edited_files": {
+          "const": false
+        },
+        "executed_tests": {
+          "const": false
+        }
+      }
+    },
+    "blocking_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "risk",
+          "file",
+          "line",
+          "evidence",
+          "minimal_correction"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "minimal_correction": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nonblocking_issues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "boundary_violations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "architecture_risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "acceptance_recommendation": {
+      "type": "string"
+    }
+  }
+}

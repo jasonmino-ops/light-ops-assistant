@@ -1,0 +1,13 @@
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/BINDING.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/BUILDER-CONTEXT-CHECK.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/CHECKSUMS.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/CLAUDE-AUTOMATIC-METADATA.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/CLAUDE-AUTOMATIC.stderr.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/CLAUDE-AUTOMATIC.stdout.txt ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/ENVIRONMENT-AND-SIGNING.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/P2-SOURCE-REVIEW-PACK.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/READ-ME-FIRST.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/REVIEW-OUTPUT-SCHEMA.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/REVIEW-RESULT.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g2-r/SCOPE.log ALLOWED
+PASS
