@@ -1,0 +1,23 @@
+{
+  "clientDate": "2026-11-23",
+  "startingHead": "6230d40bbe6595e0eeb0744622a0fd66cc32887b",
+  "productBase": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "candidate": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "branch": "codex/es-desktop-commercial-installer-01",
+  "worktree": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant",
+  "trustedMain": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "freshFetch": true,
+  "productionAliasReadback": {
+    "sha": "b36c47e137693e067a7d26d40706df8f89610f29",
+    "deployment": "dpl_Enq3R1v2BezAHNh7G1mW6KYdj53g",
+    "state": "READY",
+    "alias": "elifekh.com",
+    "project": "prj_Ld76p2KNULYeu7mcf40vTG0EprY1"
+  },
+  "lineage": "CLEAN PASS CONTENT_SUBSET",
+  "strictAncestry": false,
+  "docsOnlyExceptionUsed": false,
+  "existingAuthorizedBranchReused": true,
+  "externalMutations": false,
+  "V727ReadOnlyQueries": true
+}

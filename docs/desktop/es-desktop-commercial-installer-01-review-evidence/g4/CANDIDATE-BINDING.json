@@ -1,0 +1,22 @@
+{
+  "candidate": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "parentG3": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "startingEvidence": "6230d40bbe6595e0eeb0744622a0fd66cc32887b",
+  "tree": "85215c70731dddc00892f1f4793573559bbb4ed5",
+  "productPathSHA256": {
+    "desktop/build/installer.nsh": "c8e3c709d8e1547e5d2e42296969c16af83056069c09d13c701386e803f1b203",
+    "desktop/build/current-user-mode.nsh": "1942e4871bf2984ea1ed773fdf6329edda341b4415f4dc8bb0436ecdd2ab84f9",
+    "desktop/electron-builder.yml": "d79bdc50332218b47e21c284141042fdedbdc5f057f27c7d1df7077d6638b0f9",
+    "desktop/tests/windows-installer-user-recovery.test.ts": "826b84350b5e2db60a958977e3bdf28614a73d9112474d471642093bcbbbc37a",
+    "desktop/tests/windows-installer-current-user.test.ts": "74836306a2dfe8434dba093a86368d2693cdd961f9caf6bb8d349902eba40928"
+  },
+  "deltaSHA256": "6908a8ed67b1e499ad6c94030631942c3162df6ff7fe2997d944b1641ee660c0",
+  "scope": "Windows native AMD64 / current-user / unelevated / single fixed cashier account",
+  "allUsers": "EXCLUDED_SAFE_REJECTION",
+  "p1p3": "SOURCE_PRESERVED",
+  "installerVersion": "0.2.0-pilot.2 unchanged source; no new commercial installer",
+  "installerSHA256": null,
+  "commercialInstallerBuilt": false,
+  "review": "UNKNOWN_240S_TIMEOUT_NO_VERDICT",
+  "buildAdmission": "BLOCKED"
+}

@@ -1,0 +1,48 @@
+{
+  "candidate": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "parent": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "focused": "116/116 PASS",
+  "typecheckExitCode": 0,
+  "compileExitCode": 0,
+  "nsisCompile": "2 dummy fixture PASS, never executed",
+  "candidateCounts": {
+    "numTotalTests": 593,
+    "numPassedTests": 590,
+    "numFailedTests": 2,
+    "numPendingTests": 1
+  },
+  "parentCounts": {
+    "numTotalTests": 561,
+    "numPassedTests": 558,
+    "numFailedTests": 2,
+    "numPendingTests": 1
+  },
+  "rawStatus": "BLOCKED",
+  "failedIdentitiesAndDiagnosticsEqualParent": true,
+  "failures": [
+    {
+      "file": "release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source",
+      "diagnostic": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    },
+    {
+      "file": "release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes",
+      "diagnostic": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    }
+  ],
+  "parentLogSHA256": "37a107a79d77c9a3702986bbc754b6ba457f0ff5c3a4b672094728873ba9eb35",
+  "cachedRuntimeEnvironmentReused": {
+    "cachedRuntimeVersion": "33.4.11",
+    "archiveSHA256": "9c763751c280b20ec93cecdc7f369bed876fc6728863a9ba5d7435096401f048",
+    "matchesInstalledElectronChecksum": true,
+    "overrideDistPath": "/private/tmp/es-g3-electron-tests-mw0ubyb8",
+    "runtimeExecuted": false,
+    "purpose": "Resolve installed npm electron package import; no dependency or repository modification"
+  },
+  "noNewAssertionFailureIdentity": true,
+  "importantLimit": "G4 intentionally changes frozen builder/NSIS bytes; matching existing earliest Foundation failure does not waive exact new successor authorization or prove every masked later hash check would pass",
+  "windowsInstallerLifecycle": "NOT_RUN",
+  "signing": "NOT_CONFIGURED",
+  "commercialInstaller": "NOT_BUILT"
+}

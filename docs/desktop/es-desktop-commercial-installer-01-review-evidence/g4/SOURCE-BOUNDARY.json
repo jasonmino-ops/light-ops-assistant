@@ -1,0 +1,22 @@
+{
+  "candidate": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "comparedAgainstG3": "e6da0c2870b65f07312d3286db4c172d74eef1f0",
+  "unchangedTrees": [
+    "desktop/src",
+    "e-shop-tray",
+    "app",
+    "lib",
+    "prisma"
+  ],
+  "v2Invariants": "3/3 PASS",
+  "goldenProviderExactByteComparisons": {
+    "desktop/src/main/provider/providerSupervisor.ts": {
+      "sha256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12",
+      "equalsDiamondGoldenSource": true
+    },
+    "desktop/src/main/provider/namedPipeClient.ts": {
+      "sha256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d",
+      "equalsDiamondGoldenSource": true
+    }
+  }
+}

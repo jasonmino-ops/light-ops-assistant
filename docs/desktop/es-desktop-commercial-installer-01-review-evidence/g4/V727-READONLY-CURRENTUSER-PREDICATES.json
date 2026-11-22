@@ -1,0 +1,71 @@
+{
+  "MachineRegistrations": [
+    {
+      "Key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+      "View": "Registry64",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+      "View": "Registry64",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+      "View": "Registry64",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+      "View": "Registry64",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+      "View": "Registry64",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+      "View": "Registry32",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+      "View": "Registry32",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+      "View": "Registry32",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+      "View": "Registry32",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    },
+    {
+      "Key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+      "View": "Registry32",
+      "ReadStatus": "READ_OK",
+      "Present": false
+    }
+  ],
+  "UACPolicy": {
+    "EnableLUA": 1,
+    "FilterAdministratorToken": 0
+  },
+  "ComputerName": "PC-20260119FZUI",
+  "InstallerOrPrintExecuted": false,
+  "ReadOnly": true
+}

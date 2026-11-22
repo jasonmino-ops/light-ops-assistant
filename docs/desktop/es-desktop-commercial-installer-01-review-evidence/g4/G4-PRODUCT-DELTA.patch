@@ -1,0 +1,433 @@
+diff --git a/desktop/build/current-user-mode.nsh b/desktop/build/current-user-mode.nsh
+new file mode 100644
+index 0000000000000000000000000000000000000000..5639dfa7f4eb8a0872d2f8aa1902a2759d2ce41f
+--- /dev/null
++++ b/desktop/build/current-user-mode.nsh
+@@ -0,0 +1,7 @@
++; Loaded by customHeader after assistedInstaller defines initMultiUser, and
++; before the installer/uninstaller expands that macro. No machine fallback.
++!macro setInstallModePerAllUsers
++  DetailPrint "Machine installation is unsupported by this current-user package. Stopping."
++  SetErrorLevel 44
++  Quit
++!macroend
+diff --git a/desktop/build/installer.nsh b/desktop/build/installer.nsh
+index 3af3aebe4e1e0361dd481692ac2e96177c1c8aef..843acc053864d0ccc9d1686681812bd2408dac7d 100644
+--- a/desktop/build/installer.nsh
++++ b/desktop/build/installer.nsh
+@@ -7,6 +7,7 @@
+ ; includes. Load LogicLib here because the managed Add-on safe-exit function
+ ; uses the fail-closed ${If}/${ElseIf} predicates during parsing.
+ !include LogicLib.nsh
++!include x64.nsh
+ 
+ ; electron-builder 25 writes the embedded uninstaller and then patches its
+ ; icon. Keep both icons byte-compatible so that patching cannot invalidate the
+@@ -32,6 +33,69 @@
+ 
+ Var /GLOBAL eshopInteractiveUserVerified
+ Var /GLOBAL eshopInteractiveUserSid
++Var /GLOBAL eshopMachineKeyStatus
++
++; Reject presence AND unreadable state, including partial/empty registrations.
++; Both registry views matter even though this package itself is native x64.
++!macro eshopRejectMachineKey key view
++  System::Store S
++  StrCpy $0 0
++  StrCpy $1 -1
++  System::Call 'advapi32::RegOpenKeyExW(p 0x80000002, w "${key}", i 0, i ${view}, *p.r0) i.r1'
++  StrCpy $eshopMachineKeyStatus $1
++  ${If} $1 == 0
++  ${AndIf} $0 != 0
++    System::Call 'advapi32::RegCloseKey(p r0)'
++  ${EndIf}
++  System::Store L
++  ${If} $eshopMachineKeyStatus != 2
++  ${AndIf} $eshopMachineKeyStatus != 3
++    DetailPrint "A machine-wide installation or unreadable registration is incompatible with this current-user package. Nothing was replaced."
++    SetErrorLevel 46
++    Quit
++  ${EndIf}
++!macroend
++
++!macro eshopVerifyCurrentUserScope
++  ${IfNot} ${IsNativeAMD64}
++    DetailPrint "This package requires native Windows x64. Stopping."
++    SetErrorLevel 45
++    Quit
++  ${EndIf}
++  ${If} ${UAC_IsInnerInstance}
++    SetErrorLevel 37
++    Quit
++  ${EndIf}
++  !insertmacro eshopRequireUnelevatedLifecycle
++  ; Use the same parameter parser as the builder's isForAllUsers predicate.
++  ${StdUtils.TestParameter} $R0 "allusers"
++  ${If} $R0 != "false"
++    DetailPrint "This package supports current-user installation only. Stopping."
++    SetErrorLevel 44
++    Quit
++  ${EndIf}
++  !insertmacro eshopRejectMachineKey "${INSTALL_REGISTRY_KEY}" 0x20119
++  !insertmacro eshopRejectMachineKey "${UNINSTALL_REGISTRY_KEY}" 0x20119
++  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" 0x20119
++  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" 0x20119
++  !insertmacro eshopRejectMachineKey "${ESHOP_DESKTOP_OWNER_KEY}" 0x20119
++  !insertmacro eshopRejectMachineKey "${INSTALL_REGISTRY_KEY}" 0x20219
++  !insertmacro eshopRejectMachineKey "${UNINSTALL_REGISTRY_KEY}" 0x20219
++  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" 0x20219
++  !insertmacro eshopRejectMachineKey "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" 0x20219
++  !insertmacro eshopRejectMachineKey "${ESHOP_DESKTOP_OWNER_KEY}" 0x20219
++!macroend
++
++!macro preInit
++  !ifndef BUILD_UNINSTALLER
++    !insertmacro eshopVerifyCurrentUserScope
++  !endif
++!macroend
++
++!macro customInstallMode
++  !insertmacro eshopVerifyCurrentUserScope
++  StrCpy $isForceCurrentInstall "1"
++!macroend
+ 
+ ; A shell-context switch does not change HKCU or the process token. Only the
+ ; actual interactive user's token may own the per-user Add-on and Run value.
+@@ -178,6 +242,12 @@ FunctionEnd
+ !macroend
+ 
+ !macro eshopVerifyInstallContext
++  !insertmacro eshopVerifyCurrentUserScope
++  ${If} $installMode != "CurrentUser"
++    DetailPrint "An unsupported Desktop installation context was selected. Stopping."
++    SetErrorLevel 44
++    Quit
++  ${EndIf}
+   !insertmacro eshopVerifyInteractiveUser
+   ; initMultiUser owns mode selection and normal Windows elevation. Never
+   ; migrate an existing installation to another hive, even via CLI switches.
+@@ -593,6 +663,9 @@ FunctionEnd
+ !macroend
+ 
+ !macro customCheckAppRunning
++  ; Also runs before initMultiUser in a silent uninstaller. Do not let the
++  ; builder's machine-mode initialization elevate before customUnInit.
++  !insertmacro eshopVerifyCurrentUserScope
+   ; This macro replaces electron-builder's tasklist/find + taskkill fallback.
+   ; nsProcess result 0 means running and 603 means verified absence. Any other
+   ; result fails closed rather than risking an in-use upgrade.
+@@ -669,6 +742,13 @@ FunctionEnd
+ ; execute only after confirmation (or an explicit /S), unlike customUnInit.
+ ; Do not replace builder's file-removal implementation or confirmation pages.
+ !macro customHeader
++  ; Assisted builder initialization may elevate an HKLM uninstaller before
++  ; customUnInit. Replace only its machine-mode initializer at this supported
++  ; late hook; retain the existing current-user initializer and builder files.
++  !ifmacrodef setInstallModePerAllUsers
++    !macroundef setInstallModePerAllUsers
++  !endif
++  !include "${BUILD_RESOURCES_DIR}\current-user-mode.nsh"
+   !ifdef BUILD_UNINSTALLER
+     Section "un.-E-Shop lifecycle"
+       !insertmacro eshopConfirmedUninstall
+@@ -752,6 +832,7 @@ FunctionEnd
+ !macroend
+ 
+ !macro customInstall
++  !insertmacro eshopVerifyCurrentUserScope
+   !insertmacro eshopVerifyInteractiveUser
+   !insertmacro eshopRequireUnelevatedLifecycle
+   ${If} $eshopAddonPrepared != "1"
+@@ -776,6 +857,7 @@ FunctionEnd
+ !macroend
+ 
+ !macro customUnInstall
++  !insertmacro eshopVerifyCurrentUserScope
+   !insertmacro eshopVerifyInteractiveUser
+   !insertmacro eshopRequireUnelevatedLifecycle
+   SetShellVarContext current
+diff --git a/desktop/electron-builder.yml b/desktop/electron-builder.yml
+index 32841b0e5c87edeec42814560307a8248d7c0daf..24f734c76799efd620670c07276e86464e67353b 100644
+--- a/desktop/electron-builder.yml
++++ b/desktop/electron-builder.yml
+@@ -45,6 +45,9 @@ win:
+ nsis:
+   oneClick: false
+   perMachine: false
++  selectPerMachineByDefault: false
++  allowElevation: false
++  packElevateHelper: false
+   allowToChangeInstallationDirectory: true
+   include: build/installer.nsh
+   createDesktopShortcut: true
+diff --git a/desktop/tests/windows-installer-current-user.test.ts b/desktop/tests/windows-installer-current-user.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e81eccf1681128067e3e0a88793bf9d09fb6ac80
+--- /dev/null
++++ b/desktop/tests/windows-installer-current-user.test.ts
+@@ -0,0 +1,82 @@
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { describe, expect, it } from 'vitest'
++
++const root = join(__dirname, '..')
++const source = readFileSync(join(root, 'build/installer.nsh'), 'utf8')
++const machineMode = readFileSync(join(root, 'build/current-user-mode.nsh'), 'utf8')
++const config = readFileSync(join(root, 'electron-builder.yml'), 'utf8')
++const builderRoot = join(root, 'node_modules/app-builder-lib')
++const template = (file: string) => readFileSync(join(builderRoot, 'templates/nsis', file), 'utf8')
++const installer = template('installer.nsi')
++const uninstaller = template('uninstaller.nsh')
++const assisted = template('assistedInstaller.nsh')
++const ui = template('multiUserUi.nsh')
++const target = readFileSync(join(builderRoot, 'out/targets/nsis/NsisTarget.js'), 'utf8')
++const flags = readFileSync(join(builderRoot, 'out/targets/nsis/nsisScriptGenerator.js'), 'utf8')
++const body = (name: string) => source.match(new RegExp(`^!macro ${name}\\b[^\\n]*\\n([\\s\\S]*?)!macroend`, 'm'))![1]
++const code = (s: string) => s.split('\n').filter(line => !line.trimStart().startsWith(';')).join('\n')
++
++describe('G4 current-user package boundary against locked builder source', () => {
++  it('disables assisted elevation, machine default and packed elevation helper explicitly', () => {
++    const nsis = config.split('\nnsis:\n')[1].split('\npublish:')[0]
++    for (const setting of ['oneClick: false', 'perMachine: false', 'selectPerMachineByDefault: false', 'allowElevation: false', 'packElevateHelper: false', 'deleteAppDataOnUninstall: false']) expect(nsis).toContain(setting)
++    expect(config).toMatch(/arch:\s*\n\s*- x64/)
++    expect(target).toContain('options.allowElevation !== false')
++    expect(target).toContain('defines.MULTIUSER_INSTALLMODE_ALLOW_ELEVATION = null')
++    // perMachine:false alone retains the assisted install-mode UI.
++    expect(target).toContain('if (!oneClick || options.perMachine === true)')
++    expect(target).toContain('defines.INSTALL_MODE_PER_ALL_USERS_REQUIRED = null')
++  })
++  it('guards installation before initMultiUser and forces the existing per-user page path', () => {
++    expect(installer.indexOf('!insertmacro preInit')).toBeLessThan(installer.indexOf('!insertmacro initMultiUser'))
++    expect(body('preInit')).toContain('!ifndef BUILD_UNINSTALLER')
++    expect(body('preInit')).toContain('!insertmacro eshopVerifyCurrentUserScope')
++    expect(body('customInstallMode')).toContain('!insertmacro eshopVerifyCurrentUserScope')
++    expect(body('customInstallMode')).toContain('StrCpy $isForceCurrentInstall "1"')
++    expect(ui.indexOf('!insertmacro customInstallMode')).toBeLessThan(ui.indexOf('${OrIf} ${isForAllUsers}'))
++    expect(body('eshopVerifyInstallContext')).toContain('$installMode != "CurrentUser"')
++  })
++  it('blocks uninstaller machine initialization before its ordinary elevation path', () => {
++    expect(uninstaller.indexOf('!insertmacro initMultiUser')).toBeLessThan(uninstaller.indexOf('!insertmacro customUnInit'))
++    expect(assisted).toContain('!insertmacro setInstallModePerAllUsers')
++    expect(installer.indexOf('!include "assistedInstaller.nsh"')).toBeLessThan(installer.indexOf('!insertmacro customHeader'))
++    expect(installer.indexOf('!insertmacro customHeader')).toBeLessThan(installer.indexOf('!include "uninstaller.nsh"'))
++    expect(body('customHeader')).toContain('!macroundef setInstallModePerAllUsers')
++    expect(body('customHeader')).toContain('!include "${BUILD_RESOURCES_DIR}\\current-user-mode.nsh"')
++    expect(code(machineMode)).toMatch(/!macro setInstallModePerAllUsers[\s\S]*SetErrorLevel 44[\s\S]*Quit/)
++    expect(code(machineMode)).not.toMatch(/UAC_RunElevated|Exec|SetShellVarContext all|WriteReg|DeleteReg/)
++    // Silent uninstaller checks process before initialization; that hook guards too.
++    expect(uninstaller.indexOf('call un.checkAppRunning')).toBeLessThan(uninstaller.indexOf('!insertmacro initMultiUser'))
++    expect(body('customCheckAppRunning').trimStart()).toMatch(/^[;\s\S]*?!insertmacro eshopVerifyCurrentUserScope/)
++  })
++  it('matches actual StdUtils flag boolean semantics and denies unknown values', () => {
++    expect(flags).toContain('StdUtils.TestParameter')
++    expect(flags).toContain('"true"')
++    expect(body('eshopVerifyCurrentUserScope')).toContain('${StdUtils.TestParameter} $R0 "allusers"')
++    expect(body('eshopVerifyCurrentUserScope')).toContain('${If} $R0 != "false"')
++    expect(body('eshopVerifyCurrentUserScope')).toContain('${IfNot} ${IsNativeAMD64}')
++  })
++  it('checks every machine install/uninstall/owner key with explicit 32/64 view read access', () => {
++    const scope = body('eshopVerifyCurrentUserScope')
++    for (const key of ['INSTALL_REGISTRY_KEY', 'UNINSTALL_REGISTRY_KEY', 'ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY', 'ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY', 'ESHOP_DESKTOP_OWNER_KEY']) {
++      for (const mask of ['0x20119', '0x20219']) expect(scope).toContain(`!insertmacro eshopRejectMachineKey "\${${key}}" ${mask}`)
++    }
++    const keyGuard = body('eshopRejectMachineKey')
++    expect(keyGuard).toContain('StrCpy $1 -1')
++    expect(keyGuard).toContain('RegOpenKeyExW')
++    expect(keyGuard).toContain('RegCloseKey')
++    expect(keyGuard).toContain('$eshopMachineKeyStatus != 2')
++    expect(keyGuard).toContain('$eshopMachineKeyStatus != 3')
++    expect(keyGuard).not.toMatch(/WriteReg|DeleteReg|RegCreate|RegSet|RegDelete/)
++  })
++  it('retains G3 confirmation ordering and exact dependency recovery instead of adding migration', () => {
++    expect(body('customUnInit')).not.toMatch(/ExecWait|eshopUninstallCurrentUserAddon|DeleteReg/)
++    expect(body('customHeader')).toContain('Section "un.-E-Shop lifecycle"')
++    expect(body('eshopConfirmedUninstall')).toContain('${IfNot} ${isUpdated}')
++    expect(source).toContain('PendingInstallerSha256')
++    expect(source).toContain('Recovery requires the exact original installer file')
++    expect(source).toContain('/KEEP_APP_DATA')
++    expect(code(source)).not.toMatch(/taskkill|_KillProcess|SetTokenInformation|DuplicateTokenEx|RegCreate|RegDelete/)
++  })
++})
+diff --git a/desktop/tests/windows-installer-user-recovery.test.ts b/desktop/tests/windows-installer-user-recovery.test.ts
+index bca1b93973ffa253ad76f3f5b6141fb312d3dc25..49e58008886689e86c54dcb65bfbffd7cfee9ffb 100644
+--- a/desktop/tests/windows-installer-user-recovery.test.ts
++++ b/desktop/tests/windows-installer-user-recovery.test.ts
+@@ -21,6 +21,10 @@ class Installer {
+   shellSession = '1'
+   session = '1'
+   consoleSession = '1'
++  nativeAMD64 = true
++  allUsersParameter = false
++  parameterResult = ''
++  machineKeys = new Map<string, number>()
+   shell = true
+   admin = false
+   inner = false
+@@ -54,13 +58,13 @@ class Installer {
+     if (name === 'eshopCheckInteractiveUser' || name === 'un.eshopCheckInteractiveUser') {
+       return source.match(/Function \$\{prefix\}eshopCheckInteractiveUser\n([\s\S]*?)FunctionEnd/)![1]
+     }
+-    const m = source.match(new RegExp(`!macro ${name}([^\\n]*)\\n([\\s\\S]*?)!macroend`))
++    const m = source.match(new RegExp(`!macro ${name}\\b([^\\n]*)\\n([\\s\\S]*?)!macroend`))
+     if (!m) throw new Error(`unknown source macro ${name}`)
+     return m[2]
+   }
+   expand(name: string, args: string[] = []): string[] {
+     let text = this.body(name)
+-    const params = source.match(new RegExp(`!macro ${name}([^\\n]*)`))?.[1].trim().split(/\s+/) ?? []
++    const params = source.match(new RegExp(`!macro ${name}\\b([^\\n]*)`))?.[1].trim().split(/\s+/) ?? []
+     params.forEach((p, i) => { if (p && args[i]) text = text.replaceAll('${' + p + '}', args[i]) })
+     const lines: string[] = []; const included = [true]
+     for (let line of text.split('\n')) {
+@@ -74,12 +78,13 @@ class Installer {
+       if (line.startsWith('!undef ')) continue
+       line = line.replaceAll('${ESHOP_MANAGED_ADDON_EXIT_ID}', args[0] ?? '')
+       const macro = line.match(/^!insertmacro (\w+)(.*)$/)
+-      if (macro && macro[1] !== 'eshopGetQuotedPath') lines.push(...this.expand(macro[1], macro[2].trim().split(/\s+/)))
++      if (macro && macro[1] !== 'eshopGetQuotedPath') lines.push(...this.expand(macro[1], (macro[2].match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(v => /^['"]/.test(v) ? v.slice(1, -1) : v)))
+       else lines.push(line)
+     }
+     return lines
+   }
+   condition(s: string): boolean {
++    if (s === '${IsNativeAMD64}') return this.nativeAMD64
+     if (s === '${Errors}') return this.errors
+     if (s === '${UAC_IsAdmin}') return this.admin
+     if (s === '${UAC_IsInnerInstance}') return this.inner
+@@ -114,7 +119,13 @@ class Installer {
+   }
+   native(text: string) {
+     this.events.push(text)
+-    if (text.includes('GetShellWindow')) this.vars['6'] = this.shell ? '100' : '0'
++    if (text.includes('RegOpenKeyExW')) {
++      const key = this.value(text.match(/w "([^"]+)"/)![1]); const view = text.includes('0x20219') ? '32' : '64'
++      const registered = view === '64' && [...this.registry.keys()].some(k => k.startsWith('HKLM|' + key + '|'))
++      const result = this.machineKeys.get(view + '|' + key) ?? (registered ? 0 : 2)
++      this.vars['0'] = result === 0 ? '1004' : '0'; this.vars['1'] = String(result)
++    }
++    else if (text.includes('GetShellWindow')) this.vars['6'] = this.shell ? '100' : '0'
+     else if (text.includes('GetWindowThreadProcessId')) { this.vars['7'] = '101'; this.vars['8'] = '1' }
+     else if (text.includes('GetCurrentProcessId')) this.vars['8'] = '202'
+     else if (text.includes('ProcessIdToSessionId(i r7')) { this.vars['4'] = this.shellSession; this.vars['8'] = '1' }
+@@ -130,7 +141,7 @@ class Installer {
+     else if (text.includes('EqualSid')) this.vars['8'] = this.vars['6'] === this.vars['7'] ? '1' : '0'
+     else if (text.includes('ConvertSidToStringSidW')) { this.vars['9'] = '1003'; this.vars['8'] = '1' }
+     else if (text.includes('*$9(&w')) this.vars['8'] = this.user
+-    else if (!text.includes('CloseHandle') && !text.includes('LocalFree')) throw new Error(`unmodelled API ${text}`)
++    else if (!text.includes('CloseHandle') && !text.includes('LocalFree') && !text.includes('RegCloseKey')) throw new Error(`unmodelled API ${text}`)
+     if (this.nativeFailure && text.includes(this.nativeFailure)) {
+       const result = text.match(/[ip]\.r(\d)'$/)?.[1]; if (result) this.vars[result] = '0'
+     }
+@@ -157,6 +168,7 @@ class Installer {
+         if (!yes) next = op.target!
+       } else if (t.startsWith('StrCpy ')) { const m = t.match(/^StrCpy \$(\w+) (.+)$/)!; this.vars[m[1]] = this.value(m[2]) }
+       else if (t.startsWith('StrLen ')) { const m = t.split(' '); this.vars[m[1].slice(1)] = String(this.value(m[2]).length) }
++      else if (t.startsWith('${StdUtils.TestParameter} ')) this.vars.R0 = this.parameterResult || (this.allUsersParameter ? 'true' : 'false')
+       else if (t.startsWith('${StdUtils.HashFile} ')) this.vars.eshopInstallerSha256 = this.installerHash
+       else if (t.startsWith('StrCmp ')) { const m = t.match(/'[^']*'|"[^"]*"|\S+/g)!; next = jump(this.value(m[1]) === this.value(m[2]) ? m[3] : m[4] ?? '0', pc) }
+       else if (t.startsWith('Goto ')) next = jump(t.slice(5), pc)
+@@ -221,7 +233,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
+     const vm = new Installer(); vm.run('customInit'); expect(vm.events).not.toContain('addon-install'); expect(vm.oldDesktop).toBe(true); expect(vm.addonAttempts).toBe(0)
+   })
+   it('refuses machine installation without pre-existing same-account elevation', () => {
+-    const vm = new Installer(); vm.vars.installMode = 'all'; expect(() => vm.run('customInit')).toThrow('QUIT:8'); expect(vm.oldDesktop).toBe(true); expect(vm.addonAttempts).toBe(0)
++    const vm = new Installer(); vm.vars.installMode = 'all'; expect(() => vm.run('customInit')).toThrow('QUIT:44'); expect(vm.oldDesktop).toBe(true); expect(vm.addonAttempts).toBe(0)
+   })
+   it('rejects cross-account uninstall before removing the actual cashier Add-on', () => {
+     const vm = new Installer(); vm.user = 'another-admin'; expect(() => vm.run('customUnInit')).toThrow('QUIT:36'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
+@@ -231,7 +243,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
+     if (failure === 'dual-hive') vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
+     if (failure === 'wrong-path') vm.setReg('HKCU', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', 'C:\\Other')
+     if (failure === 'forced-mode') { vm.registry.clear(); vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR') }
+-    expect(() => vm.prepare()).toThrow('QUIT:' + ({ 'dual-hive': 6, 'wrong-path': 4, 'forced-mode': 7 })[failure]); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
++    expect(() => vm.prepare()).toThrow('QUIT:' + ({ 'dual-hive': 46, 'wrong-path': 4, 'forced-mode': 46 })[failure]); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+   })
+   it.each(['CurrentUser'])('prepares dependency before the same-hive Desktop handoff: %s', mode => {
+     const vm = new Installer()
+@@ -287,22 +299,22 @@ describe('G3 lifecycle safety, actual source with mocked OS effects', () => {
+   }
+   it('rejects a different logged-in administrator even when token and shell match', () => {
+     const vm = machine(); vm.user = vm.shellUser = 'other-admin'
+-    for (const entry of ['customInit', 'customUnInit', 'eshopConfirmedUninstall']) expect(() => vm.run(entry)).toThrow('QUIT:42')
++    for (const entry of ['customInit', 'customUnInit', 'eshopConfirmedUninstall']) expect(() => vm.run(entry)).toThrow('QUIT:43')
+     expect(vm.events).not.toContain('addon-uninstall'); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+   })
+   it.each(['missing-SID', 'missing-path', 'wrong-path', 'legacy-unowned'])('never adopts uncertain machine ownership: %s', state => {
+     const vm = machine(); if (state === 'missing-SID' || state === 'legacy-unowned') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'OwnerSid', '')
+     if (state === 'missing-path' || state === 'legacy-unowned') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'DesktopPath', '')
+     if (state === 'wrong-path') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'DesktopPath', 'C:\\Other')
+-    expect(() => vm.run('customInit')).toThrow('QUIT:42'); expect(vm.addonAttempts).toBe(0)
++    expect(() => vm.run('customInit')).toThrow('QUIT:43'); expect(vm.addonAttempts).toBe(0)
+   })
+   it('retains the owner reservation across a missing builder registration; another user cannot retry/adopt it', () => {
+     const vm = machine(); vm.registry.delete(vm.key('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); vm.registry.delete(vm.key('HKLM', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString'))
+-    vm.files.clear(); vm.user = vm.shellUser = 'other-admin'; expect(() => vm.run('customInit')).toThrow('QUIT:42')
++    vm.files.clear(); vm.user = vm.shellUser = 'other-admin'; expect(() => vm.run('customInit')).toThrow('QUIT:43')
+     expect(vm.registry.get(vm.key('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'OwnerSid'))).toBe('cashier')
+   })
+   it('blocks even the verified machine owner before any elevated dependency execution or write', () => {
+-    const vm = machine(); vm.run('customInit'); const before = new Map(vm.registry)
++    const vm = machine(); expect(() => vm.run('customInit')).toThrow('QUIT:43'); const before = new Map(vm.registry)
+     expect(() => vm.prepare()).toThrow('QUIT:43'); expect(() => vm.run('eshopConfirmedUninstall')).toThrow('QUIT:43')
+     expect(vm.registry).toEqual(before); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+   })
+@@ -329,7 +341,7 @@ describe('G3 lifecycle safety, actual source with mocked OS effects', () => {
+   })
+   it('does not provision a fresh all-users installation while the elevated child route is blocked', () => {
+     const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.context = 'all'; vm.vars.installMode = 'all'; vm.admin = true
+-    vm.run('customInit'); expect(() => vm.prepare()).toThrow('QUIT:43'); expect(vm.registry.size).toBe(0); expect(vm.addonAttempts).toBe(0)
++    expect(() => vm.run('customInit')).toThrow('QUIT:43'); expect(() => vm.prepare()).toThrow('QUIT:43'); expect(vm.registry.size).toBe(0); expect(vm.addonAttempts).toBe(0)
+   })
+   it('rejects a partial dependency removal without deleting Run or pretending a repair succeeded', () => {
+     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Version', '${ESHOP_NETWORK_ADDON_VERSION}')
+@@ -342,3 +354,50 @@ describe('G3 lifecycle safety, actual source with mocked OS effects', () => {
+   })
+ 
+ })
++
++
++describe('G4 current-user pre-effect boundaries, mocked OS effects', () => {
++  const keys = ['${INSTALL_REGISTRY_KEY}', '${UNINSTALL_REGISTRY_KEY}', '${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', '${ESHOP_DESKTOP_OWNER_KEY}']
++  it.each(['preInit', 'customInstallMode', 'customInit', 'customUnInit', 'eshopConfirmedUninstall', 'customCheckAppRunning', 'customInstall', 'customUnInstall'])('rejects all-users CLI at every externally reached hook: %s', hook => {
++    const vm = new Installer(); vm.allUsersParameter = true
++    expect(() => vm.run(hook)).toThrow('QUIT:44'); expect(vm.addonAttempts).toBe(0); expect(vm.events).not.toContain('desktop-remove'); expect(vm.events.some(e => e.startsWith('registry-write:'))).toBe(false)
++  })
++  it.each(['preInit', 'customInstallMode', 'customInit', 'customUnInit', 'eshopConfirmedUninstall'])('rejects elevated execution before effects: %s', hook => {
++    const vm = new Installer(); vm.admin = true; const before = new Map(vm.registry)
++    expect(() => vm.run(hook)).toThrow('QUIT:43'); expect(vm.registry).toEqual(before); expect(vm.oldDesktop).toBe(true)
++  })
++  it.each(['preInit', 'customInstallMode', 'customUnInit'])('rejects ARM/IA32/unknown native architecture before mode selection: %s', hook => {
++    const vm = new Installer(); vm.nativeAMD64 = false; expect(() => vm.run(hook)).toThrow('QUIT:45'); expect(vm.events).toEqual([])
++  })
++  it.each(['32', '64'])('rejects even empty/conflicting machine keys in registry view %s', view => {
++    for (const key of keys) {
++      const vm = new Installer(); vm.machineKeys.set(view + '|' + vm.value(key), 0)
++      const before = new Map(vm.registry); expect(() => vm.run('preInit')).toThrow('QUIT:46')
++      expect(vm.events.filter(e => e.includes('RegCloseKey'))).toHaveLength(1); expect(vm.registry).toEqual(before); expect(vm.addonAttempts).toBe(0)
++    }
++  })
++  it.each([5, 13, -1])('unreadable/unverifiable machine registry state fails closed: %s', status => {
++    const vm = new Installer(); vm.machineKeys.set('64|' + vm.value(keys[0]), status)
++    expect(() => vm.run('preInit')).toThrow('QUIT:46'); expect(vm.addonAttempts).toBe(0)
++  })
++  it.each([2, 3])('permits only a documented absent-key result without creating anything: %s', status => {
++    const vm = new Installer(); for (const view of ['32', '64']) for (const key of keys) vm.machineKeys.set(view + '|' + vm.value(key), status)
++    const before = new Map(vm.registry); vm.run('preInit'); vm.run('customInstallMode')
++    expect(vm.vars.isForceCurrentInstall).toBe('1'); expect(vm.registry).toEqual(before); expect(vm.events).not.toContain('addon-install')
++  })
++  it('uses the actual StdUtils boolean string contract rather than treating false as a numeric zero', () => {
++    const vm = new Installer(); vm.parameterResult = 'false'; vm.run('preInit')
++    for (const value of ['true', 'error', '-1']) { vm.parameterResult = value; expect(() => vm.run('preInit')).toThrow('QUIT:44') }
++  })
++  it('parses the exact customInstall macro rather than its customInstallMode prefix', () => {
++    const vm = new Installer(); expect(vm.body('customInstall')).toContain('$eshopAddonPrepared'); expect(vm.body('customInstallMode')).not.toContain('$eshopAddonPrepared')
++    expect(() => vm.run('customInstall')).toThrow('QUIT:38')
++  })
++  it('current-user clean install, same-candidate repeat and normal commit keep one Run and clear only exact pending fields', () => {
++    const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.oldDesktop = false
++    vm.run('preInit'); vm.run('customInstallMode'); vm.run('customInit'); vm.prepare(); vm.prepare(); vm.run('customInstall')
++    expect(vm.addonAttempts).toBe(1); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe('')
++    expect(vm.reg('${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}')).toBe('"C:\\Desktop\\${APP_EXECUTABLE_FILENAME}"')
++    expect(vm.events).not.toContain('desktop-remove'); expect(vm.context).toBe('current')
++  })
++})

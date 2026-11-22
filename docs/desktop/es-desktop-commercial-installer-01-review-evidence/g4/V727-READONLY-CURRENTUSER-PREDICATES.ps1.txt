@@ -1,0 +1,17 @@
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$ErrorActionPreference='Stop'
+$keys=@('Software\be247cb9-f9cd-575f-b032-177e26afd518','Software\Microsoft\Windows\CurrentVersion\Uninstall\be247cb9-f9cd-575f-b032-177e26afd518','Software\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\E-Shop\Desktop\LifecycleOwner')
+
+$rows=@()
+foreach($view in @([Microsoft.Win32.RegistryView]::Registry64,[Microsoft.Win32.RegistryView]::Registry32)) {
+ $h=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+ foreach($path in $keys) {
+  $key=$null
+  try {$key=$h.OpenSubKey($path,$false);$rows+=@{View=$view.ToString();Key=$path;Present=($null -ne $key);ReadStatus='READ_OK'}}
+  catch {$rows+=@{View=$view.ToString();Key=$path;Present=$null;ReadStatus='UNKNOWN_ACCESS_ERROR'}}
+  finally {if($null -ne $key){$key.Dispose()}}
+ }
+ $h.Dispose()
+}
+$policy=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue
+@{ComputerName=$env:COMPUTERNAME;MachineRegistrations=$rows;UACPolicy=@{EnableLUA=$policy.EnableLUA;FilterAdministratorToken=$policy.FilterAdministratorToken};ReadOnly=$true;InstallerOrPrintExecuted=$false} | ConvertTo-Json -Depth 6 -Compress

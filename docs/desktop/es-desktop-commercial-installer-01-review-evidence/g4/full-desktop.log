@@ -1,0 +1,17 @@
+
+> eshop-desktop@0.2.0-pilot.2 test
+> vitest run --reporter=json --outputFile=../.task-state/g4-full-desktop.json
+
+frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business
+frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business
+Phase 1 distributionClass must be unsigned-internal, got signed-commercial
+SHA mismatch for latest.yml: expected 2d734fef9db21ead82ce9e84782047f965247415070ff1b94344ed063cfc56cb, got d121be3103007b41edf96f8262925f8c7d61894afe9a041843b631f69445bc57
+release asset allowlist mismatch; missing: (none); unexpected: builder-debug.yml
+release asset allowlist mismatch; missing: (none); unexpected: operator-note.txt
+release asset allowlist mismatch; missing: latest.yml; unexpected: (none)
+duplicate release asset filename: E-Shop-Desktop-Setup-0.2.0-pilot.2.exe
+scope exception is not the exact active authorization for ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+unregistered source acceptance task: ES-UNREGISTERED-SOURCE-TASK
+source commit does not match registered task ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+Production SHA is not an ancestor of origin/main: 3110af05a4e38b433bb4e1bd5b1bbea80dfe0ae6
+JSON report written to /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/g4-full-desktop.json

@@ -1,0 +1,18 @@
+{
+  "reviewType": "G3-plus-G4-SOURCE",
+  "targetCommit": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "startedUTC": "2026-11-22T18:06:39.555980+00:00",
+  "inputBytes": 104830,
+  "inputSHA256": "b59fb8b6927871096d1ae20771673106397f0d64c413b7e36c1af7830fed1b28",
+  "freshContext": true,
+  "toolsEnabled": false,
+  "persistence": false,
+  "scope": "independent source only; no product writes or original conversation",
+  "channel": "existing authorized CLI credentials, avoiding previously demonstrated sandbox DNS/keychain errors",
+  "exitCode": null,
+  "status": "TIMED_OUT",
+  "elapsedSeconds": 240.05,
+  "outputBytes": 0,
+  "stderrBytes": 0,
+  "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

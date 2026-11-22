@@ -1,0 +1,28 @@
+MakeNSIS v3.04 - Copyright 1999-2018 Contributors
+See the file COPYING for license details.
+Credits can be found in the Users Manual.
+
+Processing script file: "/private/tmp/es-g4-mode-hook.nsi" (UTF8)
+
+Processed 1 file, writing output (x86-unicode):
+warning 6010: install function "testMachineFallback" not referenced - zeroing code (3028-3032) out
+
+
+Output: "/private/tmp/es-g4-compile-only-0da2dg0g/mode-hook-COMPILE-ONLY.exe"
+Install: 1 page (64 bytes), 1 section (32792 bytes), 5084 instructions (142352 bytes), 1321 strings (17234 bytes), 1 language table (198 bytes).
+Uninstall: 1 page (128 bytes), 1 section (32792 bytes), 1 instruction (28 bytes), 192 strings (1228 bytes), 1 language table (194 bytes).
+Datablock optimizer saved 99 bytes (~0.0%).
+
+Using zlib compression.
+
+EXE header size:               37888 / 39424 bytes
+Install code:                  11443 / 176648 bytes
+Install data:                  62633 / 134300 bytes
+Uninstall code+data:            1084 / 1584 bytes
+CRC (0x45CD5E61):                  4 / 4 bytes
+
+Total size:                   113052 / 351960 bytes (32.1%)
+
+1 warning:
+  6010: install function "testMachineFallback" not referenced - zeroing code (3028-3032) out
+

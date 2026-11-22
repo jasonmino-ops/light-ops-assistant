@@ -1,0 +1,14 @@
+{
+  "signingVariableNamesPresent": [],
+  "legalSignerCertificateAvailability": "UNKNOWN",
+  "formalSigningRoute": "UNCONFIGURED",
+  "trustedExactReleaseManifestRoute": "UNCONFIGURED",
+  "nonTestSingleInstallerContract": "NOT_CONFIGURED",
+  "guards": {
+    "e-shop-tray/scripts/build-network-addon.mjs": "fc7bee4fabd9280a6f8a90e7088e96624c2e7826fd505895aec029ffb5dd0ef8",
+    "e-shop-tray/network-addon/electron-builder.cjs": "81962606c88086a8de8b39858375011430d5870204e74404380577c3538d9d4a",
+    "desktop/scripts/single-installer-contract.mjs": "a85d5c3289255527c3e6841002cc63fb4b069fafe66fc280b3c675f501718f04"
+  },
+  "unchangedFromG3": true,
+  "signingOrBuildExecuted": false
+}
