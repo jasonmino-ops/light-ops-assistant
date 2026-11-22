@@ -1,0 +1,31 @@
+Unicode true
+RequestExecutionLevel user
+Name "G3-COMPILE-ONLY-NOT-DEPLOYABLE"
+!addincludedir "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop/node_modules/app-builder-lib/templates/nsis/include"
+!addplugindir /x86-unicode "/Users/jason/Library/Caches/electron-builder/nsis/nsis-resources-3.4.1/plugins/x86-unicode"
+!include LogicLib.nsh
+!include FileFunc.nsh
+!include UAC.nsh
+!include StdUtils.nsh
+!define INSTALL_REGISTRY_KEY "Software\G3CompileOnly"
+!define UNINSTALL_REGISTRY_KEY "Software\G3CompileOnlyUninstall"
+!define APP_EXECUTABLE_FILENAME "G3CompileOnly.exe"
+!define UNINSTALL_FILENAME "G3CompileOnlyUninstall.exe"
+!define UNINSTALLER_OUT_FILE "/private/tmp/es-g3-compile-only-anra4geo/dummy-uninstaller.bin"
+!define BUILD_RESOURCES_DIR "/private/tmp/es-g3-compile-only-anra4geo"
+!define isUpdated '1 == 0'
+Var installMode
+!include "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop/build/installer.nsh"
+OutFile "/private/tmp/es-g3-compile-only-anra4geo/install-COMPILE-ONLY.exe"
+Function .onInit
+StrCpy $installMode "CurrentUser"
+!insertmacro customInit
+FunctionEnd
+!insertmacro customHeader
+Section
+!insertmacro customCheckAppRunning
+!insertmacro customInstall
+WriteUninstaller "$TEMP\G3CompileOnlyUninstall.exe"
+SectionEnd
+Section "Uninstall"
+SectionEnd

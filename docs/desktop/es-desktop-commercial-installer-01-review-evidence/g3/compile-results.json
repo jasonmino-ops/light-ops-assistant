@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "install",
+    "exitCode": 0,
+    "executed": false,
+    "fixtureOnly": true,
+    "logSHA256": "412fa577b3220d8988d64cfdd6ef64a4025ae1e2d35eccf011e49626cfd0ab53"
+  },
+  {
+    "mode": "uninstall",
+    "exitCode": 0,
+    "executed": false,
+    "fixtureOnly": true,
+    "logSHA256": "3a0bf4889995c511f883eb994438f752ac167beca122b019efd6309206e3d280"
+  }
+]

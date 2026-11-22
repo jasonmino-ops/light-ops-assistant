@@ -100,7 +100,8 @@ describe('ES-DIAMOND-V3-PROVIDER-INSTALLER-ALLUSERS-01 context contract', () => 
     const cleanup = body('eshopUninstallCurrentUserAddon')
     expect(cleanup.indexOf('SetShellVarContext current')).toBeLessThan(cleanup.indexOf('!insertmacro eshopPrepareManagedAddonUninstall'))
     expect(cleanup.indexOf('!insertmacro eshopPrepareManagedAddonUninstall')).toBeLessThan(cleanup.indexOf('!insertmacro eshopRestoreDesktopContext'))
-    expect(body('customUnInit')).toContain('!insertmacro eshopUninstallCurrentUserAddon')
+    expect(body('customUnInit')).not.toContain('!insertmacro eshopUninstallCurrentUserAddon')
+    expect(body('eshopConfirmedUninstall')).toContain('!insertmacro eshopUninstallCurrentUserAddon')
     expect(body('customInstall')).toContain('!insertmacro eshopRestoreDesktopContext')
     expect(body('customUnInstall')).toContain('!insertmacro eshopRestoreDesktopContext')
     expect(body('eshopRestoreDesktopContext')).toContain('${If} $installMode == "all"')
@@ -113,4 +114,31 @@ describe('ES-DIAMOND-V3-PROVIDER-INSTALLER-ALLUSERS-01 context contract', () => 
     expect(exit.match(/Goto eshopNetworkAddonExitDone_/g)).toHaveLength(2)
     expect(exit).toContain('eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}:')
   })
+  it('runs dependency removal only in a confirmed uninstall section before builder file deletion', () => {
+    expect(installer.indexOf('!insertmacro customHeader')).toBeLessThan(installer.indexOf('!include "uninstaller.nsh"'))
+    expect(body('customHeader')).toContain('!ifdef BUILD_UNINSTALLER')
+    expect(body('customHeader')).toContain('Section "un.-E-Shop lifecycle"')
+    expect(body('customHeader')).toContain('!insertmacro eshopConfirmedUninstall')
+    expect(body('customUnInit')).not.toMatch(/eshopUninstallCurrentUserAddon|eshopPrepareManagedAddonUninstall|ExecWait|DeleteReg/)
+    expect(body('eshopConfirmedUninstall')).toContain('!insertmacro eshopVerifyInstallContext')
+    expect(body('eshopConfirmedUninstall')).toContain('${IfNot} ${isUpdated}')
+    expect(uninstaller.indexOf('Section "un.install"')).toBeLessThan(uninstaller.indexOf('# delete the installed files'))
+  })
+
+  it('blocks elevated ExecWait paths rather than treating user-writable paths or async shell launch as trusted', () => {
+    for (const macro of ['eshopUninstallPriorVersion', 'eshopRequestManagedAddonExit', 'eshopPrepareManagedAddonUninstall', 'eshopPrepareNetworkAddon']) {
+      const instructions = body(macro)
+      expect(instructions).toContain('!insertmacro eshopRequireUnelevatedLifecycle')
+      expect(instructions.indexOf('!insertmacro eshopRequireUnelevatedLifecycle')).toBeLessThan(instructions.indexOf('ExecWait'))
+    }
+    expect(body('eshopRequireUnelevatedLifecycle')).toMatch(/\$\{If\} \$\{UAC_IsAdmin\}[\s\S]*SetErrorLevel 43[\s\S]*Quit/)
+    expect(source.split('\n').filter(line => !line.trimStart().startsWith(';')).join('\n')).not.toMatch(/ExecShellAsUser|ExecShell|UAC::Exec|DuplicateToken/)
+    expect(body('eshopVerifyMachineOwner')).toContain('ReadRegStr $R0 HKLM "${ESHOP_DESKTOP_OWNER_KEY}" OwnerSid')
+    expect(body('eshopVerifyMachineOwner')).toContain('$R0 != "$eshopInteractiveUserSid"')
+    expect(body('eshopVerifyMachineOwner')).toContain('$R3 != "$INSTDIR"')
+    expect(body('eshopVerifyMachineOwner')).toContain('SetErrorLevel 42')
+    // This safety successor does NOT claim a usable machine-install writer.
+    expect(source).not.toMatch(/WriteReg\w* HKLM/)
+  })
+
 })

@@ -128,7 +128,9 @@ class Installer {
     else if (text.includes('*$3')) this.vars['7'] = this.user
     else if (text.includes('IsValidSid')) this.vars['8'] = '1'
     else if (text.includes('EqualSid')) this.vars['8'] = this.vars['6'] === this.vars['7'] ? '1' : '0'
-    else if (!text.includes('CloseHandle')) throw new Error(`unmodelled API ${text}`)
+    else if (text.includes('ConvertSidToStringSidW')) { this.vars['9'] = '1003'; this.vars['8'] = '1' }
+    else if (text.includes('*$9(&w')) this.vars['8'] = this.user
+    else if (!text.includes('CloseHandle') && !text.includes('LocalFree')) throw new Error(`unmodelled API ${text}`)
     if (this.nativeFailure && text.includes(this.nativeFailure)) {
       const result = text.match(/[ip]\.r(\d)'$/)?.[1]; if (result) this.vars[result] = '0'
     }
@@ -168,6 +170,7 @@ class Installer {
         const m = t.match(/^WriteRegStr (\w+) "([^"]+)" ("[^"]+"|\S+) (.+)$/)!; this.events.push('registry-write:' + this.value(m[3])); this.errors = this.failAt === 'registry'
         if (!this.errors) this.setReg(m[1], m[2], m[3], m[4])
       } else if (t.startsWith('DeleteRegValue ')) { const m = t.match(/^DeleteRegValue (\w+) "([^"]+)" (.+)$/)!; this.registry.delete(this.key(m[1], m[2], m[3])) }
+      else if (t.startsWith('DeleteRegKey ')) { const m = t.match(/^DeleteRegKey (\w+) "([^"]+)"$/)!; const prefix = this.key(m[1], m[2], ''); for (const key of this.registry.keys()) if (key.startsWith(prefix)) this.registry.delete(key) }
       else if (t.startsWith('IfFileExists ')) { const m = t.match(/^IfFileExists "([^"]+)" (\S+) (\S+)$/)!; next = jump(this.files.has(this.value(m[1])) ? m[2] : m[3], pc) }
       else if (t.startsWith('nsProcess::')) this.stack.push(String(this.processResults.shift() ?? 603))
       else if (t.startsWith('Pop ')) this.vars[t.slice(5)] = this.stack.pop() ?? ''
@@ -176,7 +179,7 @@ class Installer {
       else if (t.startsWith('System::Store') || t.startsWith('System::Free')) this.events.push(t)
       else if (t.startsWith('!insertmacro eshopGetQuotedPath')) this.vars.R3 = this.vars.R2.match(/"([^"]+)"/)?.[1] ?? ''
       else if (t.startsWith('ExecWait ')) {
-        const event = t.includes('preflight.exe') ? 'addon-install' : t.includes('--install-shortcuts') ? 'shortcuts' : t.includes('eshop-current-uninstaller') ? 'desktop-remove' : 'safe-exit'
+        const event = t.includes('preflight.exe') ? 'addon-install' : t.includes('--install-shortcuts') ? 'shortcuts' : t.includes('eshop-current-uninstaller') ? 'desktop-remove' : t.includes('${ESHOP_NETWORK_ADDON_UNINSTALLER}') ? 'addon-uninstall' : 'safe-exit'
         this.events.push(event); const fail = this.failAt === event; this.errors = false; this.vars[t.match(/\$(R\d)$/)![1]] = fail ? '5' : '0'
         if (event === 'addon-install') { this.addonAttempts++; if (!fail) this.installAddon() }
         if (event === 'desktop-remove' && !fail) { this.oldDesktop = false; this.registry.delete(this.key('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); this.registry.delete(this.key('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString')); this.files.delete(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}')) }
@@ -205,7 +208,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
   it('rejects the elevating administrator when the actual cashier is another account before any write', () => {
     const vm = new Installer(); vm.user = 'administrator'; expect(() => vm.run('customInit')).toThrow('QUIT:36'); expect(vm.events.some(e => e.startsWith('registry-write:'))).toBe(false); expect(vm.oldDesktop).toBe(true)
   })
-  it.each(['GetWindowThreadProcessId', 'ProcessIdToSessionId', 'OpenProcess(', 'OpenProcessToken', 'GetTokenInformation', 'IsValidSid', 'EqualSid'])('fails closed on native query failure: %s', api => {
+  it.each(['GetWindowThreadProcessId', 'ProcessIdToSessionId', 'OpenProcess(', 'OpenProcessToken', 'GetTokenInformation', 'IsValidSid', 'EqualSid', 'ConvertSidToStringSidW'])('fails closed on native query failure: %s', api => {
     const vm = new Installer(); vm.nativeFailure = api; expect(() => vm.run('eshopVerifyInteractiveUser')).toThrow('QUIT:36'); expect(vm.events).not.toContain('addon-install')
   })
   it.each(['no-shell', 'other-session', 'remote-admin-session', 'console-unknown'])('rejects unverifiable interactive ownership: %s', failure => {
@@ -230,8 +233,8 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     if (failure === 'forced-mode') { vm.registry.clear(); vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR') }
     expect(() => vm.prepare()).toThrow('QUIT:' + ({ 'dual-hive': 6, 'wrong-path': 4, 'forced-mode': 7 })[failure]); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
   })
-  it.each(['CurrentUser', 'all'])('prepares dependency before the same-hive Desktop handoff: %s', mode => {
-    const vm = new Installer(); if (mode === 'all') { vm.registry.clear(); vm.vars.installMode = 'all'; vm.context = 'all'; vm.admin = true; vm.setReg('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR'); vm.setReg('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', "'\"$INSTDIR\\${UNINSTALL_FILENAME}\"'") }
+  it.each(['CurrentUser'])('prepares dependency before the same-hive Desktop handoff: %s', mode => {
+    const vm = new Installer()
     vm.prepare(); expect(vm.events.indexOf('addon-install')).toBeLessThan(vm.events.indexOf('desktop-remove')); expect(vm.vars.eshopAddonPrepared).toBe('1'); expect(vm.context).toBe(mode === 'all' ? 'all' : 'current')
     vm.prepare(); expect(vm.events.filter(e => e === 'desktop-remove')).toHaveLength(1)
     vm.run('customInstall'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe(''); expect(vm.events.filter(e => e === 'addon-install')).toHaveLength(1)
@@ -255,7 +258,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
   it('cannot commit without the pre-removal dependency gate', () => { const vm = new Installer(); expect(() => vm.run('customInstall')).toThrow('QUIT:38') })
   it('an updated Desktop uninstaller retains the managed dependency and its configuration', () => {
     const vm = new Installer(); vm.installAddon(); vm.updated = true; vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true')
-    vm.run('customUnInit'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
+    vm.run('customUnInit'); vm.run('eshopConfirmedUninstall'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
   })
   it('does not claim automatic rollback after a generic builder/OS failure', () => {
     const vm = new Installer(); vm.prepare(); expect(vm.oldDesktop).toBe(false); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe(''); expect(vm.events).not.toContain('rollback-success')
@@ -270,4 +273,72 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = Array(122).fill(0)
     expect(() => vm.run('eshopCheckNetworkAddonInstallState')).toThrow('QUIT:27'); expect(vm.events.filter(e => e === 'sleep:250')).toHaveLength(120); expect(vm.oldDesktop).toBe(true)
   })
+})
+
+
+describe('G3 lifecycle safety, actual source with mocked OS effects', () => {
+  function machine(owner = 'cashier', path = '$INSTDIR') {
+    const vm = new Installer(); vm.registry.clear(); vm.vars.installMode = 'all'; vm.context = 'all'; vm.admin = true
+    vm.setReg('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
+    vm.setReg('HKLM', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', '\"$INSTDIR\\${UNINSTALL_FILENAME}\"')
+    vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'OwnerSid', owner)
+    vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'DesktopPath', path)
+    return vm
+  }
+  it('rejects a different logged-in administrator even when token and shell match', () => {
+    const vm = machine(); vm.user = vm.shellUser = 'other-admin'
+    for (const entry of ['customInit', 'customUnInit', 'eshopConfirmedUninstall']) expect(() => vm.run(entry)).toThrow('QUIT:42')
+    expect(vm.events).not.toContain('addon-uninstall'); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+  })
+  it.each(['missing-SID', 'missing-path', 'wrong-path', 'legacy-unowned'])('never adopts uncertain machine ownership: %s', state => {
+    const vm = machine(); if (state === 'missing-SID' || state === 'legacy-unowned') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'OwnerSid', '')
+    if (state === 'missing-path' || state === 'legacy-unowned') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'DesktopPath', '')
+    if (state === 'wrong-path') vm.setReg('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'DesktopPath', 'C:\\Other')
+    expect(() => vm.run('customInit')).toThrow('QUIT:42'); expect(vm.addonAttempts).toBe(0)
+  })
+  it('retains the owner reservation across a missing builder registration; another user cannot retry/adopt it', () => {
+    const vm = machine(); vm.registry.delete(vm.key('HKLM', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); vm.registry.delete(vm.key('HKLM', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString'))
+    vm.files.clear(); vm.user = vm.shellUser = 'other-admin'; expect(() => vm.run('customInit')).toThrow('QUIT:42')
+    expect(vm.registry.get(vm.key('HKLM', '${ESHOP_DESKTOP_OWNER_KEY}', 'OwnerSid'))).toBe('cashier')
+  })
+  it('blocks even the verified machine owner before any elevated dependency execution or write', () => {
+    const vm = machine(); vm.run('customInit'); const before = new Map(vm.registry)
+    expect(() => vm.prepare()).toThrow('QUIT:43'); expect(() => vm.run('eshopConfirmedUninstall')).toThrow('QUIT:43')
+    expect(vm.registry).toEqual(before); expect(vm.addonAttempts).toBe(0); expect(vm.oldDesktop).toBe(true)
+  })
+  it.each(['eshopPrepareNetworkAddon', 'eshopPrepareManagedAddonUninstall', 'eshopUninstallPriorVersion', 'eshopRequestManagedAddonExit'])('direct helper cannot execute elevated: %s', helper => {
+    const vm = new Installer(); vm.admin = true
+    expect(() => vm.run(helper)).toThrow('QUIT:43'); expect(vm.events.filter(e => ['addon-install', 'addon-uninstall', 'shortcuts', 'safe-exit', 'desktop-remove'].includes(e))).toEqual([])
+  })
+  it.each(['cancel', 'close-window'])('uninstall initialization leaves the managed Add-on/Run untouched on %s', () => {
+    const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.setReg('HKCU', '${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}', 'original')
+    const before = new Map(vm.registry); vm.processResults = [603]; vm.run('customUnInit')
+    expect(vm.registry).toEqual(before); expect(vm.events).not.toContain('addon-uninstall'); expect(vm.events).not.toContain('safe-exit'); expect(vm.oldDesktop).toBe(true)
+  })
+  it('confirmed dependency uninstall failure stops before the builder Desktop removal section and retains Run/marker', () => {
+    const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Version', '${ESHOP_NETWORK_ADDON_VERSION}')
+    vm.setReg('HKCU', '${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}', 'original'); vm.failAt = 'addon-uninstall'
+    expect(() => vm.run('eshopConfirmedUninstall')).toThrow('QUIT:22'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true'); expect(vm.oldDesktop).toBe(true)
+    expect(vm.reg('${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}')).toBe('original')
+    vm.failAt = ''; vm.run('eshopConfirmedUninstall'); expect(vm.events.filter(e => e === 'addon-uninstall')).toHaveLength(2)
+    vm.run('eshopConfirmedUninstall'); expect(vm.events.filter(e => e === 'addon-uninstall')).toHaveLength(2)
+  })
+  it('keeps dependency and owner binding during --updated without inventing rollback success', () => {
+    const vm = new Installer(); vm.updated = true; vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); const before = new Map(vm.registry)
+    vm.run('customUnInit'); vm.run('eshopConfirmedUninstall'); expect(vm.registry).toEqual(before); expect(vm.events).not.toContain('addon-uninstall'); expect(vm.events).not.toContain('rollback-success')
+  })
+  it('does not provision a fresh all-users installation while the elevated child route is blocked', () => {
+    const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.context = 'all'; vm.vars.installMode = 'all'; vm.admin = true
+    vm.run('customInit'); expect(() => vm.prepare()).toThrow('QUIT:43'); expect(vm.registry.size).toBe(0); expect(vm.addonAttempts).toBe(0)
+  })
+  it('rejects a partial dependency removal without deleting Run or pretending a repair succeeded', () => {
+    const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Version', '${ESHOP_NETWORK_ADDON_VERSION}')
+    vm.files.delete(vm.value('${ESHOP_NETWORK_ADDON_UNINSTALLER}'))
+    expect(() => vm.run('eshopConfirmedUninstall')).toThrow('QUIT:23'); expect(vm.oldDesktop).toBe(true); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true')
+  })
+  it('repeated uninstall after builder registration removal stops before dependency execution', () => {
+    const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.oldDesktop = false
+    expect(() => vm.run('customUnInit')).toThrow('QUIT:4'); expect(vm.events).not.toContain('addon-uninstall')
+  })
+
 })

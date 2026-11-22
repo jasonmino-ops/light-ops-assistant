@@ -26,8 +26,12 @@
 !define ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
 !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
 !define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.10"
+; Separate from builder's registration: --updated removes that registration
+; before replacement, but must not release ownership of the per-user effects.
+!define ESHOP_DESKTOP_OWNER_KEY "Software\E-Shop\Desktop\LifecycleOwner"
 
 Var /GLOBAL eshopInteractiveUserVerified
+Var /GLOBAL eshopInteractiveUserSid
 
 ; A shell-context switch does not change HKCU or the process token. Only the
 ; actual interactive user's token may own the per-user Add-on and Run value.
@@ -36,6 +40,7 @@ Var /GLOBAL eshopInteractiveUserVerified
 Function ${prefix}eshopCheckInteractiveUser
   System::Store S
   StrCpy $eshopInteractiveUserVerified "0"
+  StrCpy $eshopInteractiveUserSid ""
   StrCpy $0 0
   StrCpy $1 0
   StrCpy $2 0
@@ -80,6 +85,14 @@ Function ${prefix}eshopCheckInteractiveUser
   StrCmp $8 0 eshopUserDone
   System::Call 'advapi32::EqualSid(p r6, p r7) i.r8'
   StrCmp $8 0 eshopUserDone
+  StrCpy $9 0
+  System::Call 'advapi32::ConvertSidToStringSidW(p r7, *p.r9) i.r8'
+  StrCmp $8 0 eshopUserDone
+  StrCmp $9 0 eshopUserDone
+  System::Call '*$9(&w${NSIS_MAX_STRLEN}.r8)'
+  StrCpy $eshopInteractiveUserSid $8
+  System::Call 'kernel32::LocalFree(p r9)'
+  StrCmp $eshopInteractiveUserSid "" eshopUserDone
   StrCpy $eshopInteractiveUserVerified "1"
   eshopUserDone:
   ${If} $5 != 0
@@ -111,6 +124,44 @@ FunctionEnd
   ${If} $eshopInteractiveUserVerified != "1"
     DetailPrint "Installer account must match the interactive Windows user. Installation stopped."
     SetErrorLevel 36
+    Quit
+  ${EndIf}
+!macroend
+
+!macro eshopVerifyMachineOwner
+  ; No adoption of historical machine installs with unknown per-user owner.
+  ; HKLM is administrator-controlled, never populated from an HKCU marker.
+  ReadRegStr $R0 HKLM "${ESHOP_DESKTOP_OWNER_KEY}" OwnerSid
+  ReadRegStr $R3 HKLM "${ESHOP_DESKTOP_OWNER_KEY}" DesktopPath
+  ${If} $R0 != ""
+  ${OrIf} $R3 != ""
+    ${If} $installMode != "all"
+    ${OrIf} $R0 != "$eshopInteractiveUserSid"
+    ${OrIf} $R3 != "$INSTDIR"
+      DetailPrint "The machine Desktop belongs to another or unverifiable Windows owner. Stopping."
+      SetErrorLevel 42
+      Quit
+    ${EndIf}
+  ${ElseIf} $installMode == "all"
+    ReadRegStr $R0 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ReadRegStr $R3 HKLM "${UNINSTALL_REGISTRY_KEY}" UninstallString
+    ${If} $R0 != ""
+    ${OrIf} $R3 != ""
+      DetailPrint "This legacy machine Desktop has no verified owner SID. Explicit recovery review is required."
+      SetErrorLevel 42
+      Quit
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro eshopRequireUnelevatedLifecycle
+  ; ExecWait inherits this token. Neither matching SID, Managed=true, CRC,
+  ; version nor a user-writable path proves code is safe to run elevated.
+  ; The existing async ExecShellAsUser helper cannot supply child exit status.
+  ; Until a separately reviewed synchronous route exists, fail BEFORE effects.
+  ${If} ${UAC_IsAdmin}
+    DetailPrint "Elevated combined Desktop/Add-on maintenance is blocked. Run current-user maintenance without elevation."
+    SetErrorLevel 43
     Quit
   ${EndIf}
 !macroend
@@ -195,6 +246,7 @@ FunctionEnd
     SetErrorLevel 6
     Quit
   ${EndIf}
+  !insertmacro eshopVerifyMachineOwner
   ClearErrors
 !macroend
 
@@ -249,6 +301,7 @@ FunctionEnd
 !macroend
 
 !macro eshopUninstallPriorVersion
+  !insertmacro eshopRequireUnelevatedLifecycle
   StrCpy $eshopPriorUninstallHandled "1"
 
   ; Do not execute the registered predecessor uninstaller. A predecessor built
@@ -308,6 +361,7 @@ FunctionEnd
 !endif
 
 !macro eshopRequestManagedAddonExit id
+  !insertmacro eshopRequireUnelevatedLifecycle
   !define ESHOP_MANAGED_ADDON_EXIT_ID ${id}
   ; The only permitted process replacement path is the Add-on's existing
   ; Electron safeExit/stopAndWait lifecycle. Unknown or unverifiable installs
@@ -466,6 +520,7 @@ FunctionEnd
 !macroend
 
 !macro eshopPrepareManagedAddonUninstall
+  !insertmacro eshopRequireUnelevatedLifecycle
   ReadRegStr $R0 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" Managed
   ${If} $R0 == "true"
     ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" Version
@@ -562,6 +617,7 @@ FunctionEnd
     ; result from terminating the bootstrap before a window is available.
     ${If} $eshopDesktopInstallerPhase == "install"
       !insertmacro eshopVerifyInstallContext
+      !insertmacro eshopRequireUnelevatedLifecycle
       SetShellVarContext current
       !insertmacro eshopCheckNetworkAddonInstallState
       ${If} $eshopAddonPrepared != "1"
@@ -602,18 +658,37 @@ FunctionEnd
     Quit
   ${EndIf}
   !insertmacro customCheckAppRunning
-  ; Desktop predecessor handoff must not uninstall the Add-on during upgrade;
-  ; the new Desktop installer upgrades it in place and preserves its state.
-  ${IfNot} ${isUpdated}
-    !insertmacro eshopUninstallCurrentUserAddon
-  ${EndIf}
+  ; Read-only initialization. Assisted uninstall has not been confirmed yet.
   ; The prior-version uninstaller is copied to the installer's temporary
   ; plugin directory. Release $INSTDIR as the working directory before the
   ; ordinary electron-builder uninstall/removal path runs.
   SetOutPath "$TEMP"
 !macroend
 
+; Supported builder hook precedes its ordinary un.install section. Sections
+; execute only after confirmation (or an explicit /S), unlike customUnInit.
+; Do not replace builder's file-removal implementation or confirmation pages.
+!macro customHeader
+  !ifdef BUILD_UNINSTALLER
+    Section "un.-E-Shop lifecycle"
+      !insertmacro eshopConfirmedUninstall
+    SectionEnd
+  !endif
+!macroend
+
+!macro eshopConfirmedUninstall
+  !insertmacro eshopVerifyInstallContext
+  !insertmacro eshopRequireUnelevatedLifecycle
+  !insertmacro customCheckAppRunning
+  ; The verified --updated handoff must retain dependency/configuration.
+  ${IfNot} ${isUpdated}
+    !insertmacro eshopUninstallCurrentUserAddon
+  ${EndIf}
+  SetOutPath "$TEMP"
+!macroend
+
 !macro eshopPrepareNetworkAddon
+  !insertmacro eshopRequireUnelevatedLifecycle
   SetShellVarContext current
   ; All fallible Add-on work precedes the Desktop predecessor handoff. The
   ; existing Desktop and its user data are retained on any dependency failure.
@@ -678,6 +753,7 @@ FunctionEnd
 
 !macro customInstall
   !insertmacro eshopVerifyInteractiveUser
+  !insertmacro eshopRequireUnelevatedLifecycle
   ${If} $eshopAddonPrepared != "1"
     DetailPrint "The pre-removal Add-on preparation was not completed. Stopping."
     SetErrorLevel 38
@@ -700,8 +776,10 @@ FunctionEnd
 !macroend
 
 !macro customUnInstall
+  !insertmacro eshopVerifyInteractiveUser
+  !insertmacro eshopRequireUnelevatedLifecycle
   SetShellVarContext current
-  ; Managed Add-on removal has already completed in customUnInit, before
+  ; Managed Add-on removal has completed in the confirmed section, before
   ; Desktop files and registration are removed. Independent Add-ons are
   ; intentionally preserved because this marker is absent.
   ${IfNot} ${isUpdated}
