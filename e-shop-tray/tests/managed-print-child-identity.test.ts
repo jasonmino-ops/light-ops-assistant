@@ -21,7 +21,7 @@ const valid = {
   deviceSecret: `ecc_v1_${'d'.repeat(48)}`,
   childId: 'child-print-001',
   storeCode: 'STORE-1',
-  expiresAt: '2099-01-01T00:00:00.000Z',
+  expiresAt: new Date(Date.now() + 59_000).toISOString(),
   nonce: '123e4567-e89b-12d3-a456-426614174000',
 }
 
@@ -51,6 +51,7 @@ describe('managed print child handoff', () => {
     ['expired', { ...valid, expiresAt: '2020-01-01T00:00:00.000Z' }],
     ['extra field', { ...valid, extra: true }],
     ['bad secret', { ...valid, deviceSecret: `ecc_v1_${'x'.repeat(8)}` }],
+    ['unbounded lifetime', { ...valid, expiresAt: '2099-01-01T00:00:00.000Z' }],
   ])('fails closed for %s', async (_name, value) => {
     const root = await fixture(value)
     await expect(consumeManagedPrintChildIdentity(root)).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
@@ -59,5 +60,19 @@ describe('managed print child handoff', () => {
   it('does not expose a legacy identity or a second principal', () => {
     expect(valid.audience).toBe('eshop-managed-print-child')
     expect(randomUUID()).toMatch(/[0-9a-f-]{36}/)
+  })
+
+  it('allows only one consumer to claim a handoff under concurrent starts', async () => {
+    const root = await fixture(valid)
+    const results = await Promise.all(Array.from({ length: 12 }, () => consumeManagedPrintChildIdentity(root)))
+    expect(results.filter(Boolean)).toHaveLength(1)
+    expect(results.filter(value => value === null)).toHaveLength(11)
+  })
+
+  it('rejects oversized capability files without leaving a usable handoff', async () => {
+    const root = await fixture(valid)
+    await writeFile(managedPrintChildHandoffPath(root), 'x'.repeat(32_769))
+    await expect(consumeManagedPrintChildIdentity(root)).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
+    await expect(consumeManagedPrintChildIdentity(root)).resolves.toBeNull()
   })
 })

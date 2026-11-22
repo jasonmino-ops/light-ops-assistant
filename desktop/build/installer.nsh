@@ -1,4 +1,5 @@
-; E-Shop Desktop is a current-user installation. Upgrades must never replace
+; E-Shop Desktop preserves its detected current-user or all-users context.
+; Upgrades must never replace
 ; files while the exact Desktop executable is running, and must never force
 ; terminate the application. The operator exits through the normal tray path.
 
@@ -25,6 +26,83 @@
 !define ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
 !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
 !define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.10"
+
+!macro eshopRestoreDesktopContext
+  ${If} $installMode == "all"
+    SetShellVarContext all
+  ${ElseIf} $installMode == "CurrentUser"
+    SetShellVarContext current
+  ${Else}
+    SetErrorLevel 7
+    Quit
+  ${EndIf}
+!macroend
+
+!macro eshopVerifyInstallContext
+  ; initMultiUser owns mode selection and normal Windows elevation. Never
+  ; migrate an existing installation to another hive, even via CLI switches.
+  ReadRegStr $R5 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $R6 HKCU "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ReadRegStr $R7 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $R8 HKLM "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ${If} $R5 != ""
+  ${OrIf} $R6 != ""
+    ${If} $R7 != ""
+    ${OrIf} $R8 != ""
+      DetailPrint "Conflicting E-Shop Desktop installation registrations. Stopping."
+      SetErrorLevel 6
+      Quit
+    ${EndIf}
+  ${EndIf}
+
+  ${If} $installMode == "all"
+    SetShellVarContext all
+    ${If} $R5 != ""
+    ${OrIf} $R6 != ""
+      DetailPrint "The registered Desktop installation is current-user. Stopping."
+      SetErrorLevel 7
+      Quit
+    ${EndIf}
+  ${ElseIf} $installMode == "CurrentUser"
+    SetShellVarContext current
+    ${If} $R7 != ""
+    ${OrIf} $R8 != ""
+      DetailPrint "The registered Desktop installation is all-users. Stopping."
+      SetErrorLevel 7
+      Quit
+    ${EndIf}
+  ${Else}
+    DetailPrint "The Desktop installation context is unknown. Stopping."
+    SetErrorLevel 7
+    Quit
+  ${EndIf}
+
+  ReadRegStr $R1 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $R2 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ${If} $R1 != ""
+  ${OrIf} $R2 != ""
+    ${If} $R1 == ""
+    ${OrIf} $R2 == ""
+    ${OrIf} $R1 != "$INSTDIR"
+      DetailPrint "The existing Desktop context or installation path cannot be preserved. Stopping."
+      SetErrorLevel 4
+      Quit
+    ${EndIf}
+  ${ElseIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+    DetailPrint "An unregistered Desktop installation already occupies this path. Stopping."
+    SetErrorLevel 4
+    Quit
+  ${EndIf}
+
+  ; The frozen lifecycle owns one HKCU Run value, never a second machine Run.
+  ReadRegStr $R9 HKLM "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}"
+  ${If} $R9 != ""
+    DetailPrint "An unexpected machine Desktop auto-start entry requires review. Stopping."
+    SetErrorLevel 6
+    Quit
+  ${EndIf}
+  ClearErrors
+!macroend
 
 !ifndef BUILD_UNINSTALLER
 Var /GLOBAL eshopDesktopInstallerPhase
@@ -82,8 +160,8 @@ FunctionEnd
   ; registered successfully. Use this Candidate's CRC-verified uninstaller for
   ; the same appId instead, while retaining AppData through --updated.
   ClearErrors
-  ReadRegStr $R1 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
-  ReadRegStr $R2 HKCU "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ReadRegStr $R1 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $R2 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" UninstallString
   ${If} $R1 != ""
   ${OrIf} $R2 != ""
     !insertmacro eshopGetQuotedPath $R3 "$R2"
@@ -97,24 +175,39 @@ FunctionEnd
       Quit
     ${EndIf}
 
+    ${If} $installMode == "all"
+      ${IfNot} ${UAC_IsAdmin}
+        DetailPrint "A machine Desktop upgrade requires normal administrator elevation. Stopping."
+        SetErrorLevel 8
+        Quit
+      ${EndIf}
+      StrCpy $R6 "/allusers"
+    ${Else}
+      StrCpy $R6 "/currentuser"
+    ${EndIf}
+
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     File /oname=eshop-current-uninstaller.exe "${UNINSTALLER_OUT_FILE}"
     SetOutPath "$TEMP"
-    ExecWait '"$PLUGINSDIR\eshop-current-uninstaller.exe" /S /KEEP_APP_DATA /currentuser --keep-shortcuts --updated _?=$R1' $R0
+    ExecWait '"$PLUGINSDIR\eshop-current-uninstaller.exe" /S /KEEP_APP_DATA $R6 --keep-shortcuts --updated _?=$R1' $R0
     ${If} $R0 != 0
       DetailPrint "The verified prior-version uninstall handoff failed with exit code $R0."
       SetErrorLevel 5
       Quit
     ${EndIf}
 
-    ReadRegStr $R4 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ReadRegStr $R4 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ReadRegStr $R5 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" UninstallString
     ${If} $R4 != ""
+    ${OrIf} $R5 != ""
       DetailPrint "The prior E-Shop Desktop installation remained registered. Stopping."
       SetErrorLevel 5
       Quit
     ${EndIf}
   ${EndIf}
+  ; Generic builder fallback must see no competing or recreated registration.
+  !insertmacro eshopVerifyInstallContext
 !macroend
 !endif
 
@@ -126,7 +219,7 @@ FunctionEnd
   nsProcess::_FindProcess /NOUNLOAD "E-Shop-Network-Print-Addon.exe"
   Pop $R0
   ${If} $R0 == 603
-    Return
+    Goto eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}
   ${ElseIf} $R0 != 0
     DetailPrint "Unable to verify whether E-Shop Network Print Add-on is running. Stopping."
     SetErrorLevel 27
@@ -154,7 +247,7 @@ FunctionEnd
     nsProcess::_FindProcess /NOUNLOAD "E-Shop-Network-Print-Addon.exe"
     Pop $R0
     ${If} $R0 == 603
-      Return
+      Goto eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}
     ${ElseIf} $R0 != 0
       DetailPrint "Unable to verify Network Print Add-on exit. Stopping."
       SetErrorLevel 27
@@ -175,6 +268,7 @@ FunctionEnd
     DetailPrint "The managed Network Print Add-on executable is missing. Stopping."
     SetErrorLevel 31
     Quit
+  eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}:
   !undef ESHOP_MANAGED_ADDON_EXIT_ID
 !macroend
 
@@ -301,6 +395,12 @@ FunctionEnd
   eshopNetworkAddonLifecycleVerified:
 !macroend
 
+!macro eshopUninstallCurrentUserAddon
+  SetShellVarContext current
+  !insertmacro eshopPrepareManagedAddonUninstall
+  !insertmacro eshopRestoreDesktopContext
+!macroend
+
 !macro customCheckAppRunning
   ; This macro replaces electron-builder's tasklist/find + taskkill fallback.
   ; nsProcess result 0 means running and 603 means verified absence. Any other
@@ -325,7 +425,10 @@ FunctionEnd
     ; Keeping this out of customInit prevents an unexpected process/plugin
     ; result from terminating the bootstrap before a window is available.
     ${If} $eshopDesktopInstallerPhase == "install"
+      !insertmacro eshopVerifyInstallContext
+      SetShellVarContext current
       !insertmacro eshopCheckNetworkAddonInstallState
+      !insertmacro eshopRestoreDesktopContext
     ${EndIf}
     ${If} $eshopDesktopInstallerPhase == "install"
     ${AndIf} $eshopPriorUninstallHandled != "1"
@@ -335,19 +438,28 @@ FunctionEnd
 !macroend
 
 !macro customInit
-  SetShellVarContext current
+  !insertmacro eshopVerifyInstallContext
   StrCpy $eshopDesktopInstallerPhase "init"
   !insertmacro customCheckAppRunning
   StrCpy $eshopDesktopInstallerPhase "install"
 !macroend
 
 !macro customUnInit
-  SetShellVarContext current
+  !insertmacro eshopVerifyInstallContext
+  ReadRegStr $R1 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $R2 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ${If} $R1 == ""
+  ${OrIf} $R2 == ""
+  ${OrIf} $R1 != "$INSTDIR"
+    DetailPrint "The Desktop uninstall registration cannot be verified. Stopping."
+    SetErrorLevel 4
+    Quit
+  ${EndIf}
   !insertmacro customCheckAppRunning
   ; Desktop predecessor handoff must not uninstall the Add-on during upgrade;
   ; the new Desktop installer upgrades it in place and preserves its state.
   ${IfNot} ${isUpdated}
-    !insertmacro eshopPrepareManagedAddonUninstall
+    !insertmacro eshopUninstallCurrentUserAddon
   ${EndIf}
   ; The prior-version uninstaller is copied to the installer's temporary
   ; plugin directory. Release $INSTDIR as the working directory before the
@@ -356,6 +468,7 @@ FunctionEnd
 !macroend
 
 !macro customInstall
+  SetShellVarContext current
   ; The merchant-facing package owns the Add-on install. The Add-on remains a
   ; separate runtime process and retains its own state/lifecycle implementation.
   ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed"
@@ -400,9 +513,11 @@ FunctionEnd
     SetErrorLevel 21
     Quit
   eshopNetworkAddonInstallDone:
+  !insertmacro eshopRestoreDesktopContext
 !macroend
 
 !macro customUnInstall
+  SetShellVarContext current
   ; Managed Add-on removal has already completed in customUnInit, before
   ; Desktop files and registration are removed. Independent Add-ons are
   ; intentionally preserved because this marker is absent.
@@ -410,4 +525,5 @@ FunctionEnd
     DeleteRegKey HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}"
   ${EndIf}
   DeleteRegValue HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}"
+  !insertmacro eshopRestoreDesktopContext
 !macroend

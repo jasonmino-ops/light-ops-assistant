@@ -48,7 +48,9 @@ describe('ES-DESKTOP-AUTOSTART-01 Windows installer registration', () => {
 
   it('uses same-name overwrite semantics so upgrades cannot add duplicate entries', () => {
     expect(autostartWrites()).toHaveLength(1)
-    expect(installerInclude.match(/ESHOP_DESKTOP_AUTOSTART_VALUE/g)).toHaveLength(3)
+    // Definition, the single write/delete, and a read-only HKLM collision check.
+    expect(installerInclude.match(/ESHOP_DESKTOP_AUTOSTART_VALUE/g)).toHaveLength(4)
+    expect(matchingLines(/^ReadRegStr \$R9 HKLM "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/)).toHaveLength(1)
     expect(installerInclude).not.toMatch(/WriteRegExpandStr|WriteRegBin|WriteRegDWORD/)
   })
 
