@@ -48,7 +48,7 @@ Founder 在本轮指定 V727 /100.108.88.51。设备目录与严格既有 SSH ho
 
 当前 SSH 查询和交互登录账户均为 Administrator，查询SID末尾500、令牌具备管理员权限；EnableLUA1、FilterAdministratorToken0。未指定/验证合适的非提权固定收银会话。精确 Desktop GUID 由锁定 builder 的UUIDv5规则计算并与实际库读回交叉验证：be247cb9-f9cd-575f-b032-177e26afd518。32/64视图共10个 Desktop/Add-on/owner 目标HKLM键均不存在且可读取；未发现匹配应用注册项/相关进程。
 
-**业务隔离 UNKNOWN / 等待Founder确认**：已通过异步问题请求确认，不把没有进程/安装记录等同于非营业。首次查询返回编码无法本地解码；仅设置 PowerShell进程UTF8后只读重查。没有读取商户配置/密钥/交易数据库，没有创建账户、改UAC、配置/服务、快照、安装或打印。这里的“系统设置未改”不排除SSH/系统自身正常访问日志。
+**业务隔离已由Founder确认**：2026-11-23回复“是，已退出营业并专用于隔离测试”，见FOUNDER-TARGET-ISOLATION-CONFIRMATION.md。这是用途隔离确认；不把没有进程/安装记录等同于非营业，不据此声称网络/快照/非提权会话技术条件已验证。首次查询返回编码无法本地解码；仅设置 PowerShell进程UTF8后只读重查。没有读取商户配置/密钥/交易数据库，没有创建账户、改UAC、配置/服务、快照、安装或打印。这里的“系统设置未改”不排除SSH/系统自身正常访问日志。
 
 后续最小用例及安装前条件见 `WINDOWS-CURRENTUSER-MINIMUM-PLAN.md`。G4不授权安装，目标就绪也不能自动执行。准备或切换专用账户、快照、驱动及实际安装/打印如需状态变更，应各按后续明确授权处理。
 
@@ -64,7 +64,7 @@ Founder 在本轮指定 V727 /100.108.88.51。设备目录与严格既有 SSH ho
 
 current-user范围已由G4决定，无需再次批准同一范围或普通工程步骤。先取得有效 Claude 源码审查结论；只有实际PASS且必需证据满足，才进入绑定本Product及三个安装器构件哈希的正式冻结后继签认/构建准入。CORE/Foundation处置、合法signer/非TEST组件/Manifest仍按各自流程完成，不以本报告替代。
 
-设备方面，需确认 V727 已退出营业并隔离，指定/核验非提权固定收银账户及恢复条件。对精确签名候选的 Windows安装/覆盖/卸载/回滚，仍需Founder后续单独授权；本轮不申请绕过前置条件直接安装。
+设备方面，V727 已退出营业、专用于隔离测试已获Founder明确确认；仍需指定/核验非提权固定收银账户及恢复条件。对精确签名候选的 Windows安装/覆盖/卸载/回滚，仍需Founder后续单独授权；本轮不申请绕过前置条件直接安装。
 
 Git：本地Product9895dc64c7c2db2ef837bc35b7cbe7777c68e20f，证据后继单独记录。源码差异/保护哈希及Scope校验如附件；原始审查包/patch保留其必要空白，不在发出后静默改写。没有Push、main/release Merge、Deploy、Migration或Release。Diamond/Production未改；V727仅上述只读查询。Commercial READY / FIELD VERIFIED / CLOSED：均未声明。Obsidian同步未执行，仓库内仅技术证据。停止在构建准入前，等待Founder决策。
 
