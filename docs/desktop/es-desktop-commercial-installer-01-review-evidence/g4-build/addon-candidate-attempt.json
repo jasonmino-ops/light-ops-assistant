@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "e-shop-tray/scripts/build-network-addon.mjs",
+    "--candidate"
+  ],
+  "sourceHead": "f13d1012b46b953880f5d20999270806e6ccdcb7",
+  "workingTreeCleanBefore": true,
+  "observedUTC": "2026-11-22T18:29:42.425288+00:00",
+  "elapsedSeconds": 0.09,
+  "exitCode": 1,
+  "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSHA256": "3d6f97d2584a55f701c94cd0fa8bbb0461030e9b7c6a6e8d0c33fa44504337eb",
+  "stage": "canonical existing unsigned TEST ONLY Add-on candidate build entry"
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "node",
+    "e-shop-tray/scripts/build-network-addon.mjs",
+    "--candidate"
+  ],
+  "sourceHead": "f13d1012b46b953880f5d20999270806e6ccdcb7",
+  "removedLauncherVariableNames": [
+    "GIT_PAGER"
+  ],
+  "gitSourceContextUnchanged": true,
+  "workingTreeCleanBefore": true,
+  "observedUTC": "2026-11-22T18:30:04.071108+00:00",
+  "elapsedSeconds": 0.22,
+  "exitCode": 1,
+  "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSHA256": "3bb24bb4b64e71ce0a221397b15aa4d716afb54e9ede3ff53d67def000b2454d"
+}

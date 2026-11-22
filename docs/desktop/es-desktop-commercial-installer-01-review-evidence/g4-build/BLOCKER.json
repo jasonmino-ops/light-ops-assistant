@@ -1,0 +1,61 @@
+{
+  "task": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "authority": "Founder G4-BUILD internal test installer only; stop if canonical guard rejects; no guard bypass, no install/print/push/merge/deploy/migration/Release",
+  "clientDate": "2026-11-23",
+  "productCommit": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "attemptSourceHead": "f13d1012b46b953880f5d20999270806e6ccdcb7",
+  "branch": "codex/es-desktop-commercial-installer-01",
+  "trustedOriginMain": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "productionReadback": "b36c47e137693e067a7d26d40706df8f89610f29",
+  "lineage": "CLEAN PASS CONTENT_SUBSET; STRICT ancestor NO",
+  "docsOnlyExceptionUsed": false,
+  "versionCollisionReadback": {
+    "requestedDesktopVersion": "0.3.0-rc.1",
+    "currentPackageVersion": "0.2.0-pilot.2",
+    "originTagsFetched": true,
+    "matchingFetchedTags": [],
+    "requestedArchivePath": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1",
+    "archivePathExists": false,
+    "versionAssignedOrReserved": false
+  },
+  "currentBlockingCode": "ADDON_CANDIDATE_EXACT_AUTHORIZATION_REQUIRED",
+  "canonicalCommand": [
+    "node",
+    "e-shop-tray/scripts/build-network-addon.mjs",
+    "--candidate"
+  ],
+  "exitCode": 1,
+  "matchingBranchAuthorizations": [],
+  "guardFiles": {
+    "scripts/guards/check-change-scope.js": {
+      "sha256": "5081a836751f7bdcc0272e28e099e3a31ed9960b7a9254cb65c5108a1d502283",
+      "equalsTrustedMain": true
+    },
+    "docs/change-gates/gate-config.json": {
+      "sha256": "0410ac1629d87ea99d4089ef38184617a657e866282c0cc5c5048ce607fabd9f",
+      "equalsTrustedMain": true
+    },
+    "docs/change-gates/exceptions/ES-PRINT-NETWORK-FIRST-01.json": {
+      "sha256": "da5a0a1e41138daa4d946294a499e9f50a2e2a552a01a51171a418f4b585a655",
+      "equalsTrustedMain": true
+    },
+    "e-shop-tray/scripts/build-network-addon.mjs": {
+      "sha256": "fc7bee4fabd9280a6f8a90e7088e96624c2e7826fd505895aec029ffb5dd0ef8",
+      "equalsTrustedMain": true
+    },
+    "desktop/scripts/single-installer-contract.mjs": {
+      "sha256": "a85d5c3289255527c3e6841002cc63fb4b069fafe66fc280b3c675f501718f04",
+      "equalsTrustedMain": true
+    }
+  },
+  "runtimeChanges": false,
+  "installerBuilt": false,
+  "installerFile": null,
+  "installerSHA256": null,
+  "successfulBuildCommit": null,
+  "V727Accessed": false,
+  "testOnlyPackageDelivered": false,
+  "currentAddonDiffersFromPinnedHistoricalInput": [
+    "e-shop-tray/src/managedPrintChildIdentity.ts"
+  ]
+}

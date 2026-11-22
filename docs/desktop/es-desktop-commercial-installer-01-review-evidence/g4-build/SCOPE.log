@@ -1,0 +1,11 @@
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate-attempt.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate-clean-env.stderr.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate.stderr.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate-clean-env-attempt.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate.stdout.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/addon-candidate-clean-env.stdout.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/BUILD-BLOCKED.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/BLOCKER.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/SCOPE.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-build/CHECKSUMS.md ALLOWED
+PASS

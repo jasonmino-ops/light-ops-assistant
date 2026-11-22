@@ -1,0 +1,15 @@
+# G4-BUILD failed-attempt evidence SHA-256
+
+Excludes this list. No installer produced.
+
+```text
+b7c9263c31ab48d4c9a877861e89f7c10b40e546a5af2e03da87b3932d21e22d  BLOCKER.json
+042f8e4ebc41580f1ddada72c30d5b3c4e8b49486c1335768627c280fc7d42b9  BUILD-BLOCKED.md
+abc32354360814f3246c04e14d8fb292fdf0fdb82bc4368ac479e5101042144f  SCOPE.log
+76f8b91bb961286489b0269ed5f5f6d5a9636eda33f25d314bd4e90a30a07bba  addon-candidate-attempt.json
+5c0c56a83ef8a2b801ae8e1b023dd231185182473d8f4e315e00c82418ee3895  addon-candidate-clean-env-attempt.json
+3bb24bb4b64e71ce0a221397b15aa4d716afb54e9ede3ff53d67def000b2454d  addon-candidate-clean-env.stderr.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  addon-candidate-clean-env.stdout.log
+3d6f97d2584a55f701c94cd0fa8bbb0461030e9b7c6a6e8d0c33fa44504337eb  addon-candidate.stderr.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  addon-candidate.stdout.log
+```
