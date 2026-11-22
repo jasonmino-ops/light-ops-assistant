@@ -1,0 +1,9 @@
+{
+  "configuredFormalRoute": false,
+  "trustedExactReleaseManifestGateImplemented": false,
+  "signingVariableNamesPresent": [],
+  "credentialValuesRead": false,
+  "organizationSignerAvailability": "UNKNOWN",
+  "existingBuilderVersion": "25.1.8",
+  "noDependencyChanges": true
+}

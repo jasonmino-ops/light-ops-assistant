@@ -1,0 +1,197 @@
+{
+  "utc": "2026-11-22T06:19:22.133202+00:00",
+  "hostArch": "arm64",
+  "sources": {
+    "parallels": [
+      {
+        "name": "ES-H5-Renderer-Ubuntu-24.04-ARM64",
+        "id": "54286286-2b69-4b8e-be5a-00d34bbfd08a",
+        "state": "stopped",
+        "os": "ubuntu",
+        "hardware": {
+          "cpu": {
+            "cpus": 2,
+            "auto": "off",
+            "VT-x": true,
+            "hotplug": false,
+            "accl": "high",
+            "mode": "64",
+            "type": "arm"
+          },
+          "memory": {
+            "size": "4096Mb",
+            "auto": "off"
+          },
+          "video": {
+            "adapter-type": "virtio",
+            "size": "0Mb",
+            "3d-acceleration": "highest",
+            "vertical-sync": "on",
+            "high-resolution": "off",
+            "high-resolution-in-guest": "on",
+            "native-scaling-in-guest": "off",
+            "automatic-video-memory": "on"
+          },
+          "memory_quota": {
+            "auto": "yes"
+          },
+          "hdd0": {
+            "enabled": true,
+            "port": "sata:0",
+            "image": "/Users/jason/Parallels/ES-H5-Renderer-Ubuntu-24.04-ARM64.pvm/harddisk1.hdd",
+            "type": "expanded",
+            "size": "61440Mb",
+            "online-compact": "on"
+          },
+          "cdrom0": {
+            "enabled": true,
+            "port": "sata:1",
+            "image": "/tmp/es-h5-ssh-bootstrap-7mggbi/ssh-setup-v2.iso",
+            "state": "disconnected"
+          },
+          "serial0": {
+            "enabled": false,
+            "real": "/dev/cu.debug-console",
+            "state": "disconnected"
+          },
+          "usb": {
+            "enabled": true
+          },
+          "net0": {
+            "enabled": true,
+            "type": "shared",
+            "mac": "001C42467727",
+            "card": "virtio"
+          },
+          "sound0": {
+            "enabled": false,
+            "output": "Default",
+            "mixer": "Default"
+          }
+        },
+        "sharedProfile": {
+          "enabled": false
+        }
+      },
+      {
+        "name": "Windows 11",
+        "id": "932132fd-2d78-429c-ba3f-1f7565b365f2",
+        "state": "stopped",
+        "os": "win-11",
+        "hardware": {
+          "cpu": {
+            "cpus": 4,
+            "auto": "on",
+            "VT-x": true,
+            "hotplug": false,
+            "accl": "high",
+            "mode": "64",
+            "type": "arm"
+          },
+          "memory": {
+            "size": "8192Mb",
+            "auto": "off"
+          },
+          "video": {
+            "adapter-type": "parallels",
+            "size": "0Mb",
+            "3d-acceleration": "highest",
+            "vertical-sync": "on",
+            "high-resolution": "on",
+            "high-resolution-in-guest": "on",
+            "native-scaling-in-guest": "off",
+            "automatic-video-memory": "on"
+          },
+          "memory_quota": {
+            "auto": "yes"
+          },
+          "hdd0": {
+            "enabled": true,
+            "port": "sata:0",
+            "image": "/Users/jason/Parallels/Windows 11.pvm/harddisk.hdd",
+            "type": "expanded",
+            "size": "262144Mb",
+            "online-compact": "on"
+          },
+          "cdrom0": {
+            "enabled": true,
+            "port": "sata:1",
+            "image": "/Users/jason/Library/Parallels/Downloads/26200.9168.260809-0632.25h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_zh-cn.iso",
+            "state": "disconnected"
+          },
+          "usb": {
+            "enabled": true
+          },
+          "net0": {
+            "enabled": true,
+            "type": "bridged",
+            "iface": "Wi-Fi",
+            "mac": "001C429F9C4A",
+            "card": "virtio"
+          },
+          "sound0": {
+            "enabled": true,
+            "output": "Default",
+            "mixer": "Default"
+          }
+        },
+        "sharedProfile": {
+          "enabled": true,
+          "Use desktop": "on",
+          "Use documents": "on",
+          "Use pictures": "off",
+          "Use music": "off",
+          "Use movies": "off",
+          "Use downloads": "on"
+        }
+      }
+    ],
+    "tailscale": {
+      "backendState": "Running",
+      "peers": [
+        {
+          "host": "localhost",
+          "os": "iOS",
+          "online": false,
+          "tags": []
+        },
+        {
+          "host": "JS03’s Mac mini",
+          "os": "macOS",
+          "online": false,
+          "tags": []
+        },
+        {
+          "host": "DESKTOP-N39GSA4",
+          "os": "windows",
+          "online": true,
+          "tags": []
+        },
+        {
+          "host": "PC-20260119FZUI",
+          "os": "windows",
+          "online": true,
+          "tags": []
+        },
+        {
+          "host": "PC-202510221653",
+          "os": "windows",
+          "online": true,
+          "tags": []
+        },
+        {
+          "host": "localhost",
+          "os": "iOS",
+          "online": false,
+          "tags": []
+        },
+        {
+          "host": "DESKTOP-E475FJ4",
+          "os": "windows",
+          "online": false,
+          "tags": []
+        }
+      ]
+    }
+  }
+}

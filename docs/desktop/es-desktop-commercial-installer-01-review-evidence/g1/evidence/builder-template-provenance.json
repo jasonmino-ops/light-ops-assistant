@@ -1,0 +1,22 @@
+[
+  {
+    "path": "desktop/node_modules/app-builder-lib/templates/nsis/installer.nsi",
+    "sha256": "468de2e9587b9036b3b025719c2843745d5224758851b04a56d95d90ed768b6e",
+    "lockedPackage": "app-builder-lib@25.1.8"
+  },
+  {
+    "path": "desktop/node_modules/app-builder-lib/templates/nsis/installSection.nsh",
+    "sha256": "74c4dbb4163cdd90ca4850b75d304e916235c882d6af7b5cdad63bffbc977072",
+    "lockedPackage": "app-builder-lib@25.1.8"
+  },
+  {
+    "path": "desktop/node_modules/app-builder-lib/templates/nsis/multiUser.nsh",
+    "sha256": "afa9046492317e72e79e022cdb1f42edba4687ea605300bfc01c002f3106201c",
+    "lockedPackage": "app-builder-lib@25.1.8"
+  },
+  {
+    "path": "desktop/node_modules/app-builder-lib/templates/nsis/multiUserUi.nsh",
+    "sha256": "f7a4524244e68dc0782a759e076e5e55fadef0f22bbccf33100a4ab59d69c066",
+    "lockedPackage": "app-builder-lib@25.1.8"
+  }
+]

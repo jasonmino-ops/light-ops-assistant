@@ -1,0 +1,18 @@
+{
+  "candidate": {
+    "head": "46cd44f479be7dad5b062060815022dde3abd770",
+    "parents": "46cd44f479be7dad5b062060815022dde3abd770 37eb28fdbc9fcd483aa7aea1b8c9fbd9cf47cf99",
+    "firstParentCountSinceUnified": "37",
+    "readUsbFrontSuccessor": "NO_APPLICABLE_ADMISSION",
+    "readUnifiedPrintSuccessor": "NO_APPLICABLE_ADMISSION",
+    "readDirectShiftSuccessor": "NO_APPLICABLE_ADMISSION"
+  },
+  "baseline": {
+    "head": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+    "parents": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec 3fc0815c328eeadd234833eae22cc3c1ec6c3cdd 390f2af2d2a5ec0d5e39919d2d3653b3468a9c6c",
+    "firstParentCountSinceUnified": "35",
+    "readUsbFrontSuccessor": "NO_APPLICABLE_ADMISSION",
+    "readUnifiedPrintSuccessor": "NO_APPLICABLE_ADMISSION",
+    "readDirectShiftSuccessor": "NO_APPLICABLE_ADMISSION"
+  }
+}

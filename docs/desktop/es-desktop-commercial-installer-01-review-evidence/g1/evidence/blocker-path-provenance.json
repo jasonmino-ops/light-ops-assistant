@@ -1,0 +1,47 @@
+[
+  {
+    "path": "desktop/scripts/release-foundation.mjs",
+    "sha256": "fa21716420d3e061878b30408a1570dce0fd18968eb192ba6e2081acc9f917fc",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "desktop/tests/release-foundation.test.ts",
+    "sha256": "596ac754c1c978a9e806a39c64c7438a55c91fb13908f0c8cb461b3d7ea8c56b",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "scripts/test/run-root-full-suite.mjs",
+    "sha256": "58d38e5a58fc6b76f5aa5fa74e2d000b354378992de5eec880cdd3bf1a35f221",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "scripts/test/manifests/root-core-tests.json",
+    "sha256": "937428edcf7cc1ec61dc811a9eb365d9e5f5f824bfea40521f63124081dadde9",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "scripts/test/manifests/root-integration-tests.json",
+    "sha256": "8c855abc582121055bc5c48be944fb8c08be3e081695ea18cdd527747c7145e9",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "tests/cashier-large-cart-query.test.cjs",
+    "sha256": "921e54f9e65ad15cda09a25b7a5e88a3345f5c2928c062997bf35d6166e5795e",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "desktop/src/main/main.ts",
+    "sha256": "d107112f589beb9a08c426e5aeff48bb659670f604e93960ce24d50022d92664",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "prisma/schema.prisma",
+    "sha256": "485e160deb84909a3cebb8f94a6bb68c6d7e6bd61f79aa5cd57426a5a15e4634",
+    "equalsTrustedMain": true
+  },
+  {
+    "path": "app/cashier/page.tsx",
+    "sha256": "d7dccb90d9d9804458920cc7c9eba60ec7c3121df105adf63b9d35e634d79a1e",
+    "equalsTrustedMain": true
+  }
+]

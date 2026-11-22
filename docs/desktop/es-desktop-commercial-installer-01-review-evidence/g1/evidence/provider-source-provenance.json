@@ -1,0 +1,14 @@
+{
+  "pinnedCommit": "7785be145d5259991038d17839d322e2694e338c",
+  "localHEAD": "c5cc86b35fa185aac795d0e141de549858b81f8b",
+  "workingTreeClean": true,
+  "pinnedTree": "8996d7e44e74a4264d0655c7860103ce4b2c238f",
+  "remoteRead": "GITHUB_CONNECTOR_404_UNKNOWN_PERMISSION_OR_VISIBILITY",
+  "builtInG1": false,
+  "inputSHA256": {
+    "package.json": "52604ab6ed6639e876e682a5a505fdb9421bebc01af2fe2d4c680e60f13be789",
+    "package-lock.json": "584e577df0077407a76fadca1c5723897ef059d453432c549acc7031fa134363",
+    "scripts/package-provider.cjs": "211b17b69feefb53c7648790d18b5cba4302658ac0e98a36cf48a157d7c45a1c",
+    "vendor/eshop-hrt-contract-0.1.0-mb2-540e0d1.tgz": "ce4ba572575c1ba64b1f2d96825f3cd526425a265a70414d71935cb79b71b5f8"
+  }
+}

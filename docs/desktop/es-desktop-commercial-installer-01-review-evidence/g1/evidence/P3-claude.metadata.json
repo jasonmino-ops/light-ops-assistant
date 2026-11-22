@@ -1,0 +1,15 @@
+{
+  "batch": "P3",
+  "productCommit": "37eb28fdbc9fcd483aa7aea1b8c9fbd9cf47cf99",
+  "startedUTC": "2026-11-22T06:20:22.498738+00:00",
+  "elapsedSeconds": 130.3,
+  "status": "RETURNED",
+  "exitCode": 0,
+  "inputSHA256": "83385661629efa3829bca9f56107b22661a43f61f9e5d31f2390f18bd88112dc",
+  "inputBytes": 41469,
+  "stdoutBytes": 10142,
+  "stderrBytes": 0,
+  "stdoutSHA256": "f3f2438d80543c9feb84b3c0c99c1ad9733af86d68002b87caf42114a7f83e17",
+  "noTools": true,
+  "freshContext": true
+}

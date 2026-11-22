@@ -1,0 +1,26 @@
+{
+  "trustedMain": {
+    "commit": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+    "tree": "be15a6274eb30bf1fe7ac72786c38faf959f97d9",
+    "installerNshSHA256": "297e3300727abc0ba564e2fd9632470859c5b070a2f33ab648eb56c09c25e46e"
+  },
+  "product": {
+    "commit": "37eb28fdbc9fcd483aa7aea1b8c9fbd9cf47cf99",
+    "tree": "bdb7e3a540e85bfea934c5160172ec30b86ff914",
+    "installerNshSHA256": "45ce259795bd70e8289fdd45d4005a66d223e3caf44c2f6e3a84f8c64f3ad109"
+  },
+  "golden": {
+    "commit": "ad4db0f476a574e7c60def0cca4fbfd624af181d",
+    "tree": "286bd852d23577dd91622e35fc5426439871822d",
+    "installerNshSHA256": "365f51350195940928ddd5aeaedddce062de6d377ce68d3076bf7356363c54eb"
+  },
+  "nsisDelta": {
+    "sha256": "f20db22b7c0db608d5537a6ad2d44249b8f84db02c9db928332023235f2eed78",
+    "byteSize": 9564
+  },
+  "productDelta": {
+    "sha256": "8916b611da25e184661f8ff2ac9b12a48e12fc0baa57261d951aa843a3b84da2",
+    "byteSize": 79294
+  },
+  "bindingStatus": "DRAFT_INACTIVE_NOT_SIGNED"
+}

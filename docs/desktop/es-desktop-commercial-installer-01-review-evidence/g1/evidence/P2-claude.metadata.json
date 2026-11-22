@@ -1,0 +1,15 @@
+{
+  "batch": "P2",
+  "productCommit": "37eb28fdbc9fcd483aa7aea1b8c9fbd9cf47cf99",
+  "startedUTC": "2026-11-22T06:20:22.497535+00:00",
+  "elapsedSeconds": 150.03,
+  "status": "TIMED_OUT_NO_RESULT",
+  "exitCode": null,
+  "inputSHA256": "2aa074672d78566ef7c28cabf69c7a6038174c34334c04c20f05a2901e69f7fa",
+  "inputBytes": 44858,
+  "stdoutBytes": 0,
+  "stderrBytes": 0,
+  "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "noTools": true,
+  "freshContext": true
+}

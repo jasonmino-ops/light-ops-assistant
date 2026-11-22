@@ -1,0 +1,14 @@
+{
+  "candidate": {
+    "head": "46cd44f479be7dad5b062060815022dde3abd770",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business\n"
+  },
+  "baseline": {
+    "head": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business\n"
+  }
+}

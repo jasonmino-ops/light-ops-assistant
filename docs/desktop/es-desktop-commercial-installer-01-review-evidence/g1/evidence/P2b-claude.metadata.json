@@ -1,0 +1,14 @@
+{
+  "batch": "P2b",
+  "startedUTC": "2026-11-22T06:23:18.452179+00:00",
+  "elapsedSeconds": 124.44,
+  "status": "RETURNED",
+  "exitCode": 0,
+  "inputSHA256": "2a9de6710343137f3c4d9bee616ee9e89413cae514b8245159004d59acf063f9",
+  "inputBytes": 33375,
+  "stdoutSHA256": "06eeb94109c22b58d5bb28054645e361eec84ddd089ac7c2d9ee60a377fada7a",
+  "stdoutBytes": 5665,
+  "stderrBytes": 0,
+  "freshContext": true,
+  "noTools": true
+}
