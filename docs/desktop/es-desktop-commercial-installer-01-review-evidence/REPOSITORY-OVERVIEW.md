@@ -1,0 +1,5 @@
+# Architecture / reuse
+
+Desktop hosts the employee and customer windows, supervises the existing Provider and retains the V3 USB/TCP print runtime. Existing cloud identity provisioning derives tenant/store authority from the authenticated Desktop parent. Desktop writes a safeStorage-encrypted, store-bound, short-lived Print Child handoff. Add-on claims the pathname atomically before reading the claimed regular file, consumes it once and never obtains a cashier Launch Ticket from a print-only identity. No new identity model, transport, durable ledger, database or server endpoint is introduced.
+
+Golden installer `275c5d87ce1a4912b5b8b309834f98953219b369642a41ab8015a49ae715b994`, source `ad4db0f476a574e7c60def0cca4fbfd624af181d`, is behavior evidence only. Unified installer `1258692d333ae6b7e8885ff7532c835376a20328eb4a754187dc508fb4e8f795`, source `304c03695bf904b5e179da8e19de2275eec9ea13`, was rehashed. Trusted main Desktop runtime/installer bytes equal the unified source before this task; newer source history had not restored the Golden startup/HKLM fixes.

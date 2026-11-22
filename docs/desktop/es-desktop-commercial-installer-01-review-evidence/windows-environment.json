@@ -1,0 +1,59 @@
+[
+  {
+    "name": "ES-H5-Renderer-Ubuntu-24.04-ARM64",
+    "state": "stopped",
+    "os": "ubuntu",
+    "hardwareCpu": {
+      "cpus": 2,
+      "auto": "off",
+      "VT-x": true,
+      "hotplug": false,
+      "accl": "high",
+      "mode": "64",
+      "type": "arm"
+    },
+    "hardwareCpu0": null,
+    "network": {
+      "enabled": true,
+      "type": "shared",
+      "mac": "001C42467727",
+      "card": "virtio"
+    },
+    "sharedProfile": {
+      "enabled": false
+    },
+    "installerImage": "/tmp/es-h5-ssh-bootstrap-7mggbi/ssh-setup-v2.iso"
+  },
+  {
+    "name": "Windows 11",
+    "state": "stopped",
+    "os": "win-11",
+    "hardwareCpu": {
+      "cpus": 4,
+      "auto": "on",
+      "VT-x": true,
+      "hotplug": false,
+      "accl": "high",
+      "mode": "64",
+      "type": "arm"
+    },
+    "hardwareCpu0": null,
+    "network": {
+      "enabled": true,
+      "type": "bridged",
+      "iface": "Wi-Fi",
+      "mac": "001C429F9C4A",
+      "card": "virtio"
+    },
+    "sharedProfile": {
+      "enabled": true,
+      "Use desktop": "on",
+      "Use documents": "on",
+      "Use pictures": "off",
+      "Use music": "off",
+      "Use movies": "off",
+      "Use downloads": "on"
+    },
+    "installerImage": "/Users/jason/Library/Parallels/Downloads/26200.9168.260809-0632.25h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_zh-cn.iso"
+  }
+]

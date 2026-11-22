@@ -1,0 +1,81 @@
+{
+  "baseline": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "golden": "ad4db0f476a574e7c60def0cca4fbfd624af181d",
+  "files": [
+    {
+      "path": "desktop/src/main/printing/controlPlaneRuntime.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "7333518b0fa6f61c1b20272b6a80a4ef42ba2690977e39859f4044f624a23eac",
+      "goldenSHA256": "7333518b0fa6f61c1b20272b6a80a4ef42ba2690977e39859f4044f624a23eac"
+    },
+    {
+      "path": "desktop/src/main/printing/executionLedger.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "ee57fba08617f27a97c486581a195dfca2e7c7e66a4c36f779cbcaac977ca889",
+      "goldenSHA256": "ee57fba08617f27a97c486581a195dfca2e7c7e66a4c36f779cbcaac977ca889"
+    },
+    {
+      "path": "desktop/src/main/printing/executionOutbox.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "d2ca33e3e7cd7052f8aa86994c4582fec2c5ab970596eaafbea96a72b92ce064",
+      "goldenSHA256": "d2ca33e3e7cd7052f8aa86994c4582fec2c5ab970596eaafbea96a72b92ce064"
+    },
+    {
+      "path": "desktop/src/main/printing/sharedPrintingCore.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "a81987d60c5989b5ea3d86180876bbcc62bff41380520847561a98e4bde24e39",
+      "goldenSHA256": "a81987d60c5989b5ea3d86180876bbcc62bff41380520847561a98e4bde24e39"
+    },
+    {
+      "path": "desktop/src/main/printing/endpointMutex.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "1385b158237e47d823681f1f0394f67c314f0fe6609f80eaeeab87b69f76cbc7",
+      "goldenSHA256": "1385b158237e47d823681f1f0394f67c314f0fe6609f80eaeeab87b69f76cbc7"
+    },
+    {
+      "path": "desktop/src/main/printing/rawTcpEffectBoundary.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "eb8cba018b63978aa2898183a1b6c93f9f8467ac7da10313ee374419bd1522bd",
+      "goldenSHA256": "eb8cba018b63978aa2898183a1b6c93f9f8467ac7da10313ee374419bd1522bd"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbPrintBoundary.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": false,
+      "currentSHA256": "b665eec3df732eb060e6c2249e62cfff0a3776c00445f17d71e99f0973e1a13f",
+      "goldenSHA256": "3ceac60d976808e61c8d684416010090dbc6abaab4dfd85aad3b52a2527c829d"
+    },
+    {
+      "path": "desktop/src/main/windowManager.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": true,
+      "currentSHA256": "cc4896d55ed3692b05f62be3ffa7a0fb281e57e9245a7d6ea3c6f6146484f41d",
+      "goldenSHA256": "cc4896d55ed3692b05f62be3ffa7a0fb281e57e9245a7d6ea3c6f6146484f41d"
+    },
+    {
+      "path": "desktop/src/main/main.ts",
+      "unchangedFromTrustedMain": true,
+      "equalToGolden": false,
+      "currentSHA256": "d107112f589beb9a08c426e5aeff48bb659670f604e93960ce24d50022d92664",
+      "goldenSHA256": "ae6dc84429ccb32e79586c7d92dda451465af6bfac86ae4dd6e9f8e5cd4ea2a9"
+    },
+    {
+      "path": "desktop/src/main/provider/providerSupervisor.ts",
+      "restoredExactlyFromGolden": true,
+      "SHA256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12"
+    },
+    {
+      "path": "desktop/src/main/provider/namedPipeClient.ts",
+      "restoredExactlyFromGolden": true,
+      "SHA256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d"
+    }
+  ],
+  "usbProbeBudgetPreserved": true,
+  "fieldVerified": false
+}

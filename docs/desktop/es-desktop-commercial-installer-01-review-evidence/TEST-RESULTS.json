@@ -1,0 +1,80 @@
+{
+  "rawDesktopStatus": "BLOCKED",
+  "baselineDesktopFailures": [
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source",
+      "reason": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes",
+      "reason": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    }
+  ],
+  "candidateDesktopFailures": [
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source",
+      "reason": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes",
+      "reason": "frozen boundary changed: main startup gate, Prisma, Payment, Scanner, cashier/customer/mobile business"
+    }
+  ],
+  "sameFailureIdentity": true,
+  "newCandidateFailures": 0,
+  "checks": {
+    "final-desktop-tests": {
+      "counts": {
+        "numTotalTests": 459,
+        "numPassedTests": 456,
+        "numFailedTests": 2,
+        "numPendingTests": 1
+      },
+      "reportSHA256": "5e98920c7aee4bdb80b25cc051727d40a0907cb29e86de9d2a2b3007aa8c6669"
+    },
+    "clean-baseline-desktop-tests": {
+      "counts": {
+        "numTotalTests": 407,
+        "numPassedTests": 404,
+        "numFailedTests": 2,
+        "numPendingTests": 1
+      },
+      "reportSHA256": "9820ddd7c8ba506dc5be347aed8f534472b48de6ba1c97881a55701e3f1789f1"
+    },
+    "final-addon-tests": {
+      "counts": {
+        "numTotalTests": 672,
+        "numPassedTests": 671,
+        "numFailedTests": 0,
+        "numPendingTests": 1
+      },
+      "reportSHA256": "3ec7d2350811e583320015a17388112452763718618700ba47cbdd7b1675fd0a"
+    },
+    "baseline-addon-tests-local-network": {
+      "counts": {
+        "numTotalTests": 668,
+        "numPassedTests": 663,
+        "numFailedTests": 4,
+        "numPendingTests": 1
+      },
+      "reportSHA256": "50bbbbe313b6a06732890fc765a375f256f8c6c75aa180278845fb7b9bf222d9"
+    }
+  },
+  "rootCore": {
+    "baseline": "BLOCKED_NOT_EXECUTED",
+    "candidate": "BLOCKED_NOT_EXECUTED",
+    "reason": "ADDED_UNASSIGNED_TEST: tests/cashier-large-cart-query.test.cjs"
+  },
+  "windows": "NOT_RUN",
+  "physicalFIELD": "NOT_RUN",
+  "signing": "BLOCKED",
+  "cloudPrintChildLifecycle": {
+    "status": "PASS",
+    "fakeDatabaseOnly": true,
+    "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

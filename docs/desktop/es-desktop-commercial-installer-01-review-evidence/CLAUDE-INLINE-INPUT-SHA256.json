@@ -1,0 +1,28 @@
+{
+  "sha256": "035f4adc9f479d03f0e1a0436373ad8d2554553068100a84fe0ee81c350ed5ff",
+  "bytes": 281782,
+  "materials": [
+    ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/CLAUDE-REVIEW-REQUEST.md",
+    ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PRODUCT.patch",
+    ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/TEST-RESULTS.json",
+    ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/golden-invariants.json",
+    "desktop/build/installer.nsh",
+    "desktop/src/main/managedPrintChildHandoff.ts",
+    "desktop/src/main/provider/namedPipeClient.ts",
+    "desktop/src/main/provider/providerSupervisor.ts",
+    "desktop/tests/managed-print-child-handoff.test.ts",
+    "desktop/tests/provider-startup-retry.test.ts",
+    "desktop/tests/windows-autostart-installer.test.ts",
+    "desktop/tests/windows-installer-allusers.test.ts",
+    "desktop/tests/windows-installer-upgrade-lifecycle.test.ts",
+    "e-shop-tray/src/managedPrintChildIdentity.ts",
+    "e-shop-tray/tests/managed-print-child-identity.test.ts",
+    "e-shop-tray/tests/network-addon-entry.test.ts",
+    "AGENTS.md",
+    "docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2.md",
+    "docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V1.md",
+    "docs/governance/ES-ENG-001 Engineering Workflow Baseline V1.0 FINAL.md"
+  ],
+  "freshContext": true,
+  "tools": []
+}
