@@ -1,0 +1,27 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A'
+Add-Type -Path (Join-Path $root 'v727-harness-console.cs')
+if(Test-Path -LiteralPath (Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json')){throw 'RefuseExistingChildReport'}
+$r=[Rc1Harness]::Inspect($PID)
+[uint32]$shellPid=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$shellPid)
+$shell=[Rc1Harness]::Inspect($shellPid)
+$identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=New-Object Security.Principal.WindowsPrincipal($identity)
+$admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$registry=@()
+foreach($view in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)) {
+ $base=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+ try {
+  $read=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',$false);if($null -eq $read){throw 'Protected key missing'};$read.Dispose()
+  $denied=$false
+  try {$k=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',[Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,[Security.AccessControl.RegistryRights]::SetValue);if($k){$k.Dispose()}}
+  catch [System.Security.SecurityException] {$denied=$true}
+  catch [System.UnauthorizedAccessException] {$denied=$true}
+  $registry+=@{view=$view.ToString();existingKeyReadable=$true;openWriteDenied=$denied}
+ } finally {$base.Dispose()}
+}
+$r['shell']=$shell;$r['activeConsole']=[Rc1Harness]::WTSGetActiveConsoleSessionId();$r['adminMembership']=$admin;$r['protectedRegistryProbes']=$registry;$r['profile']=$env:USERPROFILE;$r['hkcuReadable']=$null -ne [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software',$false)
+$valid=($r['sid'] -eq 'S-1-5-21-2940716421-1445443513-1004396770-500' -and $r['elevated'] -eq 0 -and $r['uiAccess'] -eq 0 -and $r['integrity'] -eq 'S-1-16-8192' -and $r['tokenType'] -eq 1 -and $r['sid'] -eq $shell['sid'] -and $r['session'] -eq $shell['session'] -and $r['session'] -eq $r['activeConsole'] -and !$admin -and $r['hkcuReadable'] -and @($registry|Where-Object {!$_.openWriteDenied}).Count -eq 0)
+$r['probePass']=$valid;$r['runNonce']='RC1-CONSOLE-PROBE-20261123-A'
+$stream=[IO.File]::Open((Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$data=[Text.Encoding]::UTF8.GetBytes(($r|ConvertTo-Json -Depth 8));$stream.Write($data,0,$data.Length)}finally{$stream.Dispose()}
+if(!$valid){exit 90};exit 0

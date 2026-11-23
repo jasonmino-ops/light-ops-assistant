@@ -1,0 +1,31 @@
+FILE=HELPER-STDERR.log
+[5404:1123/111653.826:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.826:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 1 time(s)
+[5404:1123/111653.842:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.842:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 2 time(s)
+[5404:1123/111653.842:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 3 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 4 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 5 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 6 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 7 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 8 time(s)
+[5404:1123/111653.858:ERROR:content\browser\gpu\gpu_process_host.cc:1029] GPU process launch failed: error_code=49
+[5404:1123/111653.858:WARNING:content\browser\gpu\gpu_process_host.cc:1479] The GPU process has crashed 9 time(s)
+[5404:1123/111653.858:FATAL:content\browser\gpu\gpu_data_manager_impl_private.cc:417] GPU process isn't usable. Goodbye.
+
+FILE=HELPER-STDOUT.log
+
+
+FILE=HELPER-KNOWN-FOLDERS.json
+{
+    "programs":  "C:\\Users\\Administrator\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs",
+    "programsExists":  true,
+    "appData":  "C:\\Users\\Administrator\\AppData\\Roaming",
+    "systemRoot":  "C:\\Windows"
+}

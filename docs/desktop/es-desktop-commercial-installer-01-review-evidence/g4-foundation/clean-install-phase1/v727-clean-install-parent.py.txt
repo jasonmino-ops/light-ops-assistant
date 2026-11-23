@@ -1,0 +1,35 @@
+from pathlib import Path
+import subprocess
+root=r'C:/Users/Administrator/AppData/Local/E-Shop-RC1-Validation-20261123-A'
+for n in ['v727-harness-clean-install.cs','v727-child-clean-install-commands.ps1','v727-clean-install-broker-commands.ps1','v727-register-clean-install.ps1']:
+ r=subprocess.run(['scp','-q','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','/private/tmp/'+n,'Administrator@100.108.88.51:'+root+'/'+n],capture_output=True);assert r.returncode==0,r.stderr
+source=Path('/private/tmp/v727-register-clean-install.ps1').read_text()
+script="""$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$success=$false
+try {
+"""+source+"""
+ for($i=0;$i -lt 300;$i++){ $t=$folder.GetTask($name); if($t.State -ne 4 -and $t.State -ne 2){break};Start-Sleep -Seconds 1 }
+ $t=$folder.GetTask($name);[Console]::WriteLine('TASK_RESULT='+$t.LastTaskResult+';STATE='+$t.State)
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')}
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')}
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')}
+ $ir=$null;if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')){$ir=Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')|ConvertFrom-Json;$ir|ConvertTo-Json -Depth 8}
+ $success=($ir -and $ir.status -eq 'InstallerExit=0' -and $ir.exitCode -eq 0 -and $ir.runNonce -eq 'RC1-CLEAN-INSTALL-20261123-A' -and $ir.installerSHA256 -eq '2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022' -and $t.LastTaskResult -eq 0 -and $t.State -eq 3 -and (Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')))
+} catch { $e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('PARENT_ERROR='+$e.Message+';NATIVE='+$e.NativeErrorCode) }
+finally {
+ if($folder -and $ownedTask){
+  try {$cleanup=$folder.GetTask($name);if($cleanup.Xml -ne $ownedTaskXml){throw 'Refuse cleanup: task ownership XML changed'}
+   if($cleanup.State -eq 4 -or $cleanup.State -eq 2){[Console]::WriteLine('TASK_RUNNING_CLEANUP_DEFERRED_NO_STOP');$success=$false}
+   else {$folder.DeleteTask($name,0);try{$left=$folder.GetTask($name);throw 'Task cleanup failed'}catch{$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw};[Console]::WriteLine('TASK_REMOVAL_VERIFIED')}}
+  } catch {$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw};[Console]::WriteLine('TASK_ALREADY_ABSENT')}
+ }
+}
+if(!$success){exit 1};exit 0
+
+"""
+Path('/private/tmp/v727-clean-install-parent.ps1').write_text(script)
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','Administrator@100.108.88.51','powershell.exe -NoProfile -NonInteractive -Command -'],input=script.encode(),capture_output=True)
+p=Path('/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/SIGNED-ADMISSION/V727-CLEAN-INSTALL.log');p.write_bytes(r.stdout+r.stderr)
+print('remoteExit',r.returncode);print((r.stdout+r.stderr).decode('utf8','replace')[-18000:])
+
+raise SystemExit(r.returncode)

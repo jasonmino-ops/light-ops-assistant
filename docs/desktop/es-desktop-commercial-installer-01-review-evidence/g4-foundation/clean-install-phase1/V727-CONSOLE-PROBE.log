@@ -1,0 +1,7 @@
+PARENT_ERROR=The system cannot find the file specified. (异常来自 HRESULT:0x80070002);NATIVE=
+The system cannot find the file specified. (异常来自 HRESULT:0x80070002)
+所在位置 行:35 字符: 18
++  if($folder){try{$cleanup=$folder.GetTask($name);if($cleanup.State -e ...
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], FileNotFoundException
+    + FullyQualifiedErrorId : System.IO.FileNotFoundException

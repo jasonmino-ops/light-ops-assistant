@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "purpose": "supplemental build dependency provenance, no artifact mutation",
+  "installerSHA256": "2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022",
+  "buildManifestSHA256": "22837ca7da362ec054237f167e67d7da7c99173c3b10ebd524235b572b940345",
+  "buildSource": "d3af480ea94dc96b73456dc21d84dc785e9557c4",
+  "evidenceCommit": "7614bafce4053e72cb5651aa7c0c3ee5414ef221",
+  "archivePath": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/E-Shop-Desktop-Setup-0.3.0-rc.1-win-x64.exe",
+  "nodeVersion": "v24.14.0",
+  "npmVersion": "11.9.0",
+  "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+  "lockAndPackageSHA256": {
+    "package-lock.json": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33",
+    "desktop/package-lock.json": "7e38d87493e1228c879fab232ad933d07598c89a47144c911ec48cd99b08c8a5",
+    "desktop/package.json": "080877897f7d9df9acfc616c71fb9bcda55634fef0f7525b368f9757cef01d01",
+    "e-shop-tray/package-lock.json": "68e8bc816774d9b26a699bf04d7d915dc35d5c7315e797705e7b29114c41807b",
+    "e-shop-tray/package.json": "60fbb45977ea2984547d983507c3325edfe222cad5bf561be09e38a5f8d70c21",
+    "provider/package-lock.json": "584e577df0077407a76fadca1c5723897ef059d453432c549acc7031fa134363"
+  },
+  "provider": {
+    "version": "0.1.0",
+    "sourceCommit": "7785be145d5259991038d17839d322e2694e338c",
+    "sourceFileMappingSHA256": "e77615c531bcec49f2de7642fa0c9f3e6cd4b8d1643ace8467a38ed7a9f6a5ca",
+    "fullPackagedArtifactMappingSHA256": "8a408f69e62a811ea4e8349148f46968c6519120e08e3f50bbd265ae00d1e3e1",
+    "embeddedFileCount": 76
+  },
+  "toolchain": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8",
+    "@electron/asar": "3.4.1",
+    "builder-util": "25.1.7"
+  },
+  "formalSigning": "NOT AVAILABLE for commercial; artifact NotSigned verified on V727; exact TEST ONLY authorization active",
+  "originalCommandResult": "exit1 ADDON_INVALID_NSIS; separately qualified exact artifact inspection PASS; no canonical PASS claim",
+  "limitations": [
+    "Lockfiles trace pinned dependencies; not a full installed transitive file attestation.",
+    "Current V727 session is elevated SID500; restricted-token child launch failed1314. No installer executed."
+  ]
+}

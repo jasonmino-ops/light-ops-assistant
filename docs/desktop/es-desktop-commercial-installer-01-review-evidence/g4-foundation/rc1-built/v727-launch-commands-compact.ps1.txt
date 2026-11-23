@@ -1,0 +1,11 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A'
+Add-Type -Path (Join-Path $root 'v727-harness.cs')
+$p=(Get-Process explorer|Where-Object SessionId -eq ([Rc1Harness]::WTSGetActiveConsoleSessionId())|Select-Object -First 1).Id
+$exe='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+$enc=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([IO.File]::ReadAllText((Join-Path $root 'v727-child-commands.ps1'))))
+$cmd='"'+$exe+'" -NoProfile -NonInteractive -EncodedCommand '+$enc
+$result=[Rc1Harness]::LaunchProbe($p,$exe,$cmd,$root)
+[Rc1Harness]::LastObserved|ConvertTo-Json -Depth 6
+$result
+Get-Content -Raw (Join-Path $root 'CHILD-TOKEN-PROBE.json')

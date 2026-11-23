@@ -1,0 +1,58 @@
+{
+  "target": "PC-20260119FZUI",
+  "tailscale": "100.108.88.51",
+  "isolationAuthority": "Founder confirmed retired from business and dedicated isolated test host",
+  "os": "Windows10Pro18363 native x64",
+  "installerSha256": "2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022",
+  "artifactPresentAndHashMatched": true,
+  "signature": "NotSigned, INTERNAL TEST ONLY",
+  "currentConsole": "Administrator SID500 session1 HighIL TokenElevation1",
+  "sshSession": "sameSID session0 HighIL TokenElevation1",
+  "restrictedTokenHarness": {
+    "result": "BLOCKED",
+    "nativeError": 1314,
+    "stage": "CreateProcessAsUser",
+    "childCreated": false,
+    "uacChanged": false,
+    "permissionsGranted": false,
+    "newRemoteServiceOpened": false,
+    "review": "PASS in principle only, Codex; implementation not qualified for installer execution"
+  },
+  "lifecycle": {
+    "cleanInstall": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "cancelInstall": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "failureRecovery": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "repeatInstall": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "startup": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "upgrade": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "cancelUninstall": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "uninstall": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "configurationRetention": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel",
+    "rollback": "NOT_RUN \u2014 requires genuine ordinary-user interactive context and usable existing secure control channel"
+  },
+  "printing": {
+    "usb": "NOT_RUN; USB001 WorkOffline true, Rongta identity/readiness unconfirmed",
+    "tcp": "NOT_RUN; configured192.168.18.53:9100, device isolation unconfirmed",
+    "physicalPaper": "UNKNOWN / witness not yet available",
+    "terminalJobEvidence": "NOT_RUN",
+    "fieldVerified": false
+  },
+  "mutationsPerformed": [
+    "created unique scratch directory C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC1-Validation-20261123-A",
+    "transferred exact test EXE and diagnostic source files",
+    "attempted token-only diagnostic; process creation denied1314"
+  ],
+  "notPerformed": [
+    "installer execution",
+    "software installation/uninstallation",
+    "account creation",
+    "UAC/security-policy changes",
+    "printing",
+    "merchant authentication",
+    "production or Diamond access"
+  ],
+  "requiredExternalState": [
+    "real interactive ordinary Windows cashier user login through usable existing secure channel",
+    "test-printer identity/isolation and physical-output witness"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "purpose": "Git copies normalize Windows line endings/trailing whitespace only. Byte-exact originals preserved at stated paths; raw hash indexes refer to originals. No status/result/value changes.",
+  "files": [
+    {
+      "file": "V727-RESTRICTED-PROBE-4.log",
+      "rawSHA256": "f99a3ede513fc02ab1e4ec807b3ccd27480ff697d7a6eefc7604bcbc12ae8f27",
+      "normalizedSHA256": "41d5b80ea8255faf494b563a078cff1630b029fb6a14aea74af903cac63a121c",
+      "byteExactOriginal": ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/SIGNED-ADMISSION/V727-RESTRICTED-PROBE-4.log"
+    },
+    {
+      "file": "V727-TOKEN-AND-PORTS-3.log",
+      "rawSHA256": "d98cf14aec4b8e686375b4b5ac8483331a3ab84c306800a317e5380eaae2a464",
+      "normalizedSHA256": "592118e614e854603020db595ba5e49c7e207b459bbbf7a7f2df6dfa1299ce1e",
+      "byteExactOriginal": ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/SIGNED-ADMISSION/V727-TOKEN-AND-PORTS-3.log"
+    },
+    {
+      "file": "V727-ARTIFACT-SHA.json",
+      "rawSHA256": "a40ab25fd5f98911e188a974bd8bf84e2f276ddecc1d55aa04cd8c98070a2cff",
+      "normalizedSHA256": "3e1e765c328536b826cff379fc8eac31481d3ecb07197a5f92a02b91e39bc7c6",
+      "byteExactOriginal": ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/SIGNED-ADMISSION/V727-ARTIFACT-SHA.json"
+    },
+    {
+      "file": "V727-ARTIFACT-PREFLIGHT.log",
+      "rawSHA256": "eb9b30c14d90484cfe8de639d94f60c12e2459aad3b6659eae0aa2bb217e88dd",
+      "normalizedSHA256": "7c7b080d38f7207e7bc19fb317cdf105a7124031e0b9aeb3bf05f7e51c1d25ef",
+      "byteExactOriginal": ".task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/SIGNED-ADMISSION/V727-ARTIFACT-PREFLIGHT.log"
+    }
+  ]
+}

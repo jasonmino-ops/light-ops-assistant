@@ -1,0 +1,26 @@
+[
+  {
+    "path": "app/api/desktop/print-child/route.ts",
+    "inRecordedProductionSource": true,
+    "matchesCandidate": true,
+    "productionSHA256": "6b8ba1789373ae1b098a5baf8dc2e8e459ef7f625796bfe8444ed6819ffae62a"
+  },
+  {
+    "path": "app/home/computer-client/page.tsx",
+    "inRecordedProductionSource": true,
+    "matchesCandidate": true,
+    "productionSHA256": "790d7363b8a7eb9252dfe4023397a20b13697b6163ed12d364d9ea3a0bc60b16"
+  },
+  {
+    "path": "app/api/desktop/activation-pins/route.ts",
+    "inRecordedProductionSource": true,
+    "matchesCandidate": true,
+    "productionSHA256": "72b299515fdc417e326b35695ed96cbcd429404c865bb104cb798c1eaaa17b83"
+  },
+  {
+    "path": "app/api/desktop/devices/[id]/revoke/route.ts",
+    "inRecordedProductionSource": true,
+    "matchesCandidate": true,
+    "productionSHA256": "1848f574dbfec989e95e796bcd8d8ae1364fc961986d689c3ab9b8ad232cd814"
+  }
+]

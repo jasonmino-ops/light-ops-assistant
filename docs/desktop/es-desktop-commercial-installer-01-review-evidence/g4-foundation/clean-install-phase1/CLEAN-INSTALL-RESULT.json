@@ -1,0 +1,42 @@
+{
+    "runNonce":  "RC1-CLEAN-INSTALL-20261123-A",
+    "installerSHA256":  "2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022",
+    "startedUtc":  "2026-11-23T03:10:58.3285523Z",
+    "durationMs":  30317,
+    "status":  "InstallerExit=20",
+    "exitCode":  20,
+    "installerResumed":  true,
+    "controllerPid":  1916,
+    "controllerSid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "controllerSession":  1,
+    "installerObserved":  {
+                              "pid":  1332,
+                              "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                              "session":  1,
+                              "elevated":  0,
+                              "uiAccess":  0,
+                              "tokenType":  1,
+                              "integrity":  "S-1-16-8192",
+                              "groups":  [
+                                             "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                             "S-1-1-0:7",
+                                             "S-1-5-114:16",
+                                             "S-1-5-32-544:16",
+                                             "S-1-5-32-545:7",
+                                             "S-1-5-4:7",
+                                             "S-1-2-1:7",
+                                             "S-1-5-11:7",
+                                             "S-1-5-15:7",
+                                             "S-1-5-113:7",
+                                             "S-1-5-5-0-2041706:3221225479",
+                                             "S-1-2-0:7",
+                                             "S-1-5-64-10:7",
+                                             "S-1-16-8192:96"
+                                         ],
+                              "privilegesLuidAttributes":  [
+                                                               "23:3"
+                                                           ]
+                          },
+    "printAttempted":  false,
+    "productionAuthenticationAttempted":  false
+}

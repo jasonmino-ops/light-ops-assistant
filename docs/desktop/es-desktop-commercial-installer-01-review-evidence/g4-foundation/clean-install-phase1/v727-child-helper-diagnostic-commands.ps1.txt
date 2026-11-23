@@ -1,0 +1,39 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A'
+Add-Type -Path (Join-Path $root 'v727-harness-clean-install.cs')
+if(Test-Path -LiteralPath (Join-Path $root 'HELPER-DIAGNOSTIC-CHILD-CONTEXT.json')){throw 'RefuseExistingChildReport'}
+$r=[Rc1Harness]::Inspect($PID)
+[uint32]$shellPid=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$shellPid)
+$shell=[Rc1Harness]::Inspect($shellPid)
+$identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=New-Object Security.Principal.WindowsPrincipal($identity)
+$admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$registry=@()
+foreach($view in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)) {
+ $base=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+ try {
+  $read=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',$false);if($null -eq $read){throw 'Protected key missing'};$read.Dispose()
+  $denied=$false
+  try {$k=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',[Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,[Security.AccessControl.RegistryRights]::SetValue);if($k){$k.Dispose()}}
+  catch [System.Security.SecurityException] {$denied=$true}
+  catch [System.UnauthorizedAccessException] {$denied=$true}
+  $registry+=@{view=$view.ToString();existingKeyReadable=$true;openWriteDenied=$denied}
+ } finally {$base.Dispose()}
+}
+$r['shell']=$shell;$r['activeConsole']=[Rc1Harness]::WTSGetActiveConsoleSessionId();$r['adminMembership']=$admin;$r['protectedRegistryProbes']=$registry;$r['profile']=$env:USERPROFILE;$r['hkcuReadable']=$null -ne [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software',$false)
+$valid=($r['sid'] -eq 'S-1-5-21-2940716421-1445443513-1004396770-500' -and $r['elevated'] -eq 0 -and $r['uiAccess'] -eq 0 -and $r['integrity'] -eq 'S-1-16-8192' -and $r['tokenType'] -eq 1 -and $r['sid'] -eq $shell['sid'] -and $r['session'] -eq $shell['session'] -and $r['session'] -eq $r['activeConsole'] -and !$admin -and $r['hkcuReadable'] -and @($registry|Where-Object {!$_.openWriteDenied}).Count -eq 0)
+$r['probePass']=$valid;$r['runNonce']='RC1-HELPER-DIAGNOSTIC-20261123-A'
+$stream=[IO.File]::Open((Join-Path $root 'HELPER-DIAGNOSTIC-CHILD-CONTEXT.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$data=[Text.Encoding]::UTF8.GetBytes(($r|ConvertTo-Json -Depth 8));$stream.Write($data,0,$data.Length)}finally{$stream.Dispose()}
+if(!$valid){exit 90}
+$exe='C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe'
+if((Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower() -ne '28b854d7fe8f5821d3c63810641b2b7a7d347e797c8d6f63e8e8f8d0ad88d929'){throw 'InstalledAddonHashMismatch'}
+if((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path (Split-Path -Parent $exe) 'resources\app.asar')).Hash.ToLower() -ne 'c3e19d94cba36c060deec41af0e48d0f726466b0dc984a48edc8e447f535c9e7'){throw 'InstalledAddonAsarHashMismatch'}
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'DiagnosticExpired'}
+$programs=[Environment]::GetFolderPath('Programs');$known=[ordered]@{programs=$programs;programsExists=[IO.Directory]::Exists($programs);appData=$env:APPDATA;systemRoot=$env:SystemRoot};[IO.File]::WriteAllText((Join-Path $root 'HELPER-KNOWN-FOLDERS.json'),($known|ConvertTo-Json),(New-Object Text.UTF8Encoding($false)))
+$sw=[Diagnostics.Stopwatch]::StartNew()
+$p=Start-Process -FilePath $exe -ArgumentList @('--install-shortcuts','--silent-shortcuts','--enable-logging=stderr') -RedirectStandardOutput (Join-Path $root 'HELPER-STDOUT.log') -RedirectStandardError (Join-Path $root 'HELPER-STDERR.log') -PassThru
+$token=$null;try{$token=[Rc1Harness]::Inspect([uint32]$p.Id)}catch{}
+$finished=$p.WaitForExit(45000)
+$state=[ordered]@{runNonce='RC1-HELPER-DIAGNOSTIC-20261123-A';purpose='diagnose failed exact Add-on shortcut helper; no auth or printing';pid=$p.Id;token=$token;finished=$finished;durationMs=$sw.ElapsedMilliseconds;exitCode=$(if($finished){$p.ExitCode}else{$null});forcedTermination=$false}
+[IO.File]::WriteAllText((Join-Path $root 'HELPER-DIAGNOSTIC-RESULT.json'),($state|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+if(!$finished){exit 91};exit 0

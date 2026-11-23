@@ -1,0 +1,12 @@
+{
+  "installerSHA256": "491183f2c65852af808107c1439b72591112aa14df6e24852977db6912abefa5",
+  "asarSHA256": "4beac8f04234545a5fef2007dfc0254d2fd31eb65c296643a96a2634ef57ced0",
+  "packagedSourceFilesMatched": 24,
+  "localGitCommitsExamined": 21,
+  "matchingSourceCommitsWithVersion047": [
+    "56ac1ddc4a12693ebb951223e128494f49f565f3",
+    "aef8309e91808ac85c51b207a0f1b7a382ee890f"
+  ],
+  "uniqueBuildCommitProven": false,
+  "releaseOrBuildRecord": "UNKNOWN; matching source bytes are not a unique installer build lineage"
+}

@@ -1,0 +1,112 @@
+{
+    "startedUtc":  "2026-11-23T03:10:59.4600985Z",
+    "endedUtc":  "2026-11-23T03:12:17.5039002Z",
+    "scope":  "read-only independent process token samples; short-lived unobserved descendants remain UNKNOWN",
+    "observations":  [
+                         {
+                             "at":  "2026-11-23T03:11:02.6111530Z",
+                             "name":  "E-Shop-Desktop-Setup-0.3.0-rc.1-win-x64.exe",
+                             "path":  null,
+                             "pid":  1332,
+                             "parentPid":  1916,
+                             "token":  {
+                                           "pid":  1332,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                         },
+                         {
+                             "at":  "2026-11-23T03:11:15.7365334Z",
+                             "name":  "eshop-network-addon-preflight.exe",
+                             "path":  "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\nsoE63.tmp\\eshop-network-addon-preflight.exe",
+                             "pid":  6160,
+                             "parentPid":  1332,
+                             "token":  {
+                                           "pid":  6160,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                         },
+                         {
+                             "at":  "2026-11-23T03:11:28.0006656Z",
+                             "name":  "E-Shop-Network-Print-Addon.exe",
+                             "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                             "pid":  5924,
+                             "parentPid":  6160,
+                             "token":  {
+                                           "pid":  5924,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                         }
+                     ]
+}

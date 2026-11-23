@@ -1,0 +1,90 @@
+{
+  "source": "existing FULL-CANDIDATE.json; no rerun or Windows equivalence claim",
+  "rawSuite": "642PASS9FAIL1SKIP",
+  "selectedSuites": [
+    {
+      "file": "tests/activation-api-client.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 5
+      }
+    },
+    {
+      "file": "tests/activation-credential-store.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 8
+      }
+    },
+    {
+      "file": "tests/activation-gate.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 4
+      }
+    },
+    {
+      "file": "tests/activation-ipc.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 3
+      }
+    },
+    {
+      "file": "tests/activation-launch-context.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 5
+      }
+    },
+    {
+      "file": "tests/activation-renderer-boot.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 3
+      }
+    },
+    {
+      "file": "tests/activation-state-machine.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 10
+      }
+    },
+    {
+      "file": "tests/activation-static-security.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 5
+      }
+    },
+    {
+      "file": "tests/managed-print-child-handoff.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 9
+      }
+    },
+    {
+      "file": "tests/network-print-settings-launcher.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 11
+      }
+    },
+    {
+      "file": "tests/pos-session-bridge-static.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 4
+      }
+    },
+    {
+      "file": "tests/static-security.test.ts",
+      "status": "passed",
+      "assertions": {
+        "passed": 16
+      }
+    }
+  ]
+}

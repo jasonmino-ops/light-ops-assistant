@@ -1,0 +1,25 @@
+{
+    "at":  "2026-11-23T03:22:01.1445623Z",
+    "computer":  "PC-20260119FZUI",
+    "temporaryTasks":  [
+                           {
+                               "present":  false,
+                               "name":  "ES-Desktop-RC1-Console-Probe-20261123-A"
+                           },
+                           {
+                               "present":  false,
+                               "name":  "ES-Desktop-RC1-Clean-Install-20261123-A"
+                           },
+                           {
+                               "present":  false,
+                               "name":  "ES-Desktop-RC1-Helper-Diagnostic-20261123-A"
+                           }
+                       ],
+    "processes":  [
+
+                  ],
+    "desktopDirectoryExists":  false,
+    "addonDirectoryExists":  true,
+    "desktopUserDataExists":  false,
+    "addonUserDataExists":  true
+}

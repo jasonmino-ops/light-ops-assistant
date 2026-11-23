@@ -1,0 +1,191 @@
+{
+  "purpose": "Git copies normalize Windows line endings/trailing whitespace only. Byte-exact originals preserved at stated paths; raw hash indexes refer to originals. No status/result/value changes.",
+  "files": [
+    {
+      "file": "CLEAN-INSTALL-RESULT.json",
+      "rawSHA256": "82b15670663be1bcd3f6dfd19d6f8a459733565069c3da9abfb63435e6864891",
+      "normalizedSHA256": "bbb55b19dceead2c572530e6946b554eaefb8fc7553ba4903872e180017d00d1",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CLEAN-INSTALL-RESULT.json"
+    },
+    {
+      "file": "V727-FINAL-READBACK.json",
+      "rawSHA256": "c5d81c0bfb6105386640ce2b24bb233aae0f205febc7fd4805233b67ae21c579",
+      "normalizedSHA256": "9e729cb3e90c84d22846926c23e1aa22407acc1f37b47159a7b0d94471db27f5",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-FINAL-READBACK.json"
+    },
+    {
+      "file": "HELPER-DIAGNOSTIC-RESULT.json",
+      "rawSHA256": "8f193beaac7fff50ebdde21b63af960e8e8d08c4a3328b3a63f9ef52d922b99a",
+      "normalizedSHA256": "25587c58554486f615aa34fdec1559cb387405ac3049fdde92d52f774379452a",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-DIAGNOSTIC-RESULT.json"
+    },
+    {
+      "file": "V727-ADDON-REGISTRATION.log",
+      "rawSHA256": "10057ada026c0bd6c18dca5958e813ab59fbf87904247c988585428052ba3293",
+      "normalizedSHA256": "6c420eee846eebc445d6377f17ed482d836d18614b37411c788a39cf1f2b4a6a",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-ADDON-REGISTRATION.log"
+    },
+    {
+      "file": "CONSOLE-PROBE-TASK.xml.txt",
+      "rawSHA256": "1c2191b59fb8ceb62360290e790a3e5f05ec7840baf8ced1615d570437497a12",
+      "normalizedSHA256": "db860407f6d100afbb1051d67fe3ecc734dce624bebf5283a6756e14cde93e8b",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CONSOLE-PROBE-TASK.xml.txt"
+    },
+    {
+      "file": "CLEAN-INSTALL-CHILD-CONTEXT.json",
+      "rawSHA256": "9d42b1c996b3a1ac1a9ca57de044da988b0f8cd4cb277c6266e4fd40f24ba6a1",
+      "normalizedSHA256": "deb19044cc7352f805624cb9655a8dc14f25c50721e47e71f3620a1eee5bf096",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CLEAN-INSTALL-CHILD-CONTEXT.json"
+    },
+    {
+      "file": "V727-HELPER-STDERR.log",
+      "rawSHA256": "046345bbe6485d1013c6596cdd1060c7a7ee0a179c821ef1fa33b36765f7c6c1",
+      "normalizedSHA256": "2552ad5bee495c1963a5bcd1d05183b27de375d055977a42d580e1f1fd933ada",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-HELPER-STDERR.log"
+    },
+    {
+      "file": "HELPER-STDOUT.log",
+      "rawSHA256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "normalizedSHA256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-STDOUT.log"
+    },
+    {
+      "file": "V727-INSTALL-TOKEN-OBSERVER.json",
+      "rawSHA256": "089b7cb669a802db5dbd8778dca90dfe1985abde5e1830d660af7f967d17c4ab",
+      "normalizedSHA256": "1ad5cc81f12d2458fc5f76b8befdda072903ef968f9c6044fd12a1bc29717eec",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-INSTALL-TOKEN-OBSERVER.json"
+    },
+    {
+      "file": "OBSERVER-TOKEN-PROBE-CONSOLE.json",
+      "rawSHA256": "166ccfb5ecd18d7afff95ee8472dec0218e0c724c3b38dd8ea3668d95b5ad0c6",
+      "normalizedSHA256": "547f7fcec299e1145ce530d047966cbdedba961886ca464bbe089e89ec21eec4",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/OBSERVER-TOKEN-PROBE-CONSOLE.json"
+    },
+    {
+      "file": "V727-AFTER-INSTALL-FAILURE.log",
+      "rawSHA256": "c43869b0c435c52dde20cce520e45fa809021bb22c60c48b01887feae4a41ea1",
+      "normalizedSHA256": "4b7b38f1ba44ede3034868defe18ab4dec24f8de517e3026d2cacbc6cafbb0f0",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-AFTER-INSTALL-FAILURE.log"
+    },
+    {
+      "file": "V727-CONSOLE-PROBE-3.log",
+      "rawSHA256": "61c2a6f0e81d81e53cf385bc3f32e697d5b2ab26b6389873fae09d5a9ca7b10f",
+      "normalizedSHA256": "d2c96a2bb34cf8f1036077a5b0eb7b90eda2edac2a4b16a13422ce5ad1d7d95b",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-CONSOLE-PROBE-3.log"
+    },
+    {
+      "file": "V727-LEGACY-IDENTITY-PRESENCE.json",
+      "rawSHA256": "2530c8ef7667d8048d4cd0932601760b8c45c0b609bbf7e729f4027e58fdccab",
+      "normalizedSHA256": "ac55c3e11fa3152164895f620c1815c3c6ebc3be514c827cddb6e03f1c70cc47",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-LEGACY-IDENTITY-PRESENCE.json"
+    },
+    {
+      "file": "V727-CONSOLE-PROBE.log",
+      "rawSHA256": "ece4f8a75e9fe233ee6a9593a33731edf44f6a6fa3994727be6fcc8637a906c7",
+      "normalizedSHA256": "994a37383a59a13e663f0c4f11a02c2864d90b39cd7f9c2091857c7c5c5afd7e",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-CONSOLE-PROBE.log"
+    },
+    {
+      "file": "V727-HELPER-DIAGNOSTIC.log",
+      "rawSHA256": "da0e64ab1dda0a09bd6a329287c62d0513bf9033888c4183ebdb34d9e596d938",
+      "normalizedSHA256": "7851cad69b36bce0dc686776a9085fb452175b5eb86c4fbf5313f8eb7d00b0f0",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-HELPER-DIAGNOSTIC.log"
+    },
+    {
+      "file": "v727-helper-diagnostic-broker-commands.ps1.txt",
+      "rawSHA256": "5dacfdbf8bf4e3551aadc2043dd616046056cccb2fd6a2509548aeeee32a92f1",
+      "normalizedSHA256": "9ae47ab15b7dcecee01b526e5cf286c3e04c82c9f647af42cdb135a6e7dcc90d",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/v727-helper-diagnostic-broker-commands.ps1.txt"
+    },
+    {
+      "file": "HELPER-KNOWN-FOLDERS.json",
+      "rawSHA256": "b8cdcc7f25b62f658ef2499b9972dc54962a35812538c697542c32399a2c2a9a",
+      "normalizedSHA256": "4160ddf31386b0fd7c13d5ca58d6f3a5302e7af2e63873100a8b7ed4074bc891",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-KNOWN-FOLDERS.json"
+    },
+    {
+      "file": "CHILD-TOKEN-PROBE-CONSOLE.json",
+      "rawSHA256": "a4740b1042751f4aad136e695388a55c946089534c33fa12bb0115740b70ee96",
+      "normalizedSHA256": "422937de4b8dcb800b82dc1b26204c34f2a88ac8ac90e27edc3ee31cbdad15d5",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CHILD-TOKEN-PROBE-CONSOLE.json"
+    },
+    {
+      "file": "V727-IDENTITY-PRESENCE.json",
+      "rawSHA256": "8dcb2f96900cc62ae3021b6624a84247e76f9277011e9da7ad26d75ad6ee4d22",
+      "normalizedSHA256": "9fb71ec2713b2ac3f53f045dd8dd1cdd84a85dd7e2ce1d64ee0d28deb3c7b73b",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-IDENTITY-PRESENCE.json"
+    },
+    {
+      "file": "CLEAN-INSTALL-TASK.xml.txt",
+      "rawSHA256": "370e36c22545a41ad4b500fcbd33ec5fd51a015d440395fa93703bafb5360048",
+      "normalizedSHA256": "943020084d894404f4348fe941b3f8567e98e9da4dff98e8230c4c4be5e812e4",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CLEAN-INSTALL-TASK.xml.txt"
+    },
+    {
+      "file": "v727-clean-install-broker-commands.ps1.txt",
+      "rawSHA256": "14df85d0f381472e11e31c05d68416157ccb8b43b27d0ace8b5b87f975a678bf",
+      "normalizedSHA256": "5aa941fddc48eff2172da730b1702975d78b5c1008ac29853fee9797612afb08",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/v727-clean-install-broker-commands.ps1.txt"
+    },
+    {
+      "file": "HELPER-STDERR.log",
+      "rawSHA256": "0471db158c2821ae081dfd2863a608186ba61146dfbfd3525651c34d0edd7504",
+      "normalizedSHA256": "7d9b1dee53efdc87d680a3c2f704e61e21eb0f1c9d36f227d1d1fb829f65a7c8",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-STDERR.log"
+    },
+    {
+      "file": "V727-CLEAN-INSTALL-PREFLIGHT.log",
+      "rawSHA256": "8427393ddb4641e9b21e0f17f01cd2cb9948d087b8685e59fe58936b1a8cc20f",
+      "normalizedSHA256": "beef44a3c2222ebe49691078e9fdd30ded2d327670bead2b6ce63d1fb40b87bc",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-CLEAN-INSTALL-PREFLIGHT.log"
+    },
+    {
+      "file": "HELPER-DIAGNOSTIC-CONTROLLER-OBSERVER.json",
+      "rawSHA256": "f6150d2ab5778ef9001ca78b1227eec976e195551c859f142fbff2438848787e",
+      "normalizedSHA256": "5668dc15a0e5bd7b323cc56d4c7a32e1782dff7dbc3a124a0f0b03156f395c0f",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-DIAGNOSTIC-CONTROLLER-OBSERVER.json"
+    },
+    {
+      "file": "V727-SHORTCUT-REGISTRATION-QUERY.log",
+      "rawSHA256": "50efbc3b5e2995a30c20f63a5ff41f42cfd2e1ae30b4789c72c901c9e8171680",
+      "normalizedSHA256": "3bb3b1e2dc1a958946458cda1838223827784f07a33b8d3b15e0152cf3811e51",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-SHORTCUT-REGISTRATION-QUERY.log"
+    },
+    {
+      "file": "V727-CLEAN-INSTALL.log",
+      "rawSHA256": "238d9d63c893047eb2854380835ed5e2af844efa4c4d5a22b5ade26dc2f7f773",
+      "normalizedSHA256": "313e2e07fc05827b250d18383a284f6d4e3f23dfddc67fc9bbe2de37537a85d6",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/V727-CLEAN-INSTALL.log"
+    },
+    {
+      "file": "HELPER-DIAGNOSTIC-TASK.xml.txt",
+      "rawSHA256": "2e311e5e8c4e95c60cdcf055074c874250602234f3ba0f9f0ad3156ff22f9954",
+      "normalizedSHA256": "b69e450b722119de38484a02382ac870fb0d8835b410da3a4c1c907a72aa8567",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-DIAGNOSTIC-TASK.xml.txt"
+    },
+    {
+      "file": "HELPER-DIAGNOSTIC-CHILD-CONTEXT.json",
+      "rawSHA256": "07cb51aff0f5ff16f2ae780dc0d8eaf9273b9c52e0122805f714006f91ab9e54",
+      "normalizedSHA256": "1ea3ec2983d446ad1daa74a370dba27f9b3211d632e4d81c9a95df38583480b3",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/HELPER-DIAGNOSTIC-CHILD-CONTEXT.json"
+    },
+    {
+      "file": "CLEAN-INSTALL-JUST-IN-TIME-PREFLIGHT.json",
+      "rawSHA256": "641d7682e0eb228998a701799c949086a3667f915a145a89a46ffa302450124b",
+      "normalizedSHA256": "beef44a3c2222ebe49691078e9fdd30ded2d327670bead2b6ce63d1fb40b87bc",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CLEAN-INSTALL-JUST-IN-TIME-PREFLIGHT.json"
+    },
+    {
+      "file": "CLEAN-INSTALL-SUSPENDED-TOKEN.json",
+      "rawSHA256": "d1ead076e6ba73991278eba31ea85abd024240242de99fa5599b9de73d493c22",
+      "normalizedSHA256": "a342f55b1ad4d63d3c4361db63ad41987efae38765ea62bec461b5f847ec8f05",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/CLEAN-INSTALL-SUSPENDED-TOKEN.json"
+    },
+    {
+      "file": "v727-console-broker-commands.ps1.txt",
+      "rawSHA256": "3a6cb9bcd86ae72bdcac0bf0f040bc77ef80204baf61285e316bafc353414b4b",
+      "normalizedSHA256": "6750c360ca0f9a5a92fa3d14a6d3eb3b43fd9d7fefdf9e72b4c73772fc0305cc",
+      "byteExactOriginal": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/clean-install-phase1-20261123/v727-console-broker-commands.ps1.txt"
+    }
+  ]
+}

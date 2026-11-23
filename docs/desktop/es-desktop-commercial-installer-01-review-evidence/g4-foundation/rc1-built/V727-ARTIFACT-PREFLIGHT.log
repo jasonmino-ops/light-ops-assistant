@@ -1,0 +1,65 @@
+{
+    "ownerMarkerPresent":  {
+                               "machine":  false,
+                               "user":  false
+                           },
+    "executionPolicy":  [
+                            {
+                                "Scope":  4,
+                                "ExecutionPolicy":  5
+                            },
+                            {
+                                "Scope":  3,
+                                "ExecutionPolicy":  5
+                            },
+                            {
+                                "Scope":  0,
+                                "ExecutionPolicy":  5
+                            },
+                            {
+                                "Scope":  1,
+                                "ExecutionPolicy":  5
+                            },
+                            {
+                                "Scope":  2,
+                                "ExecutionPolicy":  5
+                            }
+                        ],
+    "user":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "at":  "2026-11-23T02:54:13.9621356Z",
+    "registrations":  [
+
+                      ],
+    "computer":  "PC-20260119FZUI",
+    "candidatePaths":  [
+                           {
+                               "exists":  false,
+                               "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop"
+                           },
+                           {
+                               "exists":  false,
+                               "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\eshop-desktop"
+                           },
+                           {
+                               "exists":  false,
+                               "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\eshop-desktop"
+                           },
+                           {
+                               "exists":  false,
+                               "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop"
+                           },
+                           {
+                               "exists":  false,
+                               "path":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop"
+                           }
+                       ],
+    "operatingSystem":  {
+                            "Caption":  "Microsoft Windows 10 专业版",
+                            "Version":  "10.0.18363",
+                            "OSArchitecture":  "64 位",
+                            "LastBootUpTime":  "\/Date(1795329675500)\/"
+                        },
+    "processes":  [
+
+                  ]
+}

@@ -1,0 +1,38 @@
+{
+    "scope":  "existence/mtime only; no credential contents read",
+    "identityAndConfig":  [
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop Desktop\\activation\\credential.json"
+                              },
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop Desktop\\activation\\installation.json"
+                              },
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop Desktop\\config.json"
+                              },
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop-Network-Print-Addon\\handoff.bin"
+                              },
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop-Network-Print-Addon\\state\\profile.sealed"
+                              },
+                              {
+                                  "lastWriteUtc":  null,
+                                  "present":  false,
+                                  "relativePath":  "E-Shop 搴楀皬浜孿identity.json"
+                              }
+                          ],
+    "addonFileNames":  [
+
+                       ]
+}

@@ -1,0 +1,81 @@
+{
+    "InstallLocation":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon",
+    "KeepShortcuts":  "true",
+    "ShortcutName":  "E-Shop Network Print Add-on (TEST ONLY)",
+    "MenuDirectory":  null
+}
+{
+    "DisplayName":  "E-Shop Network Print Add-on (TEST ONLY)",
+    "DisplayVersion":  "0.1.0-commercial-rc.10",
+    "UninstallString":  "\"C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\Uninstall E-Shop-Network-Print-Addon.exe\" /currentuser"
+}
+[
+    {
+        "Name":  "chrome_100_percent.pak",
+        "Length":  719654
+    },
+    {
+        "Name":  "chrome_200_percent.pak",
+        "Length":  1269017
+    },
+    {
+        "Name":  "d3dcompiler_47.dll",
+        "Length":  4741488
+    },
+    {
+        "Name":  "dxcompiler.dll",
+        "Length":  25744896
+    },
+    {
+        "Name":  "dxil.dll",
+        "Length":  1509760
+    },
+    {
+        "Name":  "E-Shop-Network-Print-Addon.exe",
+        "Length":  246070272
+    },
+    {
+        "Name":  "ffmpeg.dll",
+        "Length":  3113472
+    },
+    {
+        "Name":  "icudtl.dat",
+        "Length":  10876560
+    },
+    {
+        "Name":  "LICENSE.electron.txt",
+        "Length":  1096
+    },
+    {
+        "Name":  "LICENSES.chromium.html",
+        "Length":  20472830
+    },
+    {
+        "Name":  "resources.pak",
+        "Length":  12435445
+    },
+    {
+        "Name":  "snapshot_blob.bin",
+        "Length":  368776
+    },
+    {
+        "Name":  "Uninstall E-Shop-Network-Print-Addon.exe",
+        "Length":  129284
+    },
+    {
+        "Name":  "v8_context_snapshot.bin",
+        "Length":  742208
+    },
+    {
+        "Name":  "vk_swiftshader.dll",
+        "Length":  5520384
+    },
+    {
+        "Name":  "vk_swiftshader_icd.json",
+        "Length":  106
+    },
+    {
+        "Name":  "vulkan-1.dll",
+        "Length":  939008
+    }
+]

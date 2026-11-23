@@ -1,0 +1,25 @@
+$ErrorActionPreference='Stop'
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'ProbeAuthorizationExpired'}
+$lease=[IO.File]::Open('C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A\CONSOLE-PROBE-RUN.ONCE',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);$lease.Dispose()
+if((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A\v727-harness-console.cs').Hash.ToLower() -ne 'ade41b96055b42e711608533b853c10f3494ede1440460d6901884a46d3aebc9'){throw 'InputSHARejected'}
+if((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A\v727-child-console-commands.ps1').Hash.ToLower() -ne '07cf7929812bfdfcb74ef1596dcaa28fcfd23f21459586e6f661e95ce54d0154'){throw 'InputSHARejected'}
+try {
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC1-Validation-20261123-A'
+Add-Type -Path (Join-Path $root 'v727-harness-console.cs')
+[uint32]$p=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$p);if(!$p){throw 'MissingActualShell'}
+$exe='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+$enc=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([IO.File]::ReadAllText((Join-Path $root 'v727-child-console-commands.ps1'))))
+$cmd='"'+$exe+'" -NoProfile -NonInteractive -EncodedCommand '+$enc
+$reportPath=Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json';if(Test-Path -LiteralPath $reportPath){throw 'RefuseStaleChildReport'}
+$started=[DateTime]::UtcNow
+$result=[Rc1Harness]::LaunchProbe($p,$exe,$cmd,$root)
+[Rc1Harness]::LastObserved|ConvertTo-Json -Depth 6
+$result
+$report=Get-Content -Raw -LiteralPath $reportPath|ConvertFrom-Json
+$observed=[Rc1Harness]::LastObserved
+if($result -ne 'ChildExit=0' -or $report.probePass -ne $true -or $report.runNonce -ne 'RC1-CONSOLE-PROBE-20261123-A' -or $report.pid -ne $observed['pid'] -or $report.sid -ne $observed['sid'] -or $report.session -ne $observed['session'] -or (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc -lt $started){throw 'UnboundChildReport'}
+$report|ConvertTo-Json -Depth 8
+[IO.File]::WriteAllText((Join-Path $root 'OBSERVER-TOKEN-PROBE-CONSOLE.json'),($observed|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+
+} catch {$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('NATIVE_ERROR='+$e.NativeErrorCode+'; '+$e.Message);exit 1}

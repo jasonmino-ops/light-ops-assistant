@@ -1,0 +1,76 @@
+{
+  "productionSourceCommit": "b36c47e137693e067a7d26d40706df8f89610f29",
+  "sourceOnlyCheck": "recorded deployment commit; no production requests/transactions performed",
+  "files": [
+    {
+      "path": "app/api/desktop/activate/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "b6ade78f213b7de2f7265f7dad8ef76a5f21664414e47a36179846954f421bea",
+      "candidateSHA256": "b6ade78f213b7de2f7265f7dad8ef76a5f21664414e47a36179846954f421bea",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/api/desktop/auth/verify/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "4b9c6be71649f39ecfa831f8d8edb7b2bee8afeb13e6f296581709e16bd1e739",
+      "candidateSHA256": "4b9c6be71649f39ecfa831f8d8edb7b2bee8afeb13e6f296581709e16bd1e739",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/api/pos-session/desktop/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "e0b7f745adb1e70b40bc1708bafa683d042f4f0365b9d8dbd4ab9468b25c35a8",
+      "candidateSHA256": "e0b7f745adb1e70b40bc1708bafa683d042f4f0365b9d8dbd4ab9468b25c35a8",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/api/pos-session/owner-web-session/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "7ea0ec601103a8bfdd0eb3910318414bf47c3cca62a90d3bd2137ca272a4fd70",
+      "candidateSHA256": "7ea0ec601103a8bfdd0eb3910318414bf47c3cca62a90d3bd2137ca272a4fd70",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/desktop/pos/page.tsx",
+      "productionCommitHasFile": true,
+      "productionSHA256": "1d00ee7603c700a214587950b0bb0be35d186671f2ce391555d48746291d488b",
+      "candidateSHA256": "1d00ee7603c700a214587950b0bb0be35d186671f2ce391555d48746291d488b",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/desktop/pos/DesktopOwnerWebSession.tsx",
+      "productionCommitHasFile": true,
+      "productionSHA256": "8c1f7ed9cffd2cf26ba60a7e1e63ed60adb66d94089f46ab71e72334458112f5",
+      "candidateSHA256": "8c1f7ed9cffd2cf26ba60a7e1e63ed60adb66d94089f46ab71e72334458112f5",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "lib/desktop-pos-auth.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "acaf874e7d31b8758abb5095eba803989d1527bacc51b8f25a55d869cb602c80",
+      "candidateSHA256": "acaf874e7d31b8758abb5095eba803989d1527bacc51b8f25a55d869cb602c80",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "lib/desktop-owner-web-session.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "75dee1bc450c89c0fbe6c0d7b758abc911d4dece0e78496ad9c39950ce4c27c1",
+      "candidateSHA256": "75dee1bc450c89c0fbe6c0d7b758abc911d4dece0e78496ad9c39950ce4c27c1",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/api/computer-client/bindings/self/launch-ticket/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "482b19339c1686ccc1cb8a85c374db4be89074f46d562e10e1ca242ba143b032",
+      "candidateSHA256": "482b19339c1686ccc1cb8a85c374db4be89074f46d562e10e1ca242ba143b032",
+      "byteIdenticalToRecordedProduction": true
+    },
+    {
+      "path": "app/api/computer-client/browser-launch/consume/route.ts",
+      "productionCommitHasFile": true,
+      "productionSHA256": "2f5586a12d6572f3511c9450a7f9fc87822fa0e101f6839220d0bdbbd6090f3d",
+      "candidateSHA256": "2f5586a12d6572f3511c9450a7f9fc87822fa0e101f6839220d0bdbbd6090f3d",
+      "byteIdenticalToRecordedProduction": true
+    }
+  ]
+}

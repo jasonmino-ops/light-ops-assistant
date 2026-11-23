@@ -1,0 +1,133 @@
+{
+  "installer": {
+    "path": "/Users/jason/Downloads/E-Shop-Network-Print-Verification-20260910/E-Shop-DianXiaoEr-Setup-0.4.7-x64.exe",
+    "bytes": 82577944,
+    "sha256": "491183f2c65852af808107c1439b72591112aa14df6e24852977db6912abefa5"
+  },
+  "packageJson": {
+    "name": "eshop-desktop-prototype",
+    "productName": "E-Shop 店小二",
+    "version": "0.4.7",
+    "description": "E-Shop 电脑端绑定原型（本地沙盒，无云端）",
+    "author": {
+      "name": "E-Shop",
+      "email": "dev@eshop.local"
+    },
+    "license": "UNLICENSED",
+    "private": true,
+    "main": "src/main/main.js"
+  },
+  "asarSHA256": "4beac8f04234545a5fef2007dfc0254d2fd31eb65c296643a96a2634ef57ced0",
+  "nsis": {
+    "offset": 216064,
+    "flags": 0,
+    "headerLength": 85770,
+    "crc32": "4d313305",
+    "bytes": 82577944
+  },
+  "applicationArchiveSHA256": "e36e2c52c9665183b18ccab0603fa3b658981e17778b81b0c0b37c5c894e22b3",
+  "packagedFiles": {
+    "backend/admin.html": {
+      "sha256": "49d49ed5b1b011d322123429411fac7a26320a91fb3cf70372abd85c982b6fad",
+      "gitBlob": "2672c731ffadd61c77ba2a31e4ef9ef871be0346"
+    },
+    "backend/db.js": {
+      "sha256": "f7658358e62165535ede44aff0e9d1b1e7f94a68f721ebc7e44e9be748c2c71b",
+      "gitBlob": "1f3aaad1da0fec8f5decd1d940204ae6b61f774c"
+    },
+    "backend/server.js": {
+      "sha256": "5df064efe1e171b50e2c2a7e83893a836f4fcee436cd8be6c6a52cee9db880d9",
+      "gitBlob": "6d5626c9d6ad1ec278c5087def415cd903e78627"
+    },
+    "package.json": {
+      "sha256": "e406377e9844fd7e4a9efb63814f8cc1e8b000ea6f4cb59e5dfa4c841883f96b",
+      "gitBlob": "b13ce9a816cc27193a6d38a43346636367c89811"
+    },
+    "src/main/agent-mode.js": {
+      "sha256": "c034934fd92db39b1b8c854074bb6c66a8336ddc1cd981d16bb6168e3baf7aa4",
+      "gitBlob": "e41d373a9138f982242a92ed83fb0916a456ec18"
+    },
+    "src/main/backend-client.js": {
+      "sha256": "9b129b01c175b0f96bc90d61e4e77b15fdb198502a0bbd6c3441c7c0440dc75f",
+      "gitBlob": "8fa670eeb696f44193f4d2c0ad86acb7c826f4e7"
+    },
+    "src/main/backend-host.js": {
+      "sha256": "e83132cc366f20d5e64779f354d3dcfc022eafbc96799f445e36f9c61f4f1f9b",
+      "gitBlob": "3f5fed005b6dfe50069d69932434dd69c925ba6a"
+    },
+    "src/main/binding-cloud.js": {
+      "sha256": "ebaa9c0663cdc64a185f000d87acb11916d4b91951259d1a8219b9afc8103045",
+      "gitBlob": "84236ac86095f5d0e83167b8f18fd814fa344d0e"
+    },
+    "src/main/binding-service.js": {
+      "sha256": "d0dca9a8fa239939939ab7acd9e233d8f43935b0da6eb797fd988e6ff27638c4",
+      "gitBlob": "d17a504e63d87f54a2894da22dabf78902e3a3cd"
+    },
+    "src/main/cloud-client.js": {
+      "sha256": "fa079d2961d7930274f7ca44eb6965ab01df95e19f56390555f84ae184bcc3a2",
+      "gitBlob": "8941f95d742072c3f2f6b4ffcaa545b0d9047319"
+    },
+    "src/main/identity.js": {
+      "sha256": "443ecd9943ef8cd95037175632e57c9e9cfe54cbbf37311deb869783a9825eaf",
+      "gitBlob": "f786a46352744f11da1d435aefbffa8782ee2098"
+    },
+    "src/main/logger.js": {
+      "sha256": "61750d6dd5c62c8a87aab2143abd6481249d5dbec436c80238b96c0d290db8f0",
+      "gitBlob": "8f4e7ec2078b6df24de5752eb379bd3bacf90db1"
+    },
+    "src/main/main.js": {
+      "sha256": "1bfc55f20c74db7f4a4d407de2f547f24baf5610cc6e0facbd247baf96251f1f",
+      "gitBlob": "5dccf6eabffd8f6de8c8b28d3a29d3fdd00091d7"
+    },
+    "src/main/preload.js": {
+      "sha256": "758aa58cc6a7a3df9125dc06d76dd363c45236cb58b3c45cebae40c0a7686e05",
+      "gitBlob": "8c1d28678fe5d334ec0f1dad06db9e6afc8c39ee"
+    },
+    "src/main/settings.js": {
+      "sha256": "8c276f592b5a62cb528416b30bfe250837f370c1cf7519bc8e44eac089b44b98",
+      "gitBlob": "848cfa7318e3104699bdd53199fc2b33a7851e72"
+    },
+    "src/renderer/api/binding-api.js": {
+      "sha256": "533e10c77b46fe25e3eea538cf2081d8763d7631a2b470dbe797b50f0d730b70",
+      "gitBlob": "6da2dbf445db3ae75242678b5de46d7bbfaa7639"
+    },
+    "src/renderer/assets/icon-256.png": {
+      "sha256": "5e7a8f7f3b83bf1cf1818c62a937605088c9e4ad52c189f237bc77f45de6bdff",
+      "gitBlob": "14068984edf0cabe896e8fc5b0857532d55e2ff4"
+    },
+    "src/renderer/assets/logo.png": {
+      "sha256": "e28ad07c80d2ec53bc14fffe22b501fa2a931e5d392e9e5650d15b2d5399a542",
+      "gitBlob": "b0fc2988051e76efb73b44f9dcef239eaabf5edc"
+    },
+    "src/renderer/i18n/en.json": {
+      "sha256": "66dadbd7f379b418d2f7fe74d451b9dff70fa65db1c1bbd188a5fe0ee9a31084",
+      "gitBlob": "4ae132a688cb311fdab2b22e7eaba6191de3b214"
+    },
+    "src/renderer/i18n/km.json": {
+      "sha256": "b5865b1c513ed458afb676d226013ba6658d2845fe41799b047653c91516f2d4",
+      "gitBlob": "63ba97491f4797a24493d74213f762dd3ffbab19"
+    },
+    "src/renderer/i18n/zh.json": {
+      "sha256": "2caaeabbad48d5f96105207f6ee9d29a368f08a600ee46f5ced15a42c01f65f4",
+      "gitBlob": "c0a05cd3f32aa4de86b7389296cb688208757a70"
+    },
+    "src/renderer/index.html": {
+      "sha256": "cdd8c1edd30ec76ed8d1cb2695710159d72f38c771ad466c5382fffa34f42862",
+      "gitBlob": "9cd7524a21ad8e9280510ec6cc5dbcbbeba560f3"
+    },
+    "src/renderer/placeholder.html": {
+      "sha256": "06055a2f4acd8e1e1ec718f54a3db6bbf63ddf0d2c5710bffb8b062626c50cfe",
+      "gitBlob": "0dc0ebb5908597f52a94e2abe6fb53f2cd42892c"
+    },
+    "src/renderer/renderer.js": {
+      "sha256": "26b9be8ce5489f0a8cdb7084ef1f08f98a46b63d4394fe320b421712f387fbb5",
+      "gitBlob": "b777dbd5fa26144c8fbede263c6f094272250c8b"
+    },
+    "src/renderer/styles.css": {
+      "sha256": "ecd4589322803b783696cd61ebb4ff69fc0059ade6efd0d2fdcbd93d11c49642",
+      "gitBlob": "f93f32164aaaf0d1b96dca0de891eeecf0726328"
+    }
+  },
+  "installerExecuted": false,
+  "sourceExtractionDirectory": "/private/tmp/es-047-packaged-source"
+}

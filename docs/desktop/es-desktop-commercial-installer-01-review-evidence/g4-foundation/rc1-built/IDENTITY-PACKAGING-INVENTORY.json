@@ -1,0 +1,56 @@
+{
+  "purpose": "read-only packaged-file inventory; not runtime activation proof",
+  "desktop": {
+    "asarSHA256": "05fa5f9b453242d6d5d01e99491526e2494c314f8fce3be150dea64435e9da68",
+    "files": 197,
+    "identityOrUserDataPaths": [],
+    "topLevel": [
+      "dist",
+      "node_modules",
+      "package.json"
+    ],
+    "package": {
+      "name": "eshop-desktop",
+      "productName": "E-Shop Desktop",
+      "version": "0.3.0-rc.1",
+      "description": "E-Shop Desktop — Windows 一体机门店收银客户端（Milestone A: Desktop Shell）",
+      "private": true,
+      "main": "dist/main/main.js",
+      "author": "E-Shop (店小二)",
+      "dependencies": {
+        "@eshop/hrt-contract": "file:../packages/hrt-contract"
+      }
+    }
+  },
+  "addon": {
+    "asarSHA256": "c3e19d94cba36c060deec41af0e48d0f726466b0dc984a48edc8e447f535c9e7",
+    "files": 10,
+    "identityOrUserDataPaths": [],
+    "topLevel": [
+      "build-manifest.json",
+      "icon.png",
+      "main.cjs",
+      "network-render.cjs",
+      "network-render.html",
+      "package.json",
+      "preload.cjs",
+      "ui.css",
+      "ui.html",
+      "ui.js"
+    ],
+    "package": {
+      "name": "eshop-network-print-addon",
+      "productName": "E-Shop Network Print Add-on (TEST ONLY)",
+      "version": "0.1.0-commercial-rc.10",
+      "private": true,
+      "main": "main.cjs",
+      "description": "TEST ONLY unsigned Network Print Add-on candidate; not a formal release"
+    }
+  },
+  "sourceConfigDefault": {
+    "storeCode": "empty; no merchant selected",
+    "url": "https://elifekh.com",
+    "note": "do not activate or issue production requests in phase1"
+  },
+  "deviceIdentityGeneration": "runtime credentialStore creates fresh installation UUID; encrypted credential not included by known files filters"
+}
