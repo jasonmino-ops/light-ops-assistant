@@ -1,0 +1,221 @@
+{
+    "realPrinting":  false,
+    "realCredentialRead":  false,
+    "runs":  [
+                 {
+                     "role":  "W33",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  3416,
+                     "observedToken":  {
+                                           "pid":  3416,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 },
+                 {
+                     "role":  "R44",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  1068,
+                     "observedToken":  {
+                                           "pid":  1068,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 },
+                 {
+                     "role":  "R33",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  7196,
+                     "observedToken":  {
+                                           "pid":  7196,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 },
+                 {
+                     "role":  "R44B",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  7444,
+                     "observedToken":  {
+                                           "pid":  7444,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 }
+             ],
+    "runNonce":  "PHASE2-SYNTHETIC-DPAPI-20261123-C",
+    "reports":  [
+                    {
+                        "schemaVersion":  1,
+                        "label":  "W33",
+                        "electron":  "33.4.11",
+                        "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticDpapi-20261123-C\\profile-33-writer",
+                        "selfRoundtrip":  true,
+                        "summary":  {
+                                        "boundAt":  "2026-11-23T06:31:01.494Z",
+                                        "storeCode":  "SYNTH_STORE",
+                                        "installationIdSha256":  "5056cca00d4e1d33be0722b17d6abe84516aef25b7eedcb2e42ed761e8dbdfbe",
+                                        "wireSha256":  "a06cd9b34e1d58e5b59728c8142ae120ebeb32cc099629e4a2bef1abc3d9f262",
+                                        "provisionPort":  "SYNTHETIC_IN_MEMORY_NO_HTTP"
+                                    },
+                        "realCredentialRead":  false,
+                        "realHandoffConsumed":  false,
+                        "printingAttempted":  false,
+                        "browserWindowCreated":  false,
+                        "activationSubmitted":  false
+                    },
+                    {
+                        "schemaVersion":  1,
+                        "label":  "R44",
+                        "electron":  "44.3.0",
+                        "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticDpapi-20261123-C\\profile-44-reader",
+                        "selfRoundtrip":  true,
+                        "summary":  {
+                                        "boundAt":  "2026-11-23T06:31:01.494Z",
+                                        "storeCode":  "SYNTH_STORE",
+                                        "installationIdSha256":  "5056cca00d4e1d33be0722b17d6abe84516aef25b7eedcb2e42ed761e8dbdfbe",
+                                        "oneUseVerified":  true
+                                    },
+                        "realCredentialRead":  false,
+                        "realHandoffConsumed":  false,
+                        "printingAttempted":  false,
+                        "browserWindowCreated":  false,
+                        "activationSubmitted":  false
+                    },
+                    {
+                        "schemaVersion":  1,
+                        "label":  "R33",
+                        "electron":  "33.4.11",
+                        "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticDpapi-20261123-C\\profile-33-writer",
+                        "selfRoundtrip":  true,
+                        "summary":  {
+                                        "boundAt":  "2026-11-23T06:31:01.494Z",
+                                        "storeCode":  "SYNTH_STORE",
+                                        "installationIdSha256":  "5056cca00d4e1d33be0722b17d6abe84516aef25b7eedcb2e42ed761e8dbdfbe",
+                                        "wireSha256":  "bb4f789593970cdbd9f736cc9f79b3de8da98981a2b0e56a18a287fde670fa68",
+                                        "provisionPort":  "SYNTHETIC_IN_MEMORY_NO_HTTP"
+                                    },
+                        "realCredentialRead":  false,
+                        "realHandoffConsumed":  false,
+                        "printingAttempted":  false,
+                        "browserWindowCreated":  false,
+                        "activationSubmitted":  false
+                    },
+                    {
+                        "schemaVersion":  1,
+                        "label":  "R44B",
+                        "electron":  "44.3.0",
+                        "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticDpapi-20261123-C\\profile-44-reader",
+                        "selfRoundtrip":  true,
+                        "summary":  {
+                                        "boundAt":  "2026-11-23T06:31:01.494Z",
+                                        "storeCode":  "SYNTH_STORE",
+                                        "installationIdSha256":  "5056cca00d4e1d33be0722b17d6abe84516aef25b7eedcb2e42ed761e8dbdfbe",
+                                        "oneUseVerified":  true
+                                    },
+                        "realCredentialRead":  false,
+                        "realHandoffConsumed":  false,
+                        "printingAttempted":  false,
+                        "browserWindowCreated":  false,
+                        "activationSubmitted":  false
+                    }
+                ],
+    "status":  "SYNTHETIC_DPAPI_SOURCE_ROUNDTRIP_PASS",
+    "realMerchantAppStarted":  false
+}

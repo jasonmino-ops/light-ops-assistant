@@ -1,0 +1,123 @@
+{
+  "project": "grkkevuebaaramqvuocd",
+  "scope": "SELECT only ST04C05602 metadata; no tokens/secrets",
+  "binding": [
+    {
+      "code": "ST04C05602",
+      "name": "饭得标.东北下饭菜",
+      "status": "ACTIVE",
+      "printKitchenTicket": false,
+      "desktop_id": "cmwsu4zip001s08l4a3464hkt",
+      "desktop_status": "ACTIVE",
+      "activeSlot": "ACTIVE",
+      "activatedAt": "2026-11-23 05:38:38.235",
+      "tokenExpiresAt": "2027-11-23 05:38:37.277",
+      "lastSeenAt": "2026-11-23 05:49:45.786",
+      "child_id": "cmwsu93r4000508jor1amjqfc",
+      "identityKind": "DESKTOP_PRINT_CHILD",
+      "child_status": "APPROVED",
+      "credentialStatus": "ACTIVE",
+      "credentialExpiresAt": "2027-11-23 05:38:37.277",
+      "requestedAt": "2026-11-23 05:41:49.84"
+    },
+    {
+      "code": "ST04C05602",
+      "name": "饭得标.东北下饭菜",
+      "status": "ACTIVE",
+      "printKitchenTicket": false,
+      "desktop_id": "cmvajh8e1000306jnvbsub2ac",
+      "desktop_status": "ACTIVE",
+      "activeSlot": "ACTIVE",
+      "activatedAt": "2026-10-16 05:40:40.323",
+      "tokenExpiresAt": "2027-10-16 05:40:39.402",
+      "lastSeenAt": "2026-10-16 05:40:44.835",
+      "child_id": null,
+      "identityKind": null,
+      "child_status": null,
+      "credentialStatus": null,
+      "credentialExpiresAt": null,
+      "requestedAt": null
+    },
+    {
+      "code": "ST04C05602",
+      "name": "饭得标.东北下饭菜",
+      "status": "ACTIVE",
+      "printKitchenTicket": false,
+      "desktop_id": "cmv7pcvbz000206lat4q50o87",
+      "desktop_status": "ACTIVE",
+      "activeSlot": "ACTIVE",
+      "activatedAt": "2026-10-14 06:01:55.956",
+      "tokenExpiresAt": "2027-10-14 06:01:55.068",
+      "lastSeenAt": "2026-10-20 16:03:46.405",
+      "child_id": "cmv8d5qhh001206jsfrvcew4y",
+      "identityKind": "DESKTOP_PRINT_CHILD",
+      "child_status": "APPROVED",
+      "credentialStatus": "ACTIVE",
+      "credentialExpiresAt": "2027-10-14 06:01:55.068",
+      "requestedAt": "2026-10-14 17:08:13.432"
+    },
+    {
+      "code": "ST04C05602",
+      "name": "饭得标.东北下饭菜",
+      "status": "ACTIVE",
+      "printKitchenTicket": false,
+      "desktop_id": "cmv1wszr0000404l9frzksjsk",
+      "desktop_status": "ACTIVE",
+      "activeSlot": "ACTIVE",
+      "activatedAt": "2026-10-10 04:45:43.586",
+      "tokenExpiresAt": "2027-10-10 04:45:42.691",
+      "lastSeenAt": "2026-10-10 04:45:48.121",
+      "child_id": null,
+      "identityKind": null,
+      "child_status": null,
+      "credentialStatus": null,
+      "credentialExpiresAt": null,
+      "requestedAt": null
+    }
+  ],
+  "audit": [
+    {
+      "createdAt": "2026-11-23 05:42:04.665",
+      "eventType": "DESKTOP_PRINT_CHILD_PROVISION",
+      "result": "SUCCESS",
+      "reasonCode": "IDEMPOTENT_RECOVERY",
+      "idempotent": "true"
+    },
+    {
+      "createdAt": "2026-11-23 05:41:51.529",
+      "eventType": "DESKTOP_PRINT_CHILD_PROVISION",
+      "result": "SUCCESS",
+      "reasonCode": "CREATED",
+      "idempotent": "false"
+    }
+  ],
+  "pos": [
+    {
+      "status": "ACTIVE",
+      "activeSlot": "ACTIVE",
+      "tokenIssuedAt": "2026-11-23 05:41:59.213",
+      "tokenExpiresAt": "2027-05-22 05:41:59.213",
+      "lastSeenAt": null,
+      "revokedAt": null,
+      "revocationReason": null
+    },
+    {
+      "status": "REVOKED",
+      "activeSlot": null,
+      "tokenIssuedAt": "2026-11-23 05:41:43.76",
+      "tokenExpiresAt": "2027-05-22 05:41:43.76",
+      "lastSeenAt": null,
+      "revokedAt": "2026-11-23 05:41:59.213",
+      "revocationReason": "SESSION_REPLACED"
+    },
+    {
+      "status": "REVOKED",
+      "activeSlot": null,
+      "tokenIssuedAt": "2026-11-23 05:38:45.594",
+      "tokenExpiresAt": "2027-05-22 05:38:45.594",
+      "lastSeenAt": null,
+      "revokedAt": "2026-11-23 05:41:43.76",
+      "revocationReason": "SESSION_REPLACED"
+    }
+  ]
+}

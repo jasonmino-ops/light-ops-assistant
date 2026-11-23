@@ -1,0 +1,11 @@
+{
+  "product": "11b268d436da12015c97390dc38ab97230db3607",
+  "metadataSource": "47127ae291cb815f8e923a7a243a229e402bbdbf",
+  "trustedMain": "e79ac5b6d76445063850b63a6752df13b1c258a3",
+  "priorAdditionalAuthorizations": 29,
+  "newAdditionalAuthorizations": 30,
+  "oldRecordsSemanticSha256": "1336f084d84ed4d16a4edf1c708967e9f1f0358e4297e65df9ac6b202a35c7d0",
+  "inputCount": 44,
+  "mappingSha256": "83e8bd9b7027269231f38e9fd4a9e1234974176c93aa52e311dfb04b0eb358cc",
+  "registrySha256": "984724efe7dcd96c8a996e68fb0e6cbdd5335a5ae289e388ea3976779b1a8d72"
+}

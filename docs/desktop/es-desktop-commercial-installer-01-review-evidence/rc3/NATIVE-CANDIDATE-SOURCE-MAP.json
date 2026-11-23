@@ -1,0 +1,22 @@
+{
+  "desktop/src/main/managedPrintChildHandoff.ts": {
+    "sourceSha256": "9e620bdb9e82eee65baa3a3b57561fefe124be26e8addcf85f3558b21b00426d",
+    "module": "writer/managedPrintChildHandoff.js",
+    "moduleSha256": "f02988c685cfafcd53502cb7fd432ec4545660ebf07b7ebb58da1b82a8d8489c"
+  },
+  "desktop/src/main/windowsPrintChildProtection.ts": {
+    "sourceSha256": "7a3e59a37df6d1bf56fa7309b5b84d2ba204f638232e07ad972b4af60fc4394e",
+    "module": "writer/windowsPrintChildProtection.js",
+    "moduleSha256": "85c8065a11dfd9e9b78cc97e0ef2ac4774099f0473261a2d0a2f4dab59632470"
+  },
+  "e-shop-tray/src/managedPrintChildIdentity.ts": {
+    "sourceSha256": "160a06d0c42126053993cde50400b78d6178a3b30055af8c23245d4ea2044da8",
+    "module": "reader/managedPrintChildIdentity.js",
+    "moduleSha256": "af3f0ba0f1177ca1b63aa1b6fbc173aa0069eb6f7294f9b72a41cb6b6a9d6716"
+  },
+  "e-shop-tray/src/windowsPrintChildProtection.ts": {
+    "sourceSha256": "7a3e59a37df6d1bf56fa7309b5b84d2ba204f638232e07ad972b4af60fc4394e",
+    "module": "reader/windowsPrintChildProtection.js",
+    "moduleSha256": "85c8065a11dfd9e9b78cc97e0ef2ac4774099f0473261a2d0a2f4dab59632470"
+  }
+}

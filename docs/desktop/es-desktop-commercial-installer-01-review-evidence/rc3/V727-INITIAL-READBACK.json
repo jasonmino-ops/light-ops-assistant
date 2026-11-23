@@ -1,0 +1,850 @@
+{
+    "host":  "PC-20260119FZUI",
+    "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "observedUtc":  "2026-11-23T05:47:55.4665149Z",
+    "components":  [
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                           "sha256":  "c5e7504cbd7e6d33a3e9b8fcd1939b655c9404034c13bf534146f72d687a1a59",
+                           "bytes":  188784128,
+                           "lastWriteUtc":  "2026-11-23T05:17:10.0000000Z",
+                           "present":  true
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\resources\\app.asar",
+                           "sha256":  "602b483e61ec15c61a11bb17b73a75bc444417398d893fd33009b10e41a33184",
+                           "bytes":  1383133,
+                           "lastWriteUtc":  "2026-11-23T05:17:10.0000000Z",
+                           "present":  true
+                       },
+                       {
+                           "present":  false,
+                           "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\resources\\eshop-windows-provider\\provider-manifest.json"
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                           "sha256":  "fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639",
+                           "bytes":  246070272,
+                           "lastWriteUtc":  "2026-11-23T04:15:06.0000000Z",
+                           "present":  true
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\resources\\app.asar",
+                           "sha256":  "cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb",
+                           "bytes":  765250,
+                           "lastWriteUtc":  "2026-11-23T04:15:06.0000000Z",
+                           "present":  true
+                       }
+                   ],
+    "stateFiles":  [
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop\\activation\\installation.json",
+                           "sha256":  "aa6e857b8f3b2bf722a596e4910aede3936e63fc9d7fc7ae50e08b6d2ec585b6",
+                           "bytes":  128,
+                           "lastWriteUtc":  "2026-11-23T05:23:08.2536455Z",
+                           "present":  true
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop\\activation\\metadata.json",
+                           "sha256":  "afa0ad727c38f5e349532a5130c16ab1f8c10a2dce2a85b7148b0369eb44d8fb",
+                           "bytes":  223,
+                           "lastWriteUtc":  "2026-11-23T05:38:42.2794944Z",
+                           "present":  true
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop\\activation\\credential.json",
+                           "sha256":  "1dc9ff0a248ba2210063430fb1a214311cfa9d0d7fd655cccde12da1694a0a45",
+                           "bytes":  290,
+                           "lastWriteUtc":  "2026-11-23T05:38:40.7619845Z",
+                           "present":  true
+                       },
+                       {
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon\\managed-print-child.bin",
+                           "sha256":  "876ad4567eb555f5e1936ec653709bb31170104b7c2975bae9469496406be358",
+                           "bytes":  364,
+                           "lastWriteUtc":  "2026-11-23T05:42:05.7446538Z",
+                           "present":  true
+                       },
+                       {
+                           "present":  false,
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon\\managed-print-child-handoff.bin"
+                       },
+                       {
+                           "present":  false,
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon\\desktop-device-handoff.bin"
+                       },
+                       {
+                           "present":  false,
+                           "path":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon\\state\\profile.sealed"
+                       }
+                   ],
+    "desktopConfig":  {
+                          "storeCode":  "",
+                          "baseUrl":  "https://elifekh.com",
+                          "lang":  "zh"
+                      },
+    "activationMetadata":  {
+                               "storeCodeHint":  "ST04C05602",
+                               "lastVerifiedAt":  "2026-11-23T05:38:42.285Z",
+                               "credentialVersion":  1,
+                               "tokenExpiresAt":  "2027-11-23T05:38:37.277Z"
+                           },
+    "processes":  [
+                      {
+                          "parentPid":  5164,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:23:05.6146990Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop Desktop.exe",
+                          "providerEntry":  false,
+                          "pid":  4808
+                      },
+                      {
+                          "parentPid":  4808,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:23:08.2233400Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop Desktop.exe",
+                          "providerEntry":  false,
+                          "pid":  492
+                      },
+                      {
+                          "parentPid":  4808,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:23:08.2471270Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop Desktop.exe",
+                          "providerEntry":  false,
+                          "pid":  884
+                      },
+                      {
+                          "parentPid":  4808,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:38:42.3925410Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop Desktop.exe",
+                          "providerEntry":  false,
+                          "pid":  2260
+                      },
+                      {
+                          "parentPid":  4808,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:38:42.4171710Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop Desktop.exe",
+                          "providerEntry":  true,
+                          "pid":  7096
+                      },
+                      {
+                          "parentPid":  4808,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:41:52.7611730Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                          "flags":  [
+                                        "--settings-only"
+                                    ],
+                          "name":  "E-Shop-Network-Print-Addon.exe",
+                          "providerEntry":  false,
+                          "pid":  3660
+                      },
+                      {
+                          "parentPid":  3660,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:41:52.9094180Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop-Network-Print-Addon.exe",
+                          "providerEntry":  false,
+                          "pid":  6212
+                      },
+                      {
+                          "parentPid":  3660,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:41:52.9098170Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop-Network-Print-Addon.exe",
+                          "providerEntry":  false,
+                          "pid":  2376
+                      },
+                      {
+                          "parentPid":  3660,
+                          "metadataReadable":  true,
+                          "session":  1,
+                          "createdUtc":  "2026-11-23T05:41:53.0399290Z",
+                          "path":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe",
+                          "flags":  [
+
+                                    ],
+                          "name":  "E-Shop-Network-Print-Addon.exe",
+                          "providerEntry":  false,
+                          "pid":  5400
+                      }
+                  ],
+    "registrations":  [
+                          {
+                              "values":  {
+                                             "DisplayVersion":  "0.3.0-rc.2"
+                                         },
+                              "key":  "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+                              "view":  "Registry32",
+                              "present":  true
+                          },
+                          {
+                              "values":  {
+                                             "DisplayVersion":  "0.1.0-commercial-rc.11"
+                                         },
+                              "key":  "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+                              "view":  "Registry32",
+                              "present":  true
+                          },
+                          {
+                              "values":  {
+                                             "Version":  "0.1.0-commercial-rc.11",
+                                             "Managed":  "true"
+                                         },
+                              "key":  "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+                              "view":  "Registry32",
+                              "present":  true
+                          },
+                          {
+                              "values":  {
+                                             "DisplayVersion":  "0.3.0-rc.2"
+                                         },
+                              "key":  "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+                              "view":  "Registry64",
+                              "present":  true
+                          },
+                          {
+                              "values":  {
+                                             "DisplayVersion":  "0.1.0-commercial-rc.11"
+                                         },
+                              "key":  "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+                              "view":  "Registry64",
+                              "present":  true
+                          },
+                          {
+                              "values":  {
+                                             "Version":  "0.1.0-commercial-rc.11",
+                                             "Managed":  "true"
+                                         },
+                              "key":  "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+                              "view":  "Registry64",
+                              "present":  true
+                          }
+                      ],
+    "inventory":  [
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:38:44.9196946Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  ".execution-ledger.lock",
+                          "bytes":  132
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:23:08.2224063Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "config.json",
+                          "bytes":  73
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:23:18.1886402Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "Local State",
+                          "bytes":  434
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:23:08.1755342Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "lockfile",
+                          "bytes":  0
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:23:18.3448562Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "Preferences",
+                          "bytes":  57
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:25:08.3435193Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "SharedStorage",
+                          "bytes":  4096
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:25:08.3592130Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop",
+                          "name":  "SharedStorage-wal",
+                          "bytes":  0
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:39:58.1580379Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop Desktop\\logs",
+                          "name":  "eshop-desktop.log",
+                          "bytes":  7325
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:41:53.0801857Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "declarative_performance_observer.db",
+                          "bytes":  32768
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:41:53.0801857Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "declarative_performance_observer.db-journal",
+                          "bytes":  0
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:20:44.6351470Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "Local State",
+                          "bytes":  490
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:41:52.8602510Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "lockfile",
+                          "bytes":  0
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:42:05.7446538Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "managed-print-child.bin",
+                          "bytes":  364
+                      },
+                      {
+                          "lastWriteUtc":  "2026-11-23T05:42:03.0005821Z",
+                          "directory":  "C:\\Users\\Administrator\\AppData\\Roaming\\E-Shop-Network-Print-Addon",
+                          "name":  "Preferences",
+                          "bytes":  57
+                      }
+                  ],
+    "desktopLogs":  [
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "version":  "0.3.0-rc.2",
+                                             "electron":  "33.4.11"
+                                         },
+                            "level":  "info",
+                            "event":  "app.start",
+                            "ts":  "2026-11-23T05:23:08.228Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "version":  "0.3.0-rc.2"
+                                         },
+                            "level":  "info",
+                            "event":  "app.ready",
+                            "ts":  "2026-11-23T05:23:08.231Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "storeCode":  ""
+                                         },
+                            "level":  "info",
+                            "event":  "config.loaded",
+                            "ts":  "2026-11-23T05:23:08.233Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "activation-window.created",
+                            "ts":  "2026-11-23T05:23:08.385Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.329Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "hardware.registered",
+                            "ts":  "2026-11-23T05:38:42.330Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "hardware.status",
+                            "ts":  "2026-11-23T05:38:42.331Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.331Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.332Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "ipc.registered",
+                            "ts":  "2026-11-23T05:38:42.333Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.334Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.334Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "employee-window.creating",
+                            "ts":  "2026-11-23T05:38:42.355Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "employee-window.auto-fullscreen-requested",
+                            "ts":  "2026-11-23T05:38:42.378Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "employee-window.created",
+                            "ts":  "2026-11-23T05:38:42.390Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.391Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.391Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "customer-window.skipped-no-external-display",
+                            "ts":  "2026-11-23T05:38:42.393Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "customer-window.skipped",
+                            "ts":  "2026-11-23T05:38:42.394Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.394Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.395Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "displays.changed",
+                            "ts":  "2026-11-23T05:38:42.397Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.397Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:42.401Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.started",
+                            "ts":  "2026-11-23T05:38:42.418Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.process.started",
+                            "ts":  "2026-11-23T05:38:42.419Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.connect.retry",
+                            "ts":  "2026-11-23T05:38:42.425Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.connect.retry",
+                            "ts":  "2026-11-23T05:38:42.477Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.connect.retry",
+                            "ts":  "2026-11-23T05:38:42.580Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.transport.connected",
+                            "ts":  "2026-11-23T05:38:42.783Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.handshake",
+                            "ts":  "2026-11-23T05:38:42.791Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.registered",
+                            "ts":  "2026-11-23T05:38:42.792Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "provider.health",
+                            "ts":  "2026-11-23T05:38:42.793Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "employee-window.loaded",
+                            "ts":  "2026-11-23T05:38:44.469Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "cart-sync.accepted",
+                            "ts":  "2026-11-23T05:38:44.634Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "FENCED"
+                                         },
+                            "level":  "info",
+                            "event":  "v3-control-plane.reconciled",
+                            "ts":  "2026-11-23T05:38:44.932Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:44.932Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "BEGIN"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:44.933Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "tray.created",
+                            "ts":  "2026-11-23T05:38:44.936Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "status":  "PASS"
+                                         },
+                            "level":  "info",
+                            "event":  "authorized-runtime.startup",
+                            "ts":  "2026-11-23T05:38:44.937Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "employee-window.loaded",
+                            "ts":  "2026-11-23T05:38:47.408Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "cart-sync.accepted",
+                            "ts":  "2026-11-23T05:38:47.438Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+                                             "reason":  "ADMISSION_CLOSED"
+                                         },
+                            "level":  "info",
+                            "event":  "v3-print-local-held",
+                            "ts":  "2026-11-23T05:39:36.158Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "cart-sync.accepted",
+                            "ts":  "2026-11-23T05:39:38.588Z"
+                        },
+                        {
+                            "diagnosticCodes":  [
+
+                                                ],
+                            "safeData":  {
+
+                                         },
+                            "level":  "info",
+                            "event":  "cart-sync.accepted",
+                            "ts":  "2026-11-23T05:39:58.151Z"
+                        }
+                    ],
+    "addonLogs":  {
+
+                  }
+}

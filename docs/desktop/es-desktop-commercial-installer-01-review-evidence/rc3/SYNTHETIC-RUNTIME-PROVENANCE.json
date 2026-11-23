@@ -1,0 +1,14 @@
+{
+  "33.4.11": {
+    "zip": "electron-v33.4.11-win32-x64.zip",
+    "zipSha256": "f64c8a5a81d9b420b636fdba13e180f49d69f2198e1d86a8b01f858b17a9483c",
+    "exeSha256": "1925f358e7f0e9675a5ac4198fb076613f0db318da56d388799a97be74a5b19c",
+    "files": 73
+  },
+  "44.3.0": {
+    "zip": "electron-v44.3.0-win32-x64.zip",
+    "zipSha256": "26bf9a617d58d81772b3d68305d59ee48272969c15083c06db634a77358a8d9d",
+    "exeSha256": "e048632e03fabc96de5e10afbebc0aa31f4e1674155ea3d270597fe7523f9d80",
+    "files": 73
+  }
+}

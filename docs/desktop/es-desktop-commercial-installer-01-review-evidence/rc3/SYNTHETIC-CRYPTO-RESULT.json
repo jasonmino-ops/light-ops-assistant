@@ -1,0 +1,156 @@
+{
+    "reader44":  {
+                     "schemaVersion":  1,
+                     "label":  "R44",
+                     "electron":  "44.3.0",
+                     "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticCrypto-20261123-B\\profile-44-reader",
+                     "selfRoundtrip":  true,
+                     "crossProfileDecryptSucceeded":  false,
+                     "profileEncryptedKeySha256":  null,
+                     "syntheticCiphertextSha256":  "ef6de8a30bb39ed58aab6e449a8f2dc6cc61348775abf85bc03032c19cc2d97d",
+                     "realCredentialRead":  false,
+                     "realHandoffConsumed":  false,
+                     "browserWindowCreated":  false,
+                     "activationSubmitted":  false,
+                     "printingAttempted":  false
+                 },
+    "realMerchantAppStarted":  false,
+    "realCredentialRead":  false,
+    "writer":  {
+                   "schemaVersion":  1,
+                   "label":  "W33",
+                   "electron":  "33.4.11",
+                   "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticCrypto-20261123-B\\profile-33-writer",
+                   "selfRoundtrip":  true,
+                   "crossProfileDecryptSucceeded":  null,
+                   "profileEncryptedKeySha256":  null,
+                   "syntheticCiphertextSha256":  "cad6aa1834d00e61a1cff18c1de2d0e155fe363b584f760d57a41a2d47beb1f2",
+                   "realCredentialRead":  false,
+                   "realHandoffConsumed":  false,
+                   "browserWindowCreated":  false,
+                   "activationSubmitted":  false,
+                   "printingAttempted":  false
+               },
+    "realPrinting":  false,
+    "reader33":  {
+                     "schemaVersion":  1,
+                     "label":  "R33",
+                     "electron":  "33.4.11",
+                     "profile":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-Phase2-SyntheticCrypto-20261123-B\\profile-33-reader",
+                     "selfRoundtrip":  true,
+                     "crossProfileDecryptSucceeded":  false,
+                     "profileEncryptedKeySha256":  null,
+                     "syntheticCiphertextSha256":  "a32c523ec81bce63af5fbfd7818c26fc18a5aed09386d34e997e1ef2d1584980",
+                     "realCredentialRead":  false,
+                     "realHandoffConsumed":  false,
+                     "browserWindowCreated":  false,
+                     "activationSubmitted":  false,
+                     "printingAttempted":  false
+                 },
+    "runNonce":  "PHASE2-SYNTHETIC-CRYPTO-20261123-B",
+    "status":  "SYNTHETIC_PROFILE_BOUNDARY_REPRODUCED",
+    "runs":  [
+                 {
+                     "role":  "W33",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  3856,
+                     "observedToken":  {
+                                           "pid":  3856,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 },
+                 {
+                     "role":  "R44",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  5032,
+                     "observedToken":  {
+                                           "pid":  5032,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 },
+                 {
+                     "role":  "R33",
+                     "status":  "EXITED",
+                     "exitCode":  0,
+                     "pid":  4472,
+                     "observedToken":  {
+                                           "pid":  4472,
+                                           "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                           "session":  1,
+                                           "elevated":  0,
+                                           "uiAccess":  0,
+                                           "tokenType":  1,
+                                           "integrity":  "S-1-16-8192",
+                                           "groups":  [
+                                                          "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                          "S-1-1-0:7",
+                                                          "S-1-5-114:16",
+                                                          "S-1-5-32-544:16",
+                                                          "S-1-5-32-545:7",
+                                                          "S-1-5-4:7",
+                                                          "S-1-2-1:7",
+                                                          "S-1-5-11:7",
+                                                          "S-1-5-15:7",
+                                                          "S-1-5-113:7",
+                                                          "S-1-5-5-0-2041706:3221225479",
+                                                          "S-1-2-0:7",
+                                                          "S-1-5-64-10:7",
+                                                          "S-1-16-8192:96"
+                                                      ],
+                                           "privilegesLuidAttributes":  [
+                                                                            "23:3"
+                                                                        ]
+                                       }
+                 }
+             ]
+}

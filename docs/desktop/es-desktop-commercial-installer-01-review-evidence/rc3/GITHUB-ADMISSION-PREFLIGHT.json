@@ -1,0 +1,85 @@
+{
+  "mainBranch": {
+    "name": "main",
+    "protected": false,
+    "protection": {
+      "enabled": false,
+      "required_status_checks": {
+        "enforcement_level": "off",
+        "contexts": [],
+        "checks": []
+      }
+    },
+    "sha": "e79ac5b6d76445063850b63a6752df13b1c258a3"
+  },
+  "mainEffectiveRules": [],
+  "rulesets": [
+    {
+      "id": 26432005,
+      "name": "E-Shop isolated validator source probe",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "jasonmino-ops/light-ops-assistant",
+      "enforcement": "active",
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5HYZn-zgGTUgU",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/jasonmino-ops/light-ops-assistant/rulesets/26432005"
+        },
+        "html": {
+          "href": "https://github.com/jasonmino-ops/light-ops-assistant/rules/26432005"
+        }
+      },
+      "created_at": "2026-11-03T14:57:13.812+07:00",
+      "updated_at": "2026-11-03T14:57:13.944+07:00"
+    },
+    {
+      "id": 27201182,
+      "name": "E-Shop release validator control branch",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "jasonmino-ops/light-ops-assistant",
+      "enforcement": "active",
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5HYZn-zgGfDp4",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/jasonmino-ops/light-ops-assistant/rulesets/27201182"
+        },
+        "html": {
+          "href": "https://github.com/jasonmino-ops/light-ops-assistant/rules/27201182"
+        }
+      },
+      "created_at": "2026-11-13T19:53:32.854+07:00",
+      "updated_at": "2026-11-13T19:53:32.928+07:00"
+    },
+    {
+      "id": 26426184,
+      "name": "release - block deletion and force pushes",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "jasonmino-ops/light-ops-assistant",
+      "enforcement": "active",
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5HYZn-zgGTO0g",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/jasonmino-ops/light-ops-assistant/rulesets/26426184"
+        },
+        "html": {
+          "href": "https://github.com/jasonmino-ops/light-ops-assistant/rules/26426184"
+        }
+      },
+      "created_at": "2026-11-03T12:37:27.998+07:00",
+      "updated_at": "2026-11-03T14:59:36.789+07:00"
+    }
+  ],
+  "requiredChecks": {
+    "status": "UNKNOWN",
+    "httpMessage": "Branch not protected",
+    "exitCode": 1
+  },
+  "mainProtection": {
+    "status": "UNKNOWN",
+    "httpMessage": "Branch not protected",
+    "exitCode": 1
+  }
+}
