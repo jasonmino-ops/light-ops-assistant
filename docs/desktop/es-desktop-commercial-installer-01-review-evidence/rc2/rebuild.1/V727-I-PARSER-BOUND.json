@@ -1,0 +1,30 @@
+[
+    {
+        "sha256":  "fbffd6bb3361ffe736c717109c50a6d52ccdf98234643009c84bbe09ff8870b7",
+        "name":  "v727-rc2-rebuild-install-parent.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "6616b0f59e4bbafd528dda15c85335aac30a017ad896c15e4c6acf2187f59879",
+        "name":  "v727-rc2-rebuild-install-register.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "50ccf1cfde831d0f7fb057d5d31e9100cf7b8c10dc40f5154b0dd8b9ad0a3ae2",
+        "name":  "v727-rc2-rebuild-install-broker.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "fe144a82ca40ac79638ea8fde58f64ec9b03aac3921b287cf2aacfa4234e4422",
+        "name":  "v727-rc2-rebuild-install-child.ps1",
+        "errors":  [
+
+                   ]
+    }
+]

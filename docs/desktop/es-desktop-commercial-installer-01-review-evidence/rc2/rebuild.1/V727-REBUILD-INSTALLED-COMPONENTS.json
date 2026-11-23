@@ -1,0 +1,338 @@
+{
+    "host":  "PC-20260119FZUI",
+    "providerCount":  76,
+    "providerExact":  true,
+    "provider":  [
+                     {
+                         "sha256":  "52604ab6ed6639e876e682a5a505fdb9421bebc01af2fe2d4c680e60f13be789",
+                         "path":  "package.json"
+                     },
+                     {
+                         "sha256":  "444f25ac825ffd4afe5696d9dd2d7101ba0521661c5216df62deeb79e1603560",
+                         "path":  "dist/frameCodec.d.ts"
+                     },
+                     {
+                         "sha256":  "122ebd847ef5369e5f6190854b9f1dec073833fa8276c8ab5cb223e939a5bbe7",
+                         "path":  "dist/buildInfo.d.ts.map"
+                     },
+                     {
+                         "sha256":  "79a11ef922c20f9485da8f447f3fd938ac86dbd3b524258fa200f33a1745d143",
+                         "path":  "dist/logger.d.ts.map"
+                     },
+                     {
+                         "sha256":  "d2eb945a2899a1aa5fc2def0a1d3421b665fa8957637d6a6fd074c901ac3d43c",
+                         "path":  "dist/executors.d.ts"
+                     },
+                     {
+                         "sha256":  "c1740b5f99fd17d4efc777fdb0974481662d9c99d3148f97169945d5b94cc956",
+                         "path":  "dist/host.js"
+                     },
+                     {
+                         "sha256":  "e9f41ca3e254a0b3e67d55c804f1d61715cc90952cdd64de222df9863f8ce8c7",
+                         "path":  "dist/health.js"
+                     },
+                     {
+                         "sha256":  "ea418575cd851905aca30d6bf78c535aace979c34b2397ab1626126459ec4311",
+                         "path":  "dist/host.d.ts"
+                     },
+                     {
+                         "sha256":  "5dc63bc45992a03087420393a6e5c9fba83a3a659170f8b20dfbb6303b6bf50b",
+                         "path":  "dist/buildInfo.js.map"
+                     },
+                     {
+                         "sha256":  "14f39577a6009f511b535209e2290b56b41b3d89de2e2542bf61366a3859363d",
+                         "path":  "dist/logger.js"
+                     },
+                     {
+                         "sha256":  "575b3d26098ca2c14f12f41db0764001d1f729b82a499b57e19e29d4031a0e89",
+                         "path":  "dist/identity.d.ts.map"
+                     },
+                     {
+                         "sha256":  "78bb6713b5a995908d86f2cfb5a67c47d261388ce5abbfac1d7549f747a0b8f8",
+                         "path":  "dist/transportFraming.js.map"
+                     },
+                     {
+                         "sha256":  "9291b93f7bdc91b8b388f4e8aa16fe4661cbe9f9903664813ed2ef3a6363c69b",
+                         "path":  "dist/config.d.ts.map"
+                     },
+                     {
+                         "sha256":  "809355cb0ad0cd2aed243b60ec7af4d74c41baa024ab112b0e672a9686af9cf4",
+                         "path":  "dist/health.d.ts"
+                     },
+                     {
+                         "sha256":  "6de16f738bc7f799a6e96485432730b72949986cfb1f9d5205c70fff518d7681",
+                         "path":  "dist/config.d.ts"
+                     },
+                     {
+                         "sha256":  "eef3a3b40c646a396d0f962ed02707df929ade8348640ba687355b7b9b910750",
+                         "path":  "dist/identity.js.map"
+                     },
+                     {
+                         "sha256":  "e0f2cf3a2dc53122dcfdf1e379b019c297c7acf45544c155c96c00e1c5827f9e",
+                         "path":  "dist/frameCodec.js"
+                     },
+                     {
+                         "sha256":  "b59ac27ed90df4e06e2e23a04c2cba60f27ee44d78f60c13b45645c0e14c5e39",
+                         "path":  "dist/namedPipeServer.js"
+                     },
+                     {
+                         "sha256":  "f05a8efdbfeff124f79f4955d8c2af027072c592d45d0af816f34f1570231a2c",
+                         "path":  "dist/pipeName.d.ts.map"
+                     },
+                     {
+                         "sha256":  "f47efcbef47ca28250509cd07dbf9c33d4b75734784eadf7a3ecd7a539796361",
+                         "path":  "dist/index.js"
+                     },
+                     {
+                         "sha256":  "ca3e1a7f3b9c11f10458a9e9a50d54207ea3216527189674615b8b94d4a738f9",
+                         "path":  "dist/config.js"
+                     },
+                     {
+                         "sha256":  "379a4d2c917172564cf51ee135ffc54b2faab1da98402672b4ab0d54b5479fde",
+                         "path":  "dist/frameCodec.d.ts.map"
+                     },
+                     {
+                         "sha256":  "35f9b16a757904c3a6000c7428356a08bcec0309e398516dbc677f4a115adbd2",
+                         "path":  "dist/config.js.map"
+                     },
+                     {
+                         "sha256":  "14283220cb5030de918c9ae4d1d3ae14fb3ae49b018a463718c298a4339ff6c4",
+                         "path":  "dist/pipeName.js"
+                     },
+                     {
+                         "sha256":  "b88693dca058b8d65e1872307fd4d3ddf72b43dbac9ca9bc76da752e7f9be1da",
+                         "path":  "dist/executors.js.map"
+                     },
+                     {
+                         "sha256":  "2e495ef99c5166370e54653aa21fec551e838351c565c424f06196c9de37bc60",
+                         "path":  "dist/frameCodec.js.map"
+                     },
+                     {
+                         "sha256":  "64726a0538526614492d34dc31901f90740203b9e0ab1b293cfa7e44042aa33b",
+                         "path":  "dist/transportFraming.d.ts"
+                     },
+                     {
+                         "sha256":  "38344b1bf7d80896a02e0ec7b769401290a8ce6ec62d6a22ef28a8ead2a905d5",
+                         "path":  "dist/identity.d.ts"
+                     },
+                     {
+                         "sha256":  "6d1999b7c5a212a8d42b59653ab68f65bcab975bda82b1dbc496c0640c7f01b3",
+                         "path":  "dist/namedPipeServer.js.map"
+                     },
+                     {
+                         "sha256":  "749121495dcd1dc760c53f81892b6a1878325e8c9cf9f970e76ec82c897350c5",
+                         "path":  "dist/buildInfo.js"
+                     },
+                     {
+                         "sha256":  "553b54ee25624e407f54cf881c9006782b0ecf6f6d9b97fece6f156a23fcd7e4",
+                         "path":  "dist/host.js.map"
+                     },
+                     {
+                         "sha256":  "099758fba33810f8488a09c98407f00f85dff698761c3bed3607f8dff17a79db",
+                         "path":  "dist/host.d.ts.map"
+                     },
+                     {
+                         "sha256":  "e92d68a5ae295ee6b01e776c0c9c26a0762461cff620e3328bdbed7f510a5b7f",
+                         "path":  "dist/health.d.ts.map"
+                     },
+                     {
+                         "sha256":  "dddb43e6e343ee6445d891b1b39f70fc5980b4fd11be6cd8f3432d4499f4f396",
+                         "path":  "dist/pipeName.d.ts"
+                     },
+                     {
+                         "sha256":  "0ab82502819e63ca2238a91bd9ae347ace2e99c1bd3e7636735a7c2eb333f592",
+                         "path":  "dist/logger.d.ts"
+                     },
+                     {
+                         "sha256":  "b2acf3c5b4b79db2ebdb3b05d7e75e0fb30c77a7598f39d644c756fe174b8199",
+                         "path":  "dist/identity.js"
+                     },
+                     {
+                         "sha256":  "00d9f3d762c8cd0ad48b90d8cc65f680bc48b12d80d612fae04f04d5623c28e4",
+                         "path":  "dist/pipeName.js.map"
+                     },
+                     {
+                         "sha256":  "30ece70d358525e154aa8d1ae8d53f10c9dd3c51a12af8b6ff74ebdf8358bdce",
+                         "path":  "dist/index.js.map"
+                     },
+                     {
+                         "sha256":  "17f57bbb4519bfa70f092d367821428e79cc6ff1f809a17eb139d50f328d58a0",
+                         "path":  "dist/transportFraming.js"
+                     },
+                     {
+                         "sha256":  "cb5010064af2b95a2ea8701f029646d9d171480ea3726e4a06a80dff782c5c25",
+                         "path":  "dist/namedPipeServer.d.ts.map"
+                     },
+                     {
+                         "sha256":  "6ece041123614266318a6ee33b116cf5556321cadd3a3ef7cc6fe42972581518",
+                         "path":  "dist/health.js.map"
+                     },
+                     {
+                         "sha256":  "1ed117d93c818044facdb3c41fa07a50c2ee44b1f96ccb87c1915a5291553e04",
+                         "path":  "dist/transportFraming.d.ts.map"
+                     },
+                     {
+                         "sha256":  "e876038deaa8c715c63320718c5418d86313b7c0ef7ef9a4cdd40a5f3e2500ff",
+                         "path":  "dist/executors.js"
+                     },
+                     {
+                         "sha256":  "076a3e3212b1f2f84ed8c2a32ae18c21a8b97e1562c2f18c0f5d011704732d7d",
+                         "path":  "dist/index.d.ts"
+                     },
+                     {
+                         "sha256":  "c74079eebb9d6029e89443c6f19f0c55899cefd44044f9b201383b14db6dc25d",
+                         "path":  "dist/logger.js.map"
+                     },
+                     {
+                         "sha256":  "5a297ad12ac89c482f7ac16214a48ccada0333984490d16f43e055115a026b30",
+                         "path":  "dist/executors.d.ts.map"
+                     },
+                     {
+                         "sha256":  "53a86f76f09dd64c21b946b4fc6469d9bdcc5850cd6f566326a469d373d3fc14",
+                         "path":  "dist/namedPipeServer.d.ts"
+                     },
+                     {
+                         "sha256":  "58a03858327790670432aab6c3e79934581ede1a01460ea483a6442955f2e0f0",
+                         "path":  "dist/buildInfo.d.ts"
+                     },
+                     {
+                         "sha256":  "f80b9bc8baf972b37e73d319d249a6603fa75cf03a3b388b63cef4232d97766d",
+                         "path":  "dist/index.d.ts.map"
+                     },
+                     {
+                         "sha256":  "92b82aef5d7c0e86b2564f164572adaa0c3727f1c399131865e9b5b831367647",
+                         "path":  "node_modules/@eshop/hrt-contract/package.json"
+                     },
+                     {
+                         "sha256":  "b8fcbed94368ff543a1f6a6a29b8525226957bc4bfdb603b4bc3e0f9d182062c",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/types.js"
+                     },
+                     {
+                         "sha256":  "c8c7dbcfe4bc54079965ae0f3bd6fa4d5e254e4c027bf66a06a7f14b5edc3c15",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/types.js.map"
+                     },
+                     {
+                         "sha256":  "ac2396e8bd0b084f49d05fae84cf933659985629fb601ad72fcb058dd1aa4c80",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/types.d.ts"
+                     },
+                     {
+                         "sha256":  "b6ce05423820d43ea632919e6085bd0d5601fc10bad6042dc3a11d4d164e38de",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/index.js"
+                     },
+                     {
+                         "sha256":  "7df126b2c5f1b8dad4d473bcdc105887db69f57339eae537c62b953e55b0fcbf",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/index.js.map"
+                     },
+                     {
+                         "sha256":  "7b0644edb33d75e8b60a046ed679ec60bdf4238562f9307ceac0c9bd2fda5260",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/types.d.ts.map"
+                     },
+                     {
+                         "sha256":  "3fdce66983959c487fe2603ce97f6a495c9ba7c46cfe4c1f1e344965b99b4a84",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/index.d.ts"
+                     },
+                     {
+                         "sha256":  "059c0668969e0c4b37505ccda078413ebdfa8950dd38c6e8dbad1de4dcd1e9c7",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/index.d.ts.map"
+                     },
+                     {
+                         "sha256":  "9dcdd6680c7d3463db2224d99fa2343d63827490297c7c6cb47d7f71bf865ee6",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/scanner-event.schema.json"
+                     },
+                     {
+                         "sha256":  "497369d984c80fe9bb86740f471dae9479e95ec7c74aee409999137e3ff47d56",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/frame.schema.json"
+                     },
+                     {
+                         "sha256":  "4b8e23b65b003daa5c6febc650eb8a11f9b0000452a38d2ee831123aac7b9607",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/command-request.schema.json"
+                     },
+                     {
+                         "sha256":  "43119af68e89e934a97dc629bff84b2bb26d4602b13e436f8073298c0894feec",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/handshake.schema.json"
+                     },
+                     {
+                         "sha256":  "7a0d43d3443718d64d1f4297306f30b32566f6aeca78d61c115c4834362836e1",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/compatibility.schema.json"
+                     },
+                     {
+                         "sha256":  "499fe4f92ab3370ebf0af9b44e01b3536880032ffa17f1ff6e7250e2f97590a0",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/command-result.schema.json"
+                     },
+                     {
+                         "sha256":  "47b4002278a550f032c038a7014ab1ab546a77adce3beacbb87ff5b142ba615b",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/health-snapshot.schema.json"
+                     },
+                     {
+                         "sha256":  "14cc409fc9eafd639bf3548bf734fea7626b7df5f3fc9631f4eced1017aa94c1",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/diagnostics.schema.json"
+                     },
+                     {
+                         "sha256":  "dc4eb723abb0f4c78046b6a9fbe76fe3d1c9a85c9cd3614c28a205ddc0c4a4e6",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/provider-registration.schema.json"
+                     },
+                     {
+                         "sha256":  "3efee1563b19d3331401da033f5e487d795825425aae8acb676b65ecf300fe9c",
+                         "path":  "node_modules/@eshop/hrt-contract/src/schemas/customer-display-snapshot.schema.json"
+                     },
+                     {
+                         "sha256":  "496e6a89408bac6b9446159b37eb2998b1a4a42a4b4ac375bbd47126ebe22714",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/fixtures/frames.d.ts"
+                     },
+                     {
+                         "sha256":  "cbda988e662074ee4c071a45839bddfd2682029c374ab55c1fc67557d29dd989",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/fixtures/frames.d.ts.map"
+                     },
+                     {
+                         "sha256":  "74f3f45bf2e5e916de91e7856ccd9d5306103c9687affdec10014cc40bd5390d",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/fixtures/frames.js"
+                     },
+                     {
+                         "sha256":  "a3cc9e35248b40e657516da2f84a7567f4555fc71aaf6b027e4e909e3d7acb67",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/fixtures/frames.js.map"
+                     },
+                     {
+                         "sha256":  "c77634c31be0433c4d521343015c64e4b1f1bd18a9111f19768b48527f45d781",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/validators/frameValidator.d.ts"
+                     },
+                     {
+                         "sha256":  "3b19e568ad91e7d8b2506edd6fd1438b8e9845ee7710a9c50a9cf909c788bd5d",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/validators/frameValidator.js.map"
+                     },
+                     {
+                         "sha256":  "09e29037012431eec11959a17abb4d086c94d30a9da2a29daa244342ec873fc9",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/validators/frameValidator.d.ts.map"
+                     },
+                     {
+                         "sha256":  "44e324d9d5b445c2233d68dcd0a2f59501074e1f97bced25be35652a1f151044",
+                         "path":  "node_modules/@eshop/hrt-contract/dist/validators/frameValidator.js"
+                     }
+                 ],
+    "components":  [
+                       {
+                           "sha256":  "c5e7504cbd7e6d33a3e9b8fcd1939b655c9404034c13bf534146f72d687a1a59",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe"
+                       },
+                       {
+                           "sha256":  "602b483e61ec15c61a11bb17b73a75bc444417398d893fd33009b10e41a33184",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\resources\\app.asar"
+                       },
+                       {
+                           "sha256":  "a92d67758867db93583182b85fd6f3056a572bd644ab59e8a1dc999eb7fcec11",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop Desktop\\Uninstall E-Shop Desktop.exe"
+                       },
+                       {
+                           "sha256":  "fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\E-Shop-Network-Print-Addon.exe"
+                       },
+                       {
+                           "sha256":  "cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\resources\\app.asar"
+                       },
+                       {
+                           "sha256":  "873a15a3f9e33ecd1199ad2288ed3d0cdf5b43bb17251f8c2dc6983b61fa0764",
+                           "file":  "C:\\Users\\Administrator\\AppData\\Local\\Programs\\E-Shop-Network-Print-Addon\\Uninstall E-Shop-Network-Print-Addon.exe"
+                       }
+                   ],
+    "observedUtc":  "2026-11-23T05:23:23.4378988Z"
+}

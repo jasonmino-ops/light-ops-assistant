@@ -1,11 +1,9 @@
-# RC2 current engineering checkpoint
+# 当前状态 — RC2 rebuild.1
 
-Product e14d1348cc11a540f2a82f9f52392e67d30fce79, metadata14d42e0b, exactFoundation686a51be51bbcaee10abdba256f415d5fd4008e5, receipt96e594db. ActualFounder precise adoption recorded, independently reviewed, only8policy paths registered to trustedmain677ac38f95f23aab1f9ec9d9ed2577210ccbabc0/readbackPASS. Earlier PENDING request documents remain historical snapshots, not current receipt status.
+第一阶段全新安装有限PASS，详见[完整报告](rebuild.1/PHASE1-REPORT.md)。
 
-Canonical Add-on rc11 buildPASS, exact input authorization effective. Archive /Users/jason/E-Shop-Releases/desktop/0.3.0/rc.2/partial-add-on; Installerf2a38860b570e9be7b6ddc9357310cfb4727a83ea43cf1bc135c24dd6f22c25b, manifest49ca5ced8bd676539a6b32f9814391b2b9bbb1c9d8dfd2dbc1283873596c5947, all77artifacthashes verified. Provider7785...rebuild33source/79artifact exact. Runtime source476files unchanged. Add-on actualimplementationf06..., compatibility-contracte456...distinct; runtime recipeElectron44.3.0, typeDefinitions33.4.11; manifest runtimeVersionVerified=false not hidden.
+Installer f9a198ec7e8302e4b93cc5b3672a1ef2d38a9e2026d4eb4ca55d6ba490cc5990，Product33234192，Build049105f5，可信规则main e79ac5b6。路径：/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.2/rebuild.1/E-Shop-Desktop-Setup-0.3.0-rc.2-win-x64.exe。
 
-Qualified approved temporary same-account restricted token DefaultDacl probePASS; h249 predecessorFAIL retained. ExistingAdmin500 account only, no account/UAC/system/profileACL/sandboxsettings changes. Normalstandard-useraccount coverageNOTVERIFIED. FullChromium/helper/installer chain awaits actual native testing.
+V727原生Exit0/162.010秒，首次启动/PIN入口可见、空白门店/未激活/无打印机阶段通过。Provider76文件匹配；运行受授权门禁限制，未提交激活或打印。普通非管理员、激活后Runtime/POS、实体打印和完整升级回滚未验。当前9项历史Foundation失败、CORE inventory及CI失败仍保留，正式签名/Manifest/Commercial Release仍未通过。未宣布FIELD VERIFIED/CLOSED。
 
-Next: clean-source exact canonical Desktop RC2 build; archive immutableInstaller+manifest/SHA; restore only provenance-verified ownRC1partialtestbaseline through safe nativeuninstall+exactPendingrollback after evidence backup; freshJITpreflight, RC2cleaninstall, startup/PINentry/noConfiguredPrinter. No realactivation/identity/merchant/orders/printing.
-
-NoDesktopRC2installer generated yet at this checkpoint. No CommercialREADY/FIELDVERIFIED/CLOSED. Existing9Phase1fixture failures and COREmanifestomission are recorded, not waived. Production/Diamond unchanged. Main pushes limited to approved governance records/rules; Product branch notpushed/merged.
+原F/H失败和H2续作证据保留。旧签认请求文件是当时原始草案，当前签认以ACTIVEreceipt和精确可信main读回为准。

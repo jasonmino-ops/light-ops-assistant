@@ -1,0 +1,20 @@
+{
+  "sourceHead": "049105f5faaa98361726583082c10dff44f25c0e",
+  "paths": [
+    "desktop/scripts/build-single-installer.mjs",
+    "desktop/scripts/rc2-foundation-policy.mjs",
+    "desktop/scripts/release-foundation.mjs",
+    "desktop/tests/rc1-foundation-policy.test.ts",
+    "desktop/tests/rc2-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-approval.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-build-inputs.json"
+  ],
+  "actualChangedPaths": [
+    "desktop/scripts/rc2-foundation-policy.mjs",
+    "desktop/tests/rc2-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-approval.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-build-inputs.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation.json"
+  ]
+}

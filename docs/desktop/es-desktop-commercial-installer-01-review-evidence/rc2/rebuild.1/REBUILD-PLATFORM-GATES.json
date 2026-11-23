@@ -1,0 +1,33 @@
+{
+  "mainBranch": {
+    "name": "main",
+    "commit": "677ac38f95f23aab1f9ec9d9ed2577210ccbabc0",
+    "protected": false
+  },
+  "mainRules": [],
+  "rulesets": [
+    {
+      "id": 26432005,
+      "name": "E-Shop isolated validator source probe",
+      "target": "branch",
+      "enforcement": "active"
+    },
+    {
+      "id": 27201182,
+      "name": "E-Shop release validator control branch",
+      "target": "branch",
+      "enforcement": "active"
+    },
+    {
+      "id": 26426184,
+      "name": "release - block deletion and force pushes",
+      "target": "branch",
+      "enforcement": "active"
+    }
+  ],
+  "mainProtection": {
+    "status": "UNKNOWN_OR_NOT_FOUND",
+    "exit": 1,
+    "message": "Branch not protected"
+  }
+}

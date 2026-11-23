@@ -1,0 +1,20 @@
+{
+    "visualPinEntry":  "REQUIRES_IMAGE_REVIEW",
+    "runNonce":  "RC2-WINDOW-CAPTURE-20261123-G2",
+    "realPrinting":  false,
+    "appStarted":  false,
+    "activationSubmitted":  false,
+    "status":  "CAPTURE_RECORDED",
+    "ownWindowCapture":  {
+                             "pid":  4808,
+                             "windowTitle":  "E-Shop Desktop Activation",
+                             "visibleOwnWindowCount":  1,
+                             "width":  720,
+                             "height":  930,
+                             "printWindowApiReturned":  true,
+                             "capturePath":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC2-WindowCapture-20261123-G2\\FIRST-LAUNCH.png",
+                             "captureDoesNotProveVisibleContent":  true,
+                             "captureThreadPerMonitorAwareV2":  true
+                         },
+    "desktopPid":  4808
+}

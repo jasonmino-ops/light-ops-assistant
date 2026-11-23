@@ -1,0 +1,15 @@
+{
+  "trustedMain": "e79ac5b6d76445063850b63a6752df13b1c258a3",
+  "paths": [
+    "desktop/scripts/build-single-installer.mjs",
+    "desktop/scripts/rc2-foundation-policy.mjs",
+    "desktop/scripts/release-foundation.mjs",
+    "desktop/tests/rc1-foundation-policy.test.ts",
+    "desktop/tests/rc2-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-approval.json",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-build-inputs.json"
+  ],
+  "allExact": true,
+  "productBranchMerged": false
+}

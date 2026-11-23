@@ -1,0 +1,15 @@
+{
+  "run": "45116751663",
+  "conclusion": "FAILURE",
+  "failedJobs": [
+    {
+      "job": "build-windows",
+      "jobId": 137501235320,
+      "steps": [
+        "Unit tests"
+      ]
+    }
+  ],
+  "selectedErrorLines": [],
+  "formalPass": false
+}

@@ -1,0 +1,32 @@
+{
+  "action": "VISUAL_REVIEW_OWN_DESKTOP_WINDOW",
+  "imageSha256": "658cd8e4e0d116c7f984e7fd418c97b40814204fd682a1c5717309dccca9d276",
+  "imageSizePhysicalPixels": [
+    720,
+    930
+  ],
+  "desktopPid": 4808,
+  "reviewer": "Codex root using view_image",
+  "result": "PASS_ENTRY_VISIBLE",
+  "observed": [
+    "E-Shop Desktop Activation window",
+    "empty store code input",
+    "empty six-digit PIN input",
+    "activate button",
+    "exit button"
+  ],
+  "notTested": [
+    "input validation",
+    "PIN submission",
+    "cloud authorization",
+    "POS session",
+    "postactivation runtime",
+    "physical printing"
+  ],
+  "notes": [
+    "Initial 480x620 capture cropped due capturer DPI virtualization; preserved. G2 own-thread per-monitor DPI capture corrected instrument without changing product/system display settings.",
+    "Horizontal and vertical scrollbars visible at current scaling; controls above visible. No unrelated UI change made."
+  ],
+  "activationSubmitted": false,
+  "realPrinting": false
+}

@@ -1,0 +1,14 @@
+{
+  "main": "e79ac5b6d76445063850b63a6752df13b1c258a3",
+  "runs": [
+    {
+      "id": 45116751663,
+      "name": "desktop-windows-build",
+      "head_sha": "e79ac5b6d76445063850b63a6752df13b1c258a3",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/jasonmino-ops/light-ops-assistant/actions/runs/45116751663"
+    }
+  ],
+  "noRunsDoesNotMeanPass": true
+}
