@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "version": "0.3.0-rc.3",
+  "status": "PENDING_FOUNDER_SIGNATURE",
+  "payloadSha256": "54d69f43f026365dc269e36686e4a70a45b8316a401fb6e4bf4e225679fe476d",
+  "frozenSnapshotSha256": "14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462",
+  "formalApproval": null,
+  "evidence": "Exact new RC3 candidate personal adoption required by Workflow V2 section6. Old RC1/RC2 approval cannot be inherited. Synthetic tests are not real approval."
+}
