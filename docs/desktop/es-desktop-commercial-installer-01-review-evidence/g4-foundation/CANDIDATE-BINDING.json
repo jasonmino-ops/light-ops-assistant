@@ -1,0 +1,26 @@
+{
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "status": "SEALED_DRAFT_NOT_FORMALLY_APPROVED",
+  "candidateCommit": "26dbd2c27264d961f91308dd31c2ec8bead15bda",
+  "candidateTree": "4641c3ec76e9a29fbb4816d3969cb2799a9914db",
+  "sourceBase": "73cdb88549ed52ff158eeeb84b2cc142bcf7bce2",
+  "productReference": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "trustedMain": "5938499bfa582828ebfa3e7fb302940d6c3df462",
+  "payloadSha256": "725a4842be52a080cb1d329196d101fa32bd0787e5ffc2d76fb64d570676d6f9",
+  "frozenSnapshotSha256": "14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462",
+  "codeSha256": {
+    "desktop/scripts/build-single-installer.mjs": "fdf44c8ac95de379d85aa6862dfc52e726c4e194230fe3f97377c596fdd93e6b",
+    "desktop/scripts/rc1-foundation-policy.mjs": "f320c2201724822003cb800b4f84f4ca117c0fb9f961c0f1fabaf6313e516872",
+    "desktop/scripts/release-foundation.mjs": "fccf95d79a2bd69e6c71900528135d0e85051fef3f0731326b9b816ec0a4d36d",
+    "desktop/tests/rc1-foundation-policy.test.ts": "b91f32495cfc093ff4547e581dca6437c6ca8da283fdf3ae7e4037f9f723d10a"
+  },
+  "recordFileSha256": "d69816f1cf31f17e045c45a6ef5195626544a15f1494c3c25ed335924b82339e",
+  "approvalFileSha256": "38100ced9a91ec0f1155f520831d38fd78a4d02f608cade74d8763d42b5a9cfa",
+  "buildInputManifestSha256": "48512c61d128174518d34782dee7a0e7da0491774fc3da588501833057459edd",
+  "signatureFieldsStillNull": true,
+  "approvalStatus": "PENDING_FOUNDER_SIGNATURE",
+  "formalFreezeApproval": false,
+  "mainAdmission": false,
+  "installerBuild": false,
+  "testEvidenceIsLocalNotCIOrWindows": true
+}

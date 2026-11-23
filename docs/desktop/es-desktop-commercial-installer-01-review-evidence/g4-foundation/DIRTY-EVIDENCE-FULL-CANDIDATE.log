@@ -1,0 +1,18 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run --reporter=json --outputFile=../.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/G4-FOUNDATION/FULL-CANDIDATE.json
+
+RC1_INPUT_ARGUMENTS_REQUIRED
+RC1_INPUT_ARGUMENTS_REQUIRED
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+source-policy requires a clean worktree
+unregistered source acceptance task: ES-UNREGISTERED-SOURCE-TASK
+source commit does not match registered task ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+source-policy requires a clean worktree
+JSON report written to /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/G4-FOUNDATION/FULL-CANDIDATE.json

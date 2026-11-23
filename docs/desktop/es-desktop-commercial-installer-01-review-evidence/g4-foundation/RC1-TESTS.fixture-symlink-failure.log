@@ -1,0 +1,201 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run tests/rc1-foundation-policy.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ❯ tests/rc1-foundation-policy.test.ts (47 tests | 8 failed) 13545ms
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 260ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to be '' // Object.is equality
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 358ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 309ms
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 303ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_SOURCE_HASH_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 333ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_FROZEN_SNAPSHOT_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 336ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 346ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 248ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_ADDON_INPUT_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 243ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_ADDON_INPUT_MISMATCH/
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 243ms
+     → expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_PROVIDER_ARTIFACT_MISMATCH/
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 979ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ RC1_UNKNOWN_SOURCE_CHANGE
++
+
+ ❯ tests/rc1-foundation-policy.test.ts:92:39
+     90| describe('exact RC1 internal Foundation successor (synthetic trusted a…
+     91|   it('accepts only the exact signed byte/source/component composition …
+     92|     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(…
+       |                                       ^
+     93|     const result = JSON.parse(r.stdout)
+     94|     expect(result).toMatchObject({ result: 'PASS', mode: 'INTERNAL TES…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_SOURCE_HASH_MISMATCH/
+
+- Expected: 
+/RC1_SOURCE_HASH_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:135:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_FROZEN_SNAPSHOT_MISMATCH/
+
+- Expected: 
+/RC1_FROZEN_SNAPSHOT_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:145:42
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+
+- Expected: 
+/RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:149:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+
+- Expected: 
+/RC1_BUILD_INPUT_MANIFEST_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:154:42
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_ADDON_INPUT_MISMATCH/
+
+- Expected: 
+/RC1_ADDON_INPUT_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:158:59
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_ADDON_INPUT_MISMATCH/
+
+- Expected: 
+/RC1_ADDON_INPUT_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:162:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift
+AssertionError: expected 'RC1_UNKNOWN_SOURCE_CHANGE\n' to match /RC1_PROVIDER_ARTIFACT_MISMATCH/
+
+- Expected: 
+/RC1_PROVIDER_ARTIFACT_MISMATCH/
+
++ Received: 
+"RC1_UNKNOWN_SOURCE_CHANGE
+"
+
+ ❯ reject tests/rc1-foundation-policy.test.ts:59:56
+     57| }
+     58| function reject(result: ReturnType<typeof run>, message: RegExp) {
+     59|   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
+       |                                                        ^
+     60| }
+     61| beforeAll(() => {
+ ❯ tests/rc1-foundation-policy.test.ts:167:43
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 39 passed (47)
+   Start at  08:24:06
+   Duration  13.77s (transform 40ms, setup 0ms, collect 40ms, tests 13.54s, environment 0ms, prepare 30ms)
+

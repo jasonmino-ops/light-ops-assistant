@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "desktop/scripts/release-foundation.mjs",
+    "policy",
+    "--addon-installer",
+    "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/partial-add-on/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe",
+    "--addon-manifest",
+    "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/partial-add-on/candidate-build-manifest.json"
+  ],
+  "exitCode": 1,
+  "actualError": "RC1_TRUSTED_RECORD_NOT_REGISTERED",
+  "expectedState": "BLOCKED; pending formal signature and trusted-main registration",
+  "realApprovalStatus": "PENDING_FOUNDER_SIGNATURE",
+  "realApprovalFieldsRemainNull": true,
+  "originalDesktopInstallerCommandExecuted": false,
+  "installerGenerated": false,
+  "launcherVariableRemovedOnly": "GIT_PAGER"
+}

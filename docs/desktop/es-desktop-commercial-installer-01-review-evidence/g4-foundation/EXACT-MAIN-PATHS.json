@@ -1,0 +1,9 @@
+[
+  "desktop/scripts/build-single-installer.mjs",
+  "desktop/scripts/rc1-foundation-policy.mjs",
+  "desktop/scripts/release-foundation.mjs",
+  "desktop/tests/rc1-foundation-policy.test.ts",
+  "docs/desktop/es-desktop-commercial-installer-01-rc1-foundation.json",
+  "docs/desktop/es-desktop-commercial-installer-01-rc1-foundation-approval.json",
+  "docs/desktop/es-desktop-commercial-installer-01-rc1-foundation-build-inputs.json"
+]

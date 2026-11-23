@@ -1,0 +1,28 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run tests/rc1-foundation-policy.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ✓ tests/rc1-foundation-policy.test.ts (59 tests) 19729ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 1867ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 327ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 322ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 309ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 502ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 503ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 506ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 963ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 1015ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 1390ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a candidate signature tied to the wrong source lineage 313ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects substituted Provider source even with a rebound trusted manifest 1135ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects invented Add-on authorization mapping even with rebound trusted inputs 525ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 869ms
+
+ Test Files  1 passed (1)
+      Tests  59 passed (59)
+   Start at  08:27:40
+   Duration  19.98s (transform 53ms, setup 0ms, collect 51ms, tests 19.73s, environment 0ms, prepare 33ms)
+

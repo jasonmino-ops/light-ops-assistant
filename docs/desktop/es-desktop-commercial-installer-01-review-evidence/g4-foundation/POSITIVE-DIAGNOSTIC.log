@@ -1,0 +1,15 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run tests/rc1-foundation-policy.test.ts -t accepts only the exact signed
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ✓ tests/rc1-foundation-policy.test.ts (47 tests | 46 skipped) 3478ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 1880ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 46 skipped (47)
+   Start at  08:25:12
+   Duration  3.75s (transform 51ms, setup 0ms, collect 48ms, tests 3.48s, environment 0ms, prepare 37ms)
+

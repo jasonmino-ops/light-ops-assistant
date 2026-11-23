@@ -1,0 +1,31 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run tests/rc1-foundation-policy.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ❯ tests/rc1-foundation-policy.test.ts (44 tests | 44 skipped) 196ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts [ tests/rc1-foundation-policy.test.ts ]
+Error: Command failed: git checkout -b codex/es-desktop-commercial-installer-01 73cdb88549ed52ff158eeeb84b2cc142bcf7bce2
+fatal: a branch named 'codex/es-desktop-commercial-installer-01' already exists
+
+ ❯ git tests/rc1-foundation-policy.test.ts:30:10
+     28| const env = () => { const e = { ...process.env }; delete e.GIT_PAGER; …
+     29| function git(...args: string[]) {
+     30|   return execFileSync('git', args, { cwd: repo, encoding: 'utf8', env:…
+       |          ^
+     31| }
+     32| function commit() {
+ ❯ tests/rc1-foundation-policy.test.ts:65:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  44 skipped (44)
+   Start at  08:23:10
+   Duration  454ms (transform 47ms, setup 0ms, collect 44ms, tests 196ms, environment 0ms, prepare 36ms)
+

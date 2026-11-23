@@ -1,0 +1,19 @@
+import {readFileSync,writeFileSync} from 'node:fs'
+import path from 'node:path'
+import {hash,canonical,frozenSnapshot,CODE_PATHS,RECORD,APPROVAL,INPUTS,TASK,VERSION,PRODUCT,SOURCE_BASE,MAIN_BASE,BRANCH} from '../../../desktop/scripts/rc1-foundation-policy.mjs'
+const root=process.cwd()
+const addonPath='/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/partial-add-on/candidate-build-manifest.json'
+const addonBytes=readFileSync(addonPath), addon=JSON.parse(addonBytes)
+const provider=JSON.parse(readFileSync('docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/PROVIDER-BUILD-MANIFEST.json'))
+const build={mode:'INTERNAL TEST ONLY',platform:'win32',arch:'x64',installationScope:'current-user',elevated:false,published:false,releaseReady:false}
+const inputs={schemaVersion:1,taskId:TASK,purpose:'pre-build-input-manifest',version:VERSION,productCommit:PRODUCT,installerGenerated:false,build,
+ addon:{implementationCommit:addon.implementationCommit,manifestSha256:hash(addonBytes),installerFile:addon.installerFile,installerSha256:addon.artifactsSha256[addon.installerFile],approvedContentMappingSha256:addon.candidateAuthorization.approvedContentMappingSha256},
+ provider:{sourceCommit:provider.sourceCommit,sourceTree:provider.sourceTree,sourceFileSha256:provider.sourceSHA256,artifactFileSha256:provider.artifactFileSHA256},
+ dependencyLocks:{'package-lock.json':hash(readFileSync('package-lock.json')),'desktop/package-lock.json':hash(readFileSync('desktop/package-lock.json')),'e-shop-tray/package-lock.json':hash(readFileSync('e-shop-tray/package-lock.json'))},
+ evidence:'Pre-build recipe/input provenance only. No Desktop installer, signature, Windows acceptance or commercial readiness is represented.'}
+const inputBytes=Buffer.from(JSON.stringify(inputs,null,2)+'\n');writeFileSync(INPUTS,inputBytes)
+const record={schemaVersion:1,taskId:TASK,version:VERSION,productCommit:PRODUCT,sourceBase:SOURCE_BASE,mainBase:MAIN_BASE,branch:BRANCH,build,
+ candidateSourceSha256:Object.fromEntries(CODE_PATHS.map(file=>[file,hash(readFileSync(file))])),buildInputManifestSha256:hash(inputBytes),frozenSnapshot:frozenSnapshot(root)}
+writeFileSync(RECORD,JSON.stringify(record,null,2)+'\n')
+writeFileSync(APPROVAL,JSON.stringify({schemaVersion:1,taskId:TASK,version:VERSION,status:'PENDING_FOUNDER_SIGNATURE',payloadSha256:hash(canonical(record)),frozenSnapshotSha256:hash(canonical(record.frozenSnapshot)),formalApproval:{approvedBy:null,signedAt:null,sourceReference:null,candidateCommit:null}},null,2)+'\n')
+console.log(JSON.stringify({payloadSha256:hash(canonical(record)),frozenGroups:record.frozenSnapshot.length,pending:true}))

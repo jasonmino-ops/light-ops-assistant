@@ -1,0 +1,18 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run --reporter=json --outputFile=../.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/G4-FOUNDATION/FULL-CANDIDATE.json
+
+RC1_UNSAFE_BUILD_ENVIRONMENT
+RC1_UNSAFE_BUILD_ENVIRONMENT
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+unsupported prerelease channel for Desktop version 0.3.0-rc.1
+scope exception is not the exact active authorization for ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+unregistered source acceptance task: ES-UNREGISTERED-SOURCE-TASK
+source commit does not match registered task ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+Production SHA is not an ancestor of origin/main: 3110af05a4e38b433bb4e1bd5b1bbea80dfe0ae6
+JSON report written to /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/G4-FOUNDATION/FULL-CANDIDATE.json
