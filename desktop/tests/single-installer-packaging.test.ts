@@ -68,7 +68,7 @@ describe('single installer packaging contract', () => {
     expect(contract).not.toContain('adc273c99a823d6dd640aa40bca6e385d0f651c7a10248e7471d508fadbf5456')
     expect(contract).not.toContain('304a341f43fa633ce70699917c12bade0ff9aa19')
     expect(contract).toContain("merchantDelivery: 'single-desktop-installer'")
-    expect(contract).toContain("PRODUCT_CANDIDATE_COMMIT = '3323419217cccd614a40b01976dbf6b27f29c6fe'")
+    expect(contract).toContain("PRODUCT_CANDIDATE_COMMIT = '11b268d436da12015c97390dc38ab97230db3607'")
     expect(contract).toContain("GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'")
   })
 
