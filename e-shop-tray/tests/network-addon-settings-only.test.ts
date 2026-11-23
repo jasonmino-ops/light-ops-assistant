@@ -55,7 +55,8 @@ async function hashes(directory: string, prefix = ''): Promise<Record<string, st
   return result
 }
 type FixtureOptions = { old?: boolean; args?: string[]; enabled?: boolean; unreachable?: boolean;
-  cold?: boolean; fresh?: boolean; missingBinding?: boolean; interruptedRecovery?: boolean }
+  cold?: boolean; fresh?: boolean; missingBinding?: boolean; interruptedRecovery?: boolean;
+  bindingFailure?: string; managedDesktopValid?: boolean; desktopLaunch?: boolean }
 async function mainFixture(options: FixtureOptions = {}) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'addon-settings-only-'))
@@ -82,6 +83,14 @@ async function mainFixture(options: FixtureOptions = {}) {
   const before = await hashes(directory)
   const counts = { profiles: 0, pollers: 0, starts: 0, stops: 0, resume: 0, recovery: 0, enables: 0, pauses: 0 }
   let profile!: profileModule.NetworkAddonProfile, lifecycle!: ColdModeLifecycle, poller!: RelayPoller
+  let bindingFailure = options.bindingFailure
+  const desktopExecutable = 'C:\\Users\\Fixture\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe'
+  const desktopSpawn = vi.fn(() => {
+    if (!options.desktopLaunch) throw new Error('NO_REAL_PROCESS')
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn() })
+    queueMicrotask(() => child.emit('spawn')); return child
+  })
+  const ipcHandlers = new Map<string, (...args: any[]) => Promise<any>>()
   let unreachable = options.unreachable ?? false, missingBinding = options.missingBinding ?? false
   let validationHold: ReturnType<typeof deferred> | undefined
   const validateReached = deferred()
@@ -100,15 +109,15 @@ async function mainFixture(options: FixtureOptions = {}) {
   })
   const windows: FakeWindow[] = []
   class FakeWindow extends EventEmitter {
-    webContents = Object.assign(new EventEmitter(), { mainFrame: {}, setWindowOpenHandler: vi.fn(),
+    webContents = Object.assign(new EventEmitter(), { mainFrame: { url: '' }, setWindowOpenHandler: vi.fn(),
       session: { setPermissionRequestHandler: vi.fn(), webRequest: { onBeforeRequest: vi.fn() } } })
-    show = vi.fn(); focus = vi.fn(); hide = vi.fn(); loadFile = vi.fn(async () => {})
+    show = vi.fn(); focus = vi.fn(); hide = vi.fn(); loadFile = vi.fn(async (file: string) => { this.webContents.mainFrame.url = url.pathToFileURL(file).href })
     isDestroyed() { return false }
     constructor(_options: unknown) { super(); windows.push(this) }
   }
   let trayMenu: { label: string; click(): void }[] = []
   const electron = { app, BrowserWindow: FakeWindow, dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })) },
-    ipcMain: { handle: vi.fn() }, Menu: { buildFromTemplate: (items: typeof trayMenu) => { trayMenu = items; return items } },
+    ipcMain: { handle: vi.fn((name: string, handler: (...args: any[]) => Promise<any>) => { ipcHandlers.set(name, handler) }) }, Menu: { buildFromTemplate: (items: typeof trayMenu) => { trayMenu = items; return items } },
     nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
     safeStorage: { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(value),
       decryptString: (value: Buffer) => value.toString() }, shell: {},
@@ -124,7 +133,7 @@ async function mainFixture(options: FixtureOptions = {}) {
     entryModule = exports as typeof coordinatorModule
   }
   const imports: Record<string, unknown> = {
-    electron, 'node:crypto': { createHash, randomUUID }, 'node:fs/promises': fs, 'node:child_process': { spawn: () => { throw new Error('NO_REAL_PROCESS') } },
+    electron, 'node:crypto': { createHash, randomUUID }, 'node:fs/promises': fs, 'node:child_process': { spawn: desktopSpawn },
     'node:path': path, 'node:url': url,
     '../src/cloudRelayClient': { CloudRelayClient: class { constructor() { return client } } },
     '../src/desktopBindingIdentity': { desktopBindingIdentityPath: () => 'synthetic-binding', readDesktopBindingIdentity: async () => {
@@ -132,6 +141,7 @@ async function mainFixture(options: FixtureOptions = {}) {
       return { ...identity, deviceSecret: 'synthetic-test-secret' }
     } },
     '../src/managedPrintChildIdentity': { consumeManagedPrintChildIdentity: async () => {
+      if (bindingFailure) throw new Error(bindingFailure)
       if (missingBinding) return null
       return { ...identity, deviceSecret: 'synthetic-test-secret', bindingState: 'CLOUD_BOUND' }
     } },
@@ -167,7 +177,9 @@ async function mainFixture(options: FixtureOptions = {}) {
       async enable(...args: Parameters<ColdModeLifecycle['enable']>) { counts.enables++; await super.enable(...args) }
       async pause() { counts.pauses++; await super.pause() }
     } },
-    './entryCoordinator': entryModule, './shortcutLifecycle': {}, './shortcutWindows': {},
+    './entryCoordinator': entryModule, './shortcutLifecycle': {}, './shortcutWindows': {
+      readShortcutRegistration: async () => ({}), managedDesktopRegistration: async () => options.managedDesktopValid
+        ? { executable: desktopExecutable } : null },
   }
   type Api = { status(): Promise<Record<string, any>>; perform(action: string, value?: unknown): Promise<any>;
     entry: coordinatorModule.EntryCoordinator; dispatchEntry(intent: coordinatorModule.EntryIntent): Promise<void> }
@@ -188,6 +200,8 @@ async function mainFixture(options: FixtureOptions = {}) {
   const api = context.__api!
   releases.push(async () => { if (lifecycle) await lifecycle.safeExit() })
   return { ...api, before, directory, app, windows, counts, client, deliver, render, validateReached,
+    desktopSpawn, desktopExecutable, setBindingFailure(value: string) { bindingFailure = value },
+    invoke(action: string) { const web = windows[0].webContents; return ipcHandlers.get('network-addon:action')!({ sender: web, senderFrame: web.mainFrame }, action, {}) },
     get profile() { return profile }, get lifecycle() { return lifecycle }, get poller() { return poller },
     get menu() { return trayMenu }, settle,
     reachable() { unreachable = false }, bind() { missingBinding = false },
@@ -407,6 +421,48 @@ describe('M1 actual main settings-only lifecycle', () => {
       expect(f.app.exit).toHaveBeenCalledWith(8); expect(f.app.requestSingleInstanceLock).not.toHaveBeenCalled()
       expect(f.snapshot()).toMatchObject({ profiles: 0, pollers: 0, starts: 0, timers: 0 })
     })
+})
+
+describe('Phase2 managed Desktop entry and initialization diagnostics', () => {
+  it('opens only the verified modern Desktop with no arguments before any printer or child profile exists', async () => {
+    const f = await mainFixture({ fresh: true, missingBinding: true, managedDesktopValid: true, desktopLaunch: true })
+    const before = await f.status()
+    expect(before).toMatchObject({ ready: false, managedSettings: true, cashierAvailable: true, enabled: false })
+    await Promise.all([f.invoke('cashier'), f.invoke('cashier')])
+    expect(f.desktopSpawn).toHaveBeenCalledTimes(1)
+    expect(f.desktopSpawn).toHaveBeenCalledWith(f.desktopExecutable, [], expect.objectContaining({ shell: false, detached: true }))
+    expect(f.snapshot()).toMatchObject({ profiles: 0, starts: 0, resume: 0 })
+    for (const spy of [f.client.receive, f.client.markExecuting, f.client.reportResult, f.client.networkQueueState, f.deliver, f.render]) expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('routes managed tray and second-instance cashier intents before initialization or printer activation', async () => {
+    const f = await mainFixture({ fresh: true, missingBinding: true, managedDesktopValid: true, desktopLaunch: true })
+    await f.dispatchEntry('cashier')
+    expect(f.desktopSpawn).toHaveBeenCalledOnce()
+    expect(f.snapshot()).toMatchObject({ profiles: 0, starts: 0, resume: 0, enables: 0 })
+    for (const spy of [f.client.receive, f.client.networkQueueState, f.deliver, f.render]) expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('does not fall back to a legacy or unverified Desktop', async () => {
+    const f = await mainFixture({ fresh: true, missingBinding: true, desktopLaunch: true })
+    expect((await f.status()).cashierAvailable).toBe(false)
+    const result = await f.invoke('cashier')
+    expect(result).toMatchObject({ ok: false, code: 'DESKTOP_ENTRY_UNAVAILABLE' })
+    expect(f.desktopSpawn).not.toHaveBeenCalled(); expect(f.counts.starts).toBe(0)
+  })
+
+  it('retains the first consumption error and shows a stopped state after a missing-file retry', async () => {
+    const f = await mainFixture({ fresh: true, bindingFailure: 'PRINT_CHILD_HANDOFF_INVALID' })
+    expect(await f.status()).toMatchObject({ code: 'PRINT_CHILD_HANDOFF_INVALID', firstInitializationError: 'PRINT_CHILD_HANDOFF_INVALID' })
+    f.setBindingFailure('PRINT_CHILD_HANDOFF_UNAVAILABLE')
+    expect(await f.invoke('retryBinding')).toMatchObject({ ok: false, code: 'PRINT_CHILD_HANDOFF_UNAVAILABLE' })
+    const state = await f.status()
+    expect(state).toMatchObject({ ready: false, code: 'PRINT_CHILD_HANDOFF_UNAVAILABLE', firstInitializationError: 'PRINT_CHILD_HANDOFF_INVALID' })
+    const ui = uiFixture(); ui.render(state)
+    expect(ui.element('pill').textContent).toBe('门店连接未完成')
+    expect(ui.element('diagnostic').textContent).toContain('首次：PRINT_CHILD_HANDOFF_INVALID')
+    expect(f.counts.starts).toBe(0); expect(f.deliver).not.toHaveBeenCalled()
+  })
 })
 
 describe('RC10 baseline differential — actual full main source', () => {

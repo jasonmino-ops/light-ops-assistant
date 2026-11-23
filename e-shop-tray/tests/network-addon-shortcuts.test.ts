@@ -486,7 +486,7 @@ async function managedFixture(present = true) {
   const executable = path.join(f.root, 'DesktopProgram', 'E-Shop Desktop.exe')
   await writeFile(executable, 'verified modern Desktop executable')
   const registration: ShortcutRegistration = { source: 'windows-registry', hive: 'HKCU',
-    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.2',
+    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.3',
     installLocation: path.dirname(executable), executable, shortcutName: 'E-Shop Desktop', executableVerified: true }
   const legacyReader = vi.fn(async () => { throw new Error('LEGACY_MUST_NOT_BE_REQUIRED') })
   const modernReader = vi.fn(async () => present ? registration : null)

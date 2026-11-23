@@ -11,7 +11,7 @@ describe('single installer packaging contract', () => {
     const installer = read('build/installer.nsh')
     const contract = read('scripts/single-installer-contract.mjs')
     expect(config).toContain('to: network-print-addon')
-    expect(config).toContain('E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe')
+    expect(config).toContain('E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.12-x64.exe')
     expect(installer).toContain('ExecWait \'"$PLUGINSDIR\\eshop-network-addon-preflight.exe" /S /desktop-prerequisite\' $R0')
     expect(installer).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts --desktop-install-prerequisite\' $R6')
     expect(installer).toContain('The managed Network Print Add-on shortcut contract could not be verified or repaired. Stopping.')

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { safeStorage } from 'electron'
+import { sealPrintChildHandoff } from './windowsPrintChildProtection'
 
 const CHILD_AUDIENCE = 'eshop-managed-print-child' as const
 const CHILD_SCHEMA_VERSION = 1 as const
@@ -25,9 +26,12 @@ type ManagedPrintChildLocalIdentity = {
   installationId: string
   deviceSecret: string
   storeCode?: string
+  boundAt?: string
 }
 
-type ManagedPrintChildHandoff = ManagedPrintChildLocalIdentity & {
+type ManagedPrintChildHandoff = Omit<ManagedPrintChildLocalIdentity, 'schemaVersion'> & {
+  schemaVersion: 2
+  boundAt: string
   childId: string
   storeCode: string
   expiresAt: string
@@ -51,18 +55,20 @@ function validDeviceSecret(value: unknown): value is string {
 function parseLocal(value: unknown): ManagedPrintChildLocalIdentity {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('PRINT_CHILD_IDENTITY_INVALID')
   const row = value as Record<string, unknown>
-  if (!['audience,deviceSecret,installationId,schemaVersion', 'audience,deviceSecret,installationId,schemaVersion,storeCode'].includes(Object.keys(row).sort().join(','))
+  if (!['audience,deviceSecret,installationId,schemaVersion', 'audience,deviceSecret,installationId,schemaVersion,storeCode', 'audience,boundAt,deviceSecret,installationId,schemaVersion,storeCode'].includes(Object.keys(row).sort().join(','))
     || row.schemaVersion !== CHILD_SCHEMA_VERSION || row.audience !== CHILD_AUDIENCE
     || !validInstallationId(row.installationId) || !validDeviceSecret(row.deviceSecret)
-    || (row.storeCode !== undefined && (typeof row.storeCode !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.storeCode)))) {
+    || (row.storeCode !== undefined && (typeof row.storeCode !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.storeCode)))
+    || (row.boundAt !== undefined && (typeof row.boundAt !== 'string' || !Number.isFinite(Date.parse(row.boundAt)) || Date.parse(row.boundAt) > Date.now()))) {
     throw new Error('PRINT_CHILD_IDENTITY_INVALID')
   }
   return { schemaVersion: CHILD_SCHEMA_VERSION, audience: CHILD_AUDIENCE,
     installationId: row.installationId, deviceSecret: row.deviceSecret,
-    ...(typeof row.storeCode === 'string' ? { storeCode: row.storeCode } : {}) }
+    ...(typeof row.storeCode === 'string' ? { storeCode: row.storeCode } : {}),
+    ...(typeof row.boundAt === 'string' ? { boundAt: row.boundAt } : {}) }
 }
 
-async function atomicEncryptedWrite(destination: string, value: string) {
+async function atomicEncryptedWrite(destination: string, value: string, handoff = false) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE')
   await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 })
   const directory = await lstat(path.dirname(destination))
@@ -71,7 +77,8 @@ async function atomicEncryptedWrite(destination: string, value: string) {
   const handle = await open(temporary, 'wx', 0o600)
   try {
     try {
-      await handle.writeFile(safeStorage.encryptString(value).toString('base64'), 'utf8')
+      const ciphertext = handoff ? await sealPrintChildHandoff(value) : safeStorage.encryptString(value).toString('base64')
+      await handle.writeFile(ciphertext, 'utf8')
       await handle.sync()
     } finally {
       await handle.close()
@@ -164,9 +171,11 @@ async function provisionHandoff(
   }
   const expiresAt = Math.min(Date.parse(session.expiresAt), Date.parse(body.credentialExpiresAt), Date.now() + MAX_HANDOFF_AGE_MS)
   if (expiresAt <= Date.now()) throw new Error('PRINT_CHILD_SESSION_EXPIRED')
-  await atomicEncryptedWrite(childPath(appDataPath, CHILD_IDENTITY_FILENAME), JSON.stringify({ ...identity, storeCode: session.storeCode }))
+  const boundAt = identity.boundAt ?? new Date().toISOString()
+  await atomicEncryptedWrite(childPath(appDataPath, CHILD_IDENTITY_FILENAME), JSON.stringify({ ...identity, storeCode: session.storeCode, boundAt }))
   const handoff: ManagedPrintChildHandoff = {
-    schemaVersion: identity.schemaVersion,
+    schemaVersion: 2,
+    boundAt,
     audience: identity.audience,
     installationId: identity.installationId,
     deviceSecret: identity.deviceSecret,
@@ -175,7 +184,7 @@ async function provisionHandoff(
     expiresAt: new Date(expiresAt).toISOString(),
     nonce: randomUUID(),
   }
-  await atomicEncryptedWrite(destination, JSON.stringify(handoff))
+  await atomicEncryptedWrite(destination, JSON.stringify(handoff), true)
 }
 
 export async function writeManagedPrintChildHandoff(

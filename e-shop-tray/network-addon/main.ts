@@ -57,6 +57,10 @@ let resultLog: RelayResultLog | undefined
 const transport = new NetworkRawTcpTransport()
 let scanner: AbortController | undefined
 let lastCode = 'STARTING'
+let firstInitializationError: string | undefined
+let managedCashierOpening: Promise<void> | undefined
+let managedCashierCode = 'DESKTOP_ENTRY_READY'
+let managedCashierAvailability: Promise<boolean> | undefined
 // Process-local only: DONE means startup activation was consumed, not RUNNING.
 let activation: 'PENDING' | 'DONE' = 'PENDING'
 let settingsRequest = 0
@@ -381,12 +385,20 @@ async function status() {
   if (cashierAvailable) {
     try { await assertIdentity() } catch { cashierAvailable = false }
   }
+  if (managedRuntime) {
+    // This cached hint is for display only. Every actual launch revalidates
+    // HKCU, physical EXE/ASAR metadata and the current-user uninstaller.
+    managedCashierAvailability ??= verifiedManagedDesktop().then(() => true, () => false)
+    cashierAvailable = await managedCashierAvailability
+  }
   return { version: app.getVersion(), server: SERVER, storeCode: binding?.storeCode ?? null,
+    managedSettings: managedRuntime, firstInitializationError: firstInitializationError ?? null,
     ready: !!profile && !!lifecycle && !!state, busy: entry.busy, code: lastCode, activation, settingsRequest, mode: state?.mode ?? null,
     enabled: state?.enabled ?? false, endpoint: endpoint ?? null, kitchenEndpoint: kitchenEndpoint ?? null,
     revision: state?.revision ?? 0,
     test: state?.test ?? null, kitchenTest: state?.kitchenTest ?? null, lastEvent: lastEvent ?? null,
-    restartRequired, cashierAvailable, entryCode: entry.entryCode, entryPending: entry.entryPending, shortcutCode,
+    restartRequired, cashierAvailable, entryCode: managedRuntime ? managedCashierCode : entry.entryCode,
+    entryPending: managedRuntime ? !!managedCashierOpening : entry.entryPending, shortcutCode,
     coldEnableCheckRequired: state?.coldEnableCheckRequired ?? false,
     coldProcess: lifecycle?.coldProcess ?? false, endpointChangeProcess: lifecycle?.endpointChangeProcess ?? false,
     dualSetupRequired: (state?.schemaVersion === 3 || state?.schemaVersion === 4) && state.mode === 'SHARED_PRINTER',
@@ -469,6 +481,32 @@ async function sendTest(input: Record<string, unknown>) {
     sha256: createHash('sha256').update(bytes).digest('hex'), physicalCompletionKnown: false }
 }
 
+async function verifiedManagedDesktop() {
+  const registration = await managedDesktopRegistration(await readShortcutRegistration())
+  if (!registration) throw new Error('DESKTOP_ENTRY_UNAVAILABLE')
+  return registration
+}
+
+function openManagedDesktop(): Promise<void> {
+  if (managedCashierOpening) return managedCashierOpening
+  managedCashierCode = 'DESKTOP_ENTRY_OPENING'
+  const operation = (async () => {
+    // A print-only child never grants cashier authority. The existing Desktop
+    // process owns PIN/authentication, POS session and cashier admission.
+    const desktop = await verifiedManagedDesktop()
+    if (entry.isExiting) throw new Error('ADDON_EXIT_IN_PROGRESS')
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(desktop.executable, [], { shell: false, detached: true, stdio: 'ignore', windowsHide: false })
+      child.once('error', () => reject(new Error('DESKTOP_ENTRY_OPEN_FAILED')))
+      child.once('spawn', () => { child.unref(); resolve() })
+    })
+    managedCashierCode = 'DESKTOP_ENTRY_OPENED'
+  })().catch(error => { managedCashierCode = code(error); throw error })
+    .finally(() => { if (managedCashierOpening === operation) managedCashierOpening = undefined })
+  managedCashierOpening = operation
+  return operation
+}
+
 async function openCashier(config: NetworkPrinterConfig) {
   if (managedPrintChild) throw new Error('PRINT_CHILD_CAPABILITY_REJECTED')
   await assertIdentity()
@@ -501,7 +539,10 @@ async function openCashier(config: NetworkPrinterConfig) {
   })
 }
 
-const entry = new EntryCoordinator({ initialize: initializeDependencies, activateAtStartup, openCashier,
+const entry = new EntryCoordinator({ initialize: async () => {
+  try { await initializeDependencies() }
+  catch (error) { firstInitializationError ??= code(error); throw error }
+}, activateAtStartup, openCashier,
   showManagement(settings) { if (settings) settingsRequest++; showWindow() }, errorCode: code,
   readCashier: () => readCashierEntry({ profile: knownProfile(), restartRequired: knownLifecycle().restartRequired,
     printingReady: lastCode === 'RUNNING' && knownLifecycle().everStartedPoller, assertIdentity }),
@@ -516,6 +557,10 @@ const entry = new EntryCoordinator({ initialize: initializeDependencies, activat
 })
 
 async function dispatchEntry(intent: EntryIntent) {
+  if (managedRuntime && intent === 'cashier') {
+    try { await openManagedDesktop() } catch { showWindow() }
+    return
+  }
   try { await entry.dispatch(intent) } catch { /* The coordinator retains entry diagnostics and opens setup when appropriate. */ }
 }
 
@@ -535,7 +580,11 @@ async function perform(action: unknown, value: unknown) {
       return (await shortcutManager()).migrateLegacy(data.id as LegacyShortcutId, { sha256: data.sha256, ownershipConfirmed: true })
     }, false, true)
   }
-  if (action === 'cashier') { exactObject(value ?? {}, []); await entry.launchCashier(); return null }
+  if (action === 'cashier') { exactObject(value ?? {}, []);
+    if (managedRuntime) await openManagedDesktop()
+    else await entry.launchCashier()
+    return null
+  }
   if (action !== 'exit' && (lifecycle?.restartRequired || profile?.restartRequired)) throw new Error('ADDON_PROFILE_RESTART_REQUIRED')
   if (['discover', 'test', 'confirmTest'].includes(String(action)) && profile?.snapshot().coldEnableCheckRequired) {
     throw new Error('ADDON_COLD_EXPLICIT_ENABLE_REQUIRED')

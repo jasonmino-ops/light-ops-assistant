@@ -97,7 +97,7 @@ function parseRegistration(value: unknown, desktop: boolean, managed = false): S
   if (managed) {
     if (!desktop || data.source !== 'windows-registry' || data.hive !== 'HKCU'
       || data.registryKey !== MANAGED_DESKTOP_KEY || data.appId !== MANAGED_DESKTOP_APP
-      || data.version !== '0.3.0-rc.2' || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
+      || data.version !== '0.3.0-rc.3' || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
       || !equalPath(executable, path.join(location, 'E-Shop Desktop.exe'))) fail('SHORTCUT_REGISTRATION_INVALID')
     return data as ShortcutRegistration
   }

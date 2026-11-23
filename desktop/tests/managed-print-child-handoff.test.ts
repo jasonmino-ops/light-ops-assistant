@@ -10,6 +10,10 @@ vi.mock('electron', () => ({ safeStorage: {
   decryptString: (value: Buffer) => value.toString(),
 } }))
 
+vi.mock('../src/main/windowsPrintChildProtection', () => ({
+  sealPrintChildHandoff: async (value: string) => 'TEST-TRANSPORT:' + Buffer.from(value).toString('base64'),
+}))
+
 import { managedPrintChildHandoffPath, managedPrintChildIdentityPath, writeManagedPrintChildHandoff } from '../src/main/managedPrintChildHandoff'
 
 const roots: string[] = []
@@ -17,7 +21,7 @@ async function fixture() { const root = await mkdtemp(path.join(os.tmpdir(), 'co
 const session = () => ({ browserDeviceId: 'desktop-browser-fixture', storeCode: 'STORE-A', token: 'fixture-token', expiresAt: new Date(Date.now() + 300_000).toISOString() })
 const reply = (storeCode = 'STORE-A') => ({ ok: true, childId: 'child-fixture-001', storeCode, credentialExpiresAt: '2099-01-01T00:00:00.000Z' })
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
-async function decoded(file: string) { return JSON.parse(Buffer.from(await readFile(file, 'utf8'), 'base64').toString()) }
+async function decoded(file: string) { const raw = await readFile(file, 'utf8'); return JSON.parse(Buffer.from(raw.replace(/^TEST-TRANSPORT:/, ''), 'base64').toString()) }
 afterEach(async () => { storage.available = true; storage.failEncrypt = false; await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))) })
 
 describe('commercial managed Print Child writer', () => {
@@ -30,7 +34,8 @@ describe('commercial managed Print Child writer', () => {
     })
     await writeManagedPrintChildHandoff(root, input, { fetchImpl })
     const h = await decoded(managedPrintChildHandoffPath(root))
-    expect(Object.keys(h).sort()).toEqual(['audience', 'childId', 'deviceSecret', 'expiresAt', 'installationId', 'nonce', 'schemaVersion', 'storeCode'])
+    expect(Object.keys(h).sort()).toEqual(['audience', 'boundAt', 'childId', 'deviceSecret', 'expiresAt', 'installationId', 'nonce', 'schemaVersion', 'storeCode'])
+    expect(h.schemaVersion).toBe(2); expect(Number.isFinite(Date.parse(h.boundAt))).toBe(true)
     expect(h.storeCode).toBe('STORE-A'); expect(Date.parse(h.expiresAt)).toBeGreaterThan(before)
     expect(Date.parse(h.expiresAt)).toBeLessThanOrEqual(Date.now() + 60_000)
     expect(Date.parse(h.expiresAt)).toBeLessThanOrEqual(Date.parse(input.expiresAt))
@@ -87,4 +92,16 @@ describe('commercial managed Print Child writer', () => {
     storage.available = false
     await expect(writeManagedPrintChildHandoff(root, session(), { fetchImpl: async () => response(reply()) })).rejects.toThrow('PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE')
   })
+  it('retains one binding timestamp across repeated successful handoffs without rewriting a profile', async () => {
+    const root = await fixture(); const fetchImpl = async () => response(reply())
+    await writeManagedPrintChildHandoff(root, session(), { fetchImpl })
+    const first = await decoded(managedPrintChildHandoffPath(root))
+    await new Promise(resolve => setTimeout(resolve, 5))
+    await writeManagedPrintChildHandoff(root, session(), { fetchImpl })
+    const second = await decoded(managedPrintChildHandoffPath(root))
+    expect(second.boundAt).toBe(first.boundAt)
+    expect(second.installationId).toBe(first.installationId)
+    expect(second.nonce).not.toBe(first.nonce)
+  })
+
 })

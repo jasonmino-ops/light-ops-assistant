@@ -207,12 +207,12 @@ describe('required entry readiness without automatic public Desktop migration', 
   })
 })
 
-describe('RC2 exact managed Desktop registration', () => {
+describe('RC3 exact managed Desktop registration', () => {
   const id = 'be247cb9-f9cd-575f-b032-177e26afd518'
   const location = 'C:\\Users\\Cashier\\Apps\\Desktop'
   const executable = path.win32.join(location, 'E-Shop Desktop.exe')
   const uninstaller = path.win32.join(location, 'Uninstall E-Shop Desktop.exe')
-  const registered = { hive: 'HKCU', id, location, shortcut: 'E-Shop Desktop', version: '0.3.0-rc.2', uninstall: `"${uninstaller}" /currentuser` }
+  const registered = { hive: 'HKCU', id, location, shortcut: 'E-Shop Desktop', version: '0.3.0-rc.3', uninstall: `"${uninstaller}" /currentuser` }
   async function fixture() {
     const source = await compiledFunctions('shortcutWindows.ts', ['fail', 'uniqueRow', 'managedDesktopRegistration'], ['MANAGED_DESKTOP_KEY'])
     const verifyExecutable = vi.fn(async () => {}), regularLocal = vi.fn(async () => {})
@@ -222,10 +222,10 @@ describe('RC2 exact managed Desktop registration', () => {
   it('requires the actual current-user modern program, physical ASAR metadata and exact uninstaller contract', async () => {
     const f = await fixture()
     await expect(f.fn({ registrations: [registered] })).resolves.toMatchObject({ hive: 'HKCU', appId: 'com.eshop.desktop', executable, executableVerified: true })
-    expect(f.verifyExecutable.mock.calls).toEqual([[executable, 'eshop-desktop', '0.3.0-rc.2']])
+    expect(f.verifyExecutable.mock.calls).toEqual([[executable, 'eshop-desktop', '0.3.0-rc.3']])
     expect(f.regularLocal.mock.calls).toEqual([[uninstaller]])
   })
-  it.each([{ hive: 'HKLM' }, { version: '0.3.0-rc.1' }, { shortcut: 'E-Shop' },
+  it.each([{ hive: 'HKLM' }, { version: '0.3.0-rc.1' }, { version: '0.3.0-rc.2' }, { shortcut: 'E-Shop' },
     { uninstall: `"${uninstaller}" /allusers` }, { uninstall: `"${uninstaller}" /currentuser /extra` },
     { uninstall: `"${path.win32.join(location, 'other.exe')}" /currentuser` }])('rejects incompatible identity before opening files: %j', async change => {
     const f = await fixture(); await expect(f.fn({ registrations: [{ ...registered, ...change }] })).rejects.toThrow()
