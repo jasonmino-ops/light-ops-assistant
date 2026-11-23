@@ -479,3 +479,87 @@ describe('fixed product shortcut transactions on the actual filesystem', () => {
     release(); expect((await first).status).toBe('CREATED')
   })
 })
+
+// Managed Desktop is a distinct verified identity, never a fabricated legacy record.
+async function managedFixture(present = true) {
+  const f = await fixture()
+  const executable = path.join(f.root, 'DesktopProgram', 'E-Shop Desktop.exe')
+  await writeFile(executable, 'verified modern Desktop executable')
+  const registration: ShortcutRegistration = { source: 'windows-registry', hive: 'HKCU',
+    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.2',
+    installLocation: path.dirname(executable), executable, shortcutName: 'E-Shop Desktop', executableVerified: true }
+  const legacyReader = vi.fn(async () => { throw new Error('LEGACY_MUST_NOT_BE_REQUIRED') })
+  const modernReader = vi.fn(async () => present ? registration : null)
+  const options = { ...f.options, readDesktopRegistration: legacyReader, readManagedDesktopRegistration: modernReader }
+  return { ...f, registration, modernReader, legacyReader, managed: new ShortcutLifecycle(options),
+    managedOptions: options, freshManaged: () => new ShortcutLifecycle(options) }
+}
+
+describe('RC2 managed first-install shortcut integration', () => {
+  it('prepares only management/uninstall without reading either Desktop identity or creating business entries', async () => {
+    const f = await managedFixture(false)
+    for (const role of ['manage', 'uninstall'] as const) expect((await f.managed.ensure(role)).status).toBe('CREATED')
+    expect(f.legacyReader).not.toHaveBeenCalled(); expect(f.modernReader).not.toHaveBeenCalled()
+    await expect(readFile(f.cashier)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect((await allEvents(f)).filter(x => x.intent?.subject === 'desktop-binding')).toEqual([])
+  })
+  it('completes every role on a machine without the legacy registration, targeting the modern normal launch', async () => {
+    const f = await managedFixture()
+    for (const role of ['cashier', 'manage', 'desktop-binding', 'uninstall'] as const) expect((await f.managed.ensure(role)).status).toBe('CREATED')
+    const cashier = JSON.parse(await readFile(f.cashier, 'utf8'))
+    expect(cashier).toEqual({ target: f.registration.executable, args: '', icon: f.registration.executable,
+      iconIndex: 0, appUserModelId: 'com.eshop.desktop' })
+    const history = await allEvents(f)
+    const binding = history.find(x => x.intent?.subject === 'desktop-binding').intent
+    expect(binding.spec).toEqual(cashier); expect(binding.registration).toEqual(f.registration)
+    expect(history.find(x => x.intent?.subject === 'manage').intent.spec.args).toBe('--settings-only')
+    expect(f.legacyReader).not.toHaveBeenCalled()
+    for (const role of ['cashier', 'manage', 'desktop-binding', 'uninstall'] as const) expect((await f.freshManaged().ensure(role)).status).toBe('UNCHANGED')
+  })
+  it('does not use legacy registration when the managed Desktop is missing', async () => {
+    const f = await managedFixture(false)
+    expect(await f.managed.ensure('cashier')).toEqual({ subject: 'cashier', status: 'UNAVAILABLE' })
+    expect(await f.managed.ensure('desktop-binding')).toEqual({ subject: 'desktop-binding', status: 'UNAVAILABLE' })
+    expect(f.legacyReader).not.toHaveBeenCalled(); expect(f.shell.writeShortcutLink).not.toHaveBeenCalled()
+  })
+  it.each(['hive', 'registryKey', 'appId', 'version', 'shortcutName', 'executableVerified'] as const)('rejects unverifiable modern identity field %s before publishing an entry', async field => {
+    const f = await managedFixture(); const bad = { ...f.registration, [field]: field === 'executableVerified' ? false : 'other' }
+    f.modernReader.mockResolvedValue(bad as ShortcutRegistration)
+    await expect(f.managed.ensure('cashier')).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
+    expect(f.shell.writeShortcutLink).not.toHaveBeenCalled()
+  })
+  it('preserves an unowned same-name cashier link and never adopts its matching target', async () => {
+    const f = await managedFixture(); const raw = JSON.stringify({ target: f.registration.executable, args: 'user-options' })
+    await writeFile(f.cashier, raw)
+    expect(await f.managed.ensure('cashier')).toMatchObject({ status: 'PRESERVED', reason: 'DESTINATION_OCCUPIED' })
+    expect(await readFile(f.cashier, 'utf8')).toBe(raw)
+  })
+  it('retains legacy owned history while safely converting only its owned cashier/binding entries', async () => {
+    const f = await managedFixture()
+    for (const role of ['cashier', 'desktop-binding'] as const) await f.lifecycle.ensure(role)
+    const before = await allEvents(f)
+    for (const role of ['cashier', 'desktop-binding'] as const) expect((await f.managed.ensure(role)).status).toBe('CREATED')
+    expect((await allEvents(f)).slice(0, before.length)).toEqual(before)
+    expect(JSON.parse(await readFile(f.cashier, 'utf8')).target).toBe(f.registration.executable)
+    await expect(f.fresh().ensure('cashier')).rejects.toThrow('SHORTCUT_MANAGED_DESKTOP_CONTEXT_REQUIRED')
+    expect(JSON.parse(await readFile(f.cashier, 'utf8')).target).toBe(f.registration.executable)
+  })
+  it('reads exact historic uninstaller ownership after the current legitimate basename changes', async () => {
+    const f = await managedFixture(); await f.managed.ensure('uninstall')
+    const current = path.join(path.dirname(f.options.networkExecutable), 'Uninstall E-Shop Network Print Add-on (TEST ONLY).exe')
+    await writeFile(current, 'verified new uninstaller')
+    const next = new ShortcutLifecycle({ ...f.managedOptions, networkUninstaller: current })
+    expect((await next.ensure('uninstall')).status).toBe('CREATED')
+    const records = await allEvents(f)
+    expect(records.some(x => x.intent?.kind === 'REPAIR')).toBe(true)
+    expect(records.at(-2).intent.spec.target).toBe(current)
+  })
+  it('retains config/state and removes only verified modern owned links on uninstall', async () => {
+    const f = await managedFixture(); const state = path.join(f.root, 'userData', 'state.keep'); await writeFile(state, 'untouched')
+    for (const role of ['cashier', 'manage', 'desktop-binding', 'uninstall'] as const) await f.managed.ensure(role)
+    const results = await f.fresh().uninstall()
+    expect(results.filter(x => x.status === 'REMOVED')).toHaveLength(4)
+    expect(await readFile(state, 'utf8')).toBe('untouched')
+    expect((await allEvents(f)).length).toBeGreaterThan(8)
+  })
+})

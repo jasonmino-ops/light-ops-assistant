@@ -20,13 +20,13 @@
 
 !define ESHOP_DESKTOP_AUTOSTART_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define ESHOP_DESKTOP_AUTOSTART_VALUE "E-Shop Desktop"
-!define ESHOP_NETWORK_ADDON_INSTALLER "$INSTDIR\resources\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"
+!define ESHOP_NETWORK_ADDON_INSTALLER "$INSTDIR\resources\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe"
 !define ESHOP_NETWORK_ADDON_ROOT "$LOCALAPPDATA\Programs\E-Shop-Network-Print-Addon"
-!define ESHOP_NETWORK_ADDON_UNINSTALLER "${ESHOP_NETWORK_ADDON_ROOT}\Uninstall-E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"
+!define ESHOP_NETWORK_ADDON_UNINSTALLER "${ESHOP_NETWORK_ADDON_ROOT}\Uninstall E-Shop-Network-Print-Addon.exe"
 !define ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY "Software\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
 !define ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
 !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
-!define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.10"
+!define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.11"
 ; Separate from builder's registration: --updated removes that registration
 ; before replacement, but must not release ownership of the per-user effects.
 !define ESHOP_DESKTOP_OWNER_KEY "Software\E-Shop\Desktop\LifecycleOwner"
@@ -619,10 +619,8 @@ FunctionEnd
   eshopNetworkAddonUninstallPrepared:
 !macroend
 
-!macro eshopVerifyManagedAddonLifecycle
-  ; ExecWait success only proves that the bundled helper process returned 0.
-  ; The managed marker is written only after the existing Add-on installer
-  ; contract is observable on disk and in the current-user registrations.
+!macro eshopVerifyAddonRegistration id
+  ; Same exact registration/files checks apply in both distinct phases.
   ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}" InstallLocation
   ReadRegStr $R2 HKCU "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" UninstallString
   ReadRegStr $R3 HKCU "${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}" DisplayVersion
@@ -636,14 +634,38 @@ FunctionEnd
     SetErrorLevel 34
     Quit
   ${EndIf}
-  StrCmp $R5 "E-Shop Network Print Add-on" eshopNetworkAddonLifecycleShortcutNameOk
-  StrCmp $R5 "E-Shop Network Print Add-on (TEST ONLY)" eshopNetworkAddonLifecycleShortcutNameOk 0
+  StrCmp $R5 "E-Shop Network Print Add-on" eshopAddonRegistrationShortcutNameOk_${id}
+  StrCmp $R5 "E-Shop Network Print Add-on (TEST ONLY)" eshopAddonRegistrationShortcutNameOk_${id} 0
     DetailPrint "The managed Network Print Add-on registration is not an official product entry. Stopping."
     SetErrorLevel 34
     Quit
-  eshopNetworkAddonLifecycleShortcutNameOk:
-  IfFileExists "${ESHOP_NETWORK_ADDON_ROOT}\E-Shop-Network-Print-Addon.exe" 0 eshopNetworkAddonLifecycleMissing
-  IfFileExists "${ESHOP_NETWORK_ADDON_UNINSTALLER}" 0 eshopNetworkAddonLifecycleMissing
+  eshopAddonRegistrationShortcutNameOk_${id}:
+  IfFileExists "${ESHOP_NETWORK_ADDON_ROOT}\E-Shop-Network-Print-Addon.exe" 0 eshopAddonRegistrationMissing_${id}
+  IfFileExists "${ESHOP_NETWORK_ADDON_UNINSTALLER}" 0 eshopAddonRegistrationMissing_${id}
+  Goto eshopAddonRegistrationVerified_${id}
+  eshopAddonRegistrationMissing_${id}:
+    DetailPrint "The installed Network Print Add-on program or uninstaller is missing. Stopping."
+    SetErrorLevel 34
+    Quit
+  eshopAddonRegistrationVerified_${id}:
+!macroend
+
+!macro eshopVerifyAddonPrerequisite
+  !insertmacro eshopVerifyAddonRegistration prepared
+  IfFileExists "$SMPROGRAMS\店小二\管理与维护\Network 打印设置.lnk" 0 eshopAddonPrerequisiteMissing
+  IfFileExists "$SMPROGRAMS\店小二\卸载 Network Print.lnk" 0 eshopAddonPrerequisiteMissing
+  Goto eshopAddonPrerequisiteVerified
+  eshopAddonPrerequisiteMissing:
+    DetailPrint "The Add-on prerequisite management entries are incomplete. Desktop was not replaced."
+    SetErrorLevel 34
+    Quit
+  eshopAddonPrerequisiteVerified:
+!macroend
+
+!macro eshopVerifyManagedAddonLifecycle
+  ; Only after modern Desktop registration and actual EXE/ASAR validation by
+  ; the helper may all four final product entries count as complete.
+  !insertmacro eshopVerifyAddonRegistration complete
   IfFileExists "$DESKTOP\店小二收银.lnk" 0 eshopNetworkAddonLifecycleMissing
   IfFileExists "$SMPROGRAMS\店小二\管理与维护\Network 打印设置.lnk" 0 eshopNetworkAddonLifecycleMissing
   IfFileExists "$SMPROGRAMS\店小二\Desktop 门店绑定.lnk" 0 eshopNetworkAddonLifecycleMissing
@@ -770,8 +792,8 @@ FunctionEnd
 !macro eshopPrepareNetworkAddon
   !insertmacro eshopRequireUnelevatedLifecycle
   SetShellVarContext current
-  ; All fallible Add-on work precedes the Desktop predecessor handoff. The
-  ; existing Desktop and its user data are retained on any dependency failure.
+  ; Prerequisite work precedes the Desktop predecessor handoff. Final entry
+  ; acceptance waits for the actual new Desktop; Pending binds either failure.
   ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed"
   ReadRegStr $R2 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version"
   ${If} $R1 == "true"
@@ -782,7 +804,7 @@ FunctionEnd
   ${EndIf}
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
-  File /oname=eshop-network-addon-preflight.exe "${BUILD_RESOURCES_DIR}\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"
+  File /oname=eshop-network-addon-preflight.exe "${BUILD_RESOURCES_DIR}\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe"
   SetOutPath "$TEMP"
   ClearErrors
   WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion "${ESHOP_NETWORK_ADDON_VERSION}"
@@ -794,7 +816,7 @@ FunctionEnd
     Quit
   ${EndIf}
   ClearErrors
-  ExecWait '"$PLUGINSDIR\eshop-network-addon-preflight.exe" /S' $R0
+  ExecWait '"$PLUGINSDIR\eshop-network-addon-preflight.exe" /S /desktop-prerequisite' $R0
   ${If} ${Errors}
   ${OrIf} $R0 != 0
     DetailPrint "The Add-on install failed. Desktop was not replaced. Retry this same installer to repair the dependency before using Desktop."
@@ -803,10 +825,10 @@ FunctionEnd
   ${EndIf}
   ; Re-run the Add-on's authoritative shortcut lifecycle even when the
   ; version is unchanged. Its helper performs native ShellLink semantic
-  ; validation/repair and returns non-zero when the four managed entries are
-  ; not safely established. File existence alone is not an ownership proof.
+  ; validation/repair and returns non-zero when the prerequisite entries are
+  ; not safely established; cashier/binding wait for the actual Desktop. File existence alone is not an ownership proof.
   ClearErrors
-  ExecWait '"${ESHOP_NETWORK_ADDON_ROOT}\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts' $R6
+  ExecWait '"${ESHOP_NETWORK_ADDON_ROOT}\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts --desktop-install-prerequisite' $R6
   ${If} ${Errors}
   ${OrIf} $R6 != 0
     DetailPrint "The managed Network Print Add-on shortcut contract could not be verified or repaired. Stopping."
@@ -816,19 +838,24 @@ FunctionEnd
   ; /S must leave no resident process behind. Re-check the same managed
   ; lifecycle boundary before accepting registration and runtime artifacts.
   !insertmacro eshopCheckNetworkAddonProcess prepared
-  !insertmacro eshopVerifyManagedAddonLifecycle
-  ClearErrors
-  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version" "${ESHOP_NETWORK_ADDON_VERSION}"
-  ${If} ${Errors}
-    SetErrorLevel 39
-    Quit
-  ${EndIf}
-  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"
-  ${If} ${Errors}
-    SetErrorLevel 39
-    Quit
-  ${EndIf}
+  !insertmacro eshopVerifyAddonPrerequisite
+  ; No Managed/Version success publication before the final Desktop phase.
   StrCpy $eshopAddonPrepared "1"
+!macroend
+
+!macro eshopCompleteNetworkAddon
+  !insertmacro eshopRequireUnelevatedLifecycle
+  SetShellVarContext current
+  ClearErrors
+  ExecWait '"${ESHOP_NETWORK_ADDON_ROOT}\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts --desktop-install-complete' $R6
+  ${If} ${Errors}
+  ${OrIf} $R6 != 0
+    DetailPrint "Desktop is installed, but final Add-on entry validation failed. Retry this exact installer; recovery was retained."
+    SetErrorLevel 47
+    Quit
+  ${EndIf}
+  !insertmacro eshopCheckNetworkAddonProcess completed
+  !insertmacro eshopVerifyManagedAddonLifecycle
 !macroend
 
 !macro customInstall
@@ -841,11 +868,24 @@ FunctionEnd
     Quit
   ${EndIf}
   SetShellVarContext current
+  !insertmacro eshopCompleteNetworkAddon
   ClearErrors
   WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
   ${If} ${Errors}
     ; Pending recovery is retained: an installer retry must verify the same
     ; dependency before another predecessor handoff, never a success flag.
+    SetErrorLevel 39
+    Quit
+  ${EndIf}
+  ; Publish managed completion only after final entries AND Desktop Run succeed.
+  ClearErrors
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version" "${ESHOP_NETWORK_ADDON_VERSION}"
+  ${If} ${Errors}
+    SetErrorLevel 39
+    Quit
+  ${EndIf}
+  WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"
+  ${If} ${Errors}
     SetErrorLevel 39
     Quit
   ${EndIf}

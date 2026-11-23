@@ -68,6 +68,11 @@ beforeAll(() => {
   }
   writeFileSync(join(repo, '.git/info/exclude'), '/desktop/node_modules\n')
   symlinkSync(join(actual, 'desktop/node_modules'), join(repo, 'desktop/node_modules'), 'dir')
+  // The synthetic approval must bind these fixture bytes, including the
+  // current dispatcher/build preflight. This never changes a real receipt.
+  const sealed = read(recordPath)
+  sealed.candidateSourceSha256 = Object.fromEntries(code.map(p => [p, sha(readFileSync(join(repo, p)))]))
+  write(recordPath, sealed)
   const candidate = commit()
   const approval = read(approvalPath)
   approval.status = 'ACTIVE'

@@ -38,7 +38,7 @@ import { NetworkAddonProfile, bindingTuple, sameBinding, type ColdModePreflightC
 import { ColdModeLifecycle } from './coldModeLifecycle'
 import { EntryCoordinator, entryIntent, readCashierEntry, cashierBlocker, networkLoginItem, type EntryIntent } from './entryCoordinator'
 import { ShortcutLifecycle, LEGACY_SHORTCUTS, SHORTCUT_ROLES, reviewLegacyShortcuts, type LegacyShortcutId, type ShortcutResult } from './shortcutLifecycle'
-import { readShortcutRegistration, desktopRegistration, networkRegistration, networkUninstaller, assertNormalShortcutDirectory, assertNormalShortcutFile } from './shortcutWindows'
+import { readShortcutRegistration, desktopRegistration, managedDesktopRegistration, networkRegistration, networkUninstaller, assertNormalShortcutDirectory, assertNormalShortcutFile } from './shortcutWindows'
 
 const SERVER = 'https://elifekh.com'
 const USER_DATA = path.join(app.getPath('appData'), 'E-Shop-Network-Print-Addon')
@@ -66,7 +66,7 @@ let shortcutCode = 'SHORTCUT_NOT_CHECKED'
 const recordedContinuityDiagnostics = new Set<string>()
 const INSTALLER_UPGRADE_EXIT_TIMEOUT_MS = 30_000
 
-async function shortcutManager() {
+async function shortcutManager(managedDesktop = false) {
   const snapshot = await readShortcutRegistration()
   await assertNormalShortcutDirectory(snapshot.programs)
   let menu = snapshot.programs
@@ -88,6 +88,8 @@ async function shortcutManager() {
   return new ShortcutLifecycle({ directory, desktopDirectory: app.getPath('desktop'), startMenuDirectory: menu,
     networkExecutable: process.execPath, networkUninstaller: await networkUninstaller(snapshot, process.execPath),
     readDesktopRegistration: async () => desktopRegistration(await readShortcutRegistration()),
+    readManagedDesktopRegistration: managedDesktop
+      ? async () => managedDesktopRegistration(await readShortcutRegistration()) : undefined,
     readNetworkRegistration: async () => networkRegistration(await readShortcutRegistration(), process.execPath),
     assertNormalDirectory: assertNormalShortcutDirectory,
     assertNormalFile: assertNormalShortcutFile,
@@ -95,18 +97,35 @@ async function shortcutManager() {
       args: link.args ?? '', icon: link.icon ?? '', iconIndex: link.iconIndex ?? 0, appUserModelId: link.appUserModelId ?? '' } },
     writeShortcutLink: (file, spec) => shell.writeShortcutLink(file, 'create', spec) } })
 }
-async function installShortcuts(confirmLegacy?: (item: ShortcutResult) => Promise<boolean>) {
-  const manager = await shortcutManager()
+type DesktopInstallPhase = 'legacy' | 'prerequisite' | 'complete'
+function shortcutInstallPhase(argv: readonly string[]): DesktopInstallPhase {
+  const phases = argv.filter(value => value.startsWith('--desktop-install-'))
+  if (!phases.length) return 'legacy'
+  const allowed = ['--install-shortcuts', '--silent-shortcuts', '--desktop-install-prerequisite', '--desktop-install-complete']
+  if (phases.length !== 1 || !allowed.includes(phases[0])
+    || argv.filter(value => value === '--install-shortcuts').length !== 1
+    || argv.filter(value => value === '--silent-shortcuts').length !== 1
+    || argv.slice(1).some(value => !allowed.includes(value))) throw new Error('SHORTCUT_DESKTOP_PHASE_INVALID')
+  return phases[0] === '--desktop-install-prerequisite' ? 'prerequisite' : 'complete'
+}
+async function installShortcuts(confirmLegacy?: (item: ShortcutResult) => Promise<boolean>, phase: DesktopInstallPhase = 'legacy') {
+  const manager = await shortcutManager(phase !== 'legacy')
   const results: ShortcutResult[] = await manager.recover()
-  for (const role of SHORTCUT_ROLES) {
+  // Prerequisite success is deliberately NOT complete four-role readiness.
+  // Cashier and binding depend on the actual modern Desktop installed later.
+  const roles = phase === 'prerequisite' ? ['manage', 'uninstall'] as const : SHORTCUT_ROLES
+  for (const role of roles) {
     try { results.push(await manager.ensure(role)) }
     catch (error) { results.push({ subject: role, status: 'UNAVAILABLE', reason: code(error) }) }
   }
-  results.push(...await reviewLegacyShortcuts(manager, confirmLegacy))
+  if (phase === 'legacy') results.push(...await reviewLegacyShortcuts(manager, confirmLegacy))
   // Installation readiness is the four new product entries. Legacy links are
   // warnings for explicit/manual review and never silently redirect printing.
   // In particular, the all-users Desktop 0.4.7 entry is outside automation.
-  shortcutCode = shortcutsReady(results) ? 'SHORTCUT_READY' : 'SHORTCUT_NEEDS_ATTENTION'
+  shortcutCode = phase === 'prerequisite'
+    ? roles.every(role => ['CREATED', 'UNCHANGED'].includes(results.filter(result => result.subject === role).at(-1)?.status ?? ''))
+      ? 'SHORTCUT_PREREQUISITE_READY' : 'SHORTCUT_NEEDS_ATTENTION'
+    : shortcutsReady(results) ? 'SHORTCUT_READY' : 'SHORTCUT_NEEDS_ATTENTION'
   return results
 }
 function shortcutsReady(results: ShortcutResult[]) {
@@ -506,7 +525,7 @@ async function perform(action: unknown, value: unknown) {
     return entry.runOperation(async () => {
       if (action === 'shortcuts') {
         exactObject(value ?? {}, [])
-        const results = await installShortcuts()
+        const results = await installShortcuts(undefined, managedRuntime ? 'complete' : 'legacy')
         return { created: results.filter(item => !LEGACY_SHORTCUTS.includes(item.subject as LegacyShortcutId)),
           legacy: results.filter(item => LEGACY_SHORTCUTS.includes(item.subject as LegacyShortcutId)) }
       }
@@ -630,6 +649,9 @@ function showWindow() {
 
 const helper = process.argv.filter(value => value === '--install-shortcuts' || value === '--uninstall-shortcuts')
 const silentShortcutArgs = process.argv.filter(value => value === '--silent-shortcuts')
+let desktopInstallPhase: DesktopInstallPhase = 'legacy'
+let invalidDesktopInstallPhase = false
+try { desktopInstallPhase = shortcutInstallPhase(process.argv) } catch { invalidDesktopInstallPhase = true }
 const installerUpgradeArgs = process.argv.slice(2).filter(value => value === '--installer-upgrade')
 const installerUpgradeMode = installerUpgradeArgs.length === 1 && process.argv.slice(2).length === 1
 const invalidInstallerUpgradeArgs = process.argv.includes('--installer-upgrade') && !installerUpgradeMode
@@ -641,7 +663,7 @@ let startupIntent: EntryIntent | undefined
 if (!helperMode && !installerUpgradeMode) {
   try { startupIntent = entryIntent(process.argv) } catch { /* Fail closed below. */ }
 }
-if (invalidInstallerUpgradeArgs) app.exit(8)
+if (invalidInstallerUpgradeArgs || invalidDesktopInstallPhase) app.exit(8)
 else if (!helperMode && !installerUpgradeMode && !startupIntent) app.exit(8)
 else if (!app.requestSingleInstanceLock()) { if (helperMode) app.exit(8); else app.quit() }
 else if (installerUpgradeMode) {
@@ -665,13 +687,14 @@ else if (helperMode) {
           checkboxLabel: '我确认此文件由产品安装器创建，不是用户自建或修改的入口', checkboxChecked: false,
           buttons: ['保留，稍后在管理与维护处理', '备份并收纳'], defaultId: 0, cancelId: 0, noLink: true })
         return result.response === 1 && result.checkboxChecked === true
-      })
+      }, desktopInstallPhase)
       // Upgrade only: preserve Windows' disabled/approved choice on an exact
       // existing product Run item. A missing item stays missing until opt-in.
       const login = currentLoginItem()
       if (login && !login.background) app.setLoginItemSettings({ name: 'EShopNetworkPrintAddon',
         path: process.execPath, args: ['--background'], openAtLogin: true, enabled: login.enabled })
-      app.exit(shortcutCode === 'SHORTCUT_READY' ? 0 : 7)
+      const expected = desktopInstallPhase === 'prerequisite' ? 'SHORTCUT_PREREQUISITE_READY' : 'SHORTCUT_READY'
+      app.exit(shortcutCode === expected ? 0 : 7)
     } else {
       await (await shortcutManager()).uninstall()
       app.exit(0)

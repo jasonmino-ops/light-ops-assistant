@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export const DESKTOP_VERSION = '0.3.0-rc.1'
-export const ADDON_VERSION = '0.1.0-commercial-rc.10'
+export const DESKTOP_VERSION = '0.3.0-rc.2'
+export const ADDON_VERSION = '0.1.0-commercial-rc.11'
 export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
 export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
 export const PRODUCT_CANDIDATE_COMMIT = '60209a74ab036bddeaf6279c062a769a4ea2db77'

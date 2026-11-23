@@ -179,7 +179,7 @@ class Installer {
       else if (t.startsWith('SetShellVarContext ')) this.context = t.slice(19)
       else if (t.startsWith('ReadRegStr ')) { const m = t.match(/^ReadRegStr \$(\w+) (\w+) "([^"]+)" (.+)$/)!; this.vars[m[1]] = this.registry.get(this.key(m[2], m[3], m[4])) ?? '' }
       else if (t.startsWith('WriteRegStr ')) {
-        const m = t.match(/^WriteRegStr (\w+) "([^"]+)" ("[^"]+"|\S+) (.+)$/)!; this.events.push('registry-write:' + this.value(m[3])); this.errors = this.failAt === 'registry'
+        const m = t.match(/^WriteRegStr (\w+) "([^"]+)" ("[^"]+"|\S+) (.+)$/)!; this.events.push('registry-write:' + this.value(m[3])); this.errors = this.failAt === 'registry' || (this.failAt === 'desktop-run' && m[2] === '${ESHOP_DESKTOP_AUTOSTART_KEY}')
         if (!this.errors) this.setReg(m[1], m[2], m[3], m[4])
       } else if (t.startsWith('DeleteRegValue ')) { const m = t.match(/^DeleteRegValue (\w+) "([^"]+)" (.+)$/)!; this.registry.delete(this.key(m[1], m[2], m[3])) }
       else if (t.startsWith('DeleteRegKey ')) { const m = t.match(/^DeleteRegKey (\w+) "([^"]+)"$/)!; const prefix = this.key(m[1], m[2], ''); for (const key of this.registry.keys()) if (key.startsWith(prefix)) this.registry.delete(key) }
@@ -191,9 +191,18 @@ class Installer {
       else if (t.startsWith('System::Store') || t.startsWith('System::Free')) this.events.push(t)
       else if (t.startsWith('!insertmacro eshopGetQuotedPath')) this.vars.R3 = this.vars.R2.match(/"([^"]+)"/)?.[1] ?? ''
       else if (t.startsWith('ExecWait ')) {
-        const event = t.includes('preflight.exe') ? 'addon-install' : t.includes('--install-shortcuts') ? 'shortcuts' : t.includes('eshop-current-uninstaller') ? 'desktop-remove' : t.includes('${ESHOP_NETWORK_ADDON_UNINSTALLER}') ? 'addon-uninstall' : 'safe-exit'
+        const event = t.includes('preflight.exe') ? 'addon-install' : t.includes('--desktop-install-complete') ? 'shortcuts-complete' : t.includes('--install-shortcuts') ? 'shortcuts' : t.includes('eshop-current-uninstaller') ? 'desktop-remove' : t.includes('${ESHOP_NETWORK_ADDON_UNINSTALLER}') ? 'addon-uninstall' : 'safe-exit'
         this.events.push(event); const fail = this.failAt === event; this.errors = false; this.vars[t.match(/\$(R\d)$/)![1]] = fail ? '5' : '0'
-        if (event === 'addon-install') { this.addonAttempts++; if (!fail) this.installAddon() }
+        if (event === 'addon-install') {
+          if (!t.includes('/desktop-prerequisite')) throw new Error('managed prerequisite flag missing')
+          this.addonAttempts++; if (!fail) this.installAddon(true)
+        }
+        if (event === 'shortcuts-complete' && !fail) {
+          const ready = this.reg('${INSTALL_REGISTRY_KEY}', 'InstallLocation') === this.value('$INSTDIR')
+            && this.files.has(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}'))
+          if (ready) this.publishBusinessLinks()
+          else this.vars[t.match(/\$(R\d)$/)![1]] = '8'
+        }
         if (event === 'desktop-remove' && !fail) { this.oldDesktop = false; this.registry.delete(this.key('SHELL_CONTEXT', '${INSTALL_REGISTRY_KEY}', 'InstallLocation')); this.registry.delete(this.key('SHELL_CONTEXT', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString')); this.files.delete(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}')) }
       } else if (t === 'IntOp $R3 $R3 + 1') this.vars.R3 = String(Number(this.vars.R3) + 1)
       else if (t.startsWith('IntCmp ')) { const m = t.split(' '); next = jump(m[Number(this.value(m[1])) === Number(m[2]) ? 3 : Number(this.value(m[1])) < Number(m[2]) ? 4 : 5], pc) }
@@ -203,11 +212,24 @@ class Installer {
       pc = next
     }
   }
-  installAddon() {
+  installAddon(prerequisite = false) {
     for (const [key, value] of [['InstallLocation', '${ESHOP_NETWORK_ADDON_ROOT}'], ['KeepShortcuts', 'true'], ['ShortcutName', 'E-Shop Network Print Add-on']]) this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}', key, value)
     this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'UninstallString', '"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /currentuser')
     this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'DisplayVersion', '${ESHOP_NETWORK_ADDON_VERSION}')
-    for (const f of ['${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe', '${ESHOP_NETWORK_ADDON_UNINSTALLER}', '$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\管理与维护\\Network 打印设置.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk', '$SMPROGRAMS\\店小二\\卸载 Network Print.lnk']) this.files.add(this.value(f))
+    for (const f of ['${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe', '${ESHOP_NETWORK_ADDON_UNINSTALLER}', '$SMPROGRAMS\\店小二\\管理与维护\\Network 打印设置.lnk', '$SMPROGRAMS\\店小二\\卸载 Network Print.lnk']) this.files.add(this.value(f))
+    if (!prerequisite) this.publishBusinessLinks()
+  }
+  publishBusinessLinks() {
+    for (const f of ['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk']) this.files.add(this.value(f))
+  }
+  // Simulate only builder's documented file/registration effects immediately
+  // before customInstall (installSection.nsh: registryAddInstallInfo then hook).
+  installDesktopPayload() {
+    this.events.push('desktop-payload')
+    this.setReg('HKCU', '${INSTALL_REGISTRY_KEY}', 'InstallLocation', '$INSTDIR')
+    this.setReg('HKCU', '${UNINSTALL_REGISTRY_KEY}', 'UninstallString', '\"$INSTDIR\\${UNINSTALL_FILENAME}\" /currentuser')
+    this.files.add(this.value('$INSTDIR\\${APP_EXECUTABLE_FILENAME}'))
+    this.files.add(this.value('$INSTDIR\\${UNINSTALL_FILENAME}'))
   }
   prepare() { this.vars.eshopDesktopInstallerPhase = 'install'; this.run('customCheckAppRunning') }
 }
@@ -249,7 +271,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     const vm = new Installer()
     vm.prepare(); expect(vm.events.indexOf('addon-install')).toBeLessThan(vm.events.indexOf('desktop-remove')); expect(vm.vars.eshopAddonPrepared).toBe('1'); expect(vm.context).toBe(mode === 'all' ? 'all' : 'current')
     vm.prepare(); expect(vm.events.filter(e => e === 'desktop-remove')).toHaveLength(1)
-    vm.run('customInstall'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe(''); expect(vm.events.filter(e => e === 'addon-install')).toHaveLength(1)
+    vm.installDesktopPayload(); vm.run('customInstall'); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe(''); expect(vm.events.filter(e => e === 'addon-install')).toHaveLength(1)
   })
   it.each(['addon-install', 'shortcuts', 'registry'])('dependency failure preserves the predecessor and stops before Desktop replacement: %s', failure => {
     const vm = new Installer(); vm.failAt = failure; expect(() => vm.prepare()).toThrow(/QUIT:/); expect(vm.oldDesktop).toBe(true); expect(vm.events).not.toContain('desktop-remove'); expect(vm.vars.eshopAddonPrepared).not.toBe('1')
@@ -279,7 +301,7 @@ describe('G2 actual NSIS user and recovery control flow (mocked OS effects)', ()
     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = [0, 0, 603]; vm.run('eshopCheckNetworkAddonInstallState'); expect(vm.events).toContain('safe-exit')
     expect(source.split('\n').filter(line => !line.trimStart().startsWith(';')).join('\n')).not.toMatch(/taskkill|_KillProcess|SetTokenInformation|DuplicateTokenEx/)
     const ids = [...source.matchAll(/!insertmacro eshopCheckNetworkAddonProcess (\w+)/g)].map(m => m[1])
-    expect(ids).toEqual(['state', 'uninstall', 'prepared']); expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual(['state', 'uninstall', 'prepared', 'completed']); expect(new Set(ids).size).toBe(ids.length)
   })
   it('waits at most 120 polls before refusing a managed process that did not exit', () => {
     const vm = new Installer(); vm.installAddon(); vm.setReg('HKCU', '${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed', 'true'); vm.processResults = Array(122).fill(0)
@@ -395,9 +417,72 @@ describe('G4 current-user pre-effect boundaries, mocked OS effects', () => {
   })
   it('current-user clean install, same-candidate repeat and normal commit keep one Run and clear only exact pending fields', () => {
     const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.oldDesktop = false
-    vm.run('preInit'); vm.run('customInstallMode'); vm.run('customInit'); vm.prepare(); vm.prepare(); vm.run('customInstall')
+    vm.run('preInit'); vm.run('customInstallMode'); vm.run('customInit'); vm.prepare(); vm.prepare(); vm.installDesktopPayload(); vm.run('customInstall')
     expect(vm.addonAttempts).toBe(1); expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe('')
     expect(vm.reg('${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}')).toBe('"C:\\Desktop\\${APP_EXECUTABLE_FILENAME}"')
     expect(vm.events).not.toContain('desktop-remove'); expect(vm.context).toBe('current')
+  })
+})
+
+
+describe('RC2 no-legacy clean installation and final acceptance fault injection', () => {
+  function clean() { const vm = new Installer(); vm.registry.clear(); vm.files.clear(); vm.oldDesktop = false; return vm }
+  it('prepares management only without any Desktop, and publishes business links only after actual payload registration', () => {
+    const vm = clean(); vm.run('customInit'); vm.prepare()
+    expect(vm.files.has(vm.value('$DESKTOP\\店小二收银.lnk'))).toBe(false)
+    expect(vm.files.has(vm.value('$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk'))).toBe(false)
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe('')
+    vm.installDesktopPayload(); vm.run('customInstall')
+    expect(vm.events.indexOf('shortcuts-complete')).toBeGreaterThan(vm.events.indexOf('desktop-payload'))
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe('')
+    expect(vm.events).not.toContain('desktop-remove')
+    expect([...vm.registry.keys()].some(k => k.includes('1acbd53d'))).toBe(false)
+  })
+  it('cannot complete before the modern Desktop file and registration exist', () => {
+    const vm = clean(); vm.prepare()
+    expect(() => vm.run('customInstall')).toThrow('QUIT:47')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingInstallerSha256')).toBe(vm.installerHash)
+    expect(vm.reg('${ESHOP_DESKTOP_AUTOSTART_KEY}', '${ESHOP_DESKTOP_AUTOSTART_VALUE}')).toBe('')
+  })
+  it('retains exact recovery binding and configuration after final helper failure, then accepts same-candidate retry', () => {
+    const vm = clean(); vm.setReg('HKCU', 'Software\\MerchantConfiguration', 'sentinel', 'retain')
+    vm.prepare(); vm.installDesktopPayload(); vm.failAt = 'shortcuts-complete'
+    expect(() => vm.run('customInstall')).toThrow('QUIT:47')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingInstallerSha256')).toBe(vm.installerHash)
+    vm.failAt = ''; vm.run('customInstall')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true')
+    expect(vm.reg('Software\\MerchantConfiguration', 'sentinel')).toBe('retain')
+    expect(vm.events.filter(e => e === 'addon-install')).toHaveLength(1)
+    expect(vm.events).not.toContain('rollback-success')
+  })
+  it('does not publish managed completion if Desktop Run registration fails after final entry verification', () => {
+    const vm = clean(); vm.prepare(); vm.installDesktopPayload(); vm.failAt = 'desktop-run'
+    expect(() => vm.run('customInstall')).toThrow('QUIT:39')
+    expect(vm.events).toContain('shortcuts-complete')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Version')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingInstallerSha256')).toBe(vm.installerHash)
+    vm.failAt = ''; vm.run('customInstall')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('true')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).toBe('')
+  })
+  it('rejects another installer after a final failure, leaving its pending evidence and payload intact', () => {
+    const vm = clean(); vm.prepare(); vm.installDesktopPayload(); vm.failAt = 'shortcuts-complete'
+    expect(() => vm.run('customInstall')).toThrow('QUIT:47')
+    const registry = new Map(vm.registry), files = new Set(vm.files)
+    vm.installerHash = 'b'.repeat(64); vm.failAt = ''
+    expect(() => vm.prepare()).toThrow('QUIT:40')
+    expect(vm.registry).toEqual(registry); expect(vm.files).toEqual(files)
+  })
+  it.each(['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk'])('does not accept a final helper that returns success without required artifact %s', file => {
+    const vm = clean(); vm.prepare(); vm.installDesktopPayload(); vm.publishBusinessLinks = () => {}
+    expect(() => vm.run('customInstall')).toThrow('QUIT:34')
+    expect(vm.files.has(vm.value(file))).toBe(false)
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
+    expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe('')
   })
 })
