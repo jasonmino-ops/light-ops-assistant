@@ -1,0 +1,285 @@
+
+> e-shop-tray@0.1.3 test
+> vitest run --no-cache
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/e-shop-tray
+
+ ✓ tests/network-runtime.test.ts (31 tests) 14ms
+ ✓ tests/network-discovery-metadata.test.ts (55 tests) 25ms
+ ✓ tests/network-addon-shortcut-windows.test.ts (29 tests) 171ms
+ ✓ tests/network-discovery.test.ts (141 tests) 315ms
+ ✓ tests/cloud-relay-client.test.ts (17 tests) 8ms
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > enabled settings-only, unreachable=false: zero automatic activity and byte-identical profile/journal
+M1_PROFILE_JOURNAL_EVIDENCE {"unreachable":false,"before":{"execution-journal.json":"6978c05130542739e90c48ed260ce6fd95a9cdc13f2650f221737d6b2d5e1f86","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"5211bb74f550b3ea17d47461b2adefdc34ca09f0ac5cbf78a832fc879b7cb551"},"after":{"execution-journal.json":"6978c05130542739e90c48ed260ce6fd95a9cdc13f2650f221737d6b2d5e1f86","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"5211bb74f550b3ea17d47461b2adefdc34ca09f0ac5cbf78a832fc879b7cb551"}}
+
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > enabled settings-only, unreachable=true: zero automatic activity and byte-identical profile/journal
+M1_PROFILE_JOURNAL_EVIDENCE {"unreachable":true,"before":{"execution-journal.json":"bb83520f0075557b07cf75cae3168d331d80386cf7af0b0b3945059a837bd00c","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"40e3f092173e53ab41e5957354c56fc420866b0cd4d2205c7a3ddcb4a3a0d8e4"},"after":{"execution-journal.json":"bb83520f0075557b07cf75cae3168d331d80386cf7af0b0b3945059a837bd00c","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"40e3f092173e53ab41e5957354c56fc420866b0cd4d2205c7a3ddcb4a3a0d8e4"}}
+
+ ✓ tests/network-addon.test.ts (22 tests) 1647ms
+   ✓ Network Add-on build and release boundary > closes the consumed rc.7 and FIELD-verified rc.8 exact build identities 304ms
+   ✓ Network Add-on build and release boundary > closes the consumed and FIELD-verified rc.9 exact build identity 388ms
+   ✓ Network Add-on independent installer contract > streams exact embedded application members with the real installed 7zip and detects mismatched payload bytes 618ms
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > retains existing interrupted profile.open recovery without activation or journal rewriting
+M1_EXISTING_PROFILE_RECOVERY_EVIDENCE {"before":{"cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/decision.interrupted-evidence":"f754b833c75fbe71244aab79cf66c81d754d861cd98cb3a63069cfcef63df643","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/execution-journal.json.original":"1d2470e501b2e20e7377dee861801c40fe92dc44530b8577924bd3d2ce0345fd","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/intent.sealed":"c10bc4d01a59dc1b60c29fb55ee33a8a9b42ef5f4556d50bce1f394bbe653e07","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/nodes-1.sealed.original":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/profile.sealed.original":"3d3a99cbd4744ec5f1cb15a6a4cac145872ca3f87968aba3aad8b0f0db57de88","execution-journal.json":"1d2470e501b2e20e7377dee861801c40fe92dc44530b8577924bd3d2ce0345fd","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","nodes-2.sealed":"fa3d9da647208922725cc7bd51affbf406591a05bf08f637029f4fa8e7c1ebc4","profile.sealed":"d0f9cb88d4b2586e4194a3886796cdaa949af65ea53e3e840fa391c35e90e026"},"after":{"cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/decision.interrupted-evidence":"f754b833c75fbe71244aab79cf66c81d754d861cd98cb3a63069cfcef63df643","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/decision.sealed":"7678407c408d20da35cd199e25dea2a2e0909786d09326285d4ea910ff036dae","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/execution-journal.json.original":"1d2470e501b2e20e7377dee861801c40fe92dc44530b8577924bd3d2ce0345fd","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/intent.sealed":"c10bc4d01a59dc1b60c29fb55ee33a8a9b42ef5f4556d50bce1f394bbe653e07","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/nodes-1.sealed.original":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","cold-transaction-00001-0e165fc8-5628-4e62-a168-7e83ecd2ae2c/profile.sealed.original":"3d3a99cbd4744ec5f1cb15a6a4cac145872ca3f87968aba3aad8b0f0db57de88","execution-journal.json":"1d2470e501b2e20e7377dee861801c40fe92dc44530b8577924bd3d2ce0345fd","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"3d3a99cbd4744ec5f1cb15a6a4cac145872ca3f87968aba3aad8b0f0db57de88"},"explanation":"Existing profile.open restores original FRONT_ONLY authority after an interrupted cold conversion; journal unchanged."}
+
+ ✓ tests/managed-print-child-identity.test.ts (17 tests) 1202ms
+ ✓ tests/windows-queue-transport.test.ts (3 tests) 3ms
+ ✓ tests/relay-poller.test.ts (9 tests) 2457ms
+   ✓ Tray 0.1.3 reliable relay poller > stopAndWait waits for the current submission and ACK without receiving another job 385ms
+   ✓ Tray 0.1.3 reliable relay poller > persists, marks EXECUTING, prints once, and ACKs the terminal result 393ms
+   ✓ Tray 0.1.3 reliable relay poller > a crash after EXECUTING is CROSSING_UNKNOWN and never auto-reprinted 316ms
+ ✓ tests/scope-boundary.test.ts (2 tests) 2ms
+ ✓ tests/managed-addon-handoff.test.ts (8 tests) 3ms
+ ✓ tests/execution-journal.test.ts (45 tests) 4115ms
+   ✓ durable local execution journal > initialization never prunes or changes claimed, UNKNOWN, terminal/reported or quarantined history 667ms
+ ✓ tests/network-addon-entry.test.ts (25 tests) 4210ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > blocks cashier admission while a replacement candidate is awaiting disposition 498ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > blocks cashier admission for an incomplete schema-v4 shared-printer profile 340ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > opens an ordinary paused/offline configured store only after warning; preserves all state and starts no poller 436ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > keeps the existing enabled startup as the only automatic resume and does not resume on later cashier clicks 623ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > permits an explicitly acknowledged browser launch after startup printer validation failed, without starting it 539ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > rejects changed binding and corrupt persisted config before a warning or launch 435ms
+   ✓ cashier admission against the real protected profile and cold lifecycle > blocks first-time configuration, unconfirmed TEST, cold activation and restart-required states 1260ms
+ ❯ tests/network-print-v01.test.ts (56 tests | 12 failed | 1 skipped) 6430ms
+   × bytes-only TCP transport > real fake server receives identical length/SHA and survives adapter power-off/restart simulation 4ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   ✓ shared poller/journal Network strategy > v1 never reaches the Network transport and partial delivery is terminal 591ms
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > FRONT_ONLY actual preparation prints FRONT once and rejects KITCHEN or mode mismatch before TCP 62ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > timer polling waits for complete FRONT bytes and its ACK before independent KITCHEN bytes at one endpoint 41ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > lost FRONT ACK and a fresh main/journal/poller replay only ACK, then print KITCHEN once 59ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > locks the initial profile across FRONT ACK and restart so KITCHEN keeps the original endpoint 66ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > actual commercial profile refuses new setup after journal history and config loss 101ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > actual guardedClient blocks receive after reported TERMINAL CROSSING_UNKNOWN, including restart 75ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > actual guardedClient blocks receive after reported QUARANTINED CROSSING_UNKNOWN, including restart 60ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config mode after rendering prevents any TCP delivery 83ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config host after rendering prevents any TCP delivery 66ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config port after rendering prevents any TCP delivery 51ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   × two confirmed physical endpoints: shared runtime, durable journal and TCP > routes one order to FRONT and KITCHEN exactly once, including a lost FRONT ACK restart 79ms
+     → listen EPERM: operation not permitted 127.0.0.1
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > FRONT still submits once when actual preparation logging throws EACCES 436ms
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > KITCHEN still submits once when actual preparation logging throws EACCES 385ms
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > FRONT still submits once when actual preparation logging throws ENOSPC 310ms
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > KITCHEN still submits once when actual preparation logging throws ENOSPC 424ms
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > required fsync failure at NOT_CROSSED prevents TCP even after a final-file rename 572ms
+   ✓ actual shared preparation: diagnostic failure versus mandatory journal > required fsync failure at CROSSING_UNKNOWN prevents TCP even after a final-file rename 1071ms
+ ✓ tests/network-addon-lifecycle.test.ts (17 tests) 6299ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > historical full-hash confirmation stays intact but cannot activate until an explicit new TEST and same-printer confirmation 847ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > ARP/identity verification failure after durable intent records NOT_CROSSED, zero delivery, and permits a new explicit TEST 385ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > uncertain actual TEST transport output remains UNKNOWN and cannot be replayed 312ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > removes non-authoritative transaction temps after a failed replacement publication 868ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > cannot enable before physical TEST confirmation or confirm an unsent TEST 488ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > address recovery retains journal and immutable previous config, and requires same-device paper confirmation 868ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > moving to another LAN permits only display of old endpoint, not TCP or silent reroute 338ms
+   ✓ commercial profile initialization, TEST and same-device address recovery > unknown business side effect blocks setup TEST and enable without changing history 460ms
+ ✓ tests/network-dual-endpoint.test.ts (10 tests) 11972ms
+   ✓ FRONT/KITCHEN persistent endpoint setup > requires and locks two confirmed endpoints for a new shared-printer setup 2664ms
+   ✓ FRONT/KITCHEN persistent endpoint setup > upgrades an rc.8 legacy shared endpoint without changing its confirmed FRONT identity 932ms
+   ✓ safe replacement of confirmed printer roles > keeps the old KITCHEN endpoint until confirmation, then commits a durable replacement 1975ms
+   ✓ safe replacement of confirmed printer roles > keeps both the original profile and endpoint when replacement confirmation is not physical 1057ms
+   ✓ safe replacement of confirmed printer roles > allows a completed failed replacement attempt to be cancelled without changing the old endpoint 1145ms
+   ✓ safe replacement of confirmed printer roles > recovers an interrupted replacement intent through explicit cancellation without changing the old endpoint 1333ms
+   ✓ safe replacement of confirmed printer roles > does not allow FRONT RETEST to change the confirmed endpoint 982ms
+   ✓ safe replacement of confirmed printer roles > supports FRONT replacement without changing the confirmed KITCHEN role 1497ms
+ ✓ tests/network-addon-cold-lifecycle.test.ts (44 tests) 21102ms
+   ✓ commercial cold lifecycle used by the main process > converts without enabling or printing, exits, and requires a new process with an explicit checked enable 1737ms
+   ✓ commercial cold lifecycle used by the main process > pause and safe exit preserve configuration and history without claiming that cloud work is empty 654ms
+   ✓ commercial cold lifecycle used by the main process > an ordinary paused enable accepts queued work and permanently closes this process cold gate 577ms
+   ✓ commercial cold lifecycle used by the main process > a process opened enabled cannot convert after validation failed before poller startup 523ms
+   ✓ commercial cold lifecycle used by the main process > does not start the poller or inspect cloud work when the confirmed endpoint is unreachable at cold start 453ms
+   ✓ commercial cold lifecycle used by the main process > retries only the complete startup validation and starts the poller exactly once after recovery 482ms
+   ✓ commercial cold lifecycle used by the main process > keeps other recovery errors blocked and does not schedule another attempt 419ms
+   ✓ commercial cold lifecycle used by the main process > invalidates an in-flight recovery before pause can change enabled state 497ms
+   ✓ commercial cold lifecycle used by the main process > cancels a queued recovery on exit before the timer fires 461ms
+   ✓ commercial cold lifecycle used by the main process > cancels queued recovery before convertAndExit 376ms
+   ✓ commercial cold lifecycle used by the main process > cancels queued recovery before prepareEndpointChange 390ms
+   ✓ commercial cold lifecycle used by the main process > cancels an in-flight recovery on safe exit after the validator continuation completes 328ms
+   ✓ commercial cold lifecycle used by the main process > keeps FRONT and KITCHEN role validation atomic across repeated recovery failures 1287ms
+   ✓ commercial cold lifecycle used by the main process > recovers after multiple consecutive NETWORK_PRINTER_UNREACHABLE attempts without overlapping validation 442ms
+   ✓ commercial cold lifecycle used by the main process > requires another paused boot after a same-process printer configuration change 670ms
+   ✓ commercial cold lifecycle used by the main process > refuses cloud pending work without any conversion or output 319ms
+   ✓ commercial cold lifecycle used by the main process > refuses cloud claimed work without any conversion or output 315ms
+   ✓ commercial cold lifecycle used by the main process > refuses cloud executing work without any conversion or output 375ms
+   ✓ commercial cold lifecycle used by the main process > inspects the full journal and refuses CLAIMED, including records omitted by pendingRecords 334ms
+   ✓ commercial cold lifecycle used by the main process > inspects the full journal and refuses EXECUTING, including records omitted by pendingRecords 347ms
+   ✓ commercial cold lifecycle used by the main process > inspects the full journal and refuses QUARANTINED, including records omitted by pendingRecords 322ms
+   ✓ commercial cold lifecycle used by the main process > inspects the full journal and refuses UNKNOWN, including records omitted by pendingRecords 326ms
+   ✓ commercial cold lifecycle used by the main process > fails closed at the actual coordinator exit boundary 523ms
+   ✓ commercial cold lifecycle used by the main process > rejects an abandoned crossed record during conversion using the shared journal predicate 351ms
+   ✓ commercial cold lifecycle used by the main process > rejects an abandoned crossed record during firstEnable using the shared journal predicate 882ms
+   ✓ commercial cold lifecycle used by the main process > rejects conflicting record/result effect evidence during conversion without changing the journal 310ms
+   ✓ commercial cold lifecycle used by the main process > rejects conflicting record/result effect evidence during firstEnable without changing the journal 947ms
+   ✓ commercial cold lifecycle used by the main process > permits a reported abandoned claim with no physical effect and preserves its original evidence 1126ms
+   ✓ commercial cold lifecycle used by the main process > rechecks the cloud after restart and blocks late old tasks before the first new-mode start 856ms
+   ✓ commercial cold lifecycle used by the main process > does not start after first converted enable persistence fails, and retains the required cold check 929ms
+   ✓ commercial cold lifecycle used by the main process > a partial poller start failure cannot be followed by a same-process cold conversion 319ms
+   ✓ commercial cold lifecycle used by the main process > waits for the real poller prepare failure and terminal ACK before pause and exit 355ms
+ ✓ tests/network-addon-settings-only.test.ts (62 tests) 27270ms
+   ✓ M1 actual main settings-only lifecycle > enabled settings-only, unreachable=false: zero automatic activity and byte-identical profile/journal 450ms
+   ✓ M1 actual main settings-only lifecycle > enabled settings-only, unreachable=true: zero automatic activity and byte-identical profile/journal 520ms
+   ✓ M1 actual main settings-only lifecycle > paused/first setup stays pending without automatic activation (fresh=false) 477ms
+   ✓ M1 actual main settings-only lifecycle > retains existing interrupted profile.open recovery without activation or journal rewriting 1191ms
+   ✓ M1 actual main settings-only lifecycle > rejects conflicting second-instance intents without consuming pending activation 514ms
+   ✓ M1 actual main settings-only lifecycle > UI, normal second-instance and Tray converge during validation and consume startup exactly once 507ms
+   ✓ M1 actual main settings-only lifecycle > a sole second request starts the pending runtime through the shared activation 425ms
+   ✓ M1 actual main settings-only lifecycle > a sole tray request starts the pending runtime through the shared activation 374ms
+   ✓ M1 actual main settings-only lifecycle > a sole ui request starts the pending runtime through the shared activation 450ms
+   ✓ M1 actual main settings-only lifecycle > RUNNING + settings only shows/focuses setup; it neither pauses nor restarts 521ms
+   ✓ M1 actual main settings-only lifecycle > settings retryBinding initializes dependencies but never consumes activation 390ms
+   ✓ M1 actual main settings-only lifecycle > settings-only second-instance retries a resident process that started before the handoff 412ms
+   ✓ M1 actual main settings-only lifecycle > maintenance helper losing its lock forwards the actual argv and only drains the resident (defaultApp=false) 346ms
+   ✓ M1 actual main settings-only lifecycle > maintenance helper losing its lock forwards the actual argv and only drains the resident (defaultApp=true) 376ms
+   ✓ M1 actual main settings-only lifecycle > installer-upgrade second-instance drains the resident lifecycle before replacement (defaultApp=false) 340ms
+   ✓ M1 actual main settings-only lifecycle > installer-upgrade second-instance drains the resident lifecycle before replacement (defaultApp=true) 354ms
+   ✓ M1 actual main settings-only lifecycle > installer-upgrade remains fail-closed when safe exit does not complete (defaultApp=false) 331ms
+   ✓ M1 actual main settings-only lifecycle > duplicate valid maintenance requests share the pending safe drain (defaultApp=false) 368ms
+   ✓ M1 actual main settings-only lifecycle > duplicate valid maintenance requests share the pending safe drain (defaultApp=true) 336ms
+   ✓ M1 actual main settings-only lifecycle > normal retryBinding retains existing automatic startup after the explicit retry 403ms
+   ✓ M1 actual main settings-only lifecycle > pending enabled=false uses existing enable after consuming the no-op startup; later entries do not restart it 408ms
+   ✓ M1 actual main settings-only lifecycle > pause during pending retains disabled state through later startup; a deliberate enable still works 517ms
+   ✓ M1 actual main settings-only lifecycle > exit waits for in-flight startup, drains it, and forbids later activation 466ms
+   ✓ M1 actual main settings-only lifecycle > neutral PENDING presentation preserves explicit pause-before-TEST and explicit enable confirmation 476ms
+   ✓ M1 actual main settings-only lifecycle > TEST and physical confirmation reuse the old path and never activate either settings-only or paused manage 904ms
+   ✓ M1 actual main settings-only lifecycle > settings + --settings-only fails before initialization, single-instance admission or activation 307ms
+   ✓ M1 actual main settings-only lifecycle > settings + --uninstall-shortcuts fails before initialization, single-instance admission or activation 310ms
+   ✓ M1 actual main settings-only lifecycle > settings + --silent-shortcuts fails before initialization, single-instance admission or activation 316ms
+   ✓ RC10 baseline differential — actual full main source > no args / reachable 723ms
+   ✓ RC10 baseline differential — actual full main source > no args / unreachable 674ms
+   ✓ RC10 baseline differential — actual full main source > no args / cold 1667ms
+   ✓ RC10 baseline differential — actual full main source > no args / paused 538ms
+   ✓ RC10 baseline differential — actual full main source > --manage / reachable 672ms
+   ✓ RC10 baseline differential — actual full main source > --manage / unreachable 615ms
+   ✓ RC10 baseline differential — actual full main source > --manage / cold 1523ms
+   ✓ RC10 baseline differential — actual full main source > --manage / paused 468ms
+   ✓ RC10 baseline differential — actual full main source > --cashier / reachable 574ms
+   ✓ RC10 baseline differential — actual full main source > --cashier / unreachable 514ms
+   ✓ RC10 baseline differential — actual full main source > --cashier / cold 1341ms
+   ✓ RC10 baseline differential — actual full main source > --cashier / paused 414ms
+   ✓ RC10 baseline differential — actual full main source > --background / reachable 545ms
+   ✓ RC10 baseline differential — actual full main source > --background / unreachable 515ms
+   ✓ RC10 baseline differential — actual full main source > --background / cold 1096ms
+   ✓ RC10 baseline differential — actual full main source > --background / paused 358ms
+ ✓ tests/network-addon-cold-mode-change.test.ts (59 tests) 28485ms
+   ✓ cold single-printer mode conversion and retained evidence > FRONT_ONLY conversion retains exact originals and TEST, requires restart/enable once, then normal daily boots 1884ms
+   ✓ cold single-printer mode conversion and retained evidence > SHARED_PRINTER conversion retains exact originals and TEST, requires restart/enable once, then normal daily boots 2096ms
+   ✓ cold single-printer mode conversion and retained evidence > round trip preserves historic TEST mode/id/hash and a recursively anchored conversion chain 1063ms
+   ✓ cold single-printer mode conversion and retained evidence > same-mode no-op leaves every byte and restart flag unchanged 309ms
+   ✓ cold single-printer mode conversion and retained evidence > refuses CLAIMED local work before any external preflight or node write 454ms
+   ✓ cold single-printer mode conversion and retained evidence > refuses EXECUTING local work before any external preflight or node write 449ms
+   ✓ cold single-printer mode conversion and retained evidence > refuses UNACKED local work before any external preflight or node write 377ms
+   ✓ cold single-printer mode conversion and retained evidence > refuses QUARANTINED local work before any external preflight or node write 336ms
+   ✓ cold single-printer mode conversion and retained evidence > refuses UNKNOWN local work before any external preflight or node write 337ms
+   ✓ cold single-printer mode conversion and retained evidence > known abandoned NOT_CROSSED history (terminal result false) is settled and retained 610ms
+   ✓ cold single-printer mode conversion and retained evidence > known abandoned NOT_CROSSED history (terminal result true) is settled and retained 632ms
+   ✓ cold single-printer mode conversion and retained evidence > ABANDONED with disagreeing record/result boundaries fails closed 327ms
+   ✓ cold single-printer mode conversion and retained evidence > TERMINAL with disagreeing record/result boundaries fails closed 406ms
+   ✓ cold single-printer mode conversion and retained evidence > an outstanding INTENT TEST never authorizes conversion 328ms
+   ✓ cold single-printer mode conversion and retained evidence > an outstanding SUBMITTED TEST never authorizes conversion 413ms
+   ✓ cold single-printer mode conversion and retained evidence > an outstanding UNKNOWN TEST never authorizes conversion 411ms
+   ✓ cold single-printer mode conversion and retained evidence > an outstanding NOT_CROSSED TEST never authorizes conversion 332ms
+   ✓ cold single-printer mode conversion and retained evidence > an enabled profile cannot convert or create a backup/node transaction 338ms
+   ✓ cold single-printer mode conversion and retained evidence > legacy schema 1 is still exact, with no undeclared conversion field or coerced version accepted 667ms
+   ✓ cold single-printer mode conversion and retained evidence > second cloud preflight failure restores original and does not discard staged node evidence 658ms
+   ✓ cold single-printer mode conversion and retained evidence > a new local claim during cloud preflight blocks publication and keeps job evidence 463ms
+   ✓ real filesystem fault barriers and interrupted recovery > write failure at intent.sealed (skip 0) never activates a reported failed conversion 328ms
+   ✓ real filesystem fault barriers and interrupted recovery > sync failure at intent.sealed (skip 0) never activates a reported failed conversion 368ms
+   ✓ real filesystem fault barriers and interrupted recovery > write failure at nodes-2.sealed. (skip 0) never activates a reported failed conversion 397ms
+   ✓ real filesystem fault barriers and interrupted recovery > sync failure at nodes-2.sealed. (skip 0) never activates a reported failed conversion 416ms
+   ✓ real filesystem fault barriers and interrupted recovery > link failure at nodes-2.sealed (skip 0) never activates a reported failed conversion 446ms
+   ✓ real filesystem fault barriers and interrupted recovery > sync failure at nodes-2.sealed (skip 1) never activates a reported failed conversion 427ms
+   ✓ real filesystem fault barriers and interrupted recovery > write failure at /profile.sealed. (skip 1) never activates a reported failed conversion 529ms
+   ✓ real filesystem fault barriers and interrupted recovery > rename failure at /profile.sealed (skip 0) never activates a reported failed conversion 467ms
+   ✓ real filesystem fault barriers and interrupted recovery > sync failure at /profile.sealed (skip 2) never activates a reported failed conversion 483ms
+   ✓ real filesystem fault barriers and interrupted recovery > sync failure at decision- (skip 0) never activates a reported failed conversion 544ms
+   ✓ real filesystem fault barriers and interrupted recovery > rename failure at /decision.sealed (skip 0) never activates a reported failed conversion 452ms
+   ✓ real filesystem fault barriers and interrupted recovery > required directory sync failure 1 is reported and restores original 470ms
+   ✓ real filesystem fault barriers and interrupted recovery > required directory sync failure 2 is reported and restores original 428ms
+   ✓ real filesystem fault barriers and interrupted recovery > required directory sync failure 5 is reported and restores original 356ms
+   ✓ real filesystem fault barriers and interrupted recovery > required directory sync failure 6 is reported and restores original 354ms
+   ✓ real filesystem fault barriers and interrupted recovery > persistent final profile fsync failure retains a recoverable original; restart rolls it back 399ms
+   ✓ real filesystem fault barriers and interrupted recovery > conversion missing its final authority selector restores old bytes even when new profile exists 386ms
+   ✓ real filesystem fault barriers and interrupted recovery > replacement rollback removes the staged next-revision node and permits retry 1043ms
+   ✓ real filesystem fault barriers and interrupted recovery > replacement rollback removes a staged node when a later directory barrier fails 1082ms
+   ✓ real filesystem fault barriers and interrupted recovery > profile-sync on restart blocks all configuration reads and polling 340ms
+   ✓ real filesystem fault barriers and interrupted recovery > node-sync on restart blocks all configuration reads and polling 304ms
+   ✓ real filesystem fault barriers and interrupted recovery > first manual enable profile-final-sync failure cannot become auto-enabled on restart 757ms
+   ✓ real filesystem fault barriers and interrupted recovery > first manual enable decision-sync failure cannot become auto-enabled on restart 657ms
+   ✓ real filesystem fault barriers and interrupted recovery > first manual enable decision-rename failure cannot become auto-enabled on restart 608ms
+ ✓ tests/network-addon-shortcuts.test.ts (96 tests) 34878ms
+   ✓ object-specific legacy shortcut review > contains a migration exception without retrying that object or removing its source 575ms
+   ✓ object-specific legacy shortcut review > rechecks actual bytes after confirmation and refuses a stale inspected object 497ms
+   ✓ fixed product shortcut transactions on the actual filesystem > creates only fixed entry specs through private staging; repeats are idempotent across processes 2095ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs a missing owned entry on same-version maintenance 770ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs an owned entry whose ShellLink contract is invalid: empty target 747ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs an owned entry whose ShellLink contract is invalid: wrong target 844ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs an owned entry whose ShellLink contract is invalid: wrong args 737ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs an owned entry whose ShellLink contract is invalid: wrong AppUserModelID 571ms
+   ✓ fixed product shortcut transactions on the actual filesystem > upgrades an owned historical manage shortcut without invalidating the full shortcut history 1267ms
+   ✓ fixed product shortcut transactions on the actual filesystem > records and syncs intent before any public .lnk publication 303ms
+   ✓ fixed product shortcut transactions on the actual filesystem > keeps unreceipted legacy links until object-specific ownership confirmation 530ms
+   ✓ fixed product shortcut transactions on the actual filesystem > migrates a confirmed original into verified backups, restores on uninstall, and retains every record 1427ms
+   ✓ fixed product shortcut transactions on the actual filesystem > repairs a missing managed shortcut on repeated ensure 433ms
+   ✓ fixed product shortcut transactions on the actual filesystem > restores only into an absent path and leaves all backup bytes available 349ms
+   ✓ fixed product shortcut transactions on the actual filesystem > does not restore an old Network shortcut to a program being uninstalled 379ms
+   ✓ fixed product shortcut transactions on the actual filesystem > recovers a failed pre-copy create as absent and permits a new exclusive create 430ms
+   ✓ fixed product shortcut transactions on the actual filesystem > never adopts an ambiguous publication after copy succeeded but its file sync failed 369ms
+   ✓ fixed product shortcut transactions on the actual filesystem > recovers rename completion after loss of its decision and then restores exact Desktop bytes 460ms
+   ✓ fixed product shortcut transactions on the actual filesystem > retries a captured file flush before finalizing interrupted capture recovery 308ms
+   ✓ fixed product shortcut transactions on the actual filesystem > fails closed on cross-volume uninstall capture and retains source and backup 479ms
+   ✓ fixed product shortcut transactions on the actual filesystem > preserves and returns a user mutation observed inside the capture rename window 302ms
+   ✓ fixed product shortcut transactions on the actual filesystem > fails closed on historical manifest corruption wrong-path 301ms
+   ✓ fixed product shortcut transactions on the actual filesystem > fails closed on historical manifest corruption missing-event 316ms
+   ✓ fixed product shortcut transactions on the actual filesystem > rechecks native file attributes after reading and does not cache checks between operations 338ms
+   ✓ RC2 managed first-install shortcut integration > prepares only management/uninstall without reading either Desktop identity or creating business entries 384ms
+   ✓ RC2 managed first-install shortcut integration > completes every role on a machine without the legacy registration, targeting the modern normal launch 1213ms
+   ✓ RC2 managed first-install shortcut integration > retains legacy owned history while safely converting only its owned cashier/binding entries 975ms
+   ✓ RC2 managed first-install shortcut integration > reads exact historic uninstaller ownership after the current legitimate basename changes 422ms
+   ✓ RC2 managed first-install shortcut integration > retains config/state and removes only verified modern owned links on uninstall 1155ms
+   ✓ RC4 exact closed managed history compatibility > reads 0.3.0-rc.2 completed history, preserves bytes, and creates only current-version ownership 2984ms
+   ✓ RC4 exact closed managed history compatibility > reads 0.3.0-rc.3 completed history, preserves bytes, and creates only current-version ownership 1339ms
+   ✓ RC4 exact closed managed history compatibility > reads mixed completed history, preserves bytes, and creates only current-version ownership 713ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0-rc.1 437ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0-rc.5 433ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0 430ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version unknown 393ms
+   ✓ RC4 exact closed managed history compatibility > retains archived hive identity/path restrictions 437ms
+   ✓ RC4 exact closed managed history compatibility > retains archived registryKey identity/path restrictions 433ms
+   ✓ RC4 exact closed managed history compatibility > retains archived appId identity/path restrictions 433ms
+   ✓ RC4 exact closed managed history compatibility > retains archived executable identity/path restrictions 418ms
+   ✓ RC4 exact closed managed history compatibility > retains archived args identity/path restrictions 431ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived chain without publishing or deleting entries 434ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived backup without publishing or deleting entries 450ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived captured without publishing or deleting entries 456ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/network-print-v01.test.ts > bytes-only TCP transport > real fake server receives identical length/SHA and survives adapter power-off/restart simulation
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > FRONT_ONLY actual preparation prints FRONT once and rejects KITCHEN or mode mismatch before TCP
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > timer polling waits for complete FRONT bytes and its ACK before independent KITCHEN bytes at one endpoint
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > lost FRONT ACK and a fresh main/journal/poller replay only ACK, then print KITCHEN once
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > locks the initial profile across FRONT ACK and restart so KITCHEN keeps the original endpoint
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > actual commercial profile refuses new setup after journal history and config loss
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > actual guardedClient blocks receive after reported TERMINAL CROSSING_UNKNOWN, including restart
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > actual guardedClient blocks receive after reported QUARANTINED CROSSING_UNKNOWN, including restart
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config mode after rendering prevents any TCP delivery
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config host after rendering prevents any TCP delivery
+ FAIL  tests/network-print-v01.test.ts > single physical printer: shared runtime, timer poller, durable journal and TCP > changing sealed config port after rendering prevents any TCP delivery
+ FAIL  tests/network-print-v01.test.ts > two confirmed physical endpoints: shared runtime, durable journal and TCP > routes one order to FRONT and KITCHEN exactly once, including a lost FRONT ACK restart
+Error: listen EPERM: operation not permitted 127.0.0.1
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ Test Files  1 failed | 19 passed (20)
+      Tests  12 failed | 735 passed | 1 skipped (748)
+   Start at  17:07:45
+   Duration  35.22s (transform 1.31s, setup 0ms, collect 3.06s, tests 150.61s, environment 1ms, prepare 566ms)
+

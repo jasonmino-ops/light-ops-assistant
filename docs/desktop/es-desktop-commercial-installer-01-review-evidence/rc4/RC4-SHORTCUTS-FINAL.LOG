@@ -1,0 +1,33 @@
+
+> e-shop-tray@0.1.3 test
+> vitest run --no-cache --run tests/network-addon-shortcuts.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/e-shop-tray
+
+ ✓ tests/network-addon-shortcuts.test.ts (97 tests) 13075ms
+   ✓ fixed product shortcut transactions on the actual filesystem > migrates a confirmed original into verified backups, restores on uninstall, and retains every record 308ms
+   ✓ RC2 managed first-install shortcut integration > retains legacy owned history while safely converting only its owned cashier/binding entries 329ms
+   ✓ RC2 managed first-install shortcut integration > retains config/state and removes only verified modern owned links on uninstall 432ms
+   ✓ RC4 exact closed managed history compatibility > reads 0.3.0-rc.2 completed history, preserves bytes, and creates only current-version ownership 765ms
+   ✓ RC4 exact closed managed history compatibility > reads 0.3.0-rc.3 completed history, preserves bytes, and creates only current-version ownership 763ms
+   ✓ RC4 exact closed managed history compatibility > reads mixed completed history, preserves bytes, and creates only current-version ownership 710ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0-rc.1 496ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0-rc.5 402ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version 0.3.0 439ms
+   ✓ RC4 exact closed managed history compatibility > rejects unknown archived version unknown 441ms
+   ✓ RC4 exact closed managed history compatibility > rejects a non-string archived version rather than coercing a JSON array 444ms
+   ✓ RC4 exact closed managed history compatibility > retains archived hive identity/path restrictions 447ms
+   ✓ RC4 exact closed managed history compatibility > retains archived registryKey identity/path restrictions 409ms
+   ✓ RC4 exact closed managed history compatibility > retains archived appId identity/path restrictions 445ms
+   ✓ RC4 exact closed managed history compatibility > retains archived executable identity/path restrictions 454ms
+   ✓ RC4 exact closed managed history compatibility > retains archived args identity/path restrictions 495ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived chain without publishing or deleting entries 453ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived backup without publishing or deleting entries 444ms
+   ✓ RC4 exact closed managed history compatibility > refuses corrupt archived captured without publishing or deleting entries 435ms
+
+ Test Files  1 passed (1)
+      Tests  97 passed (97)
+   Start at  17:09:48
+   Duration  13.31s (transform 60ms, setup 0ms, collect 67ms, tests 13.07s, environment 0ms, prepare 25ms)
+

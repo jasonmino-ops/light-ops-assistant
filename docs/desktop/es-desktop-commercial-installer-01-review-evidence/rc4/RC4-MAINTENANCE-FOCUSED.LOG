@@ -1,0 +1,28 @@
+
+> e-shop-tray@0.1.3 test
+> vitest run --no-cache --run tests/network-addon-settings-only.test.ts --reporter=dot
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/e-shop-tray
+
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > enabled settings-only, unreachable=false: zero automatic activity and byte-identical profile/journal
+M1_PROFILE_JOURNAL_EVIDENCE {"unreachable":false,"before":{"execution-journal.json":"698d3ab77d074f3e77b954f21101c6324429531848e8ec1985dcad242f274e11","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"0e81f46586c71ce2d12f785564972b74d64fe49f2bfdf56ecf1a69dc106926c7"},"after":{"execution-journal.json":"698d3ab77d074f3e77b954f21101c6324429531848e8ec1985dcad242f274e11","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"0e81f46586c71ce2d12f785564972b74d64fe49f2bfdf56ecf1a69dc106926c7"}}
+
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > enabled settings-only, unreachable=true: zero automatic activity and byte-identical profile/journal
+M1_PROFILE_JOURNAL_EVIDENCE {"unreachable":true,"before":{"execution-journal.json":"56ce882e5fcdf89503d26e214dbb1c56e5be586887474e2e535a3392257b8225","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"68f3cd0f731770e98093809c461e49f83168e038e5be26dfd42c24b6fd1e434d"},"after":{"execution-journal.json":"56ce882e5fcdf89503d26e214dbb1c56e5be586887474e2e535a3392257b8225","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"68f3cd0f731770e98093809c461e49f83168e038e5be26dfd42c24b6fd1e434d"}}
+
+stdout | tests/network-addon-settings-only.test.ts > M1 actual main settings-only lifecycle > retains existing interrupted profile.open recovery without activation or journal rewriting
+M1_EXISTING_PROFILE_RECOVERY_EVIDENCE {"before":{"cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/decision.interrupted-evidence":"650fb564de821677f33404cdcf6ff54af69c75cb70e45ea2c8144eb46e4ce870","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/execution-journal.json.original":"7f8f1a8a0ce77f10c3be9347be191db7eba8804e37e9717b173fc09b8e5afe89","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/intent.sealed":"a0992ffea167505a2da9e6363a19269e6c0cfc26fd2e6021120a1ccae3d1b9ec","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/nodes-1.sealed.original":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/profile.sealed.original":"2170358f73e51befceb775767f7ce4856b6fdbe2620669633a8363d297c8feb2","execution-journal.json":"7f8f1a8a0ce77f10c3be9347be191db7eba8804e37e9717b173fc09b8e5afe89","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","nodes-2.sealed":"fa3d9da647208922725cc7bd51affbf406591a05bf08f637029f4fa8e7c1ebc4","profile.sealed":"3c9932264587c9148f34bc07dc968df4b0b9c576d4149a8d05f9847d1b7b5ce8"},"after":{"cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/decision.interrupted-evidence":"650fb564de821677f33404cdcf6ff54af69c75cb70e45ea2c8144eb46e4ce870","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/decision.sealed":"a78ebffda3d1f3d394b16081672a542db066a04addaf58d92fc103e898412a8a","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/execution-journal.json.original":"7f8f1a8a0ce77f10c3be9347be191db7eba8804e37e9717b173fc09b8e5afe89","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/intent.sealed":"a0992ffea167505a2da9e6363a19269e6c0cfc26fd2e6021120a1ccae3d1b9ec","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/nodes-1.sealed.original":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","cold-transaction-00001-1b1bef5e-49ea-4a87-b29b-64b0baa0f12f/profile.sealed.original":"2170358f73e51befceb775767f7ce4856b6fdbe2620669633a8363d297c8feb2","execution-journal.json":"7f8f1a8a0ce77f10c3be9347be191db7eba8804e37e9717b173fc09b8e5afe89","nodes-1.sealed":"94aff28471aeabea4b7da54b8a9d0ebdd9ab5a033a02760c6ab01c2d6260baa3","profile.sealed":"2170358f73e51befceb775767f7ce4856b6fdbe2620669633a8363d297c8feb2"},"explanation":"Existing profile.open restores original FRONT_ONLY authority after an interrupted cold conversion; journal unchanged."}
+
+ ✓ tests/network-addon-settings-only.test.ts (62 tests) 9285ms
+   ✓ M1 actual main settings-only lifecycle > TEST and physical confirmation reuse the old path and never activate either settings-only or paused manage 350ms
+   ✓ RC10 baseline differential — actual full main source > no args / cold 490ms
+   ✓ RC10 baseline differential — actual full main source > --manage / cold 511ms
+   ✓ RC10 baseline differential — actual full main source > --cashier / cold 517ms
+   ✓ RC10 baseline differential — actual full main source > --background / cold 488ms
+
+ Test Files  1 passed (1)
+      Tests  62 passed (62)
+   Start at  17:07:19
+   Duration  9.75s (transform 85ms, setup 0ms, collect 270ms, tests 9.29s, environment 0ms, prepare 24ms)
+

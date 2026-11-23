@@ -1,0 +1,4 @@
+
+> e-shop-tray@0.1.3 compile
+> tsc -p tsconfig.build.json
+

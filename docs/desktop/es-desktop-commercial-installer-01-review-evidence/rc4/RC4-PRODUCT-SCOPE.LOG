@@ -1,0 +1,16 @@
+desktop/build/installer.nsh ALLOWED
+desktop/electron-builder.yml ALLOWED
+desktop/package-lock.json ALLOWED
+desktop/package.json ALLOWED
+desktop/scripts/build-single-installer.mjs ALLOWED
+desktop/scripts/single-installer-contract.mjs ALLOWED
+desktop/tests/addon-installer-shortcut-contract.test.ts ALLOWED
+desktop/tests/single-installer-packaging.test.ts ALLOWED
+e-shop-tray/network-addon/main.ts ALLOWED
+e-shop-tray/network-addon/shortcutLifecycle.ts ALLOWED
+e-shop-tray/network-addon/shortcutWindows.ts ALLOWED
+e-shop-tray/scripts/build-network-addon.mjs ALLOWED
+e-shop-tray/tests/network-addon-settings-only.test.ts ALLOWED
+e-shop-tray/tests/network-addon-shortcut-windows.test.ts ALLOWED
+e-shop-tray/tests/network-addon-shortcuts.test.ts ALLOWED
+PASS
