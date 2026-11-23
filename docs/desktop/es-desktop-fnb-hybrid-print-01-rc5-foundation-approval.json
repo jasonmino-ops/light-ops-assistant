@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-FNB-HYBRID-PRINT-01",
+  "version": "0.3.0-rc.5",
+  "status": "PENDING_FOUNDER_SIGNATURE",
+  "payloadSha256": "7d510be8791a1b0ac81af583d46cb2ce972c39cd748190a4f8b6afc869ce2a85",
+  "frozenSnapshotSha256": "14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462",
+  "formalApproval": null,
+  "evidence": "Local sealed RC5 candidate preparation only. Requires own Founder personal exact signature, independent review and byte-identical trusted registration. No inherited RC4 approval, no commercial release."
+}
