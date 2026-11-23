@@ -1,0 +1,14 @@
+{
+    "resultSha256":  "7d4e4587cd833a5afb08095b67d123e2ae1db55a5ffe27e13a8b6011617d94af",
+    "result":  {
+                   "action":  "RC2_OWNED_PARTIAL_ROLLBACK",
+                   "durationMs":  10650,
+                   "nativeError":  null,
+                   "error":  "AddonDirectoryStillPresent",
+                   "exitCode":  0,
+                   "installerResumed":  true,
+                   "status":  "FAILED_OR_UNKNOWN"
+               },
+    "backupSha256":  "76b8c091a6d35f1349c8e49401558ce15f9cbe25ec5aba9669db675e01a12ce7",
+    "addonExists":  false
+}

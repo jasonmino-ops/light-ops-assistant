@@ -1,0 +1,30 @@
+[
+    {
+        "sha256":  "d373739fda8472e376e47875028397f8cffa7f3f0ef54bbfc9c835301b50940d",
+        "name":  "v727-rc2-continuation-parent.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "843e571bf09a3f180357632d6ba208d421f611e2df18013e6a6aa7980ff2ae30",
+        "name":  "v727-rc2-continuation-child.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "6e0059defbbc96f4b61a85af56165171975c7c7ba2b9ebe7e7200e434bc74cf0",
+        "name":  "v727-rc2-continuation-register.ps1",
+        "errors":  [
+
+                   ]
+    },
+    {
+        "sha256":  "5b2324f560aa5957ede4e6e464ee4ad8ce6e450e99a0e9890421482006ff1ced",
+        "name":  "v727-rc2-continuation-broker.ps1",
+        "errors":  [
+
+                   ]
+    }
+]
