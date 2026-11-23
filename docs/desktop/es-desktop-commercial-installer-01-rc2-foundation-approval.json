@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "version": "0.3.0-rc.2",
+  "status": "PENDING_FOUNDER_SIGNATURE",
+  "payloadSha256": "af59b18422937702ab04102c71190f52b599a19e12a1f93fc3c811c104eb36bb",
+  "frozenSnapshotSha256": "14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462",
+  "formalApproval": null
+}
