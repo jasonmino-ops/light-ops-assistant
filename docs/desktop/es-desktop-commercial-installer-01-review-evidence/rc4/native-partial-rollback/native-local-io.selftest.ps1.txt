@@ -1,0 +1,42 @@
+# Test actual native adapter journal callbacks ONLY against newly created,
+# fixed task-owned synthetic files. Never calls its constructor, token checks,
+# snapshot, registry, process, upgrade, uninstall or retirement ports.
+param([Parameter(Mandatory=$true)][string]$CorePath,[Parameter(Mandatory=$true)][string]$NativePath)
+$ErrorActionPreference='Stop'
+$core=[IO.File]::ReadAllText($CorePath,(New-Object Text.UTF8Encoding($false,$true)))
+$native=[IO.File]::ReadAllText($NativePath,(New-Object Text.UTF8Encoding($false,$true)))
+. ([ScriptBlock]::Create($core));. ([ScriptBlock]::Create($native))
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC4-Rollback-NativeIO-Selftest-20261123-A'
+if($env:COMPUTERNAME -cne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TestTargetMismatch'}
+Assert-V727RollbackPath $root $true
+if(Test-Path -LiteralPath $root){throw 'RefuseExistingSyntheticTestRoot'}
+[void][IO.Directory]::CreateDirectory($root)
+$ctx=@{Archive=$root};$ports=@{};$helpers=@{}
+foreach($name in @('Assert-V727RollbackPath','Get-V727RollbackFileHash','Assert-V727RollbackCaller',
+ 'Read-V727RollbackRegistry','Read-V727RollbackPending','Get-V727RollbackShortcutHashes',
+ 'Get-V727RollbackComponentMaps','Get-V727RollbackProgramHashes','Get-V727RollbackSnapshot',
+ 'Get-PartialRollbackPins','ConvertTo-PartialRollbackMap','Assert-PartialRollbackMap','Get-PartialRollbackPending')){
+ $helpers[$name]=(Get-Command -CommandType Function -Name $name -ErrorAction Stop).ScriptBlock
+}
+$ast=[ScriptBlock]::Create($native).Ast
+foreach($callback in @('ReadJournal','AppendJournal')){
+ $expected='$ports.'+$callback
+ $found=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -ceq $expected},$true))
+ if($found.Count -ne 1){throw 'AmbiguousNativeCallback'}
+ # Execute this exact captured assignment, not a reimplemented journal model.
+ . ([ScriptBlock]::Create($found[0].Extent.Text))
+}
+$raw='{"purpose":"SYNTHETIC_NATIVE_CALLBACK_TEST_ONLY","index":1}'
+& $ports.AppendJournal 1 $raw
+$rows=@(& $ports.ReadJournal)
+if($rows.Count -ne 1 -or $rows[0] -cne $raw){throw 'NativeCallbackRoundtripMismatch'}
+$before=Get-V727RollbackFileHash (Join-Path $root 'event-01.json')
+$rejected=$false;try{& $ports.AppendJournal 1 'SYNTHETIC_REPLACEMENT_FORBIDDEN'}catch{$rejected=$true}
+if(!$rejected -or (Get-V727RollbackFileHash (Join-Path $root 'event-01.json')) -cne $before){throw 'NativeAuditOverwriteNotRejected'}
+# Deliberate failed publication leaves its create-only staging evidence. No
+# cleanup or retry is performed, matching the native fail-closed contract.
+$extraReject=$false;try{$null=@(& $ports.ReadJournal)}catch{$extraReject=$true}
+if(!$extraReject){throw 'NativeUnknownStagingNotRejected'}
+[pscustomobject]@{suite='ACTUAL_NATIVE_JOURNAL_CALLBACK_OWNED_TEMP_IO';passed=3;failed=0;
+ nativeConstructorInvoked=$false;snapshotRegistryProcessUpgradeUninstallRetirementInvoked=$false;
+ taskOwnedSyntheticDirectory=$root;originalAuditHash=$before;actualRollback='NOT_RUN'}|ConvertTo-Json -Compress

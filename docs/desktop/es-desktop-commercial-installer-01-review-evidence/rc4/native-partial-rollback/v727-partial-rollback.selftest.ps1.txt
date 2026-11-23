@@ -1,0 +1,134 @@
+# Pure-memory tests of the actual core. No Pester, native fallback, registry,
+# task/process launches, profile reads, printer or network ports. CorePath reads
+# only the supplied source under review; no real machine state is inspected.
+param([Parameter(Mandatory=$true)][string]$CorePath)
+$ErrorActionPreference = 'Stop'
+$source = [IO.File]::ReadAllText($CorePath, (New-Object Text.UTF8Encoding($false, $true)))
+. ([ScriptBlock]::Create($source))
+function Assert-Test($Value, [string]$Message) { if (!$Value) { throw ('TEST_ASSERTION:' + $Message) } }
+function New-TestPorts {
+    # GetNewClosure creates a dynamic module; named caller-local functions
+    # are not inherited in Windows PowerShell 5. Capture the assertion port.
+    $assert = ${function:Assert-Test}
+    $pins = Get-PartialRollbackPins
+    $f = @{ Journal = (New-Object 'Collections.Generic.List[string]'); Effects = (New-Object 'Collections.Generic.List[string]')
+        Binding = ('a' * 64); Component = 'RC12'; Protected = $pins.Protected.Clone(); Pending = (Get-PartialRollbackPending)
+        Shortcuts = @{ 'events\event-000001.json' = ('b' * 64); 'files\original.lnk' = ('c' * 64) }
+        EnvironmentVerified = $true; DesktopAbsent = $true; ProcessesAbsent = $true; QueuesAbsent = $true; ManagedLinksAbsent = $false
+        FailUpgradeAfterEffect = $false; FailUninstallAfterEffect = $false; FailAuditStage = ''; FailRetireAfterEffect = $false }
+    $ports = @{}
+    $ports.Inspect = { return @{ Binding = $f.Binding; Component = $f.Component; Protected = $f.Protected.Clone(); Pending = $f.Pending.Clone(); Shortcuts = $f.Shortcuts.Clone()
+        EnvironmentVerified = $f.EnvironmentVerified; DesktopAbsent = $f.DesktopAbsent; ProcessesAbsent = $f.ProcessesAbsent; QueuesAbsent = $f.QueuesAbsent; ManagedLinksAbsent = $f.ManagedLinksAbsent } }.GetNewClosure()
+    $ports.ReadJournal = { $f.Journal.ToArray() }.GetNewClosure()
+    $ports.AppendJournal = { param($Index, $Raw)
+        $e = $Raw | ConvertFrom-Json
+        if ($f.FailAuditStage -ceq $e.stage) { throw 'SYNTHETIC_AUDIT_WRITE_FAILURE' }
+        & $assert ($Index -eq ($f.Journal.Count + 1)) 'append-only-index'
+        [void]$f.Journal.Add($Raw)
+    }.GetNewClosure()
+    $ports.RunUpgrade = {
+        & $assert ((($f.Journal[$f.Journal.Count - 1] | ConvertFrom-Json).stage) -ceq 'UPGRADE_INTENT') 'upgrade-has-durable-intent'
+        [void]$f.Effects.Add('UPGRADE'); $f.Component = 'RC13'; $f.Shortcuts['events\event-000002.json'] = 'd' * 64
+        if ($f.FailUpgradeAfterEffect) { throw 'SYNTHETIC_UPGRADE_RESULT_UNKNOWN' }
+    }.GetNewClosure()
+    $ports.RunUninstall = {
+        & $assert ((($f.Journal[$f.Journal.Count - 1] | ConvertFrom-Json).stage) -ceq 'UNINSTALL_INTENT') 'uninstall-has-durable-intent'
+        [void]$f.Effects.Add('UNINSTALL'); $f.Component = 'ABSENT'; $f.ManagedLinksAbsent = $true
+        if ($f.FailUninstallAfterEffect) { throw 'SYNTHETIC_UNINSTALL_RESULT_UNKNOWN' }
+    }.GetNewClosure()
+    $ports.RemovePendingValue = { param($Name, $Expected)
+        & $assert ((($f.Journal[$f.Journal.Count - 1] | ConvertFrom-Json).stage) -ceq 'RETIRE_INTENT') 'retire-has-durable-intent'
+        # Exact same non-subset map assertions, with no nested function lookup
+        # from the dynamic module and no global function installation.
+        & $assert ($f.Pending.Count -eq $Expected.Count) 'pending-snapshot-count'
+        foreach ($key in $f.Pending.Keys) {
+            & $assert ($Expected.ContainsKey($key) -and $f.Pending[$key] -is [string] -and $f.Pending[$key] -ceq $Expected[$key]) 'pending-snapshot-value'
+        }
+        [void]$f.Effects.Add('RETIRE:' + $Name); $f.Pending.Remove($Name)
+        if ($f.FailRetireAfterEffect) { $f.FailRetireAfterEffect = $false; throw 'SYNTHETIC_RETIRE_RESULT_UNKNOWN' }
+    }.GetNewClosure()
+    return @{ F = $f; Ports = $ports }
+}
+function Step($T, [string]$Phase) { Invoke-V727PartialRollbackStep -Phase $Phase -Ports $T.Ports }
+function Through-Uninstall($T) { $null = Step $T BEGIN; $null = Step $T UPGRADE; $null = Step $T UNINSTALL }
+$results = New-Object 'Collections.Generic.List[object]'
+function Case([string]$CaseName, [scriptblock]$Body) {
+    try { & $Body; [void]$results.Add(@{ name = $CaseName; status = 'PASS' }) }
+    catch { [void]$results.Add(@{ name = $CaseName; status = 'FAIL'; error = $_.Exception.Message }) }
+}
+function Reject([scriptblock]$Body) { $rejected = $false; try { $null = & $Body } catch { $rejected = $true }; Assert-Test $rejected 'must-reject' }
+Case 'four-phases-are-explicit-identity-and-history-preserved' {
+    $t = New-TestPorts; $original = $t.F.Shortcuts.Clone()
+    Assert-Test ((Step $t BEGIN) -ceq 'BEGIN_RECORDED_NO_COMPONENT_EFFECT') 'begin-result'
+    Assert-Test ($t.F.Effects.Count -eq 0) 'begin-no-effect'
+    Assert-Test ((Step $t UPGRADE) -ceq 'UPGRADE_VERIFIED_PENDING_NOT_RETIRED') 'upgrade-result'
+    Assert-Test ($t.F.Pending.Count -eq 4 -and $t.F.Component -ceq 'RC13') 'upgrade-keeps-pending'
+    Assert-Test ((Step $t UNINSTALL) -ceq 'UNINSTALL_VERIFIED_PENDING_NOT_RETIRED') 'uninstall-result'
+    Assert-Test ($t.F.Pending.Count -eq 4 -and $t.F.Component -ceq 'ABSENT') 'uninstall-keeps-pending'
+    Assert-Test ((Step $t RETIRE) -ceq 'EXACT_PENDING_RETIRED_COMPONENTS_ABSENT') 'retire-result'
+    Assert-Test ($t.F.Pending.Count -eq 0 -and $t.F.Journal.Count -eq 7) 'complete-exact-audit'
+    Assert-PartialRollbackMap $t.F.Protected (Get-PartialRollbackPins).Protected
+    foreach ($key in $original.Keys) { Assert-Test ($t.F.Shortcuts[$key] -ceq $original[$key]) 'history-prefix' }
+    $effects = $t.F.Effects.Count; $null = Step $t RETIRE
+    Assert-Test ($effects -eq $t.F.Effects.Count) 'completed-idempotent'
+}
+Case 'missing-port-never-uses-native-fallback' {
+    $t = New-TestPorts; $t.Ports.Remove('RunUpgrade'); Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0) 'no-fallback'
+}
+Case 'retirement-cannot-run-before-removal-proof' {
+    $t = New-TestPorts; $null = Step $t BEGIN; Reject { Step $t RETIRE }; Assert-Test ($t.F.Effects.Count -eq 0) 'no-early-retire'
+}
+foreach ($field in @('EnvironmentVerified', 'DesktopAbsent', 'ProcessesAbsent', 'QueuesAbsent')) {
+    $name = $field
+    Case ('preflight-fails-closed-' + $name) { $t = New-TestPorts; $t.F[$name] = $false; Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0 -and $t.F.Journal.Count -eq 0) 'preflight-no-effect' }
+}
+foreach ($field in @('PendingVersion', 'PendingDesktopPath', 'PendingMode', 'PendingInstallerSha256')) {
+    $name = $field
+    Case ('wrong-exact-pending-' + $name) { $t = New-TestPorts; $t.F.Pending[$name] = 'wrong'; Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0) 'pending-no-effect' }
+}
+Case 'managed-or-unknown-marker-values-are-not-cleared' {
+    $t = New-TestPorts; $t.F.Pending.Managed = 'true'; Reject { Step $t BEGIN }; Assert-Test ($t.F.Pending.Managed -ceq 'true') 'unknown-value-preserved'
+}
+Case 'four-protected-identities-are-mandatory-and-byte-pinned' {
+    foreach ($key in (Get-PartialRollbackPins).Protected.Keys) { $t = New-TestPorts; $t.F.Protected.Remove($key); Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0) 'identity-required' }
+    $t = New-TestPorts; $t.F.Protected['E-Shop Desktop\activation\credential.json'] = '0' * 64; Reject { Step $t BEGIN }
+}
+Case 'truthy-string-preconditions-are-not-boolean-proof' { $t = New-TestPorts; $t.F.QueuesAbsent = 'false'; Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0) 'typed-bool-required' }
+Case 'unknown-component-cannot-be-adopted' { $t = New-TestPorts; $t.F.Component = 'UNKNOWN'; Reject { Step $t BEGIN }; Assert-Test ($t.F.Effects.Count -eq 0) 'unknown-no-effect' }
+Case 'old-source-binding-and-tampered-audit-reject' {
+    $t = New-TestPorts; $null = Step $t BEGIN; $t.F.Binding = 'e' * 64; Reject { Step $t UPGRADE }; Assert-Test ($t.F.Effects.Count -eq 0) 'source-binding'
+    $t = New-TestPorts; $null = Step $t BEGIN; $t.F.Journal[0] = $t.F.Journal[0].Replace('BEGIN', 'UPGRADED'); Reject { Step $t UPGRADE }
+}
+Case 'audit-failure-before-upgrade-prevents-component-effect' {
+    $t = New-TestPorts; $null = Step $t BEGIN; $t.F.FailAuditStage = 'UPGRADE_INTENT'; Reject { Step $t UPGRADE }; Assert-Test ($t.F.Effects.Count -eq 0 -and $t.F.Pending.Count -eq 4) 'write-before-effect'
+}
+Case 'upgrade-result-unknown-resumes-only-exact-complete-rc13' {
+    $t = New-TestPorts; $null = Step $t BEGIN; $t.F.FailUpgradeAfterEffect = $true; Reject { Step $t UPGRADE }
+    Assert-Test ($t.F.Pending.Count -eq 4 -and $t.F.Journal.Count -eq 2) 'unknown-keeps-intent'
+    $t.F.FailUpgradeAfterEffect = $false; $null = Step $t UPGRADE
+    Assert-Test (@($t.F.Effects | Where-Object { $_ -ceq 'UPGRADE' }).Count -eq 1) 'no-repeat-complete-upgrade'
+}
+Case 'interrupted-upgrade-mixed-component-does-not-resume' {
+    $t = New-TestPorts; $null = Step $t BEGIN; $t.F.FailUpgradeAfterEffect = $true; Reject { Step $t UPGRADE }
+    $t.F.Component = 'UNKNOWN'; Reject { Step $t UPGRADE }; Assert-Test ($t.F.Pending.Count -eq 4) 'mixed-stop'
+}
+Case 'uninstall-result-unknown-resumes-absent-component-with-proof' {
+    $t = New-TestPorts; $null = Step $t BEGIN; $null = Step $t UPGRADE; $t.F.FailUninstallAfterEffect = $true; Reject { Step $t UNINSTALL }
+    $t.F.FailUninstallAfterEffect = $false; $null = Step $t UNINSTALL
+    Assert-Test (@($t.F.Effects | Where-Object { $_ -ceq 'UNINSTALL' }).Count -eq 1 -and $t.F.Pending.Count -eq 4) 'no-repeat-complete-uninstall'
+}
+Case 'history-prefix-change-or-remaining-link-blocks-retirement' {
+    $t = New-TestPorts; Through-Uninstall $t; $t.F.Shortcuts['events\event-000001.json'] = 'f' * 64; Reject { Step $t RETIRE }; Assert-Test ($t.F.Pending.Count -eq 4) 'history-preserved'
+    $t = New-TestPorts; Through-Uninstall $t; $t.F.ManagedLinksAbsent = $false; Reject { Step $t RETIRE }; Assert-Test ($t.F.Pending.Count -eq 4) 'link-preserved'
+}
+Case 'partial-retirement-only-resumes-with-own-durable-intent' {
+    $t = New-TestPorts; Through-Uninstall $t; $t.F.FailRetireAfterEffect = $true; Reject { Step $t RETIRE }
+    Assert-Test ($t.F.Pending.Count -eq 3 -and $t.F.Journal.Count -eq 6) 'partial-retire-intent'
+    $null = Step $t RETIRE; Assert-Test ($t.F.Pending.Count -eq 0 -and $t.F.Journal.Count -eq 7) 'partial-resume'
+    Assert-Test (@($t.F.Effects | Where-Object { $_ -clike 'RETIRE:*' }).Count -eq 4) 'each-value-only-once'
+    $t = New-TestPorts; Through-Uninstall $t; $t.F.Pending.Remove('PendingVersion'); Reject { Step $t RETIRE }
+}
+$failed = @($results | Where-Object { $_.status -ceq 'FAIL' }).Count
+[ordered]@{ suite = 'V727_PARTIAL_ROLLBACK_ACTUAL_CORE_FAKE_PORTS'; passed = $results.Count - $failed; failed = $failed; cases = $results.ToArray()
+    nativeBackendInvoked = $false; realRegistryProcessProfileNetworkPrinterAccess = $false; actualRollback = 'NOT_RUN' } | ConvertTo-Json -Depth 8 -Compress
+if ($failed) { exit 1 }

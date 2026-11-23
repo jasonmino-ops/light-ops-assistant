@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "INDEPENDENT-GRANT-REVIEW.md",
+      "sha256": "5c52a2ef98d7d6dbf7007c40895c8dfb1850fbf2921d77f7e6936b5de538d252",
+      "bytes": 1343
+    },
+    {
+      "path": "INDEPENDENT-PRODUCT-REVIEW.md",
+      "sha256": "530c678092170ac665d0442d81f5048299a475f03cbaa97a80fc4b75b3602fc5",
+      "bytes": 1851
+    },
+    {
+      "path": "PENDING-RECOVERY-BLOCKER.md",
+      "sha256": "58de50740186e273a745b4e56dc0afaac774a0d715b8af7f25177de3e3946a29",
+      "bytes": 2237
+    },
+    {
+      "path": "RC4-ADDON-CHECK-MANIFEST.JSON",
+      "sha256": "1da11e0d3b3c8bc49f2eeda58d8cac7f01949183832e449bc9dc751570a729d1",
+      "bytes": 50127
+    },
+    {
+      "path": "RC4-ADDON-FINAL-FULL.LOG",
+      "sha256": "44f539da0f1baabf15364990a4a0c226ea45a5787764a30b1ef1d0b5427f78b4",
+      "bytes": 35046
+    },
+    {
+      "path": "RC4-ADDON-FULL-LOCAL-NETWORK.LOG",
+      "sha256": "729851552a4530120290c54ab7b833ce586d2b59096aa1687acb448e674d7d91",
+      "bytes": 35990
+    },
+    {
+      "path": "RC4-ADDON-FULL.LOG",
+      "sha256": "9714180f42f0405c8e0d1fc7ad2b51bb6f9c116ce11b4359ef0eb6c6758077a2",
+      "bytes": 40476
+    },
+    {
+      "path": "RC4-CHECKPOINT-REPORT.md",
+      "sha256": "b6238385d25bb22936bc8719e43760acaaa80bccbfd705c8f62e02dc152674e7",
+      "bytes": 6983
+    },
+    {
+      "path": "RC4-DESKTOP-TARGETED.LOG",
+      "sha256": "65f4ac5dbb32e8b001381eb9efbe92cd12a0aece354fa9c88b107b2dd3df0382",
+      "bytes": 1463
+    },
+    {
+      "path": "RC4-DESKTOP-TYPECHECK.LOG",
+      "sha256": "65828e8eddd935291cfb31b817d811f392c88eb6bd18edcc8a1c0ef8b56e52a3",
+      "bytes": 54
+    },
+    {
+      "path": "RC4-FINAL-READONLY-PENDING.json",
+      "sha256": "0491af0812cf4e487ee8d5e3815dd2eeb10db16665f91289b3432c380f4dbbd1",
+      "bytes": 1653
+    },
+    {
+      "path": "RC4-FINAL-READONLY-PREFLIGHT.json",
+      "sha256": "47a2f77f46c27b93cbdc08bca737d2288db4cfafefd201eb29b0836f9c04588c",
+      "bytes": 1286
+    },
+    {
+      "path": "RC4-FINAL-READONLY-QUEUES.json",
+      "sha256": "23907b1034cc1df92ea5a4e707777f3885ad513998990154ec5ca53341f07119",
+      "bytes": 399
+    },
+    {
+      "path": "RC4-FROZEN-SUCCESSOR-SIGNING-REQUEST.md",
+      "sha256": "36babdfd95be7741c3b55cb7e3a01b3bfc1934e3ca04bf682e2953fee6f01800",
+      "bytes": 5049
+    },
+    {
+      "path": "RC4-INSTRUMENT-READINESS.md",
+      "sha256": "c07736da4c41b1c86c4748555b08b8ad0fe6a35d8c85323db570224b1e11cf85",
+      "bytes": 2138
+    },
+    {
+      "path": "RC4-MAINTENANCE-FOCUSED.LOG",
+      "sha256": "9d76a8cb93d4adbae2c898ed81bf543e655fae07865b2ba9f14d6574407aed50",
+      "bytes": 5194
+    },
+    {
+      "path": "RC4-PREAPPROVAL-REJECTION.LOG",
+      "sha256": "c9336c61552d7916436d7db5aa31f517af22b9cf5cc344ee3e460da1d422f446",
+      "bytes": 62
+    },
+    {
+      "path": "RC4-PRODUCT-SCOPE.LOG",
+      "sha256": "60477c498f89654d38edcfd6d359005b91c8504e3c5a7ac442260e232c7a71f7",
+      "bytes": 754
+    },
+    {
+      "path": "RC4-READINESS.md",
+      "sha256": "deffa3630793f9dcd1620c95a4bba884d981fa04f25cf7ac7729068c71dbfc75",
+      "bytes": 1996
+    },
+    {
+      "path": "RC4-SHORTCUTS-FINAL.LOG",
+      "sha256": "778508ac3501117bdd30429af6ff9c7d6bf1a57bd865bb0f2f4e4cfb2618aca2",
+      "bytes": 2884
+    },
+    {
+      "path": "RC4-TRAY-COMPILE.LOG",
+      "sha256": "8aaf875aad4c21ce17158fd011979e57a93c7717d33034f97f677077f5400767",
+      "bytes": 59
+    },
+    {
+      "path": "RC4-TRAY-TYPECHECK.LOG",
+      "sha256": "80368f51e421e179c3b84843dbcaa7a4efc79891182dab1594de77131a41c59a",
+      "bytes": 64
+    },
+    {
+      "path": "RUNTIME-INVARIANCE.json",
+      "sha256": "12df80f42cdd08d7d0ebc7044b9a11b949798f023cfec9f56f4c0e7f905b96c1",
+      "bytes": 12179
+    },
+    {
+      "path": "foundation-review.md",
+      "sha256": "d87c6759321ee7ecd8d7c4bd6617e6852fa6b77240135293377857a876f413ec",
+      "bytes": 1790
+    },
+    {
+      "path": "native-partial-rollback/V727-EXACT-PARTIAL-ROLLBACK-ACTION-REQUEST.md",
+      "sha256": "6f2a0b4173598a4a4283f1b9d59345b7d4c0d24220a341b72f9ac3d6ddd5af61",
+      "bytes": 6367
+    },
+    {
+      "path": "native-partial-rollback/broker.ps1.txt",
+      "sha256": "cb098ea302ec521d5644e94fa904f64eab0ab77ac232e2a8b1c9462372ce17cb",
+      "bytes": 5384
+    },
+    {
+      "path": "native-partial-rollback/child.ps1.txt",
+      "sha256": "7a622afc4ac2aa2446c581df6f67db44045d3302b64fbba16e0c4da925a37c6c",
+      "bytes": 5148
+    },
+    {
+      "path": "native-partial-rollback/component-hashes.json.txt",
+      "sha256": "49c4601bf46165ebfdeda827676b293757e343334c5f70425e5446f16ebae4fb",
+      "bytes": 13509
+    },
+    {
+      "path": "native-partial-rollback/harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+      "bytes": 20181
+    },
+    {
+      "path": "native-partial-rollback/native-local-io.selftest.ps1.txt",
+      "sha256": "fed2c7e2bf752c71f48a4f2e7bb1270ad454dc7ebbe263e1961779f1ef1dc983",
+      "bytes": 3160
+    },
+    {
+      "path": "native-partial-rollback/parent.ps1.txt",
+      "sha256": "9d73a93f04073be62ee549fbdd19893bd0c455624e274f4f96a2038b574b0ed9",
+      "bytes": 7549
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-caller-parser-b.py.txt",
+      "sha256": "9a1b0fe2b6e4876880107be37371f7cf2893a7e3351b014b898700fb97f270ce",
+      "bytes": 3910
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-caller-parser-wrapper-b.ps1.txt",
+      "sha256": "cd1c162bc86ce4b31e6296e56a6b47f2a10006669e7fb278bfabc7271392b8e0",
+      "bytes": 2455
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-fake-test-b.py.txt",
+      "sha256": "a3f4e50216aa8f107334897fa484620eb5ed11cf4884def579cfec2b1e96bd4a",
+      "bytes": 4329
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-fake-test-c.py.txt",
+      "sha256": "9876f3c6c9ff31d18c03f7f26e4572aea837df47e2429f409cfc9b42c719ff3b",
+      "bytes": 4329
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-fake-test.py.txt",
+      "sha256": "3072b827984f857265141a4f7e987106a3df98b766f808fea6d03fe9edacae35",
+      "bytes": 3797
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-fake-wrapper-c.ps1.txt",
+      "sha256": "87ec5c9fef803673b9667b217bf7d1796095c9f256cd68c96a285b14790e4d67",
+      "bytes": 2875
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-native-io-test.py.txt",
+      "sha256": "16eb2b376b22a092362b32993e8b2337bc9e1bb65a088b3847fa02ca52622dc1",
+      "bytes": 4237
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-native-io-wrapper.ps1.txt",
+      "sha256": "819c9e45516bef65ad1326f6147be7d39d3942e4efcc0bb78fc4cfd6cfbb2d0d",
+      "bytes": 3129
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-parse-compile-wrapper.ps1.txt",
+      "sha256": "d98a66451c3d3a8ebdfc7472b142bb021cc05f4377a55bb49ea74bcfd602dcb0",
+      "bytes": 2950
+    },
+    {
+      "path": "native-partial-rollback/rc4-rollback-parse-compile.py.txt",
+      "sha256": "f36cf663ea7fa054e7d728bceb971335d4d63eac55e6f3bd8d1c70b7e76e7e10",
+      "bytes": 4070
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-CALLER-PARSE-B.json",
+      "sha256": "a838c9d8de2ab809dc65ce9caf6855476456c65df71780462c4b2c3113008931",
+      "bytes": 940
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-FAKE-A.json",
+      "sha256": "463fe32976b5f43c414b220a5146163529b3a61db3bb8f9c8c908a3e7664692e",
+      "bytes": 3640
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-FAKE-B.json",
+      "sha256": "a829f1aca7b27b2cdc890f28e86bce7e455cb42245e33ee48ae6f86a07528797",
+      "bytes": 2470
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-FAKE-C.json",
+      "sha256": "d9a73aca7bcfde294e1111047bf38bf9596acbdfed398cf8afa5530cdd3de0fb",
+      "bytes": 3194
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-NATIVE-IO-A.json",
+      "sha256": "cc0195c6f6349d28f292711bc6b2dd3bbf74c83da5d4b7551f62c22097d38a9a",
+      "bytes": 1383
+    },
+    {
+      "path": "native-partial-rollback/results/RC4-ROLLBACK-PARSE-COMPILE-A.json",
+      "sha256": "9d8c5c710798d864627ee356474c7912a8d423487a590d8edfbd623ce54b221f",
+      "bytes": 1820
+    },
+    {
+      "path": "native-partial-rollback/review-and-test-results.md",
+      "sha256": "e3d4facb500b37ae3c7b9d554a60587ac56031f0a6c95bfb9ed4ca9fdb1c4b71",
+      "bytes": 2933
+    },
+    {
+      "path": "native-partial-rollback/source-binding.json.txt",
+      "sha256": "888b71e139111e5f4f2532113733b421ecf570abf0492fc892653f159cbfea84",
+      "bytes": 771
+    },
+    {
+      "path": "native-partial-rollback/source-manifest.json",
+      "sha256": "8d8c3a54e30ab5162f9db7fd973d197bb78ecbbf2b6f53c3620d6c4ef780bd42",
+      "bytes": 2545
+    },
+    {
+      "path": "native-partial-rollback/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-partial-rollback/v727-partial-rollback-core.ps1.txt",
+      "sha256": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6",
+      "bytes": 11682
+    },
+    {
+      "path": "native-partial-rollback/v727-partial-rollback-native.ps1.txt",
+      "sha256": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040",
+      "bytes": 22148
+    },
+    {
+      "path": "native-partial-rollback/v727-partial-rollback.selftest.ps1.txt",
+      "sha256": "d752ab2bb8642740eaed2a91b9d4f18901d40088b82caee64fec0f7bb937ac2e",
+      "bytes": 10898
+    },
+    {
+      "path": "rc4-addon-archive-integrity.json",
+      "sha256": "ef9a87d0118f13dbad5fa6cba9ea9b99286b67d1f159b0a043d6eea0d13f6b39",
+      "bytes": 4132
+    },
+    {
+      "path": "rc4-addon-built.json",
+      "sha256": "20aac9dbe8774c1f3f6acee3a514bc8292215df005f317ee2dc450ec860327f4",
+      "bytes": 704
+    },
+    {
+      "path": "rc4-addon-original-build.log",
+      "sha256": "3987a9b0b18e06753997f523c79867b55641062e1e0bb586b7a8cb094ee3c252",
+      "bytes": 502
+    },
+    {
+      "path": "rc4-final-control-plane-readonly.json",
+      "sha256": "3877010c7f60ea3f900d612d3cad0c85319209ab53ed7913c3e6551fd7b00174",
+      "bytes": 302
+    },
+    {
+      "path": "rc4-final-current-production.json",
+      "sha256": "9ed2cb3bdd36c6511f905123c542f5ebf8f9838d0f2a43ecd8f209aa8a85b333",
+      "bytes": 225
+    },
+    {
+      "path": "rc4-foundation-all-exact-artifacts.log",
+      "sha256": "140f85a4d1dfe9bee0f66afc752ced3623d41ee9de21ae0803aaa91d762b8413",
+      "bytes": 20395
+    },
+    {
+      "path": "rc4-foundation-all-pinned-provider.log",
+      "sha256": "5077848b6af7aad86562bf9843b34305fa8abec2b0d307deeddca5e172544cf8",
+      "bytes": 24430
+    },
+    {
+      "path": "rc4-foundation-all.log",
+      "sha256": "f03babf3e6a511001dbcdb704f1713f9cf88e6dadccd3b9d18a237aa22af4f00",
+      "bytes": 4555
+    },
+    {
+      "path": "rc4-grant-main-ci.json",
+      "sha256": "f4953321e5eb6f20d781d19194c0da527e073b7efd26e09e542c4b63c1191f96",
+      "bytes": 57
+    },
+    {
+      "path": "rc4-main-platform-preflight.json",
+      "sha256": "990beba0746ec3711d47ebcedf605d69be693d28ac6b6f9221fb228879d28077",
+      "bytes": 451
+    },
+    {
+      "path": "rc4-pre-admission-lineage.log",
+      "sha256": "67ee21d9eea1016c02226738ecf6b8841efbff9e05e619ae06cb57f02da9243c",
+      "bytes": 415
+    },
+    {
+      "path": "rc4-production-post-admission.json",
+      "sha256": "e5f30fcfac7f51293474be8cdbd5f09262df80b281fb5d002a56c2818cbd1457",
+      "bytes": 153
+    },
+    {
+      "path": "rc4-project-preflight.json",
+      "sha256": "8792af806d3b0cb5f0b4d6b02f42baa0e20bae25b8a4963cf9babfb243bc82c2",
+      "bytes": 174
+    }
+  ]
+}

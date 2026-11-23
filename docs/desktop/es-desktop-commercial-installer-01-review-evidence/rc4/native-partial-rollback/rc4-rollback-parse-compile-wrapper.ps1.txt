@@ -1,0 +1,17 @@
+$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+if($env:COMPUTERNAME -cne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or $PSVersionTable.PSVersion.Major -ne 5){throw 'CompileContextRejected'}
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC4-Rollback-Compile-20261123-A';$expected='{"parent.ps1.txt":"e8b200afe53f59fbdd1ebf33c5f0cf8783b21196553555a5246cd231bbbdeb33","broker.ps1.txt":"787c8d27182d5f49140271dd9ae3fcab2734c9fa89e387e79d76f1267c8a2194","child.ps1.txt":"f54b0487f8de2a413ec54e331acda3d485585bb77b824f479b4db61326559343","v727-partial-rollback-core.ps1.txt":"6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6","v727-partial-rollback-native.ps1.txt":"a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040","native-local-io.selftest.ps1.txt":"fed2c7e2bf752c71f48a4f2e7bb1270ad454dc7ebbe263e1961779f1ef1dc983","harness.cs.txt":"da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842","token-access.cs.txt":"5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"}'|ConvertFrom-Json;$captured=@{};$parses=@();$handles=New-Object 'Collections.Generic.List[IO.FileStream]'
+try {
+foreach($prop in $expected.PSObject.Properties){
+ $stream=[IO.File]::Open((Join-Path $root $prop.Name),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read);$handles.Add($stream)
+ if($stream.Length -gt 65536){throw 'SourceLimit'};$b=New-Object byte[] ([int]$stream.Length);$at=0;while($at -lt $b.Length){$n=$stream.Read($b,$at,$b.Length-$at);if($n -le 0){throw 'SourceReadIncomplete'};$at+=$n}
+ $h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -cne $prop.Value){throw 'CompileSourceHashRejected'}
+ $text=(New-Object Text.UTF8Encoding($false,$true)).GetString($b);$captured[$prop.Name]=$text
+ if($prop.Name.EndsWith('.ps1.txt')){$tok=$null;$err=$null;$null=[Management.Automation.Language.Parser]::ParseInput($text,[ref]$tok,[ref]$err);$parses+=@{file=$prop.Name;sha256=$actual;errors=@($err|ForEach-Object {$_.Message})}}
+}
+if(@($parses|Where-Object {$_.errors.Count -gt 0}).Count){[pscustomobject]@{status='PARSE_FAIL';parses=$parses}|ConvertTo-Json -Depth 6 -Compress;exit 1}
+Add-Type -TypeDefinition $captured['harness.cs.txt'];Add-Type -TypeDefinition $captured['token-access.cs.txt']
+[pscustomobject]@{status='PARSE_AND_COMPILE_ONLY_PASS';utc=[DateTime]::UtcNow.ToString('o');engine=[string]$PSVersionTable.PSVersion;parses=$parses;compiledClasses=@('Rc1Harness/Rc2PrivateTokenDefaults','Rc2TokenAccess');sourceHashes=$expected;nativeMethodsInvoked=$false;parentBrokerChildExecuted=$false;registryProcessProfilePrinterAccess=$false;actualRollback='NOT_RUN'}|ConvertTo-Json -Depth 8 -Compress
+} finally {foreach($handle in $handles){$handle.Dispose()}}
+
+

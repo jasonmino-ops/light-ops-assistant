@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "binding": "93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7",
+  "definition": "SHA256 canonical sorted JSON of exact captured helper/core/native/map source hashes and pinned host/SID/failedOuter; caller/phase wrappers separately pinned by full tool manifest",
+  "filesSha256": {
+    "core.ps1": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6",
+    "native.ps1": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040",
+    "component-hashes.json": "49c4601bf46165ebfdeda827676b293757e343334c5f70425e5446f16ebae4fb",
+    "harness.cs": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+    "token-access.cs": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+  }
+}

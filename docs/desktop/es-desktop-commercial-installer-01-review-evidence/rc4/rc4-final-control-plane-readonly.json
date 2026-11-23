@@ -1,0 +1,13 @@
+{
+  "observed": "2026-11-23T10:51Z",
+  "source": "Supabase bounded SELECT",
+  "storeCode": "ST04C05602",
+  "mode": "V3_ACTIVE",
+  "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+  "ownerEpoch": 1,
+  "stateVersion": 4744,
+  "jobs": 7,
+  "pending": 7,
+  "physicalOutcome": "UNKNOWN",
+  "mutation": false
+}

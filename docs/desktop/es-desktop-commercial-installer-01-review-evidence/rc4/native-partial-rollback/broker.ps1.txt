@@ -1,0 +1,34 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC4-Partial-Rollback-20261123'
+if(@('BEGIN','UPGRADE','UNINSTALL','RETIRE') -cnotcontains $phase){throw 'PhaseRejected'}
+function Read-Sealed([string]$name,[string]$sha){$bytes=[IO.File]::ReadAllBytes((Join-Path $root $name));if($bytes.Length -gt 65536){throw 'SourceLimit'};$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -cne $sha){throw 'InputSourceSHARejected'};return (New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)}
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'PhaseDeadlineExpired'}
+$once=[IO.File]::Open((Join-Path $root ($phase+'-RUN.ONCE')),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);$once.Dispose()
+try {
+ Add-Type -TypeDefinition (Read-Sealed 'harness.cs' 'da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842')
+ $child=(Read-Sealed 'child.ps1' '7a622afc4ac2aa2446c581df6f67db44045d3302b64fbba16e0c4da925a37c6c').Replace('__PHASE__',$phase)
+ [uint32]$p=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$p);if(!$p){throw 'MissingActualShell'}
+ $exe='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+ $childBytes=[Text.Encoding]::UTF8.GetBytes($child);if($childBytes.Length -gt 65536){throw 'ChildSourceLimit'}
+ $h=[Security.Cryptography.SHA256]::Create();try{$childSha=[BitConverter]::ToString($h.ComputeHash($childBytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
+ $memory=New-Object IO.MemoryStream;$zip=New-Object IO.Compression.GZipStream($memory,[IO.Compression.CompressionMode]::Compress,$true)
+ try{$zip.Write($childBytes,0,$childBytes.Length)}finally{$zip.Dispose()};$packed=[Convert]::ToBase64String($memory.ToArray());$memory.Dispose()
+ $loader=@'
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';$deadline='DEADLINE'
+$in=[Convert]::FromBase64String('PACKED');$memory=New-Object IO.MemoryStream(,$in);$zip=New-Object IO.Compression.GZipStream($memory,[IO.Compression.CompressionMode]::Decompress);$out=New-Object IO.MemoryStream
+try{$buffer=New-Object byte[] 4096;while(($n=$zip.Read($buffer,0,$buffer.Length)) -gt 0){if($out.Length+$n -gt 65536){throw 'TransportLimit'};$out.Write($buffer,0,$n)};$bytes=$out.ToArray();$h=[Security.Cryptography.SHA256]::Create();try{$sha=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($sha -cne 'CHILD_SHA'){throw 'TransportSourceHashMismatch'};$text=(New-Object Text.UTF8Encoding($false,$true)).GetString($bytes);& ([ScriptBlock]::Create($text))}finally{$zip.Dispose();$memory.Dispose();$out.Dispose()}
+'@
+ $loader=$loader.Replace('DEADLINE',$deadline).Replace('PACKED',$packed).Replace('CHILD_SHA',$childSha)
+ $cmd='"'+$exe+'" -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($loader))
+ if($cmd.Length -gt 32000){throw 'ChildArgumentsTooLong'}
+ $reportPath=Join-Path $root ($phase+'-CHILD-CONTEXT.json');if(Test-Path -LiteralPath $reportPath){throw 'RefuseStaleChildReport'}
+ $started=[DateTime]::UtcNow;$result=[Rc1Harness]::LaunchProbe($p,$exe,$cmd,$root)
+ $report=[IO.File]::ReadAllText($reportPath,[Text.Encoding]::UTF8)|ConvertFrom-Json;$observed=[Rc1Harness]::LastObserved
+ if($result -cne 'ChildExit=0' -or $report.probePass -ne $true -or $report.runNonce -cne ('RC4-PARTIAL-ROLLBACK-'+$phase) -or $report.pid -ne $observed['pid'] -or $report.sid -cne $observed['sid'] -or $report.session -ne $observed['session'] -or (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc -lt $started){throw 'UnboundChildReport'}
+ $resultPath=Join-Path $root ($phase+'-RESULT.json')
+ $phaseReport=[IO.File]::ReadAllText($resultPath,[Text.Encoding]::UTF8)|ConvertFrom-Json
+ $expected=@{BEGIN='BEGIN_RECORDED_NO_COMPONENT_EFFECT';UPGRADE='UPGRADE_VERIFIED_PENDING_NOT_RETIRED';UNINSTALL='UNINSTALL_VERIFIED_PENDING_NOT_RETIRED';RETIRE='EXACT_PENDING_RETIRED_COMPONENTS_ABSENT'}
+ if($phaseReport.status -cne 'PHASE_VERIFIED' -or $phaseReport.phase -cne $phase -or $phaseReport.runNonce -cne ('RC4-PARTIAL-ROLLBACK-'+$phase) -or $phaseReport.sourceBinding -cne '93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7' -or $phaseReport.result -cne $expected[$phase] -or $phaseReport.pid -ne $observed['pid'] -or $phaseReport.sid -cne $observed['sid'] -or $phaseReport.session -ne $observed['session'] -or [DateTime]::Parse($phaseReport.startedUtc).ToUniversalTime() -lt $started -or [DateTime]::Parse($phaseReport.observedUtc).ToUniversalTime() -lt [DateTime]::Parse($phaseReport.startedUtc).ToUniversalTime() -or (Get-Item -LiteralPath $resultPath).LastWriteTimeUtc -lt $started){throw 'UnboundPhaseResult'}
+ [IO.File]::WriteAllText((Join-Path $root ($phase+'-OBSERVER.json')),($observed|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+ [IO.File]::WriteAllText((Join-Path $root ($phase+'-PRIVATE-TOKEN-SECURITY.json')),([Rc1Harness]::LastPrivateTokenSecurity|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+} catch {[Console]::WriteLine('ROLLBACK_BROKER_FAILED_OR_UNKNOWN');exit 1}

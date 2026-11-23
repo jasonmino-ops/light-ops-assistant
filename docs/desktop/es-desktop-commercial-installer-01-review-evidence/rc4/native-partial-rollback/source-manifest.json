@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "purpose": "ONE_TIME_V727_EXACT_PARTIAL_ROLLBACK_SOURCE_CANDIDATE",
+  "actualActionAuthorization": "PENDING_FOUNDER_DECISION",
+  "sourceBinding": "93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7",
+  "host": "PC-20260119FZUI",
+  "tailscale": "100.108.88.51",
+  "sid": "S-1-5-21-2940716421-1445443513-1004396770-500",
+  "taskRoot": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Partial-Rollback-20261123",
+  "phases": [
+    "BEGIN",
+    "UPGRADE",
+    "UNINSTALL",
+    "RETIRE"
+  ],
+  "execution": "One selected phase per manual controller invocation; own fresh report/runonce, no automatic chaining or retry; UNKNOWN stops for read-only investigation.",
+  "runtimeFiles": {
+    "parent.ps1": {
+      "evidenceFile": "parent.ps1.txt",
+      "sha256": "9d73a93f04073be62ee549fbdd19893bd0c455624e274f4f96a2038b574b0ed9"
+    },
+    "broker.ps1": {
+      "evidenceFile": "broker.ps1.txt",
+      "sha256": "cb098ea302ec521d5644e94fa904f64eab0ab77ac232e2a8b1c9462372ce17cb"
+    },
+    "child.ps1": {
+      "evidenceFile": "child.ps1.txt",
+      "sha256": "7a622afc4ac2aa2446c581df6f67db44045d3302b64fbba16e0c4da925a37c6c"
+    },
+    "core.ps1": {
+      "evidenceFile": "v727-partial-rollback-core.ps1.txt",
+      "sha256": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6"
+    },
+    "native.ps1": {
+      "evidenceFile": "v727-partial-rollback-native.ps1.txt",
+      "sha256": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040"
+    },
+    "component-hashes.json": {
+      "evidenceFile": "component-hashes.json.txt",
+      "sha256": "49c4601bf46165ebfdeda827676b293757e343334c5f70425e5446f16ebae4fb"
+    },
+    "harness.cs": {
+      "evidenceFile": "harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842"
+    },
+    "token-access.cs": {
+      "evidenceFile": "token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    }
+  },
+  "privateToken": "Reuse unchanged previously approved private restricted Medium token creation/default-DACL helper only; never change original token/account/UAC/system/profile ACL.",
+  "oldOuterInstallerSha256": "e00b391db1a1561e0765985864901b6ed608b6fc742b71b13ebfcf7e5410166b",
+  "addonRepairInstallerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+  "productOrInstallerComponent": false,
+  "commercialReleaseAuthorized": false,
+  "actualRollbackExecuted": false
+}
