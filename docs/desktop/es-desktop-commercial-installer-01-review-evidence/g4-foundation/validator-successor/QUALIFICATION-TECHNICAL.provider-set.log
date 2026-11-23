@@ -1,0 +1,3 @@
+Error: QUALIFICATION_PROVIDER_FILE_SET
+    at fail (file:///private/tmp/es-desktop-rc1-validator-v1/qualify.mjs:22:25)
+    at main (file:///private/tmp/es-desktop-rc1-validator-v1/qualify.mjs:71:155)

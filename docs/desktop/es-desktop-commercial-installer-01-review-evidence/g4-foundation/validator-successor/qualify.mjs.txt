@@ -1,0 +1,81 @@
+// Artifact-specific READ-ONLY qualification instrument. It never builds,
+// repairs, signs, installs or publishes an executable. Original build exit1 is retained.
+import {readFileSync,writeFileSync,mkdtempSync,rmSync,readdirSync,lstatSync} from 'node:fs'
+import {execFileSync,spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {createRequire} from 'node:module'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {verifySingleInstaller} from './verify-original-checks.mjs'
+import {inspectCandidateInstaller,APPROVED_ADDON} from './desktop-nsis-profile.mjs'
+import {createEmbeddedManifest,verifyAddonInput} from '/private/tmp/es-desktop-rc1-verification-source-d3af480e/desktop/scripts/single-installer-contract.mjs'
+import {candidateEnvironment,inspectUnsignedPe} from '/private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs'
+const ROOT='/Users/jason/.codex/worktrees/99a3/light-ops-assistant'
+const SOURCE='/private/tmp/es-desktop-rc1-verification-source-d3af480e'
+const BUILD='d3af480ea94dc96b73456dc21d84dc785e9557c4'
+const EXPECTED='2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022'
+const INSTALLER=ROOT+'/desktop/release/E-Shop-Desktop-Setup-0.3.0-rc.1.exe'
+const ADDON_ROOT='/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/partial-add-on'
+const REPORT='/private/tmp/es-desktop-rc1-validator-v1/technical-report.json'
+const req=createRequire(ROOT+'/desktop/package.json'),asar=req('@electron/asar')
+const hash=b=>createHash('sha256').update(b).digest('hex')
+const fail=code=>{throw new Error('QUALIFICATION_'+code)}
+const env=candidateEnvironment()
+function regular(file){if(!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())fail('NON_REGULAR_INPUT');return readFileSync(file)}
+function git(root,args){return execFileSync('git',args,{cwd:root,env,encoding:'utf8'}).trim()}
+function files(dir,prefix=''){
+ const r={}
+ for(const e of readdirSync(dir,{withFileTypes:true})){
+  if(e.isSymbolicLink())fail('SYMLINK_INPUT')
+  const p=path.join(dir,e.name),name=prefix+e.name
+  if(e.isDirectory())Object.assign(r,files(p,name+'/'));else r[name]=hash(regular(p))
+ }return r
+}
+async function main(){
+ if(git(SOURCE,['rev-parse','HEAD'])!==BUILD||git(SOURCE,['status','--porcelain']))fail('SOURCE_CONTEXT')
+ if(git(ROOT,['rev-parse','origin/main'])!=='55b7dfff47a95f33ee6267dfd9137ef6444d918b')fail('TRUSTED_MAIN_CONTEXT')
+ const raw=regular(INSTALLER);if(hash(raw)!==EXPECTED)fail('UNRECOGNIZED_ARTIFACT')
+ const addonManifest=ADDON_ROOT+'/candidate-build-manifest.json'
+ const addonFile=ADDON_ROOT+'/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe'
+ if(hash(regular(addonFile))!==APPROVED_ADDON)fail('ADDON_HASH')
+ const addon=await verifyAddonInput(addonFile,addonManifest)
+ const expected=createEmbeddedManifest({desktopSourceCommit:BUILD,addon})
+ const verified=await verifySingleInstaller(INSTALLER,expected)
+ if(verified.installerSha256!==EXPECTED)fail('ARTIFACT_CHANGED_DURING_ORIGINAL_CHECKS')
+ // All original manifest/hash/source checks above have run, unchanged.
+ const inspected=inspectCandidateInstaller(raw)
+ if(inspected.preflightAddonSha256!==addon.installerSha256)fail('PREFLIGHT_RESOURCE_MISMATCH')
+ const temp=mkdtempSync('/private/tmp/es-desktop-qualified-archive-')
+ try{
+  const archive=path.join(temp,'application.7z');writeFileSync(archive,inspected.applicationArchives[0],{flag:'wx'})
+  const binary=await req('builder-util').getPath7za()
+  const args=['l','-slt','-bd','-bso0','-bsp0','-bse2',archive]
+  const listed=spawnSync(binary,args,{env,encoding:'utf8',maxBuffer:16*1024*1024});if(listed.status!==0)fail('ARCHIVE_LIST')
+  const records=listed.stdout.split(/\r?\n\r?\n/).map(block=>Object.fromEntries(block.split(/\r?\n/).filter(x=>x.includes(' = ')).map(x=>{let i=x.indexOf(' = ');return[x.slice(0,i),x.slice(i+3)]})))
+  const members=records.filter(x=>x.Path&&x.Size!==undefined&&!x.Type&&x.Folder!=='+'&&!String(x.Attributes??'').trimStart().startsWith('D')).map(x=>x.Path.replaceAll('\\','/'))
+  const extract=member=>{if(!members.includes(member)||member.includes('..')||member.startsWith('/'))fail('UNKNOWN_MEMBER');const r=spawnSync(binary,['x','-so','-bd','-bso0','-bsp0','-bse2',archive,member],{env,maxBuffer:512*1024*1024});if(r.status!==0||!r.stdout.length)fail('EXTRACT');return r.stdout}
+  const asarBytes=extract('resources/app.asar'),asarFile=path.join(temp,'app.asar');writeFileSync(asarFile,asarBytes,{flag:'wx'})
+  const unpacked=ROOT+'/desktop/release/win-unpacked'
+  if(hash(asarBytes)!==hash(regular(unpacked+'/resources/app.asar')))fail('ASAR_UNPACKED_MISMATCH')
+  const pe=extract('E-Shop Desktop.exe');inspectUnsignedPe(pe,0x8664)
+  if(hash(pe)!==hash(regular(unpacked+'/E-Shop Desktop.exe')))fail('EXECUTABLE_UNPACKED_MISMATCH')
+  const packageJson=JSON.parse(asar.extractFile(asarFile,'package.json'))
+  if(packageJson.name!=='eshop-desktop'||packageJson.version!=='0.3.0-rc.1'||packageJson.main!=='dist/main/main.js')fail('DESKTOP_METADATA')
+  const entries=asar.listPackage(asarFile).map(x=>x.replace(/^\//,''))
+  const actualDist=entries.filter(x=>x.startsWith('dist/')&&!asar.statFile(asarFile,x).files)
+  const dist=files(SOURCE+'/desktop/dist')
+  for(const name of actualDist)if(hash(asar.extractFile(asarFile,name))!==dist[name.slice(5)])fail('DESKTOP_COMPILED_HASH')
+  if(JSON.stringify(actualDist.map(x=>x.slice(5)).sort())!==JSON.stringify(Object.keys(dist).filter(x=>!x.endsWith('.d.ts')).sort()))fail('DESKTOP_COMPILED_SET')
+  const inputs=JSON.parse(regular(SOURCE+'/docs/desktop/es-desktop-commercial-installer-01-rc1-foundation-build-inputs.json'))
+  const expectedProvider=Object.fromEntries(Object.entries(inputs.provider.artifactFileSha256).filter(([n])=>n==='package.json'||n.startsWith('dist/')||n.startsWith('node_modules/@eshop/hrt-contract/')))
+  const prefix='resources/eshop-windows-provider/'
+  if(JSON.stringify(members.filter(x=>x.startsWith(prefix)).map(x=>x.slice(prefix.length)).sort())!==JSON.stringify(Object.keys(expectedProvider).sort()))fail('PROVIDER_FILE_SET missing='+JSON.stringify(Object.keys(expectedProvider).filter(x=>!members.includes(prefix+x)))+' extra='+JSON.stringify(members.filter(x=>x.startsWith(prefix)&&!Object.hasOwn(expectedProvider,x.slice(prefix.length)))))
+  let n=0;for(const [member,expectedHash]of Object.entries(expectedProvider)){if(hash(extract(prefix+member))!==expectedHash)fail('PROVIDER_FILE_HASH');if(++n%20===0)process.stdout.write('Provider files verified '+n+'\n')}
+  const resourceAddon=extract('resources/network-print-addon/'+addon.installerFile)
+  if(hash(resourceAddon)!==APPROVED_ADDON||hash(resourceAddon)!==inspected.preflightAddonSha256)fail('ADDON_COPIES_DIFFER')
+  const report={schemaVersion:1,instrument:'DESKTOP-RC1-READONLY-QUALIFICATION-V1',technicalResult:'PASS',independentInstrumentQualification:'PENDING_SEPARATE_REVIEW_RECORD',artifact:{path:INSTALLER,bytes:raw.length,sha256:EXPECTED,version:'0.3.0-rc.1'},originalCanonicalCommand:{exitCode:1,postBuildError:'ADDON_INVALID_NSIS',notRelabelledPass:true},artifactBuildSource:BUILD,sourceTree:git(SOURCE,['rev-parse','HEAD^{tree}']),signedRuleSource:'26dbd2c27264d961f91308dd31c2ec8bead15bda',trustedMain:'55b7dfff47a95f33ee6267dfd9137ef6444d918b',nsis:{outer:inspected.installer,uninstaller:inspected.uninstaller,preflightAddonSha256:inspected.preflightAddonSha256,archiveSha256:hash(inspected.applicationArchives[0])},originalChecks:verified,desktop:{asarSha256:hash(asarBytes),executableSha256:hash(pe),compiledFilesMatched:actualDist.length,packageJson},provider:{sourceCommit:inputs.provider.sourceCommit,filesMatched:n,expectedFileSHA256:expectedProvider},addon:{sourceManifestSha256:hash(regular(addonManifest)),installerSha256:addon.installerSha256,standaloneEqualsResource:true},toolSourceSha256:Object.fromEntries(['qualify.mjs','desktop-nsis-profile.mjs','verify-original-checks.mjs','profile.test.mjs'].map(f=>[f,hash(regular(path.join(path.dirname(fileURLToPath(import.meta.url)),f)))])),dependencySha256:{sevenZip:hash(regular(binary)),asarEntry:hash(regular(req.resolve('@electron/asar'))),builderUtilEntry:hash(regular(req.resolve('builder-util')))},testOnly:true,releaseReady:false,published:false,installerExecuted:false}
+  if(hash(regular(INSTALLER))!==EXPECTED)fail('ARTIFACT_CHANGED_DURING_QUALIFICATION')
+  writeFileSync(REPORT,JSON.stringify(report,null,2)+'\n',{flag:'wx'});console.log('TECHNICAL_INSPECTION_PASS; independent qualification pending; report '+REPORT)
+ }finally{rmSync(temp,{recursive:true,force:true})}
+}
+main().catch(e=>{console.error(e.stack);process.exitCode=1})

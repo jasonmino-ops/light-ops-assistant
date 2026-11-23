@@ -1,0 +1,24 @@
+✔ correct Desktop profile accepts exactly one approved nested installer and uninstaller (1.405458ms)
+✔ original Add-on-only inspector reproduces the false rejection (0.359042ms)
+✔ unknown nested installer is rejected (0.173667ms)
+✔ duplicate exact preflight installer is rejected (0.901125ms)
+✔ missing preflight is rejected (0.186167ms)
+✔ missing uninstaller is rejected (0.294042ms)
+✔ duplicate uninstaller is rejected (0.369958ms)
+✔ extra application archive is rejected (0.579708ms)
+✔ missing application archive is rejected (0.336166ms)
+✔ unsupported inner flags are rejected (0.338291ms)
+✔ outer CRC corruption is rejected (0.17175ms)
+✔ inner uninstaller CRC corruption is rejected even with valid outer CRC (0.256083ms)
+✔ unsigned PE guard rejects an Authenticode directory (0.245458ms)
+✔ compressed input must be exhausted (0.514042ms)
+✔ block count limit is retained (1.768084ms)
+✔ complete NSIS signatures with truncated headers are rejected with valid outer CRC (2.636333ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.829208

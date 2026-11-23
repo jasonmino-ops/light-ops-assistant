@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "instrument": "DESKTOP-RC1-READONLY-QUALIFICATION-V1",
+  "status": "QUALIFIED_LOCAL_INTERNAL_ARTIFACT_INSPECTION",
+  "authority": "Founder Autonomous Engineering Completion: minimum in-scope validation correction/tests/independent review, INTERNAL TEST ONLY",
+  "doesNotClaimFounderPersonallySignedValidator": true,
+  "sourceToolDirectory": "/private/tmp/es-desktop-rc1-validator-v1",
+  "codeAsInertEvidenceOnly": true,
+  "notDocsOnlyException": true,
+  "notImportedIntoProduct": true,
+  "artifact": {
+    "path": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop/release/E-Shop-Desktop-Setup-0.3.0-rc.1.exe",
+    "bytes": 310660008,
+    "sha256": "2730b85d0e19a496c31d84bf5c090d57e3f36fbf1528c2275c8d87a613b61022",
+    "version": "0.3.0-rc.1"
+  },
+  "artifactBuildSource": "d3af480ea94dc96b73456dc21d84dc785e9557c4",
+  "signedApplicationRuleSource": "26dbd2c27264d961f91308dd31c2ec8bead15bda",
+  "signedApplicationPayload": "725a4842be52a080cb1d329196d101fa32bd0787e5ffc2d76fb64d570676d6f9",
+  "frozenApplicationSnapshot": "14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462",
+  "mainContext": "55b7dfff47a95f33ee6267dfd9137ef6444d918b",
+  "toolSourceSHA256": {
+    "qualify.mjs": "32c91ad6dfd8b02e538a551d8067cdb4d072c73a73a048e1f31bdca899c25a28",
+    "desktop-nsis-profile.mjs": "f062830880f927c3d7e5dfb6af57eaf902fda22b4b2097882b6d60fa6e68e380",
+    "verify-original-checks.mjs": "36cf6a775e80ce3d111c90d313bd335428717b4ef8cc5fc67da940811de83936",
+    "profile.test.mjs": "4727d19f160a5a62458a8292d9a878813d0fe0e8d9ee4d14af216781c4ddc397"
+  },
+  "dependencySHA256": {
+    "sevenZip": "6f4dd78a82cf574f49118d99be620fd3edcfa9e48971d8523816b7ed20419c47",
+    "asarEntry": "91e89e96324626b140f3e897dffaca6e3cbb1135c4192ce6ceaa0e84af4ba152",
+    "builderUtilEntry": "106d9fac66b1c4f666c98cde9bdf5d5b1745c7f240c1385b0e4e3ebda4d794f8"
+  },
+  "technicalReportSHA256": "e552f9b0c2499187634aa4c7a6d503b540010e2226699b70b298bb2b78c73e3b",
+  "negativeTests": {
+    "pass": 16,
+    "fail": 0,
+    "skip": 0
+  },
+  "canonicalCommandExitCode": 1,
+  "canonicalValidationFailureRetained": true,
+  "intendedUse": "only technical artifact inspection of this exact SHA; does not change or supersede formal signing/release/auth/Scope guards",
+  "applicationSourceOrFoundationRecordChanged": false,
+  "installerExecuted": false,
+  "CIOrFIELDOrCommercialAcceptanceClaimed": false,
+  "priorReview": {
+    "result": "FAIL",
+    "blockingIssue": "complete-signature truncated inner NSIS silently skipped",
+    "disposition": "off+20 recognition restored; 20\u201327-byte negative coverage added; awaiting independent re-review"
+  },
+  "independentReview": {
+    "result": "PASS",
+    "actor": "Codex",
+    "reviewer": "/root/qualification_instrument_review",
+    "reviewedPreparedRegistrationSHA256": "caa1315b2e83d5089d4875f8b1cd354725ff52c061734e73c0cae536aee68731",
+    "reviewRecord": "REVIEW-ROUND-2.md",
+    "reviewRecordSHA256": "b66ddcbf0a216bf0ec745bb35ce34caa019e7c18aa5e0890ee79cf97304a8569",
+    "scope": "only exact instrument and exact installer; not formal canonical build PASS"
+  }
+}

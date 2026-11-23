@@ -1,0 +1,473 @@
+✖ correct Desktop profile accepts exactly one approved nested installer and uninstaller (0.858167ms)
+✖ original Add-on-only inspector reproduces the false rejection (0.799916ms)
+✖ unknown nested installer is rejected (0.19375ms)
+✖ duplicate exact preflight installer is rejected (0.221083ms)
+✖ missing preflight is rejected (0.510167ms)
+✖ missing uninstaller is rejected (0.14925ms)
+✖ duplicate uninstaller is rejected (0.1835ms)
+✖ extra application archive is rejected (0.139167ms)
+✖ missing application archive is rejected (0.685958ms)
+✖ unsupported inner flags are rejected (0.304416ms)
+✖ outer CRC corruption is rejected (0.1435ms)
+✖ inner uninstaller CRC corruption is rejected even with valid outer CRC (0.208625ms)
+✖ unsigned PE guard rejects an Authenticode directory (0.183875ms)
+✖ compressed input must be exhausted (0.482ms)
+✖ block count limit is retained (0.989083ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 0
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.03625
+
+✖ failing tests:
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:25:1
+✖ correct Desktop profile accepts exactly one approved nested installer and uninstaller (0.858167ms)
+  Error: ADDON_INVALID_PE
+      at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+      at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+      at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+      at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+      at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:26:11)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:28:1
+✖ original Add-on-only inspector reproduces the false rejection (0.799916ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /ADDON_INVALID_NSIS/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:28:81)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectCandidateInstaller (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:430:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:28:92
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:28:81)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /ADDON_INVALID_NSIS/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:29:1
+✖ unknown nested installer is rejected (0.19375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /UNKNOWN_NESTED_INSTALLER/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:29:56)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:29:67
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:29:56)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /UNKNOWN_NESTED_INSTALLER/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:30:1
+✖ duplicate exact preflight installer is rejected (0.221083ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /PREFLIGHT_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:30:67)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:30:78
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:30:67)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /PREFLIGHT_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:31:1
+✖ missing preflight is rejected (0.510167ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /PREFLIGHT_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:31:49)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:31:60
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:31:49)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /PREFLIGHT_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:32:1
+✖ missing uninstaller is rejected (0.14925ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /UNINSTALLER_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:32:51)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:32:62
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:32:51)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /UNINSTALLER_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:33:1
+✖ duplicate uninstaller is rejected (0.1835ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /UNINSTALLER_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:33:53)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:33:64
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:33:53)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /UNINSTALLER_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:34:1
+✖ extra application archive is rejected (0.139167ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /APPLICATION_ARCHIVE_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:34:57)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:34:68
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:34:57)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /APPLICATION_ARCHIVE_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:35:1
+✖ missing application archive is rejected (0.685958ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /APPLICATION_ARCHIVE_COUNT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:35:59)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:35:70
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:35:59)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /APPLICATION_ARCHIVE_COUNT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:36:1
+✖ unsupported inner flags are rejected (0.304416ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /UNSUPPORTED_FLAGS/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:36:56)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:36:67
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:36:56)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /UNSUPPORTED_FLAGS/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:37:1
+✖ outer CRC corruption is rejected (0.1435ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /CRC_MISMATCH/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:38:45)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:38:56
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:38:45)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /CRC_MISMATCH/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:40:1
+✖ inner uninstaller CRC corruption is rejected even with valid outer CRC (0.208625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /CRC_MISMATCH/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:41:60)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:41:71
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:41:60)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /CRC_MISMATCH/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:43:1
+✖ unsigned PE guard rejects an Authenticode directory (0.183875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /UNEXPECTED_SIGNATURE/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:45:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:45:21
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:45:10)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /UNEXPECTED_SIGNATURE/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:47:1
+✖ compressed input must be exhausted (0.482ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /COMPRESSED_INPUT_REMAINDER/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:47:54)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:47:65
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:47:54)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /COMPRESSED_INPUT_REMAINDER/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../../../../../private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:48:1
+✖ block count limit is retained (0.989083ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /BLOCK_LIMIT/. Input:
+
+  'Error: ADDON_INVALID_PE'
+
+      at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:48:49)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: ADDON_INVALID_PE
+        at fail (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:26:30)
+        at peOverlayOffset (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:378:97)
+        at inspectUnsignedPe (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:383:18)
+        at verifyNsisBinary (file:///private/tmp/es-desktop-rc1-verification-source-d3af480e/e-shop-tray/scripts/build-network-addon.mjs:392:18)
+        at inspectDesktopProfile (file:///private/tmp/es-desktop-rc1-validator-v1/desktop-nsis-profile.mjs:49:21)
+        at file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:48:60
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///private/tmp/es-desktop-rc1-validator-v1/profile.test.mjs:48:49)
+        at Test.runInAsyncScope (node:async_hooks:228:14),
+    expected: /BLOCK_LIMIT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
