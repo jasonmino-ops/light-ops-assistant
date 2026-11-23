@@ -701,9 +701,17 @@ const silentShortcutArgs = process.argv.filter(value => value === '--silent-shor
 let desktopInstallPhase: DesktopInstallPhase = 'legacy'
 let invalidDesktopInstallPhase = false
 try { desktopInstallPhase = shortcutInstallPhase(process.argv) } catch { invalidDesktopInstallPhase = true }
-const installerUpgradeArgs = process.argv.slice(2).filter(value => value === '--installer-upgrade')
-const installerUpgradeMode = installerUpgradeArgs.length === 1 && process.argv.slice(2).length === 1
-const invalidInstallerUpgradeArgs = process.argv.includes('--installer-upgrade') && !installerUpgradeMode
+function installerUpgradeIntent(argv: readonly string[], defaultApp: boolean): 'none' | 'valid' | 'invalid' {
+  const requests = argv.filter(value => value === '--installer-upgrade')
+  if (!requests.length) return 'none'
+  // Packaged Electron has only the executable prefix; defaultApp also has
+  // the application path. Never accept a maintenance flag with other intents.
+  const args = argv.slice(defaultApp ? 2 : 1)
+  return requests.length === 1 && args.length === 1 && args[0] === '--installer-upgrade' ? 'valid' : 'invalid'
+}
+const installerUpgrade = installerUpgradeIntent(process.argv, process.defaultApp === true)
+const installerUpgradeMode = installerUpgrade === 'valid'
+const invalidInstallerUpgradeArgs = installerUpgrade === 'invalid'
 const helperMode = helper.length === 1 && !process.argv.some(value => ['--cashier', '--manage', '--background', '--settings-only'].includes(value))
   && (silentShortcutArgs.length === 0 || (helper[0] === '--install-shortcuts' && silentShortcutArgs.length === 1))
 // Reject conflicting cold-start intents before dependency initialization or
@@ -751,8 +759,15 @@ else if (helperMode) {
   }).catch(() => app.exit(8))
 } else {
   app.on('second-instance', (_event, argv) => {
+    const upgrade = installerUpgradeIntent(argv, process.defaultApp === true)
+    if (upgrade === 'invalid') {
+      // A malformed maintenance request must not terminate the resident or
+      // fall through to binding retries / normal printing activation.
+      lastCode = 'ADDON_INSTALLER_UPGRADE_ARGUMENTS_REJECTED'
+      return
+    }
     if (argv.some(value => ['--install-shortcuts', '--uninstall-shortcuts'].includes(value))) return
-    if (argv.includes('--installer-upgrade')) {
+    if (upgrade === 'valid') {
       void app.whenReady().then(async () => {
         try { await safeExitForInstallerUpgrade() }
         catch (error) { lastCode = error instanceof Error ? error.message : 'ADDON_SAFE_EXIT_FAILED'; showWindow() }

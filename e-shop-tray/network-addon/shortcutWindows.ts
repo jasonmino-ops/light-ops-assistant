@@ -127,7 +127,7 @@ export async function desktopRegistration(snapshot: RegistrySnapshot): Promise<D
 export async function managedDesktopRegistration(snapshot: RegistrySnapshot): Promise<DesktopRegistration | null> {
   const row = uniqueRow(snapshot, MANAGED_DESKTOP_KEY.slice(9))
   if (!row) return null
-  if (row.hive !== 'HKCU' || row.version !== '0.3.0-rc.3' || row.shortcut !== 'E-Shop Desktop') fail()
+  if (row.hive !== 'HKCU' || row.version !== '0.3.0-rc.4' || row.shortcut !== 'E-Shop Desktop') fail()
   const executable = path.join(row.location, 'E-Shop Desktop.exe')
   const uninstaller = path.join(row.location, 'Uninstall E-Shop Desktop.exe')
   if (row.uninstall !== `"${uninstaller}" /currentuser`) fail()

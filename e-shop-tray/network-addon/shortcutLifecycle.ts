@@ -61,6 +61,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const HASH = /^[0-9a-f]{64}$/
 const NETWORK_APP = 'com.elife.eshop.networkprint.addon', DESKTOP_APP = 'com.eshop.desktop.prototype'
 const MANAGED_DESKTOP_APP = 'com.eshop.desktop'
+const MANAGED_DESKTOP_VERSION = '0.3.0-rc.4'
+// Read-only compatibility for exact prior candidates. These registrations
+// cannot authorize a current operation: history() requires closed ownership.
+const ARCHIVED_MANAGED_VERSIONS = ['0.3.0-rc.2', '0.3.0-rc.3']
 const NETWORK_KEY = 'Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71'
 const DESKTOP_KEY = 'Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f'
 const MANAGED_DESKTOP_KEY = 'Software\\be247cb9-f9cd-575f-b032-177e26afd518'
@@ -91,13 +95,13 @@ function sameSpec(actual: ShortcutSpec, expected: ShortcutSpec) {
   return equalPath(actual.target, expected.target) && actual.args === expected.args && equalPath(actual.icon, expected.icon)
     && actual.iconIndex === expected.iconIndex && actual.appUserModelId === expected.appUserModelId
 }
-function parseRegistration(value: unknown, desktop: boolean, managed = false): ShortcutRegistration {
+function parseRegistration(value: unknown, desktop: boolean, managed = false, archived = false): ShortcutRegistration {
   const data = object(value, ['source', 'hive', 'registryKey', 'appId', 'version', 'installLocation', 'executable', 'shortcutName', 'executableVerified'])
   const location = absolute(data.installLocation), executable = absolute(data.executable)
   if (managed) {
     if (!desktop || data.source !== 'windows-registry' || data.hive !== 'HKCU'
       || data.registryKey !== MANAGED_DESKTOP_KEY || data.appId !== MANAGED_DESKTOP_APP
-      || data.version !== '0.3.0-rc.3' || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
+      || !(data.version === MANAGED_DESKTOP_VERSION || (archived && ARCHIVED_MANAGED_VERSIONS.includes(String(data.version)))) || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
       || !equalPath(executable, path.join(location, 'E-Shop Desktop.exe'))) fail('SHORTCUT_REGISTRATION_INVALID')
     return data as ShortcutRegistration
   }
@@ -232,7 +236,7 @@ export class ShortcutLifecycle {
     const modern = !legacy && ['cashier', 'desktop-binding'].includes(String(data.subject))
       && (data.registration as Record<string, unknown> | null)?.appId === MANAGED_DESKTOP_APP
     const registration = data.registration === null ? null : parseRegistration(data.registration,
-      modern || data.subject === 'desktop' || data.subject === 'desktop-binding', modern)
+      modern || data.subject === 'desktop' || data.subject === 'desktop-binding', modern, true)
     if (legacy && (!registration || spec.args !== '' || spec.target !== registration.executable || spec.appUserModelId !== registration.appId)) fail()
     if (!legacy) {
       const args = modern ? '' : data.subject === 'cashier' ? '--cashier' : data.subject === 'manage' ? '--settings-only' : data.subject === 'desktop-binding' ? '--admin' : ''
@@ -281,6 +285,24 @@ export class ShortcutLifecycle {
       }
       history.events.push(data as Event); history.hashes.push(digest(raw))
       await this.syncFile(path.join(this.events, name))
+    }
+    // Old records are readable evidence, never current deletion/repair rights.
+    // Pending old transactions and old active owners require their original
+    // installer; do not recover them with a new candidate's authority.
+    const archived = history.intents.filter(intent => intent.registration?.appId === MANAGED_DESKTOP_APP
+      && intent.registration.version !== MANAGED_DESKTOP_VERSION)
+    for (const intent of archived) {
+      const decision = history.decisions.get(intent.id)
+      if (!decision || !['CREATE', 'REMOVE'].includes(intent.kind)) fail('SHORTCUT_ARCHIVED_OWNERSHIP_NOT_CLOSED')
+      if (intent.kind === 'CREATE' && decision.outcome === 'APPLIED'
+        && !history.intents.some(removal => removal.kind === 'REMOVE' && removal.originalId === intent.id
+          && removal.registration?.version === intent.registration!.version
+          && history.decisions.get(removal.id)?.outcome === 'APPLIED')) fail('SHORTCUT_ARCHIVED_OWNERSHIP_NOT_CLOSED')
+      if (intent.kind === 'REMOVE' && decision.outcome === 'APPLIED') {
+        const original = history.intents.find(item => item.id === intent.originalId)!
+        if (original.registration?.version !== intent.registration!.version
+          || !await this.matches(this.captured(intent), intent)) fail('SHORTCUT_ARCHIVED_OWNERSHIP_NOT_CLOSED')
+      }
     }
     await this.syncDirectory(this.events)
     return history
