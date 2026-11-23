@@ -36,7 +36,7 @@ async function fixture() {
     readShortcutRegistration: async () => ({ programs, registrations: [] }),
     networkUninstaller: async () => uninstaller, desktopRegistration: vi.fn(async () => null), networkRegistration: async () => null,
     managedDesktopRegistration: async () => ({ source: 'windows-registry', hive: 'HKCU', registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518',
-      appId: 'com.eshop.desktop', version: '0.3.0-rc.4', installLocation: modern, executable: modernExe, shortcutName: 'E-Shop Desktop', executableVerified: true }),
+      appId: 'com.eshop.desktop', version: '0.3.0-rc.5', installLocation: modern, executable: modernExe, shortcutName: 'E-Shop Desktop', executableVerified: true }),
     assertNormalShortcutDirectory, assertNormalShortcutFile: async (file: string) => { if (!(await lstat(file)).isFile()) throw new Error('UNSAFE_FIXTURE_FILE') },
     protectNetworkDirectory: vi.fn(async () => {}), shell: {
       readShortcutLink: (file: string) => JSON.parse(readFileSync(file, 'utf8')),

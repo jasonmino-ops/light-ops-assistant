@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export const DESKTOP_VERSION = '0.3.0-rc.4'
-export const ADDON_VERSION = '0.1.0-commercial-rc.13'
+export const DESKTOP_VERSION = '0.3.0-rc.5'
+export const ADDON_VERSION = '0.1.0-commercial-rc.14'
 export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
 export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
-export const PRODUCT_CANDIDATE_COMMIT = 'b1998289ecd852f411d3e7acc5168385c8dbb5ba'
+export const PRODUCT_CANDIDATE_COMMIT = 'b3a9520d31ba761301f45ce743afc320c7c7b666'
 export const GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'
 
 export function sha256(bytes) {
