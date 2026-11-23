@@ -1,0 +1,10 @@
+{
+  "path": "/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-bKIl15/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe",
+  "version": "0.1.0-commercial-rc.13",
+  "implementationCommit": "dc9124f75e3f59991d344b4eaa04f2cbf2586176",
+  "sourceCommitCompatibility": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+  "installerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+  "manifestSha256": "70a2148dc28ed6dca241858e3822f3c93463575883ced678244064a972b6b236",
+  "manifestFile": "/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-bKIl15/candidate-build-manifest.json",
+  "installerBytes": 114352515
+}

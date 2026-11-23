@@ -1,0 +1,238 @@
+
+> eshop-desktop@0.3.0-rc.4 test
+> vitest run --run tests/rc1-foundation-policy.test.ts tests/rc2-foundation-policy.test.ts tests/rc3-foundation-policy.test.ts tests/rc4-foundation-policy.test.ts
+
+
+ RUN  v2.1.9 /private/tmp/es-desktop-rc4-validation-20261123/light-ops-assistant/desktop
+
+ ❯ tests/rc1-foundation-policy.test.ts (59 tests | 1 failed) 27715ms
+   × exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 1727ms
+     → expected 'RC1_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects wrong taskId even in trusted record 300ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects wrong mainBase even in trusted record 309ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects wrong branch even in trusted record 302ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build mode 308ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build published 309ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build releaseReady 323ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build elevated 334ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build installationScope 330ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed build arch 334ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 441ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 408ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 367ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 651ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 615ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 626ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 1198ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 1214ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 1665ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects a candidate signature tied to the wrong source lineage 336ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects substituted Provider source even with a rebound trusted manifest 1391ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > rejects invented Add-on authorization mapping even with rebound trusted inputs 643ms
+   ✓ exact RC1 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 992ms
+ ❯ tests/rc2-foundation-policy.test.ts (72 tests | 1 failed) 37892ms
+   × exact RC2 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 1975ms
+     → expected 'RC2_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > does not inherit the first-build RC2 candidate for corrected Product bytes 366ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects PENDING_FOUNDER_SIGNATURE approval 307ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects CLOSED approval 308ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects unsigned formal approval 300ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects wrong taskId even in trusted record 312ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects wrong version even in trusted record 301ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects wrong productCommit even in trusted record 310ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects wrong mainBase even in trusted record 321ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects wrong branch even in trusted record 334ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build mode 330ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build published 334ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build releaseReady 334ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build elevated 314ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build installationScope 310ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed build arch 301ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 405ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects missing Product source-binding scope 483ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects extra Product source-binding scope 511ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/build/installer.nsh 478ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/scripts/desktop-nsis-profile.mjs 522ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > does not inherit the actual RC1 personal receipt for this new frozen successor 357ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects committed NSIS drift before component admission even with the same version and Add-on 397ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 374ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 398ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 883ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 871ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 879ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: package-lock.json 869ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: desktop/package-lock.json 884ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: e-shop-tray/package-lock.json 988ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects missing dependency-lock manifest scope 908ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects extra dependency-lock manifest scope 853ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 1452ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 1530ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 1835ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects a candidate signature tied to the wrong source lineage 312ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects substituted Provider source even with a rebound trusted manifest 1540ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > rejects invented Add-on authorization mapping even with rebound trusted inputs 868ms
+   ✓ exact RC2 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 965ms
+ ❯ tests/rc3-foundation-policy.test.ts (74 tests | 1 failed) 40383ms
+   × exact RC3 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 2157ms
+     → expected 'RC3_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > does not inherit the first-build RC3 candidate for corrected Product bytes 345ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects PENDING_FOUNDER_SIGNATURE approval 305ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects wrong mainBase even in trusted record 300ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects wrong branch even in trusted record 306ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed build mode 304ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed build published 306ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed build releaseReady 318ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed build elevated 322ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed build installationScope 317ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 417ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects missing Product source-binding scope 520ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects extra Product source-binding scope 483ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/build/installer.nsh 487ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/scripts/desktop-nsis-profile.mjs 532ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > does not inherit the actual rc1 personal receipt for this new frozen successor 360ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > does not inherit the actual rc2 personal receipt for this new frozen successor 348ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects committed NSIS drift before component admission even with the same version and Add-on 386ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 390ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 367ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 1030ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 1030ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 1012ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: package-lock.json 1068ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: desktop/package-lock.json 1133ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: e-shop-tray/package-lock.json 1046ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects missing dependency-lock manifest scope 1008ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects extra dependency-lock manifest scope 1061ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 1657ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 1538ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 1978ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects a candidate signature tied to the wrong source lineage 317ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects substituted Provider source even with a rebound trusted manifest 1707ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > rejects invented Add-on authorization mapping even with rebound trusted inputs 1008ms
+   ✓ exact RC3 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 920ms
+ ❯ tests/rc4-foundation-policy.test.ts (74 tests | 1 failed) 41023ms
+   × exact RC4 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer 2135ms
+     → expected 'RC4_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > does not inherit the first-build RC4 candidate for corrected Product bytes 361ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects CLOSED approval 300ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong taskId even in trusted record 303ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong version even in trusted record 309ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong productCommit even in trusted record 304ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong sourceBase even in trusted record 309ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong mainBase even in trusted record 318ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects wrong branch even in trusted record 316ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build mode 319ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build published 325ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build releaseReady 321ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build elevated 311ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build installationScope 307ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed build arch 308ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects altered trusted source scope 404ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects missing Product source-binding scope 484ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects extra Product source-binding scope 496ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/build/installer.nsh 489ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects rebound trusted Product hash mismatch for desktop/scripts/desktop-nsis-profile.mjs 546ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > does not inherit the actual rc1 personal receipt for this new frozen successor 373ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > does not inherit the actual rc2 personal receipt for this new frozen successor 357ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > does not inherit the actual rc3 personal receipt for this new frozen successor 365ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects committed NSIS drift before component admission even with the same version and Add-on 404ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects unknown committed source, rather than accepting ancestry alone 385ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects committed drift in an approved source file 371ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects a mismatched formal frozen snapshot 1031ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects changed pre-build manifest bytes 1026ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects a fabricated successful build manifest even when hash-rebound 1040ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: package-lock.json 1148ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: desktop/package-lock.json 1077ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects false dependency provenance even with a rebound manifest: e-shop-tray/package-lock.json 1030ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects missing dependency-lock manifest scope 1009ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects extra dependency-lock manifest scope 1128ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects unknown Add-on bytes 1564ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects an unknown Add-on manifest 1569ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects Provider artifact drift 1995ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects a candidate signature tied to the wrong source lineage 328ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects substituted Provider source even with a rebound trusted manifest 1712ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > rejects invented Add-on authorization mapping even with rebound trusted inputs 1075ms
+   ✓ exact RC4 internal Foundation successor (synthetic trusted activation) > preserves actual old policy result for 0.2.0-pilot.2 960ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts > exact RC1 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer
+AssertionError: expected 'RC1_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ RC1_PROVIDER_ARTIFACT_MISMATCH
++
+
+ ❯ tests/rc1-foundation-policy.test.ts:99:39
+     97| describe('exact RC1 internal Foundation successor (synthetic trusted a…
+     98|   it('accepts only the exact signed byte/source/component composition …
+     99|     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(…
+       |                                       ^
+    100|     const result = JSON.parse(r.stdout)
+    101|     expect(result).toMatchObject({ result: 'PASS', mode: 'INTERNAL TES…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/rc2-foundation-policy.test.ts > exact RC2 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer
+AssertionError: expected 'RC2_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ RC2_PROVIDER_ARTIFACT_MISMATCH
++
+
+ ❯ tests/rc2-foundation-policy.test.ts:100:39
+     98| describe('exact RC2 internal Foundation successor (synthetic trusted a…
+     99|   it('accepts only the exact signed byte/source/component composition …
+    100|     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(…
+       |                                       ^
+    101|     const result = JSON.parse(r.stdout)
+    102|     expect(result).toMatchObject({ result: 'PASS', mode: 'INTERNAL TES…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/rc3-foundation-policy.test.ts > exact RC3 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer
+AssertionError: expected 'RC3_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ RC3_PROVIDER_ARTIFACT_MISMATCH
++
+
+ ❯ tests/rc3-foundation-policy.test.ts:99:39
+     97| describe('exact RC3 internal Foundation successor (synthetic trusted a…
+     98|   it('accepts only the exact signed byte/source/component composition …
+     99|     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(…
+       |                                       ^
+    100|     const result = JSON.parse(r.stdout)
+    101|     expect(result).toMatchObject({ result: 'PASS', mode: 'INTERNAL TES…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/rc4-foundation-policy.test.ts > exact RC4 internal Foundation successor (synthetic trusted activation) > accepts only the exact signed byte/source/component composition without producing an installer
+AssertionError: expected 'RC4_PROVIDER_ARTIFACT_MISMATCH\n' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ RC4_PROVIDER_ARTIFACT_MISMATCH
++
+
+ ❯ tests/rc4-foundation-policy.test.ts:99:39
+     97| describe('exact RC4 internal Foundation successor (synthetic trusted a…
+     98|   it('accepts only the exact signed byte/source/component composition …
+     99|     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(…
+       |                                       ^
+    100|     const result = JSON.parse(r.stdout)
+    101|     expect(result).toMatchObject({ result: 'PASS', mode: 'INTERNAL TES…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+ Test Files  4 failed (4)
+      Tests  4 failed | 275 passed (279)
+   Start at  17:17:26
+   Duration  41.23s (transform 90ms, setup 0ms, collect 129ms, tests 147.01s, environment 0ms, prepare 116ms)
+

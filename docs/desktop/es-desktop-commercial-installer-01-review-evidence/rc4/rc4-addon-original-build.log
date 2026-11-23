@@ -1,0 +1,2 @@
+TEST candidate staging and build log: /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-bKIl15
+{"status":"PASS","mode":"candidate","buildClass":"unsigned-test-candidate","sourceCommit":"e4563bbf0dd0e61606dcd6bcb37cc83862abdb30","sourceSnapshotSha256":"9bb62000ca961b8b2e42338fb565146aca38d67e606456b3c68d26d2be74cfd6","electronRuntime":"44.3.0","outputDirectory":"/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-bKIl15","releaseReady":false}

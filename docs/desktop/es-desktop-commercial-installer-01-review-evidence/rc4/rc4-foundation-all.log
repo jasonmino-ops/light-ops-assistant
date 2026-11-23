@@ -1,0 +1,75 @@
+
+> eshop-desktop@0.3.0-rc.4 test
+> vitest run --run tests/rc1-foundation-policy.test.ts tests/rc2-foundation-policy.test.ts tests/rc3-foundation-policy.test.ts tests/rc4-foundation-policy.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ❯ tests/rc1-foundation-policy.test.ts (59 tests | 59 skipped) 4674ms
+ ❯ tests/rc2-foundation-policy.test.ts (72 tests | 72 skipped) 5048ms
+ ❯ tests/rc3-foundation-policy.test.ts (73 tests | 73 skipped) 5100ms
+ ❯ tests/rc4-foundation-policy.test.ts (74 tests | 74 skipped) 5186ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts [ tests/rc1-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /Users/jason/.codex/worktrees/99a3/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc1-policy-tests-tXkI9f/eshop-windows-provider
+fatal: repository '/Users/jason/.codex/worktrees/99a3/eshop-windows-provider' does not exist
+
+ ❯ tests/rc1-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/rc2-foundation-policy.test.ts [ tests/rc2-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /Users/jason/.codex/worktrees/99a3/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc2-policy-tests-n6tXzk/eshop-windows-provider
+fatal: repository '/Users/jason/.codex/worktrees/99a3/eshop-windows-provider' does not exist
+
+ ❯ tests/rc2-foundation-policy.test.ts:87:3
+     85|   const provider = join(sandbox, 'eshop-windows-provider')
+     86|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     87|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     88|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     89|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/rc3-foundation-policy.test.ts [ tests/rc3-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /Users/jason/.codex/worktrees/99a3/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc3-policy-tests-AWp1V7/eshop-windows-provider
+fatal: repository '/Users/jason/.codex/worktrees/99a3/eshop-windows-provider' does not exist
+
+ ❯ tests/rc3-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/rc4-foundation-policy.test.ts [ tests/rc4-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /Users/jason/.codex/worktrees/99a3/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc4-policy-tests-KSIe3N/eshop-windows-provider
+fatal: repository '/Users/jason/.codex/worktrees/99a3/eshop-windows-provider' does not exist
+
+ ❯ tests/rc4-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+ Test Files  4 failed (4)
+      Tests  278 skipped (278)
+   Start at  17:16:04
+   Duration  5.44s (transform 202ms, setup 0ms, collect 239ms, tests 20.01s, environment 0ms, prepare 123ms)
+

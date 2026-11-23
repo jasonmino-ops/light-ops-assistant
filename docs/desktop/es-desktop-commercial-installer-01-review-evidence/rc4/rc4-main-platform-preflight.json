@@ -1,0 +1,22 @@
+{
+  "main": {
+    "exit": 0,
+    "result": {
+      "name": "main",
+      "protected": false,
+      "sha": "10c058f4b3ef07a49287fc34b92b14e7de021f4c"
+    }
+  },
+  "effectiveRules": {
+    "exit": 0,
+    "result": []
+  },
+  "protection": {
+    "exit": 1,
+    "result": {
+      "message": "Branch not protected",
+      "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-branch-protection",
+      "status": "404"
+    }
+  }
+}
