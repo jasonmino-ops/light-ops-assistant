@@ -1,0 +1,8 @@
+{
+  "rawStatus": "FAIL",
+  "code": "ADDON_UNSAFE_BUILD_ENVIRONMENT",
+  "environmentNames": [
+    "GIT_PAGER"
+  ],
+  "noGuardModified": true
+}

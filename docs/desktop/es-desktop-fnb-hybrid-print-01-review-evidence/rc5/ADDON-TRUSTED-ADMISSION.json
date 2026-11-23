@@ -1,0 +1,17 @@
+{
+  "observedUtc": "2026-11-23T14:29:20.732577+00:00",
+  "previousMain": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "trustedMain": "b638b75376939e47f150541185f23954a810a217",
+  "localAuthorizationCommit": "d63882a6",
+  "onlyChangedPath": "docs/change-gates/exceptions/ES-PRINT-NETWORK-FIRST-01.json",
+  "registrySha256": "54a423cadcc018a15d3d11b480eb972b9c4e9a7b8a65d708c34cce0d2db380b2",
+  "original31BytePreserved": true,
+  "independentReview": "PASS limited non-Freeze grant",
+  "mainEffectiveRules": [],
+  "mainProtected": false,
+  "existingVercelMainDeploymentEnabled": false,
+  "productSourceMerged": false,
+  "productionDeployment": "unchanged b36c47e137693e067a7d26d40706df8f89610f29",
+  "personalRc5FreezeSignature": "NOT_RECEIVED",
+  "buildPerformed": false
+}

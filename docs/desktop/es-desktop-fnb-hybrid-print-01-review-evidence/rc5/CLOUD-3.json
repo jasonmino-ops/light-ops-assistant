@@ -1,0 +1,13 @@
+{
+  "source": "Bounded Supabase SELECT only; no printer payload/credentials",
+  "rows": [
+    {
+      "observedUtc": "2026-11-23 14:19:49.80802+00",
+      "total": 4738,
+      "valid": 0,
+      "unrevoked": 1,
+      "first": "2026-10-14 11:27:28.678",
+      "last": "2026-10-20 16:03:47.525"
+    }
+  ]
+}

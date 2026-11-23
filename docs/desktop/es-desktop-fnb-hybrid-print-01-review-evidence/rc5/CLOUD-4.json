@@ -1,0 +1,146 @@
+{
+  "source": "Bounded Supabase SELECT only; no printer payload/credentials",
+  "rows": [
+    {
+      "id": "cmwtbo7z1000208jw5g9zr9on",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 13:49:29.821",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwt9lyj8000e07leg7pp4q8v",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 12:51:45.044",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwt9lur7000d07lew9rhpy07",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_DENIED",
+      "result": "DENIED",
+      "reasonCode": "POS_SESSION_INVALID",
+      "createdAt": "2026-11-23 12:51:40.147",
+      "metadataKeys": [
+        "reason",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwt7xs5i000u08l2od0dwl15",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 12:04:57.414",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwt7xqpj000t08l2bajnkp66",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_DENIED",
+      "result": "DENIED",
+      "reasonCode": "POS_SESSION_INVALID",
+      "createdAt": "2026-11-23 12:04:55.543",
+      "metadataKeys": [
+        "reason",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsx409g000008jro5n28t64",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 07:01:52.084",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsx3y6y000h08i0twc71sqq",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_DENIED",
+      "result": "DENIED",
+      "reasonCode": "POS_SESSION_INVALID",
+      "createdAt": "2026-11-23 07:01:49.402",
+      "metadataKeys": [
+        "reason",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsuznn3000e08jo74562lel",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 06:02:29.871",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsuzjz0003a08l4q6h5q04r",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_DENIED",
+      "result": "DENIED",
+      "reasonCode": "POS_SESSION_INVALID",
+      "createdAt": "2026-11-23 06:02:25.116",
+      "metadataKeys": [
+        "reason",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsu58db000b08jznm7uuw3v",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 05:38:50.399",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsu57ar002808jssarw062b",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "DESKTOP_OWNER_WEB_SESSION_ISSUED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 05:38:49.011",
+      "metadataKeys": [
+        "expiresAt",
+        "eventVersion"
+      ]
+    },
+    {
+      "id": "cmwsu503e001u08l44rmczzt4",
+      "deviceId": "cmwsu4zip001s08l4a3464hkt",
+      "eventType": "PIN_USED",
+      "result": "SUCCESS",
+      "reasonCode": null,
+      "createdAt": "2026-11-23 05:38:39.674",
+      "metadataKeys": []
+    }
+  ]
+}

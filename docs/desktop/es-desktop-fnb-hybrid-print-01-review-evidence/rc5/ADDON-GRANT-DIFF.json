@@ -1,0 +1,11 @@
+{
+  "beforeCount": 31,
+  "afterCount": 32,
+  "originalRecordsBytePreserved": true,
+  "mappingSha256": "88e77730e86ee10ac7617d1f981ce375012f7e16bd91867ed95d78b677240596",
+  "newGrantSha256": "960bb4f9b4d16ae4a00304abdfa9b7c7bc0a36aaf9926c135b69d57d2f2e2c49",
+  "registrySha256": "54a423cadcc018a15d3d11b480eb972b9c4e9a7b8a65d708c34cce0d2db380b2",
+  "firstSchemaResult": "FAIL timestamp exact format; corrected only two new timestamps to millisecondsZ",
+  "firstRejectedRegistrySha256": "209d636fce478b7a58ced18b7bfb8f04209c9ddded8486d5d03485161a4c53ac",
+  "firstRejectedGrantSha256": "1ceaca290c79e4f627102f618b39b43143b03c86877eece07608036af82973be"
+}

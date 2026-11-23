@@ -1,0 +1,26 @@
+{
+  "source": "Bounded Supabase SELECT only; time correlation does NOT prove execution authority",
+  "rows": [
+    {
+      "actionType": "RECOVER_EXPIRED_SELF_ATTEMPT",
+      "targetType": "V3PrintControlPlane",
+      "n": 116,
+      "first": "2026-10-14 12:55:59.019",
+      "last": "2026-10-20 16:03:43.242"
+    },
+    {
+      "actionType": "RECOVER_EXPIRED_SELF_REJECTED",
+      "targetType": "V3PrintControlPlane",
+      "n": 105,
+      "first": "2026-10-14 12:55:59.487",
+      "last": "2026-10-16 14:53:54.915"
+    },
+    {
+      "actionType": "RECOVER_EXPIRED_SELF_SUCCESS",
+      "targetType": "V3PrintControlPlane",
+      "n": 11,
+      "first": "2026-10-14 13:01:29.24",
+      "last": "2026-10-20 16:03:44.502"
+    }
+  ]
+}

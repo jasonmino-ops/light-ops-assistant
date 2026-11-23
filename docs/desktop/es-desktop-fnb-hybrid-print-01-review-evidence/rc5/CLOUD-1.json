@@ -1,0 +1,305 @@
+{
+  "source": "Bounded Supabase SELECT only; no printer payload/credentials",
+  "rows": [
+    {
+      "id": "cmvgvhyo5000206le0h2ae3g4",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4744,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-20 16:18:46.63",
+      "revokedAt": null,
+      "createdAt": "2026-10-20 16:03:47.525"
+    },
+    {
+      "id": "cmvbxhpph001306jppopxyzfr",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4743,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:15:43.352",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 05:00:44.261"
+    },
+    {
+      "id": "cmvbxh2cw000r06if1klh1atq",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4742,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:15:13.154",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 05:00:14"
+    },
+    {
+      "id": "cmvbxgfgx001106jpspc2y74o",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4741,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:14:43.43",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:59:44.337"
+    },
+    {
+      "id": "cmvbxfsi4000z06jpvr3x3hmn",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4740,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:14:13.664",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:59:14.572"
+    },
+    {
+      "id": "cmvbxf4wq000q06ifkvelmz1r",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4739,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:13:43.107",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:58:43.994"
+    },
+    {
+      "id": "cmvbxehg6000o06ife8lfh910",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4738,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:13:12.709",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:58:13.59"
+    },
+    {
+      "id": "cmvbxduc9000m06ifk2ju2snr",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4737,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:12:42.754",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:57:43.641"
+    },
+    {
+      "id": "cmvbxd7f6000k06if72wdz3ey",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4736,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:12:13.056",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:57:13.938"
+    },
+    {
+      "id": "cmvbxck3m000i06ifi6a7aqvp",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4735,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:11:42.854",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:56:43.714"
+    },
+    {
+      "id": "cmvbxbxhy000w06jprea49rxw",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4734,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:11:13.504",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:56:14.422"
+    },
+    {
+      "id": "cmvbxbac5000g06ift1ndnkse",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4733,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:10:43.499",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:55:44.405"
+    },
+    {
+      "id": "cmvbxamo9000e06ifsc5i2fzv",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4732,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:10:12.83",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:55:13.737"
+    },
+    {
+      "id": "cmvbx9zob000u06jpfogv6omr",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4731,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:09:43.046",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:54:43.931"
+    },
+    {
+      "id": "cmvbx9czp000c06if4lxi0w0f",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4730,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:09:13.671",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:54:14.533"
+    },
+    {
+      "id": "cmvbx8poe000s06jpj7gfqdaj",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4729,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:08:43.469",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:53:44.318"
+    },
+    {
+      "id": "cmvbx82l0000a06iff1hj9er1",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4728,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:08:13.51",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:53:14.388"
+    },
+    {
+      "id": "cmvbx7f3z000806ifw4hysr5e",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4727,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:07:43.089",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:52:43.967"
+    },
+    {
+      "id": "cmvbx6s0x000606ifl4pjn4ef",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4726,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:07:13.168",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:52:14.049"
+    },
+    {
+      "id": "cmvbx64u7000406ifvy2xf9jw",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4725,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:06:43.12",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:51:43.999"
+    },
+    {
+      "id": "cmvbx5hml000206ifz4hf9lun",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4724,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:06:13.038",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:51:13.917"
+    },
+    {
+      "id": "cmvbx4vhi000q06jpqt21jqef",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4723,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:05:44.334",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:50:45.222"
+    },
+    {
+      "id": "cmvbx47fk002l06l3p3km1eb1",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4722,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:05:13.131",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:50:14.048"
+    },
+    {
+      "id": "cmvbx3jzq002j06l33bm4zs76",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4721,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:04:42.753",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:49:43.67"
+    },
+    {
+      "id": "cmvbx2x8g002h06l310yxh9d6",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4720,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:04:13.259",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:49:14.176"
+    },
+    {
+      "id": "cmvbx2ha6002906l3dlhmg8t7",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4719,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 05:03:52.624",
+      "revokedAt": "2026-10-20 16:03:41.901",
+      "createdAt": "2026-10-17 04:48:53.502"
+    },
+    {
+      "id": "cmvbwbo5x001006jvhjc5hrnk",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4717,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 04:43:01.482",
+      "revokedAt": "2026-10-17 04:48:46.402",
+      "createdAt": "2026-10-17 04:28:02.709"
+    },
+    {
+      "id": "cmvbwb136001106l370z7b9qd",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4716,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 04:42:31.914",
+      "revokedAt": "2026-10-17 04:48:46.402",
+      "createdAt": "2026-10-17 04:27:32.802"
+    },
+    {
+      "id": "cmvbwae1e000706jppmuliv9t",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4715,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 04:42:01.813",
+      "revokedAt": "2026-10-17 04:48:46.402",
+      "createdAt": "2026-10-17 04:27:02.93"
+    },
+    {
+      "id": "cmvbw9qge000506jpyt7ldfpq",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4714,
+      "mode": "V3_ACTIVE",
+      "expiresAt": "2026-10-17 04:41:31.263",
+      "revokedAt": "2026-10-17 04:48:46.402",
+      "createdAt": "2026-10-17 04:26:32.366"
+    }
+  ]
+}

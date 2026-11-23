@@ -1,0 +1,149 @@
+{
+  "source": "Bounded Supabase SELECT only; time correlation does NOT prove execution authority",
+  "rows": [
+    {
+      "jobId": "cmwsu69ep000f08jzuf976ydq",
+      "jobCreatedAt": "2026-11-23 05:39:38.402",
+      "contemporaneousBatchId": null,
+      "ownerDeviceId": null,
+      "ownerEpoch": null,
+      "stateVersion": null,
+      "mode": null,
+      "batchCreatedAt": null,
+      "batchExpiresAt": null,
+      "revokedAt": null
+    },
+    {
+      "jobId": "cmvbx2kkg002g06l3kfxiofo2",
+      "jobCreatedAt": "2026-10-17 04:48:57.76",
+      "contemporaneousBatchId": "cmvbx2ha6002906l3dlhmg8t7",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4719,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-17 04:48:53.502",
+      "batchExpiresAt": "2026-10-17 05:03:52.624",
+      "revokedAt": "2026-10-20 16:03:41.901"
+    },
+    {
+      "jobId": "cmvb2vz9r001706l0enukk5ka",
+      "jobCreatedAt": "2026-10-16 14:44:01.743",
+      "contemporaneousBatchId": "cmvb2pun4000h06l0fnajam68",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3089,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-16 14:39:15.808",
+      "batchExpiresAt": "2026-10-16 14:54:14.68",
+      "revokedAt": "2026-10-16 14:54:23.16"
+    },
+    {
+      "jobId": "cmvb2vz9r001706l0enukk5ka",
+      "jobCreatedAt": "2026-10-16 14:44:01.743",
+      "contemporaneousBatchId": "cmvb2p70m000f06l0cu40hl02",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3088,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-16 14:38:45.19",
+      "batchExpiresAt": "2026-10-16 14:53:44.237",
+      "revokedAt": "2026-10-16 14:54:23.16"
+    },
+    {
+      "jobId": "cmvb2tzu6000u06l0ipxlj18v",
+      "jobCreatedAt": "2026-10-16 14:42:29.166",
+      "contemporaneousBatchId": "cmvb2pun4000h06l0fnajam68",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3089,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-16 14:39:15.808",
+      "batchExpiresAt": "2026-10-16 14:54:14.68",
+      "revokedAt": "2026-10-16 14:54:23.16"
+    },
+    {
+      "jobId": "cmvb2tzu6000u06l0ipxlj18v",
+      "jobCreatedAt": "2026-10-16 14:42:29.166",
+      "contemporaneousBatchId": "cmvb2p70m000f06l0cu40hl02",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3088,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-16 14:38:45.19",
+      "batchExpiresAt": "2026-10-16 14:53:44.237",
+      "revokedAt": "2026-10-16 14:54:23.16"
+    },
+    {
+      "jobId": "cmv9uhgyk000806l8ai460t0e",
+      "jobCreatedAt": "2026-10-15 18:01:01.724",
+      "contemporaneousBatchId": "cmv9ugtuk001106l36uv6u4f5",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3080,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 18:00:31.772",
+      "batchExpiresAt": "2026-10-15 18:15:30.785",
+      "revokedAt": "2026-10-16 14:35:33.453"
+    },
+    {
+      "jobId": "cmv9uhgyk000806l8ai460t0e",
+      "jobCreatedAt": "2026-10-15 18:01:01.724",
+      "contemporaneousBatchId": "cmv9ug6ik000z06l3mfumih7s",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3079,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 18:00:01.532",
+      "batchExpiresAt": "2026-10-15 18:15:00.427",
+      "revokedAt": "2026-10-16 14:35:33.453"
+    },
+    {
+      "jobId": "cmv9u906e000606l3ymf89zx2",
+      "jobCreatedAt": "2026-10-15 17:54:26.726",
+      "contemporaneousBatchId": "cmv9tr88x000906jks1dyrpub",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3070,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 17:40:37.377",
+      "batchExpiresAt": "2026-10-15 17:55:36.468",
+      "revokedAt": "2026-10-15 17:56:27.078"
+    },
+    {
+      "jobId": "cmv9u906e000606l3ymf89zx2",
+      "jobCreatedAt": "2026-10-15 17:54:26.726",
+      "contemporaneousBatchId": "cmv9trv4h000a06jkrxgsv73q",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3071,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 17:41:07.025",
+      "batchExpiresAt": "2026-10-15 17:56:06.155",
+      "revokedAt": "2026-10-15 17:56:27.078"
+    },
+    {
+      "jobId": "cmv9u1fsf000u06jkc2lkghtj",
+      "jobCreatedAt": "2026-10-15 17:48:33.711",
+      "contemporaneousBatchId": "cmv9trv4h000a06jkrxgsv73q",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3071,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 17:41:07.025",
+      "batchExpiresAt": "2026-10-15 17:56:06.155",
+      "revokedAt": "2026-10-15 17:56:27.078"
+    },
+    {
+      "jobId": "cmv9u1fsf000u06jkc2lkghtj",
+      "jobCreatedAt": "2026-10-15 17:48:33.711",
+      "contemporaneousBatchId": "cmv9tr88x000906jks1dyrpub",
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 3070,
+      "mode": "V3_ACTIVE",
+      "batchCreatedAt": "2026-10-15 17:40:37.377",
+      "batchExpiresAt": "2026-10-15 17:55:36.468",
+      "revokedAt": "2026-10-15 17:56:27.078"
+    }
+  ]
+}
