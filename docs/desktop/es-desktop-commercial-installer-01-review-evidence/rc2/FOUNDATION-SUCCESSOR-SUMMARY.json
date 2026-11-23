@@ -1,0 +1,11 @@
+{
+  "rawResultPath": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/RC2/FOUNDATION-SUCCESSOR.json",
+  "rawResultSha256": "a9cdad95f994b01f5f19f92a8aed0d99c215af17adb0cb506401fcf70a5adb9c",
+  "counts": {
+    "numTotalTests": 129,
+    "numPassedTests": 129,
+    "numFailedTests": 0,
+    "numPendingTests": 0
+  },
+  "failedNames": []
+}

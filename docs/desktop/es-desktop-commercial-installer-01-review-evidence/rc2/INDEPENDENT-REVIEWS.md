@@ -29,3 +29,18 @@ Autonomy IV + RC2 explicitly permits this exact non-freeze source grant's condit
 `/root/rc2_token_probe_review`: original seven-file own-token query candidate **SOURCE PASS**, parent ownership/cleanup **PASS**. Actual execution exit0, real medium/elev0/session1/currentSID/restrictions/HKLMwrite-open-denial PASS, owned temporary task deletion verified. No installer/helper or printing executed by this probe.
 
 New private-token-DACL candidate **SOURCE PASS**, execution authorization **UNKNOWN / NOT EXECUTED**. Exact newclassdfc486372a89aead031c9ae1876b467d9b4c03077caa2f7a675fc8024ee8fc0c; combinedharness2494535f1f723c6ef8f1910c0abe689b318913af2777b7c3bc00d509d5c63791. Sole write adds pinned currentSID0xf01ff allow ACE to a proven-distinct new private token. Does not alter high token, system/profile ACL, owner/MIC/defaultDACL/groups/privileges or sandbox. Still an object-permission addition, not a read-only probe; cannot infer execution authority from old query PASS. Exact narrow Founder question pending; no such write performed.
+
+
+## RC2 Foundation final technical and real receipt review
+
+`/root/rc2_foundation_successor_review`: corrected stale Desktop lock provenance, tightened exact3lock scope/current+SOURCE_BASE checks, five negative regressions. Technical **PASS**: RC2 70/70, RC1 59/59, profile17/17, packaging2/2 independently passed. Old Phase1 3PASS/11FAIL/1SKIP in that dirty/environment review remained reported; clean Product prior fullsuite666PASS/9existingFAIL/1SKIP, no shared-status regression. No formal-release waiver.
+
+Exact source686a51be51bbcaee10abdba256f415d5fd4008e5; payloadaf59b18422937702ab04102c71190f52b599a19e12a1f93fc3c811c104eb36bb; snapshot14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462; inputsd298e5093b5206205a340e030d058a0b6aa531a1597577386df743474d775cc4. Old RC1 policy untouched; no genericRC/stable/pilot/Phase1/write/verify weakening.
+
+Founder actually adopted exact candidate and approved8path controlled registration: requestcall_1c71d0d3d12c49b4b76b790bac4674e2/item0 answer“正式签认并批准精确规则登记”. Final receipt independent **PASS**, hash ebd0fd1873a78c4561d22361c726a72942783d10479e8569e3158f749856bab0. Date precision explicitly day-only. Source5+Product20/three locks match candidateGitblobs; no inheritedRC1signature. Fresh cleanmain lineageCONTENT_SUBSETPASS/STRICTancestorNO, actualProductionb36...READY/release, unchanged Vercel mainDeploymentfalse. Eight exactpaths admitted to trustedmain677ac38f95f23aab1f9ec9d9ed2577210ccbabc0 and byte-readbackPASS; no Product source merged or Production/merchant changes.
+
+## Actual approved DefaultDacl probe
+
+Founder originalreply samecall/item1:“批准上述精确 default DACL 探针”, exacth647f3c3ee4d1a0514b7c230380dad6f81e5cc0d4cc05a73b9cb2b7640c8a1b0d. New source **PASS**, D5wrappers **PASS** (noCandidateedits by reviewer), exacthashpins/create-only/noTrigger/noRetry/oneuse/deadline/ownedXMLcleanup retained. OnlynewprivateTokenDefaultDacl currentSIDGenericAll, preserves originaldefaultACE order/content, originalhightoken/privateobjectSD and restrictedtraits; futuredefault-objectscope accurately stated, not justtokenobjects.
+
+ActualD token-only **PASS**, nativecompilePASS, all6freshownAccessmasksPASS, medium/elev0/session1/SID500/adminDenyOnly/onlyChangeNotify/HKLM32+64writeopendenialPASS, originalhigh unchanged and olddefaultACEs retained; ownedTaskremoved. This qualifies the tested temporary own-user launch primitive only. Actual helper/installer/completeChromium chain still must be observed; no FIELD/Commercial/normalstandard-user equivalence claimed.

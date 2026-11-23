@@ -1,0 +1,35 @@
+from pathlib import Path
+import subprocess
+root=r'C:/Users/Administrator/AppData/Local/E-Shop-RC2-TokenProbe-20261123-D'
+create="$ErrorActionPreference='Stop';$p='C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC2-TokenProbe-20261123-D';if(Test-Path -LiteralPath $p){throw 'RefuseExistingProbeDirectory'};[void][IO.Directory]::CreateDirectory($p)"
+import base64
+encoded=base64.b64encode(create.encode('utf-16le')).decode()
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51','powershell.exe -NoProfile -NonInteractive -EncodedCommand '+encoded],capture_output=True)
+assert r.returncode==0,r.stderr.decode('utf8','replace')
+for n in ['v727-rc2-harness-private-default.cs','v727-rc2-token-access.cs','v727-rc2-default-child.ps1','v727-rc2-default-broker.ps1','v727-rc2-default-register.ps1']:
+ r=subprocess.run(['scp','-q','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','/private/tmp/'+n,'Administrator@100.108.88.51:'+root+'/'+n],capture_output=True);assert r.returncode==0,r.stderr
+source=Path('/private/tmp/v727-rc2-default-register.ps1').read_text()
+script="""$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$success=$false
+try {
+"""+source+"""
+ for($i=0;$i -lt 75;$i++){ $t=$folder.GetTask($name); if($t.State -ne 4 -and $t.State -ne 2){break};Start-Sleep -Seconds 1 }
+ $t=$folder.GetTask($name);[Console]::WriteLine('TASK_RESULT='+$t.LastTaskResult+';STATE='+$t.State)
+ if(Test-Path -LiteralPath (Join-Path $root 'CONSOLE-BROKER-PROBE.log')){Get-Content -Raw -LiteralPath (Join-Path $root 'CONSOLE-BROKER-PROBE.log')}
+ if(Test-Path -LiteralPath (Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json')}
+ if(Test-Path -LiteralPath (Join-Path $root 'PRIVATE-TOKEN-SECURITY.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'PRIVATE-TOKEN-SECURITY.json')}
+ if(Test-Path -LiteralPath (Join-Path $root 'OBSERVER-TOKEN-PROBE-CONSOLE.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'OBSERVER-TOKEN-PROBE-CONSOLE.json')}
+ $success=($t.LastTaskResult -eq 0 -and $t.State -eq 3 -and (Test-Path -LiteralPath (Join-Path $root 'OBSERVER-TOKEN-PROBE-CONSOLE.json')))
+} catch { $e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('PARENT_ERROR='+$e.Message+';NATIVE='+$e.NativeErrorCode) }
+finally {
+ if($folder -and $ownedTask){try{$cleanup=$folder.GetTask($name);if($cleanup.Xml -ne $ownedTaskXml){throw 'Refuse cleanup: task ownership XML changed'};if($cleanup.State -eq 4 -or $cleanup.State -eq 2){$cleanup.Stop(0)};$folder.DeleteTask($name,0)}catch {$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw}};try{$left=$folder.GetTask($name);throw 'Task cleanup failed'}catch {$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw};[Console]::WriteLine('TASK_REMOVAL_VERIFIED')}}
+}
+if(!$success){exit 1};exit 0
+
+"""
+Path('/private/tmp/v727-rc2-default-parent.ps1').write_text(script)
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','Administrator@100.108.88.51','powershell.exe -NoProfile -NonInteractive -Command -'],input=script.encode(),capture_output=True)
+p=Path('/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/RC2/V727-DEFAULT-TOKEN-PROBE.log');p.write_bytes(r.stdout+r.stderr)
+print('remoteExit',r.returncode);print((r.stdout+r.stderr).decode('utf8','replace')[-18000:])
+
+raise SystemExit(r.returncode)

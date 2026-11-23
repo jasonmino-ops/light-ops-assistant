@@ -1,0 +1,15 @@
+{
+  "component": "Addon",
+  "version": "0.1.0-commercial-rc.11",
+  "implementationCommit": "f06fd26cb2075accb92d5e1e664dfd89e840b74e",
+  "legacyContractSourceCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+  "installerPath": "/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ZZiiT7/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe",
+  "installerSha256": "f2a38860b570e9be7b6ddc9357310cfb4727a83ea43cf1bc135c24dd6f22c25b",
+  "manifestPath": "/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-ZZiiT7/candidate-build-manifest.json",
+  "manifestSha256": "49ca5ced8bd676539a6b32f9814391b2b9bbb1c9d8dfd2dbc1283873596c5947",
+  "authorizationId": "DESKTOP-COMMERCIAL-RC2-TEST-BUILD",
+  "inputSnapshotSha256": "e802a3e420a9db4ab1256ba7f1315934d231770492cd8da6c7f3f41bdb5ce148",
+  "testOnly": true,
+  "releaseReady": false,
+  "electronRuntime": null
+}

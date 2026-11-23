@@ -1,0 +1,28 @@
+$ErrorActionPreference='Stop'
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'ProbeAuthorizationExpired'}
+$lease=[IO.File]::Open('C:\Users\Administrator\AppData\Local\E-Shop-RC2-TokenProbe-20261123-C\CONSOLE-PROBE-RUN.ONCE',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);$lease.Dispose()
+if((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC2-TokenProbe-20261123-C\v727-rc2-harness-private-dacl.cs').Hash.ToLower() -ne '2494535f1f723c6ef8f1910c0abe689b318913af2777b7c3bc00d509d5c63791'){throw 'InputSHARejected'}
+if((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC2-TokenProbe-20261123-C\v727-rc2-private-child.ps1').Hash.ToLower() -ne '30ba01a2dd992f3526a252e5ae2ece108970511830e403a8819b71d5f1850cf7'){throw 'InputSHARejected'}
+if((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC2-TokenProbe-20261123-C\v727-rc2-token-access.cs').Hash.ToLower() -ne '5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122'){throw 'DiagnosticSHARejected'}
+try {
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC2-TokenProbe-20261123-C'
+Add-Type -Path (Join-Path $root 'v727-rc2-harness-private-dacl.cs')
+[uint32]$p=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$p);if(!$p){throw 'MissingActualShell'}
+$exe='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+$enc=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([IO.File]::ReadAllText((Join-Path $root 'v727-rc2-private-child.ps1'))))
+$cmd='"'+$exe+'" -NoProfile -NonInteractive -EncodedCommand '+$enc
+$reportPath=Join-Path $root 'CHILD-TOKEN-PROBE-CONSOLE.json';if(Test-Path -LiteralPath $reportPath){throw 'RefuseStaleChildReport'}
+$started=[DateTime]::UtcNow
+$result=[Rc1Harness]::LaunchProbe($p,$exe,$cmd,$root)
+[Rc1Harness]::LastObserved|ConvertTo-Json -Depth 6
+$result
+[Rc1Harness]::LastPrivateTokenSecurity|ConvertTo-Json -Depth 8
+[IO.File]::WriteAllText((Join-Path $root 'PRIVATE-TOKEN-SECURITY.json'),([Rc1Harness]::LastPrivateTokenSecurity|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+$report=Get-Content -Raw -LiteralPath $reportPath|ConvertFrom-Json
+$observed=[Rc1Harness]::LastObserved
+if($result -ne 'ChildExit=0' -or $report.probePass -ne $true -or $report.runNonce -ne 'RC2-TOKEN-PROBE-20261123-C' -or $report.pid -ne $observed['pid'] -or $report.sid -ne $observed['sid'] -or $report.session -ne $observed['session'] -or (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc -lt $started){throw 'UnboundChildReport'}
+$report|ConvertTo-Json -Depth 8
+[IO.File]::WriteAllText((Join-Path $root 'OBSERVER-TOKEN-PROBE-CONSOLE.json'),($observed|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+
+} catch {$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('NATIVE_ERROR='+$e.NativeErrorCode+'; '+$e.Message);exit 1}

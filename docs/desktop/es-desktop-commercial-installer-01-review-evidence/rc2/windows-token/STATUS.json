@@ -16,11 +16,26 @@
   "objectLabel": "Medium NW",
   "newPrivateDaclCandidate": {
     "sourceReview": "PASS",
-    "executionAuthorization": "UNKNOWN_NOT_EXECUTED",
-    "nativeCompile": "NOT_RUN",
-    "nativeExecution": "NOT_RUN",
-    "scope": "one newly-created distinct private token object DACL; exact current SID access only; preserve original token/system permissions"
+    "executionAuthorization": "Founder exact h249 approved via current user reply call_e030d84094e64846b83dbca2a996840c item0",
+    "nativeCompile": "PASS",
+    "nativeExecution": "FAIL",
+    "scope": "one newly-created distinct private token object DACL; exact current SID access only; preserve original token/system permissions",
+    "cause": "Actual child own token DACL did not gain the current-user ACE; ADJUST_DEFAULT and TOKEN_ALL_ACCESS still denied5; existing restrictions remained verified",
+    "taskRemovalVerified": true
   },
   "installerExecutedInRC2": false,
-  "realPrinting": false
+  "realPrinting": false,
+  "newPrivateDefaultDaclCandidate": {
+    "sourceReview": "PASS",
+    "executionAuthorization": "Founder original reply call_1c71d0d3d12c49b4b76b790bac4674e2 item1: \u6279\u51c6\u4e0a\u8ff0\u7cbe\u786e default DACL \u63a2\u9488",
+    "harnessSha256": "647f3c3ee4d1a0514b7c230380dad6f81e5cc0d4cc05a73b9cb2b7640c8a1b0d",
+    "scope": "Only new private restricted token DefaultDacl adds current-user GenericAll; applies to future default-security objects, not only tokens; high token/account/system/profile ACL and sandbox configuration unchanged",
+    "nativeCompile": "PASS",
+    "nativeExecution": "TOKEN_ONLY_PASS",
+    "runtimeSandboxIsolation": "NOT_TESTED_BY_TOKEN_ONLY_PROBE",
+    "actualChildSelfAccess": "ALL_6_MASKS_PASS",
+    "nonElevatedBoundary": "PASS",
+    "highTokenUnchanged": true,
+    "ownedTaskRemovalVerified": true
+  }
 }

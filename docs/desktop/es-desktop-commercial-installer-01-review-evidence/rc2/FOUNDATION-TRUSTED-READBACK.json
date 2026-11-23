@@ -1,0 +1,15 @@
+{
+  "trustedMain": "677ac38f95f23aab1f9ec9d9ed2577210ccbabc0",
+  "exactEightPathsMatch": true,
+  "sha256": {
+    "desktop/scripts/build-single-installer.mjs": "0b13cead39b3284decbb4422fd8455fbe73f5606f9c645088a0590f3f67c5e0e",
+    "desktop/scripts/rc2-foundation-policy.mjs": "579c82a2ceead60b26f71b6b12c0e1439a770e04de9b030d27fe5127315a000e",
+    "desktop/scripts/release-foundation.mjs": "29421d2001fd73996d67049f5a868cdae04c8225e89644c95e7f87a0b2cf9d11",
+    "desktop/tests/rc1-foundation-policy.test.ts": "25a1af7f7d043382519b73ca6a5f76d54f34bade24f130a31302786b29e207d8",
+    "desktop/tests/rc2-foundation-policy.test.ts": "2a9cb8c6791e9a2d9c4b7c5f511e46793c59631c7b2e91f5070f47c3f2eb9010",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation.json": "a825657cdbe7bbab5d9900b805abc8b457e87eec9d8f9b077b010cc04da01957",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-approval.json": "ebd0fd1873a78c4561d22361c726a72942783d10479e8569e3158f749856bab0",
+    "docs/desktop/es-desktop-commercial-installer-01-rc2-foundation-build-inputs.json": "d298e5093b5206205a340e030d058a0b6aa531a1597577386df743474d775cc4"
+  },
+  "productMerged": false
+}
