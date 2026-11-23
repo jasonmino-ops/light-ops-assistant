@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "status": "AUTHORIZED_NOT_EXECUTED",
+  "approvedBy": "Founder",
+  "sourceReference": "Actual Founder reply to request_user_input_async call_54964f74f44947a49d10cc7eb47decee item1 in current conversation",
+  "signedDate": "2026-11-23",
+  "signedDateMeaning": "Human source has no precise timestamp; date from client task context.",
+  "sourceManifestSha256": "8d8c3a54e30ab5162f9db7fd973d197bb78ecbbf2b6f53c3620d6c4ef780bd42",
+  "sourceBinding": "93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7",
+  "target": {
+    "name": "V727",
+    "host": "PC-20260119FZUI",
+    "tailscale": "100.108.88.51",
+    "account": "existing SID500 test account"
+  },
+  "phases": [
+    "BEGIN",
+    "UPGRADE",
+    "UNINSTALL",
+    "RETIRE"
+  ],
+  "conditions": [
+    "Preserve originalRC12failedtransaction/currentstate before execution",
+    "Actual readback each stage; advance only after previousPASS",
+    "Only after completecomponentremoval and identities/history preservation may retire four exact HKCU Pending values",
+    "No automatic retries; anyFAIL/UNKNOWN immediately stop actual recovery",
+    "No force-delete/kill/privilege bypass/UAC/account/systempermissions/profileACL/originaltoken/merchantconfigchange",
+    "No printing/V3Ledger-Outbox/Owner-Lease-Fence changes; Diamond andProduction unchanged",
+    "No commercial release orRC4FIELDVERIFIED approval"
+  ],
+  "pendingValues": [
+    "PendingVersion",
+    "PendingDesktopPath",
+    "PendingMode",
+    "PendingInstallerSha256"
+  ],
+  "immutableSourceManifestNote": "The signed candidate manifest remains original bytes with preparation-state PENDING; this separate actual human authorization receipt supplies current authority, not a source mutation."
+}
