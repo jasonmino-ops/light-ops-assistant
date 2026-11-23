@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "scope": "read-only exact downloaded event bytes chain/schema/count/decisions/closed create-remove references and remote checksum inventory of required backups; not full native lifecycle execution",
+  "eventCount": 16,
+  "finalHash": "517615ccb36dc9da808e4f75909620ef4e2d074b578b980186b1ab99f8122d58",
+  "binding": "f08d903f56322642e25650853651fd7a788392b5db1b1d51a3d954e214f691e8",
+  "allCreateRemovalsApplied": true,
+  "allArchiveHashesPresent": true
+}

@@ -13,8 +13,8 @@
     },
     {
       "path": "RC3-BUILD-AND-V727-REPORT.md",
-      "sha256": "4f4f4e0943ad490490e695e49900317ce1696a74b06e2aa7037fe5b0711b0a7b",
-      "bytes": 5614
+      "sha256": "5d64268c92e551900f70f7a58da443824cda0d21d1e4b49a2fc55bf9ad325620",
+      "bytes": 5829
     },
     {
       "path": "V727-NONPRINT-VALIDATION-REQUEST.md",
@@ -620,6 +620,11 @@
       "path": "results/RC3-COMPONENT-INTEGRITY.json",
       "sha256": "f73063e61597575249b069f318e6ae5d9fc799307433d212fc5b6ea0019f17eb",
       "bytes": 10265
+    },
+    {
+      "path": "results/RC3-HISTORICAL-CHAIN-READONLY.json",
+      "sha256": "52afb933ed085995a5fd7444b1808d5b11c4d7cfe84667e9c63c9eae1581e838",
+      "bytes": 479
     },
     {
       "path": "results/RC3-INSTALL-Z-READBACK.json",
