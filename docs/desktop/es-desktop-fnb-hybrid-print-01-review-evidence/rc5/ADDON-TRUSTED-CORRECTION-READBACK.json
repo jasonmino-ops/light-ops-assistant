@@ -1,0 +1,10 @@
+{
+  "utc": "2026-11-23T14:32:36.074186+00:00",
+  "trustedMain": "a425ddff032aeb3c18d4cda4ea6e7d423e16b923",
+  "registrySha256": "e7c6be8ee60483490098c6f9227ff2e7b18619863bee3a30b093be5324aeb1fb",
+  "actualTaskScope": "PASS",
+  "newGrantBase": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "originalRecords": 31,
+  "sourceCodeMerged": false,
+  "productionChanged": false
+}

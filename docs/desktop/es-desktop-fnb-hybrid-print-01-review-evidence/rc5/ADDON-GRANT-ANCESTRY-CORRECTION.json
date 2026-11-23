@@ -1,0 +1,10 @@
+{
+  "originalBuildStatus": "FAIL_RETAINED",
+  "code": "ADDON_CANDIDATE_SCOPE_BLOCKED",
+  "cause": "pre-commit authorization base is not an ancestor of current HEAD",
+  "exactCorrection": "Only new grant baseOriginMainSha ecac43a\u2192ce7df582; latest observed main remains b638b753, recorded separately. No source/hash/branch/mapping/scope/build changes.",
+  "commonTrustedAncestor": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "mechanicalMergeBase": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "correctedRegistrySha256": "e7c6be8ee60483490098c6f9227ff2e7b18619863bee3a30b093be5324aeb1fb",
+  "trustedRegistration": "PENDING_REVIEW"
+}

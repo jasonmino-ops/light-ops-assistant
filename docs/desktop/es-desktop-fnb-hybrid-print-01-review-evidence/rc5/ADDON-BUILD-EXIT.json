@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "mode": "original --candidate",
+  "sourceCommit": "ff5a943fa1ca998c4afdb65a9e9ce70e3d6431b3",
+  "noGuardChanged": true
+}
