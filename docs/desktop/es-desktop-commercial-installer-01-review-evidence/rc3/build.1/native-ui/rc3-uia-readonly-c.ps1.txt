@@ -1,0 +1,32 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-UIA-20261123-C'
+$nonce='RC3-UIA-READONLY-20261123-C'
+$resultPath=Join-Path $root 'READONLY-RESULT.json'
+function WriteResult($data){$s=[IO.File]::Open($resultPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$b=[Text.Encoding]::UTF8.GetBytes(($data|ConvertTo-Json -Depth 7));$s.Write($b,0,$b.Length)}finally{$s.Dispose()}}
+try {
+ if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'Expired'}
+ if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop Desktop\resources\app.asar' -Algorithm SHA256).Hash.ToLowerInvariant() -ne '602b483e61ec15c61a11bb17b73a75bc444417398d893fd33009b10e41a33184'){throw 'CurrentAppChanged'}
+ Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class Rc3UiReadNative { [DllImport("kernel32.dll")] public static extern uint WTSGetActiveConsoleSessionId(); [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern System.IntPtr FindWindow(string cls,string name); }'
+ $session=[Diagnostics.Process]::GetCurrentProcess().SessionId
+ if($session -ne [Rc3UiReadNative]::WTSGetActiveConsoleSessionId()){throw 'WrongInteractiveSession'}
+ Add-Type -AssemblyName UIAutomationClient;Add-Type -AssemblyName UIAutomationTypes
+ $desktop=[Windows.Automation.AutomationElement]::RootElement
+ $windows=$desktop.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition)
+ $rows=@();$bars=@()
+ foreach($w in $windows){$c=$w.Current
+  if($c.ClassName -in @('Shell_TrayWnd','NotifyIconOverflowWindow')){$bars+=,$w}
+  if($c.ProcessId -gt 0){$p=Get-Process -Id $c.ProcessId -ErrorAction SilentlyContinue;if($p -and $p.ProcessName -in @('E-Shop Desktop','E-Shop-Network-Print-Addon')){$rows+=[pscustomobject]@{pid=$c.ProcessId;class=$c.ClassName;offscreen=$c.IsOffscreen}}}
+ }
+ foreach($class in @('Shell_TrayWnd','NotifyIconOverflowWindow')){$hwnd=[Rc3UiReadNative]::FindWindow($class,$null);if($hwnd -ne [IntPtr]::Zero){$bars+=,[Windows.Automation.AutomationElement]::FromHandle($hwnd)}}
+ $buttons=@();$barInfo=@()
+ foreach($bar in $bars){$bc=$bar.Current;$barInfo+=[pscustomobject]@{class=$bc.ClassName;pid=$bc.ProcessId;offscreen=$bc.IsOffscreen}
+  $elements=$bar.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+  if($elements.Count -gt 250){throw 'TrayMetadataLimit'}
+  foreach($e in $elements){$c=$e.Current;$rect=$c.BoundingRectangle;$name=$null
+   if($c.Name -match '^E-Shop Desktop|^店小二收银|隐藏的图标|hidden icons'){$name=$c.Name}
+   $buttons+=[pscustomobject]@{knownName=$name;automationId=$c.AutomationId;class=$c.ClassName;controlType=$c.ControlType.ProgrammaticName;pid=$c.ProcessId;enabled=$c.IsEnabled;offscreen=$c.IsOffscreen;rect=@($rect.X,$rect.Y,$rect.Width,$rect.Height)}
+  }
+ }
+ WriteResult ([ordered]@{status='READONLY_UIA_PASS';nonce=$nonce;observedUtc=[DateTime]::UtcNow.ToString('o');session=$session;activeConsole=[Rc3UiReadNative]::WTSGetActiveConsoleSessionId();actorAdminMembership=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator);windows=$rows;bars=$barInfo;trayButtons=$buttons;inputSent=$false;appStarted=$false;cloudRequested=$false})
+} catch {WriteResult ([ordered]@{status='UNKNOWN';nonce=$nonce;errorType=$_.Exception.GetType().FullName;inputSent=$false;appStarted=$false;cloudRequested=$false});exit 3}

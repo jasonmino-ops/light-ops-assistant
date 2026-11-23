@@ -1,0 +1,20 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Install-20261123-J'
+function Read-Sealed([string]$name,[string]$sha){$bytes=[IO.File]::ReadAllBytes((Join-Path $root $name));$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -ne $sha){throw 'InputSourceSHARejected'};return (New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)}
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'AuthorizationExpired'}
+$lease=[IO.File]::Open((Join-Path $root 'INSTALL-RUN.ONCE'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);$lease.Dispose()
+try {
+$cs=Read-Sealed 'harness.cs' 'da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842';Add-Type -TypeDefinition $cs
+$child=Read-Sealed 'child.ps1' 'c38b3ff0dacc1f068165cd19cf286cf10dc2624cd7d41f4ac9a0e46049b14253'
+[uint32]$p=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$p);if(!$p){throw 'MissingActualShell'}
+$exe='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+$childCode="`$deadline='"+$deadline+"'`n"+$child
+$enc=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childCode));$cmd='"'+$exe+'" -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand '+$enc
+if($cmd.Length -gt 32000){throw 'ChildArgumentsTooLong'}
+$reportPath=Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json';if(Test-Path -LiteralPath $reportPath){throw 'RefuseStaleChildReport'}
+$started=[DateTime]::UtcNow;$result=[Rc1Harness]::LaunchProbe($p,$exe,$cmd,$root)
+[IO.File]::WriteAllText((Join-Path $root 'PRIVATE-TOKEN-SECURITY.json'),([Rc1Harness]::LastPrivateTokenSecurity|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+$report=Get-Content -Raw -LiteralPath $reportPath|ConvertFrom-Json;$observed=[Rc1Harness]::LastObserved
+if($result -ne 'ChildExit=0' -or $report.probePass -ne $true -or $report.runNonce -ne 'RC3-INSTALL-20261123-J' -or $report.pid -ne $observed['pid'] -or $report.sid -ne $observed['sid'] -or $report.session -ne $observed['session'] -or (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc -lt $started){throw 'UnboundChildReport'}
+[IO.File]::WriteAllText((Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json'),($observed|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+} catch {$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('NATIVE_ERROR='+$e.NativeErrorCode+'; '+$e.Message);exit 1}

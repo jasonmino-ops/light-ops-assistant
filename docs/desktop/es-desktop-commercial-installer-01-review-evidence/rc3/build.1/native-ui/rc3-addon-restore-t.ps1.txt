@@ -1,0 +1,37 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonRestore-20261123-T'
+$resultPath=Join-Path $root 'READONLY-RESULT.json'
+function WriteResult($d){$f=[IO.File]::Open($resultPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$b=[Text.Encoding]::UTF8.GetBytes(($d|ConvertTo-Json -Depth 8));$f.Write($b,0,$b.Length)}finally{$f.Dispose()}}
+$stage='PREFLIGHT'
+try {
+ if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'Expired'}
+ if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\resources\app.asar' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb'){throw 'CurrentAppChanged'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639'){throw 'CurrentAddonExeChanged'}
+ Add-Type -AssemblyName Accessibility
+ $assembly=[Reflection.Assembly]::Load('Accessibility, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
+ $code=@'
+using System;using System.Text;using System.Collections.Generic;using System.Diagnostics;using System.Runtime.InteropServices;using System.Security.Principal;using System.IO;using Accessibility;
+public static class Rc3AddonRestore {
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr w,out uint pid);
+ [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr w);
+ [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr w,int cmd);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr w,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr w,StringBuilder b,int n);
+ [DllImport("kernel32.dll")]static extern uint WTSGetActiveConsoleSessionId();
+ [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+ [DllImport("advapi32.dll")]static extern bool OpenProcessToken(IntPtr p,uint access,out IntPtr t);
+ [DllImport("kernel32.dll")]static extern bool CloseHandle(IntPtr h);
+ [DllImport(@"C:\Windows\System32\oleacc.dll")]static extern int AccessibleObjectFromWindow(IntPtr w,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IAccessible a);
+ static readonly HashSet<string> Labels=new HashSet<string>{"更换打印方式","退出程序","安全退出","店小二收银","管理与维护","正在启动","还没连上门店","PRINT_CHILD_HANDOFF_UNAVAILABLE","开始自动打印","设置"};
+ static void Assert(){uint pid;GetWindowThreadProcessId(new IntPtr(263018),out pid);if(pid!=3660)throw new Exception("WindowOwnerChanged");var c=new StringBuilder(128);var t=new StringBuilder(256);GetClassName(new IntPtr(263018),c,128);GetWindowText(new IntPtr(263018),t,256);if(c.ToString()!="Chrome_WidgetWin_1"||t.ToString()!="E-Shop Network Print — TEST ONLY")throw new Exception("SettingsWindowMismatch");using(var p=Process.GetProcessById(3660)){if(p.SessionId!=(int)WTSGetActiveConsoleSessionId()||Process.GetCurrentProcess().SessionId!=p.SessionId||p.MainModule.FileName!=@"C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe")throw new Exception("ProcessMismatch");}IntPtr h=OpenProcess(0x1000,false,3660),token=IntPtr.Zero;try{if(h==IntPtr.Zero||!OpenProcessToken(h,8,out token)||new WindowsIdentity(token).User.Value!="S-1-5-21-2940716421-1445443513-1004396770-500")throw new Exception("ProcessUserMismatch");}finally{if(token!=IntPtr.Zero)CloseHandle(token);if(h!=IntPtr.Zero)CloseHandle(h);}}
+ static void Walk(IAccessible a,int depth,List<object> rows,ref int visited){if(depth>12||visited>1000)return;int n;try{n=a.accChildCount;}catch(COMException){return;}if(n<0||n>1000)throw new Exception("TreeLimit");for(int i=1;i<=n&&visited<1000;i++){visited++;try{string name=a.get_accName(i);if(name!=null&&Labels.Contains(name)){int x,y,w,h;a.accLocation(out x,out y,out w,out h,i);rows.Add(new Dictionary<string,object>{{"name",name},{"role",a.get_accRole(i)},{"state",a.get_accState(i)},{"rect",new[]{x,y,w,h}}});}try{var child=a.get_accChild(i)as IAccessible;if(child!=null){try{Walk(child,depth+1,rows,ref visited);}finally{Marshal.ReleaseComObject(child);}}}catch(COMException){}}catch(COMException){}}}
+ public static object Restore(string marker,string deadline){if(DateTime.UtcNow>DateTime.Parse(deadline).ToUniversalTime())throw new Exception("Expired");Assert();if(WindowsIdentity.GetCurrent().User.Value!="S-1-5-21-2940716421-1445443513-1004396770-500")throw new Exception("CallerMismatch");bool wasVisible=IsWindowVisible(new IntPtr(263018));using(var f=new FileStream(marker,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.WriteByte(1);f.Flush(true);}ShowWindow(new IntPtr(263018),9);System.Threading.Thread.Sleep(700);Assert();bool now=IsWindowVisible(new IntPtr(263018));var rows=new List<object>();int visited=0;IAccessible a=null;var iid=new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");int hr=AccessibleObjectFromWindow(new IntPtr(263018),unchecked((uint)-4),ref iid,out a);try{if(hr==0&&a!=null)Walk(a,0,rows,ref visited);}finally{if(a!=null)Marshal.ReleaseComObject(a);}return new Dictionary<string,object>{{"status",now?"OWN_SETTINGS_WINDOW_RESTORED":"RESTORE_UNKNOWN"},{"window",263018},{"pid",3660},{"wasVisible",wasVisible},{"isVisible",now},{"msaaHresult",hr},{"visited",visited},{"knownElements",rows},{"mouseInputSent",false},{"appStarted",false}};}
+}
+'@
+ $stage='COMPILE'
+ Add-Type -TypeDefinition $code -ReferencedAssemblies @($assembly,[System.ComponentModel.Win32Exception].Assembly.Location,[System.Collections.Generic.HashSet[int]].Assembly.Location)
+ $stage='RESTORE_OWN_SETTINGS'
+ $data=[Rc3AddonRestore]::Restore((Join-Path $root 'RESTORE.RUNONCE'),$deadline)
+ WriteResult ([ordered]@{status=$data['status'];nonce='RC3-ADDON-RESTORE-20261123-T';observedUtc=[DateTime]::UtcNow.ToString('o');data=$data;mouseInputSent=$false;appStarted=$false;directApiRequested=$false})
+} catch {WriteResult ([ordered]@{status='UNKNOWN';stage=$stage;errorType=$_.Exception.GetType().Name;errorId=$_.FullyQualifiedErrorId;mouseInputSent=$false});exit 3}

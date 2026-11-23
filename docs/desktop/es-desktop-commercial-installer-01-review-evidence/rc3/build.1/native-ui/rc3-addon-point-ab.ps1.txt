@@ -1,0 +1,53 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonPoint-20261123-AB'
+$resultPath=Join-Path $root 'READONLY-RESULT.json'
+function WriteResult($d){$f=[IO.File]::Open($resultPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$b=[Text.Encoding]::UTF8.GetBytes(($d|ConvertTo-Json -Depth 8));$f.Write($b,0,$b.Length)}finally{$f.Dispose()}}
+$stage='PREFLIGHT'
+try {
+ if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'Expired'}
+ if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\resources\app.asar' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb'){throw 'CurrentAppChanged'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639'){throw 'CurrentAddonExeChanged'}
+ Add-Type -AssemblyName Accessibility
+ $assembly=[Reflection.Assembly]::Load('Accessibility, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
+ $code=@'
+using System;using System.Text;using System.Collections.Generic;using System.Diagnostics;using System.Runtime.InteropServices;using System.Security.Principal;using System.IO;using Accessibility;
+public static class Rc3AddonRestore {
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr w,out uint pid);
+ [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr w);
+ [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr w,int cmd);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr w,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr w,StringBuilder b,int n);
+ [DllImport("kernel32.dll")]static extern uint WTSGetActiveConsoleSessionId();
+ [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+ [DllImport("advapi32.dll")]static extern bool OpenProcessToken(IntPtr p,uint access,out IntPtr t);
+ [DllImport("kernel32.dll")]static extern bool CloseHandle(IntPtr h);
+ [DllImport(@"C:\Windows\System32\oleacc.dll")]static extern int AccessibleObjectFromWindow(IntPtr w,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IAccessible a);
+ static readonly HashSet<string> Labels=new HashSet<string>{"更换打印方式","退出程序","安全退出","店小二收银","管理与维护","正在启动","还没连上门店","PRINT_CHILD_HANDOFF_UNAVAILABLE","开始自动打印","设置"};
+ static void Assert(){uint pid;GetWindowThreadProcessId(new IntPtr(263018),out pid);if(pid!=3660)throw new Exception("WindowOwnerChanged");var c=new StringBuilder(128);var t=new StringBuilder(256);GetClassName(new IntPtr(263018),c,128);GetWindowText(new IntPtr(263018),t,256);if(c.ToString()!="Chrome_WidgetWin_1"||t.ToString()!="E-Shop Network Print — TEST ONLY")throw new Exception("SettingsWindowMismatch");using(var p=Process.GetProcessById(3660)){if(p.SessionId!=(int)WTSGetActiveConsoleSessionId()||Process.GetCurrentProcess().SessionId!=p.SessionId||p.MainModule.FileName!=@"C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe")throw new Exception("ProcessMismatch");}IntPtr h=OpenProcess(0x1000,false,3660),token=IntPtr.Zero;try{if(h==IntPtr.Zero||!OpenProcessToken(h,8,out token)||new WindowsIdentity(token).User.Value!="S-1-5-21-2940716421-1445443513-1004396770-500")throw new Exception("ProcessUserMismatch");}finally{if(token!=IntPtr.Zero)CloseHandle(token);if(h!=IntPtr.Zero)CloseHandle(h);}}
+ [StructLayout(LayoutKind.Sequential)]struct RECT{public int left,top,right,bottom;}
+ [StructLayout(LayoutKind.Sequential)]struct POINT{public int x,y;public POINT(int a,int b){x=a;y=b;}}
+ [StructLayout(LayoutKind.Sequential)]struct GUI{public uint size,flags;public IntPtr active,focus,capture,menuOwner,moveSize,caret;public RECT caretRect;}
+ delegate bool Callback(IntPtr h,IntPtr p);
+ [DllImport("user32.dll")]static extern bool EnumWindows(Callback c,IntPtr p);
+ [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll")]static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+ [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")]static extern bool IsWindowEnabled(IntPtr h);
+ [DllImport("user32.dll")]static extern bool GetGUIThreadInfo(uint t,ref GUI g);
+ [DllImport("user32.dll")]static extern IntPtr WindowFromPoint(POINT p);
+ [DllImport("user32.dll")]static extern IntPtr GetAncestor(IntPtr h,uint flags);
+ static bool ClearFileRegion(int left,int top){bool reached=false,blocked=false;Callback cb=delegate(IntPtr w,IntPtr ignored){if(w==new IntPtr(263018)){reached=true;return false;}if(IsWindowVisible(w)){RECT r;if(!GetWindowRect(w,out r)){blocked=true;return false;}uint p;GetWindowThreadProcessId(w,out p);if(p!=3660&&r.left<left+44&&r.right>left&&r.top<top+34&&r.bottom>top){blocked=true;return false;}}return true;};EnumWindows(cb,IntPtr.Zero);GC.KeepAlive(cb);return reached&&!blocked;}
+ public static object Read(string output,string deadline){if(DateTime.UtcNow>DateTime.Parse(deadline).ToUniversalTime())throw new Exception("Expired");Assert();var dpi=SetThreadDpiAwarenessContext(new IntPtr(-4));if(dpi==IntPtr.Zero)throw new Exception("DpiMissing");try{RECT r;if(!GetWindowRect(new IntPtr(263018),out r))throw new Exception("RectUnknown");uint owner;uint tid=GetWindowThreadProcessId(new IntPtr(263018),out owner);var gui=new GUI();gui.size=(uint)Marshal.SizeOf(typeof(GUI));bool have=GetGUIThreadInfo(tid,ref gui);var foreground=GetForegroundWindow();uint foregroundPid;GetWindowThreadProcessId(foreground,out foregroundPid);var point=WindowFromPoint(new POINT(363,65));uint pointPid;GetWindowThreadProcessId(point,out pointPid);var data=new Dictionary<string,object>{{"pid",3660},{"window",263018},{"windowEnabled",IsWindowEnabled(new IntPtr(263018))},{"visible",IsWindowVisible(new IntPtr(263018))},{"rect",new[]{r.left,r.top,r.right-r.left,r.bottom-r.top}},{"foreground",foreground.ToInt64()},{"foregroundPid",foregroundPid},{"pointWindow",point.ToInt64()},{"pointRoot",GetAncestor(point,2).ToInt64()},{"pointPid",pointPid},{"guiAvailable",have},{"guiFlags",gui.flags},{"focus",gui.focus.ToInt64()},{"capture",gui.capture.ToInt64()},{"menuOwner",gui.menuOwner.ToInt64()},{"status","METADATA_ONLY_NO_CAPTURE"}};
+ if(foreground!=new IntPtr(263018)||!IsWindowVisible(new IntPtr(263018))||r.left!=330||r.top!=0||r.right-r.left!=1260||r.bottom-r.top!=1221){data["captureReason"]="OWN_FOREGROUND_OR_OBSERVED_RECT_NOT_MATCHED";return data;}
+ int left=r.left+14,top=r.top+49;if(!ClearFileRegion(left,top)){data["captureReason"]="FILE_REGION_OCCLUDED_OR_ENUM_UNKNOWN";return data;}
+ if(output!=@"C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonPoint-20261123-AB\FILE-REGION.png")throw new Exception("PathNotPinned");using(var b=new System.Drawing.Bitmap(44,34)){using(var g=System.Drawing.Graphics.FromImage(b)){g.CopyFromScreen(left,top,0,0,new System.Drawing.Size(44,34),System.Drawing.CopyPixelOperation.SourceCopy);}Assert();RECT after;if(GetForegroundWindow()!=new IntPtr(263018)||!GetWindowRect(new IntPtr(263018),out after)||after.left!=r.left||after.top!=r.top||after.right!=r.right||after.bottom!=r.bottom||!ClearFileRegion(left,top))throw new Exception("PostCaptureOwnershipChanged");using(var f=new FileStream(output,FileMode.CreateNew,FileAccess.Write,FileShare.None)){b.Save(f,System.Drawing.Imaging.ImageFormat.Png);}}data["status"]="OWN_FILE_REGION_CAPTURED";data["capturePath"]=output;return data;}finally{SetThreadDpiAwarenessContext(dpi);}}
+}
+'@
+ $stage='COMPILE'
+ Add-Type -AssemblyName System.Drawing
+ Add-Type -TypeDefinition $code -ReferencedAssemblies @('System.Drawing',$assembly,[System.ComponentModel.Win32Exception].Assembly.Location,[System.Collections.Generic.HashSet[int]].Assembly.Location)
+ $stage='READ_POINT_AND_FILE_REGION'
+ $data=[Rc3AddonRestore]::Read((Join-Path $root 'FILE-REGION.png'),$deadline)
+ WriteResult ([ordered]@{status=$data['status'];nonce='RC3-ADDON-POINT-20261123-AB';observedUtc=[DateTime]::UtcNow.ToString('o');data=$data;inputSent=$false;appStarted=$false;directApiRequested=$false})
+} catch {$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};$known=@('Expired','DpiMissing','RectUnknown','PostCaptureOwnershipChanged','PathNotPinned','SettingsWindowMismatch','ProcessMismatch','ProcessUserMismatch');WriteResult ([ordered]@{status='UNKNOWN';stage=$stage;errorType=$e.GetType().Name;errorCode=$(if($known -contains $e.Message){$e.Message}else{'NATIVE_ERROR'});nativeError=$e.NativeErrorCode;inputSent=$false});exit 3}

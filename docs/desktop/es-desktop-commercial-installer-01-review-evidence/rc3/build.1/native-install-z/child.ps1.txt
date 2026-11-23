@@ -1,0 +1,69 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Install-20261123-Z'
+function Read-Sealed([string]$name,[string]$sha){$bytes=[IO.File]::ReadAllBytes((Join-Path $root $name));$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -ne $sha){throw 'InputSourceSHARejected'};return (New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)}
+Add-Type -TypeDefinition (Read-Sealed 'harness.cs' 'da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842')
+if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')){throw 'RefuseExistingChildReport'}
+Add-Type -TypeDefinition (Read-Sealed 'token-access.cs' '5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122')
+$r=[Rc1Harness]::Inspect($PID)
+$r['ownTokenAccess']=[Rc2TokenAccess]::QuerySelf()
+[uint32]$shellPid=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$shellPid)
+$shell=[Rc1Harness]::Inspect($shellPid)
+$identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=New-Object Security.Principal.WindowsPrincipal($identity)
+$admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$registry=@()
+foreach($view in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)) {
+ $base=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+ try {
+  $read=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',$false);if($null -eq $read){throw 'Protected key missing'};$read.Dispose()
+  $denied=$false
+  try {$k=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',[Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,[Security.AccessControl.RegistryRights]::SetValue);if($k){$k.Dispose()}}
+  catch [System.Security.SecurityException] {$denied=$true}
+  catch [System.UnauthorizedAccessException] {$denied=$true}
+  $registry+=@{view=$view.ToString();existingKeyReadable=$true;openWriteDenied=$denied}
+ } finally {$base.Dispose()}
+}
+$r['shell']=$shell;$r['activeConsole']=[Rc1Harness]::WTSGetActiveConsoleSessionId();$r['adminMembership']=$admin;$r['protectedRegistryProbes']=$registry;$r['profile']=$env:USERPROFILE;$r['hkcuReadable']=$null -ne [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software',$false)
+$valid=($r['sid'] -eq 'S-1-5-21-2940716421-1445443513-1004396770-500' -and $r['elevated'] -eq 0 -and $r['uiAccess'] -eq 0 -and $r['integrity'] -eq 'S-1-16-8192' -and $r['tokenType'] -eq 1 -and $r['sid'] -eq $shell['sid'] -and $r['session'] -eq $shell['session'] -and $r['session'] -eq $r['activeConsole'] -and !$admin -and $r['hkcuReadable'] -and @($registry|Where-Object {!$_.openWriteDenied}).Count -eq 0)
+$self=@($r['ownTokenAccess']['freshSelfOpenAttempts']|Where-Object {($_.requestedMask -eq 128 -or $_.requestedMask -eq 983551) -and $_.success});$valid=$valid -and $self.Count -eq 2
+$r['probePass']=$valid;$r['runNonce']='RC3-INSTALL-20261123-Z'
+$stream=[IO.File]::Open((Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$data=[Text.Encoding]::UTF8.GetBytes(($r|ConvertTo-Json -Depth 8));$stream.Write($data,0,$data.Length)}finally{$stream.Dispose()}
+if(!$valid){exit 90}
+if($env:COMPUTERNAME -ne 'PC-20260119FZUI'){throw 'TargetHostMismatch'}
+if($env:COMPUTERNAME -ne 'PC-20260119FZUI'){throw 'TargetHostMismatch'}
+$afPath='C:\Users\Administrator\AppData\Local\E-Shop-RC3-UninstallLate-20261123-AF\RESULT.json'
+$afBytes=[IO.File]::ReadAllBytes($afPath);$hash=[Security.Cryptography.SHA256]::Create();try{$afSha=[BitConverter]::ToString($hash.ComputeHash($afBytes)).Replace('-','').ToLowerInvariant()}finally{$hash.Dispose()};if($afSha -ne '7c7e7934ad4ae6c4a2036ddc22dd5415f5654681ab2fbe7ea7dd198291b2153c'){throw 'LateCompletionEvidenceSHAChanged'}
+$k=(New-Object Text.UTF8Encoding($false,$true)).GetString($afBytes)|ConvertFrom-Json
+$yPath='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Uninstall-20261123-Y\CLEAN-INSTALL-RESULT.json';$yBytes=[IO.File]::ReadAllBytes($yPath);$hash=[Security.Cryptography.SHA256]::Create();try{$ySha=[BitConverter]::ToString($hash.ComputeHash($yBytes)).Replace('-','').ToLowerInvariant()}finally{$hash.Dispose()};if($ySha -ne '1f97a42efe9fbc2cd225a79d017655d63588b3d7d655f382a1154866b008add0' -or $ySha -ne $k.originalResultSha256){throw 'OriginalUninstallRecordSHAChanged'}
+$original=(New-Object Text.UTF8Encoding($false,$true)).GetString($yBytes)|ConvertFrom-Json
+if($original.status -ne 'FAILED_OR_UNKNOWN' -or $original.error -ne 'ProgramDirectoriesStillPresent' -or $original.exitCode -ne 0 -or !$original.installerResumed -or $original.runNonce -ne 'RC3-UNINSTALL-20261123-Y' -or $original.durationMs -ne 32049){throw 'OriginalUninstallBoundaryChanged'}
+if($k.nonce -ne 'RC3-UNINSTALL-LATE-COMPLETION-20261123-AF' -or $k.status -ne 'UNINSTALL_LATE_COMPLETION_VERIFIED' -or $k.host -ne 'PC-20260119FZUI' -or $k.sid -ne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or $k.storeCodeHint -ne 'ST04C05602' -or !$k.programDirectoriesAbsent -or !$k.productProcessesAbsent -or !$k.productRunValuesAbsent -or !$k.noPrintStateAbsent -or $k.registrations.Count -ne 32 -or @($k.registrations|Where-Object {!$_.absent}).Count -ne 0 -or $k.preserved.Count -ne 4){throw 'LateCompletionProofMismatch'}
+foreach($required in @('E-Shop Desktop\activation\credential.json','E-Shop-Network-Print-Addon\managed-print-child.bin')){if(@($k.preserved|Where-Object {$_.relative -eq $required}).Count -ne 1){throw 'RequiredRetainedIdentityNotListed'}}
+$childPath=Join-Path $env:APPDATA 'E-Shop-Network-Print-Addon\managed-print-child.bin';if(!(Test-Path -LiteralPath $childPath -PathType Leaf) -or (Get-FileHash -LiteralPath $childPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fe786e308f4799407bd2be67214efc682534fc8513309ae345d39c0446992362'){throw 'ExactExistingChildRequired'}
+$keys=@('Software\be247cb9-f9cd-575f-b032-177e26afd518','Software\Microsoft\Windows\CurrentVersion\Uninstall\be247cb9-f9cd-575f-b032-177e26afd518','Software\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\E-Shop\Desktop\LifecycleOwner','Software\E-Shop\Desktop\NetworkPrintAddon','Software\1acbd53d-b2f7-5af7-b432-3048068fa60f','Software\Microsoft\Windows\CurrentVersion\Uninstall\1acbd53d-b2f7-5af7-b432-3048068fa60f')
+$result=@();foreach($hive in @([Microsoft.Win32.RegistryHive]::LocalMachine,[Microsoft.Win32.RegistryHive]::CurrentUser)){foreach($view in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)){$base=[Microsoft.Win32.RegistryKey]::OpenBaseKey($hive,$view);try{foreach($key in $keys){$reg=$base.OpenSubKey($key,$false);if($reg){$reg.Dispose();throw 'ProgramRegistrationStillPresent'};$result+=@{hive=$hive.ToString();view=$view.ToString();key=$key;present=$false}};$run=$base.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run',$false);if($run){try{foreach($name in @('E-Shop Desktop','EShopNetworkPrintAddon')){if($null -ne $run.GetValue($name,$null)){throw 'ProductRunValueStillPresent'}}}finally{$run.Dispose()}}}finally{$base.Dispose()}}}
+foreach($dir in @('Programs\E-Shop Desktop','Programs\E-Shop-Network-Print-Addon')){if(Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA $dir)){throw 'OldProgramDirectoryStillPresent'}}
+$cred=Join-Path $env:APPDATA 'E-Shop Desktop\activation\credential.json';if((Get-FileHash -LiteralPath $cred -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1dc9ff0a248ba2210063430fb1a214311cfa9d0d7fd655cccde12da1694a0a45'){throw 'ProtectedParentCredentialChanged'}
+$meta=Get-Content -LiteralPath (Join-Path $env:APPDATA 'E-Shop Desktop\activation\metadata.json') -Raw|ConvertFrom-Json;if($meta.storeCodeHint -ne 'ST04C05602'){throw 'BoundStoreMismatch'}
+foreach($item in $k.preserved){$path=Join-Path $env:APPDATA $item.relative;if(!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $item.sha256){throw 'RetainedEncryptedStateChanged'}}
+foreach($path in @((Join-Path $env:APPDATA 'E-Shop Desktop\.execution-ledger.json'),(Join-Path $env:APPDATA 'E-Shop Desktop\.execution-outbox.json'),(Join-Path $env:APPDATA 'E-Shop Desktop\v3-printing\endpoints.json'),(Join-Path $env:APPDATA 'E-Shop-Network-Print-Addon\state\profile.sealed'),(Join-Path $env:APPDATA 'E-Shop-Network-Print-Addon\state\execution-journal.json'))){if(Test-Path -LiteralPath $path -ErrorAction Stop){throw 'NoPrintPreconditionDrift'}}
+$processes=@();foreach($p in @(Get-CimInstance Win32_Process -ErrorAction Stop)){$nameCandidate=$p.Name -match '^(E-Shop|eshop|Au_|Uninstall.*E-Shop|RC2-Desktop-Uninstaller|UAC.*|unins.*|.*nsu.*).*\.exe$';$path=[string]$p.ExecutablePath;$cmd=[string]$p.CommandLine;$pathCandidate=$path.StartsWith('C:\Users\Administrator\AppData\Local\Programs\E-Shop Desktop\',[StringComparison]::OrdinalIgnoreCase) -or $path.StartsWith('C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\',[StringComparison]::OrdinalIgnoreCase);$cmdCandidate=$cmd.IndexOf('C:\Users\Administrator\AppData\Local\Programs\E-Shop Desktop',[StringComparison]::OrdinalIgnoreCase) -ge 0 -or $cmd.IndexOf('C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon',[StringComparison]::OrdinalIgnoreCase) -ge 0;if($nameCandidate -or $pathCandidate -or $cmdCandidate){if(!$p.ExecutablePath -or !$p.CommandLine){throw 'ProductOrUninstallerProcessQueryUnknown'};$processes+=$p.ProcessId}};if($processes.Count -ne 0){throw 'ProductOrUninstallerProcessRemains'}
+[IO.File]::WriteAllText((Join-Path $root 'CLEAN-INSTALL-JUST-IN-TIME-PREFLIGHT.json'),([ordered]@{registrations=$result;admission='FRESH_STATE_AFTER_SEPARATE_LATE_COMPLETION_OBSERVATION';originalUninstallStatus=$original.status;originalUninstallResultSha256=$ySha;lateCompletionEvidenceSha256=$afSha;observedUtc=[DateTime]::UtcNow.ToString('o')}|ConvertTo-Json -Depth 6),(New-Object Text.UTF8Encoding($false)))
+if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'CleanInstallExpired'}
+
+$watch=[Diagnostics.Stopwatch]::StartNew();$began=[DateTime]::UtcNow.ToString('o')
+$reportPath=Join-Path $root 'CLEAN-INSTALL-RESULT.json'
+try {
+ $observed=[Rc1Harness]::PrepareInstaller($deadline)
+ [IO.File]::WriteAllText((Join-Path $root 'CLEAN-INSTALL-SUSPENDED-TOKEN.json'),($observed|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+ $status=[Rc1Harness]::ResumeInstallerAndWait($deadline)
+ if($status -eq 'InstallerExit=0'){foreach($item in $k.preserved){$path=Join-Path $env:APPDATA $item.relative;if(!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $item.sha256){throw 'EncryptedStateChangedDuringInstall'}}}
+ $result=[ordered]@{installScenario='EXISTING_IDENTITY_PROGRAM_REINSTALL';originalUninstallResultStatus=$original.status;lateCompletionEvidenceSha256=$afSha;runNonce='RC3-INSTALL-20261123-Z';installerSHA256='e00b391db1a1561e0765985864901b6ed608b6fc742b71b13ebfcf7e5410166b';startedUtc=$began;durationMs=$watch.ElapsedMilliseconds;status=$status;exitCode=[Rc1Harness]::InstallerExit;installerResumed=[Rc1Harness]::InstallerResumed;controllerPid=$PID;controllerSid=$r['sid'];controllerSession=$r['session'];installerObserved=$observed;printAttempted=$false;productionAuthenticationAttempted=$false}
+ [IO.File]::WriteAllText($reportPath,($result|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+ if($status -ne 'InstallerExit=0'){exit 91}
+} catch {
+ $e=$_.Exception;while($e.InnerException){$e=$e.InnerException}
+ $failure=[ordered]@{runNonce='RC3-INSTALL-20261123-Z';startedUtc=$began;durationMs=$watch.ElapsedMilliseconds;status='FAILED_OR_UNKNOWN';error=$e.Message;nativeError=$e.NativeErrorCode;installerResumed=[Rc1Harness]::InstallerResumed;exitCode=[Rc1Harness]::InstallerExit}
+ [IO.File]::WriteAllText($reportPath,($failure|ConvertTo-Json -Depth 6),(New-Object Text.UTF8Encoding($false)));exit 92
+} finally {[Rc1Harness]::AbortPreparedOnly()}
+exit 0

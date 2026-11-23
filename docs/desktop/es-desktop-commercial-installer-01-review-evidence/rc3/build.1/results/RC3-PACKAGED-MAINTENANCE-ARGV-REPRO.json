@@ -1,0 +1,49 @@
+{
+  "kind": "PURE_SOURCE_SYNTHETIC_PACKAGED_ARGV",
+  "actualElectronHelperExit": "UNKNOWN_NOT_CAPTURED",
+  "merchantIdentityUsed": false,
+  "cloudRequested": false,
+  "printerRequested": false,
+  "cases": [
+    {
+      "label": "installed-rc11-source",
+      "sourceSha256": "990aa0862d5e72e97150933fcf33f611e1f5ff35fa03015fb5e5c17cf8659ff2",
+      "exactExtractedSource": "const installerUpgradeArgs = process.argv.slice(2).filter(value => value === '--installer-upgrade')\nconst installerUpgradeMode = installerUpgradeArgs.length === 1 && process.argv.slice(2).length === 1\nconst invalidInstallerUpgradeArgs = process.argv.includes('--installer-upgrade') && !installerUpgradeMode",
+      "sourceFragmentSha256": "5cabfc6e9fb6e63de9e64e1e496bb44895e42985c26a7554e95a137ed226f13e",
+      "syntheticArgv": [
+        "synthetic.exe",
+        "--installer-upgrade"
+      ],
+      "observed": {
+        "installerUpgradeArgs": [],
+        "installerUpgradeMode": false,
+        "invalidInstallerUpgradeArgs": true
+      },
+      "expectedForExistingMaintenanceMode": {
+        "installerUpgradeMode": true,
+        "invalidInstallerUpgradeArgs": false
+      },
+      "result": "REPRODUCED_SOURCE_DEFECT"
+    },
+    {
+      "label": "current-rc12-source",
+      "sourceSha256": "f639f8fa86e1f9b6e9245015f0d5070befae062f8293e7c9a8348ff14eeaafbf",
+      "exactExtractedSource": "const installerUpgradeArgs = process.argv.slice(2).filter(value => value === '--installer-upgrade')\nconst installerUpgradeMode = installerUpgradeArgs.length === 1 && process.argv.slice(2).length === 1\nconst invalidInstallerUpgradeArgs = process.argv.includes('--installer-upgrade') && !installerUpgradeMode",
+      "sourceFragmentSha256": "5cabfc6e9fb6e63de9e64e1e496bb44895e42985c26a7554e95a137ed226f13e",
+      "syntheticArgv": [
+        "synthetic.exe",
+        "--installer-upgrade"
+      ],
+      "observed": {
+        "installerUpgradeArgs": [],
+        "installerUpgradeMode": false,
+        "invalidInstallerUpgradeArgs": true
+      },
+      "expectedForExistingMaintenanceMode": {
+        "installerUpgradeMode": true,
+        "invalidInstallerUpgradeArgs": false
+      },
+      "result": "REPRODUCED_SOURCE_DEFECT"
+    }
+  ]
+}

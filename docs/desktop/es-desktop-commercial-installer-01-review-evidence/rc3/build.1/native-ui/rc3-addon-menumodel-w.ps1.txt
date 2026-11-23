@@ -1,0 +1,42 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonMenuModel-20261123-W'
+$resultPath=Join-Path $root 'READONLY-RESULT.json'
+function WriteResult($d){$f=[IO.File]::Open($resultPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$b=[Text.Encoding]::UTF8.GetBytes(($d|ConvertTo-Json -Depth 8));$f.Write($b,0,$b.Length)}finally{$f.Dispose()}}
+$stage='PREFLIGHT'
+try {
+ if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'Expired'}
+ if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\resources\app.asar' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb'){throw 'CurrentAppChanged'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639'){throw 'CurrentAddonExeChanged'}
+ Add-Type -AssemblyName Accessibility
+ $assembly=[Reflection.Assembly]::Load('Accessibility, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
+ $code=@'
+using System;using System.Text;using System.Collections.Generic;using System.Diagnostics;using System.Runtime.InteropServices;using System.Security.Principal;using System.IO;using Accessibility;
+public static class Rc3AddonRestore {
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr w,out uint pid);
+ [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr w);
+ [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr w,int cmd);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr w,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr w,StringBuilder b,int n);
+ [DllImport("kernel32.dll")]static extern uint WTSGetActiveConsoleSessionId();
+ [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+ [DllImport("advapi32.dll")]static extern bool OpenProcessToken(IntPtr p,uint access,out IntPtr t);
+ [DllImport("kernel32.dll")]static extern bool CloseHandle(IntPtr h);
+ [DllImport(@"C:\Windows\System32\oleacc.dll")]static extern int AccessibleObjectFromWindow(IntPtr w,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IAccessible a);
+ static readonly HashSet<string> Labels=new HashSet<string>{"更换打印方式","退出程序","安全退出","店小二收银","管理与维护","正在启动","还没连上门店","PRINT_CHILD_HANDOFF_UNAVAILABLE","开始自动打印","设置"};
+ static void Assert(){uint pid;GetWindowThreadProcessId(new IntPtr(263018),out pid);if(pid!=3660)throw new Exception("WindowOwnerChanged");var c=new StringBuilder(128);var t=new StringBuilder(256);GetClassName(new IntPtr(263018),c,128);GetWindowText(new IntPtr(263018),t,256);if(c.ToString()!="Chrome_WidgetWin_1"||t.ToString()!="E-Shop Network Print — TEST ONLY")throw new Exception("SettingsWindowMismatch");using(var p=Process.GetProcessById(3660)){if(p.SessionId!=(int)WTSGetActiveConsoleSessionId()||Process.GetCurrentProcess().SessionId!=p.SessionId||p.MainModule.FileName!=@"C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe")throw new Exception("ProcessMismatch");}IntPtr h=OpenProcess(0x1000,false,3660),token=IntPtr.Zero;try{if(h==IntPtr.Zero||!OpenProcessToken(h,8,out token)||new WindowsIdentity(token).User.Value!="S-1-5-21-2940716421-1445443513-1004396770-500")throw new Exception("ProcessUserMismatch");}finally{if(token!=IntPtr.Zero)CloseHandle(token);if(h!=IntPtr.Zero)CloseHandle(h);}}
+ [DllImport("user32.dll")]static extern IntPtr GetMenu(IntPtr hwnd);
+ [DllImport("user32.dll")]static extern IntPtr GetSubMenu(IntPtr menu,int position);
+ [DllImport("user32.dll")]static extern int GetMenuItemCount(IntPtr menu);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetMenuString(IntPtr menu,uint item,StringBuilder text,int count,uint flags);
+ [DllImport("user32.dll")]static extern uint GetMenuItemID(IntPtr menu,int position);
+ [DllImport("user32.dll")]static extern uint GetMenuState(IntPtr menu,uint item,uint flags);
+ public static object Read(){Assert();if(!IsWindowVisible(new IntPtr(263018)))throw new Exception("OwnWindowNotVisible");var menu=GetMenu(new IntPtr(263018));if(menu==IntPtr.Zero)throw new Exception("NoNativeMenu");int n=GetMenuItemCount(menu);if(n<1||n>16)throw new Exception("MenuShapeUnknown");var rows=new List<object>();for(int i=0;i<n;i++){var name=new StringBuilder(512);if(GetMenuString(menu,(uint)i,name,512,0x400)==0)throw new Exception("MenuLabelUnavailable");var sub=GetSubMenu(menu,i);var children=new List<object>();if(sub!=IntPtr.Zero){int count=GetMenuItemCount(sub);if(count<0||count>40)throw new Exception("SubmenuShapeUnknown");for(int j=0;j<count;j++){var text=new StringBuilder(512);GetMenuString(sub,(uint)j,text,512,0x400);children.Add(new Dictionary<string,object>{{"index",j},{"label",text.ToString()},{"id",GetMenuItemID(sub,j)},{"state",GetMenuState(sub,(uint)j,0x400)}});}}rows.Add(new Dictionary<string,object>{{"index",i},{"label",name.ToString()},{"children",children}});}return new Dictionary<string,object>{{"pid",3660},{"window",263018},{"menu",menu.ToInt64()},{"items",rows}};}
+}
+'@
+ $stage='COMPILE'
+ Add-Type -TypeDefinition $code -ReferencedAssemblies @($assembly,[System.ComponentModel.Win32Exception].Assembly.Location,[System.Collections.Generic.HashSet[int]].Assembly.Location)
+ $stage='READ_NATIVE_MENU'
+ $data=[Rc3AddonRestore]::Read()
+ WriteResult ([ordered]@{status='NATIVE_MENU_MODEL_READ';nonce='RC3-ADDON-MENU-MODEL-20261123-W';observedUtc=[DateTime]::UtcNow.ToString('o');data=$data;inputSent=$false;appStarted=$false;directApiRequested=$false})
+} catch {WriteResult ([ordered]@{status='UNKNOWN';stage=$stage;errorType=$_.Exception.GetType().Name;errorId=$_.FullyQualifiedErrorId;inputSent=$false});exit 3}

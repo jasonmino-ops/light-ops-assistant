@@ -1,0 +1,13 @@
+from pathlib import Path
+import subprocess,base64,hashlib,json
+local=Path('/private/tmp/rc3-install-z')
+root=r'C:/Users/Administrator/AppData/Local/E-Shop-RC3-Install-20261123-Z'
+ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51']
+create=r"$ErrorActionPreference='Stop';$p='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Install-20261123-Z';if($env:COMPUTERNAME -ne 'PC-20260119FZUI'){throw 'WrongHost'};if(Test-Path -LiteralPath $p){throw 'RefuseExistingTaskRoot'};[void][IO.Directory]::CreateDirectory($p)"
+r=subprocess.run(ssh+['powershell.exe -NoProfile -NonInteractive -EncodedCommand '+base64.b64encode(create.encode('utf-16le')).decode()],capture_output=True);assert r.returncode==0,r.stderr.decode('utf8','replace')
+for n in ['harness.cs','token-access.cs','child.ps1','broker.ps1']:
+ r=subprocess.run(['scp','-q','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',str(local/n),'Administrator@100.108.88.51:'+root+'/'+n],capture_output=True);assert r.returncode==0,r.stderr
+s=(local/'parent.ps1').read_bytes()
+r=subprocess.run(ssh+['powershell.exe -NoProfile -NonInteractive -Command -'],input=s,capture_output=True)
+p=Path('.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PHASE2/RC3-INSTALL-Z.log');p.write_bytes(r.stdout+r.stderr)
+print('REMOTE_EXIT',r.returncode);print(r.stdout.decode('utf-8-sig',errors='replace'));print(r.stderr.decode('utf8',errors='replace')[-1500:]);raise SystemExit(r.returncode)

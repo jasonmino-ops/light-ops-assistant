@@ -1,0 +1,240 @@
+{
+  "result": {
+    "schemaVersion": 1,
+    "nonce": "RC3-UNINSTALL-LATE-COMPLETION-20261123-AF",
+    "status": "UNINSTALL_LATE_COMPLETION_VERIFIED",
+    "observedUtc": "2026-11-23T09:42:15.2381642Z",
+    "host": "PC-20260119FZUI",
+    "sid": "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "originalResultSha256": "1f97a42efe9fbc2cd225a79d017655d63588b3d7d655f382a1154866b008add0",
+    "originalStatus": "FAILED_OR_UNKNOWN",
+    "originalError": "ProgramDirectoriesStillPresent",
+    "originalNativeExit": 0,
+    "originalDurationMs": 32049,
+    "originalRunNonce": "RC3-UNINSTALL-20261123-Y",
+    "exactCompletionTime": "UNKNOWN",
+    "registrations": [
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "LocalMachine",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry32",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\be247cb9-f9cd-575f-b032-177e26afd518",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\E-Shop\\Desktop\\LifecycleOwner",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\E-Shop\\Desktop\\NetworkPrintAddon",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry64",
+        "absent": true
+      },
+      {
+        "hive": "CurrentUser",
+        "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\1acbd53d-b2f7-5af7-b432-3048068fa60f",
+        "view": "Registry64",
+        "absent": true
+      }
+    ],
+    "productRunValuesAbsent": true,
+    "programDirectoriesAbsent": true,
+    "productProcessesAbsent": true,
+    "processScanScope": "Known product names, NSIS/UAC candidates, installation images and command references",
+    "noPrintStateAbsent": true,
+    "storeCodeHint": "ST04C05602",
+    "preserved": [
+      {
+        "sha256": "aa6e857b8f3b2bf722a596e4910aede3936e63fc9d7fc7ae50e08b6d2ec585b6",
+        "relative": "E-Shop Desktop\\activation\\installation.json"
+      },
+      {
+        "sha256": "1dc9ff0a248ba2210063430fb1a214311cfa9d0d7fd655cccde12da1694a0a45",
+        "relative": "E-Shop Desktop\\activation\\credential.json"
+      },
+      {
+        "sha256": "491af66f2c5dba2faf8a6f32b117dab9bf34f5a9af768da629b01ab718582911",
+        "relative": "E-Shop Desktop\\activation\\metadata.json"
+      },
+      {
+        "sha256": "fe786e308f4799407bd2be67214efc682534fc8513309ae345d39c0446992362",
+        "relative": "E-Shop-Network-Print-Addon\\managed-print-child.bin"
+      }
+    ],
+    "originalResultModified": false,
+    "uninstallerRerun": false,
+    "manualCleanup": false
+  },
+  "evidencePath": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC3-UninstallLate-20261123-AF\\RESULT.json",
+  "evidenceSha256": "7c7e7934ad4ae6c4a2036ddc22dd5415f5654681ab2fbe7ea7dd198291b2153c"
+}

@@ -1,0 +1,35 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonHidden-20261123-S'
+$resultPath=Join-Path $root 'READONLY-RESULT.json'
+function WriteResult($d){$f=[IO.File]::Open($resultPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$b=[Text.Encoding]::UTF8.GetBytes(($d|ConvertTo-Json -Depth 8));$f.Write($b,0,$b.Length)}finally{$f.Dispose()}}
+$stage='PREFLIGHT'
+try {
+ if(!$deadline -or [DateTime]::UtcNow -gt [DateTime]::Parse($deadline).ToUniversalTime()){throw 'Expired'}
+ if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\resources\app.asar' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'cbe672c9f245dd77b2d3a1d7a0cb8753f0a64494be65293d6c7e7e6fcc6fdebb'){throw 'CurrentAppChanged'}
+ if((Get-FileHash -LiteralPath 'C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe' -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fc66094cad38881685da3d3847af86ec6a15734d496daf5e8ebf7627d16bd639'){throw 'CurrentAddonExeChanged'}
+ Add-Type -AssemblyName Accessibility
+ $assembly=[Reflection.Assembly]::Load('Accessibility, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
+ $code=@'
+using System;using System.Text;using System.Collections.Generic;using System.Diagnostics;using System.Runtime.InteropServices;using System.Security.Principal;
+public static class Rc3AddonWindowsRead {
+ delegate bool Callback(IntPtr w,IntPtr p);
+ [StructLayout(LayoutKind.Sequential)]struct RECT{public int left,top,right,bottom;}
+ [DllImport("user32.dll")]static extern bool EnumWindows(Callback c,IntPtr p);
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr w,out uint pid);
+ [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr w);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr w,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr w,StringBuilder b,int n);
+ [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr w,out RECT r);
+ [DllImport("kernel32.dll")]static extern uint WTSGetActiveConsoleSessionId();
+ [DllImport("user32.dll")]static extern IntPtr GetThreadDesktop(uint tid);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern bool GetUserObjectInformation(IntPtr h,int index,StringBuilder b,uint n,out uint needed);
+ public static object Read(){using(var p=Process.GetProcessById(3660)){if(p.SessionId!=(int)WTSGetActiveConsoleSessionId()||Process.GetCurrentProcess().SessionId!=p.SessionId||!String.Equals(p.MainModule.FileName,@"C:\Users\Administrator\AppData\Local\Programs\E-Shop-Network-Print-Addon\E-Shop-Network-Print-Addon.exe",StringComparison.OrdinalIgnoreCase))throw new Exception("TargetMismatch");var rows=new List<object>();Callback cb=delegate(IntPtr w,IntPtr ignored){uint pid;uint tid=GetWindowThreadProcessId(w,out pid);if(pid==3660){var c=new StringBuilder(128);var t=new StringBuilder(256);GetClassName(w,c,128);GetWindowText(w,t,256);RECT r;bool rect=GetWindowRect(w,out r);rows.Add(new Dictionary<string,object>{{"handle",w.ToInt64()},{"thread",tid},{"class",c.ToString()},{"visible",IsWindowVisible(w)},{"titleMatchesSettings",t.ToString()=="E-Shop Network Print"},{"titleMatchesGeneric",t.ToString().StartsWith("E-Shop")},{"rectAvailable",rect},{"rect",new[]{r.left,r.top,r.right-r.left,r.bottom-r.top}}});}return true;};bool enumerated=EnumWindows(cb,IntPtr.Zero);GC.KeepAlive(cb);if(!enumerated)throw new Exception("WindowEnumerationFailed");var threads=new List<object>();foreach(ProcessThread t in p.Threads){var desktop=GetThreadDesktop((uint)t.Id);var name=new StringBuilder(128);uint n;string d=desktop!=IntPtr.Zero&&GetUserObjectInformation(desktop,2,name,256,out n)?name.ToString():"UNKNOWN";threads.Add(new Dictionary<string,object>{{"tid",t.Id},{"state",t.ThreadState.ToString()},{"wait",t.ThreadState==System.Diagnostics.ThreadState.Wait?t.WaitReason.ToString():"N/A"},{"desktop",d}});}return new Dictionary<string,object>{{"pid",p.Id},{"session",p.SessionId},{"mainWindowHandle",p.MainWindowHandle.ToInt64()},{"windows",rows},{"threads",threads}};}}
+}
+'@
+ $stage='COMPILE'
+ Add-Type -TypeDefinition $code
+ $stage='READ_HIDDEN_WINDOWS'
+ $data=[Rc3AddonWindowsRead]::Read()
+ WriteResult ([ordered]@{status='READONLY_HIDDEN_WINDOWS_RECORDED';nonce='RC3-ADDON-HIDDEN-20261123-S';observedUtc=[DateTime]::UtcNow.ToString('o');data=$data;inputSent=$false;appStarted=$false;directApiRequested=$false})
+} catch {WriteResult ([ordered]@{status='UNKNOWN';stage=$stage;errorType=$_.Exception.GetType().Name;errorId=$_.FullyQualifiedErrorId;inputSent=$false});exit 3}

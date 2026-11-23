@@ -1,0 +1,8 @@
+from pathlib import Path
+import subprocess,json,hashlib
+source=Path('/private/tmp/rc3-uninstall-af.ps1').read_bytes()
+assert hashlib.sha256(source).hexdigest()=='8777a2193075423ba9f783305240dcd16a99660fdfb4e96a3cebf1baf0a6770b','ObserverSourceDrift'
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51','powershell.exe -NoProfile -NonInteractive -Command -'],input=source+b'\n\n',capture_output=True,timeout=60)
+root=Path('.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PHASE2');(root/'RC3-UNINSTALL-AF-RAW.log').write_bytes(r.stdout+r.stderr)
+print('rc',r.returncode);print(r.stdout.decode('utf-8-sig','replace'));print(r.stderr.decode('utf8','replace')[-500:]);assert r.returncode==0
+lines=[x for x in r.stdout.decode('utf-8-sig').splitlines() if x.strip().startswith('{')];d=json.loads(lines[-1]);assert d['result']['status']=='UNINSTALL_LATE_COMPLETION_VERIFIED';assert d['result']['originalStatus']=='FAILED_OR_UNKNOWN';assert len(d['result']['preserved'])==4;(root/'RC3-UNINSTALL-AF.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')

@@ -1,0 +1,53 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$success=$false
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Install-20261123-L'
+if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TARGET_MISMATCH'}
+try {
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-Install-20261123-L'
+$name='ES-Desktop-RC3-Install-20261123-L'
+$ownedTask=$false;$ownedTaskXml=$null
+$svc=New-Object -ComObject 'Schedule.Service';$svc.Connect();$folder=$svc.GetFolder('\')
+try{$existing=$folder.GetTask($name)}catch {$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw}}
+if($existing){throw 'Task name already exists; do not overwrite'}
+$definition=$svc.NewTask(0);$definition.RegistrationInfo.Description='Authorized V727 isolated RC3 fresh program install with preserved existing binding; exact Desktop RC3 installer only, no printing; single on-demand run, no triggers or retries.'
+$definition.Principal.UserId='S-1-5-21-2940716421-1445443513-1004396770-500';$definition.Principal.LogonType=3;$definition.Principal.RunLevel=0
+$definition.Settings.Enabled=$true;$definition.Settings.AllowDemandStart=$true;$definition.Settings.MultipleInstances=2;$definition.Settings.ExecutionTimeLimit='PT0S';$definition.Settings.DisallowStartIfOnBatteries=$false;$definition.Settings.StopIfGoingOnBatteries=$false;$definition.Settings.StartWhenAvailable=$false
+$action=$definition.Actions.Create(0);$action.Path='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+function Read-Sealed([string]$name,[string]$sha){$bytes=[IO.File]::ReadAllBytes((Join-Path $root $name));$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -ne $sha){throw 'InputSourceSHARejected'};return (New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)}
+$code=Read-Sealed 'broker.ps1' '53dd77e2e443771798894a91edfaed6134e938a6900f545c9f19e814df45a28b'
+$log=Join-Path $root 'CLEAN-INSTALL-BROKER.log'
+$deadline=[DateTime]::UtcNow.AddMinutes(5).ToString('o')
+$wrapper="& {`n`$deadline='"+$deadline+"'`n"+$code+"`n} *> '"+$log+"'"
+$action.Arguments='-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($wrapper));$action.WorkingDirectory=$root
+$task=$folder.RegisterTaskDefinition($name,$definition,2,$definition.Principal.UserId,$null,3,$null)
+$ownedTask=$true;$ownedTaskXml=$task.Xml
+try {
+ $xml=$task.Xml;[IO.File]::WriteAllText((Join-Path $root 'CLEAN-INSTALL-TASK.xml'),$xml)
+ $read=$folder.GetTask($name).Definition
+ if($(if($read.Principal.UserId.StartsWith('S-')){([Security.Principal.SecurityIdentifier]$read.Principal.UserId).Value}else{([Security.Principal.NTAccount]$read.Principal.UserId).Translate([Security.Principal.SecurityIdentifier]).Value}) -ne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or $read.Principal.LogonType -ne 3 -or $read.Principal.RunLevel -ne 0 -or $read.Triggers.Count -ne 0 -or $read.Actions.Count -ne 1 -or $read.Actions.Item(1).Path -ne $action.Path -or $read.Actions.Item(1).Arguments -ne $action.Arguments -or $read.Actions.Item(1).WorkingDirectory -ne $root -or $read.Settings.ExecutionTimeLimit -ne 'PT0S' -or $read.Settings.RestartCount -ne 0 -or $read.Settings.MultipleInstances -ne 2){throw 'RegisteredTaskReadbackMismatch'}
+ $running=$folder.GetTask($name).Run($null)
+ [ordered]@{task=$name;instance=$running.InstanceGuid;state=$running.State;registeredPrincipal=$definition.Principal.UserId;logonType=$definition.Principal.LogonType;runLevel=$definition.Principal.RunLevel;triggers=$definition.Triggers.Count}|ConvertTo-Json
+ # Deletion must be performed after bounded result inspection, not before task starts.
+} catch { throw }
+
+ for($i=0;$i -lt 300;$i++){ $t=$folder.GetTask($name); if($t.State -ne 4 -and $t.State -ne 2){break};Start-Sleep -Seconds 1 }
+ $t=$folder.GetTask($name);[Console]::WriteLine('TASK_RESULT='+$t.LastTaskResult+';STATE='+$t.State)
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')}
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')}
+ if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')}
+ $ir=$null;if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')){$ir=Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')|ConvertFrom-Json;$ir|ConvertTo-Json -Depth 8}
+ $success=($ir -and $ir.status -eq 'InstallerExit=0' -and $ir.exitCode -eq 0 -and $ir.runNonce -eq 'RC3-INSTALL-20261123-L' -and $ir.installerSHA256 -eq 'e00b391db1a1561e0765985864901b6ed608b6fc742b71b13ebfcf7e5410166b' -and $t.LastTaskResult -eq 0 -and $t.State -eq 3 -and (Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')))
+} catch { $e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('PARENT_ERROR='+$e.Message+';NATIVE='+$e.NativeErrorCode) }
+finally {
+ if($folder -and $ownedTask){
+  try {$cleanup=$folder.GetTask($name);if($cleanup.Xml -ne $ownedTaskXml){throw 'Refuse cleanup: task ownership XML changed'}
+   if($cleanup.State -eq 4 -or $cleanup.State -eq 2){[Console]::WriteLine('TASK_RUNNING_CLEANUP_DEFERRED_NO_STOP');$success=$false}
+   else {$folder.DeleteTask($name,0);try{$left=$folder.GetTask($name);throw 'Task cleanup failed'}catch{$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw};[Console]::WriteLine('TASK_REMOVAL_VERIFIED')}}
+  } catch {$err=$_.Exception;while($err.InnerException){$err=$err.InnerException};if($err.HResult -ne -2147024894){throw};[Console]::WriteLine('TASK_ALREADY_ABSENT')}
+ }
+}
+if(!$success){exit 1};exit 0
+
+
+

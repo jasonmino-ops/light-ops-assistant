@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "FOUNDER-LIMITED-RUNTIME-AUTHORIZATION.json",
+      "sha256": "81525281348a23a5e7f2edc65094742b9df3c2a368b4c791b1734f5e7039627b",
+      "bytes": 1751
+    },
+    {
+      "path": "NATIVE-INSTALL-READINESS-REVIEW.md",
+      "sha256": "8cec447c984943ee6e4bf2dedacfefeaeb2295f97ddd52fda18f80594e4d5d23",
+      "bytes": 4427
+    },
+    {
+      "path": "RC3-BUILD-AND-V727-REPORT.md",
+      "sha256": "4f4f4e0943ad490490e695e49900317ce1696a74b06e2aa7037fe5b0711b0a7b",
+      "bytes": 5614
+    },
+    {
+      "path": "V727-NONPRINT-VALIDATION-REQUEST.md",
+      "sha256": "37a37095cb2b0aee97ad2f439bd81d8a6250cc27f84ec006dafa33b6196439e2",
+      "bytes": 5632
+    },
+    {
+      "path": "native-install/broker.ps1.txt",
+      "sha256": "c2c93a5e0cd16e5df9608fce89054884ea9c811a59b93349d8ff4b62dd846513",
+      "bytes": 2686
+    },
+    {
+      "path": "native-install/child.ps1.txt",
+      "sha256": "c38b3ff0dacc1f068165cd19cf286cf10dc2624cd7d41f4ac9a0e46049b14253",
+      "bytes": 8918
+    },
+    {
+      "path": "native-install/harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+      "bytes": 20181
+    },
+    {
+      "path": "native-install/parent.ps1.txt",
+      "sha256": "b6f4678fcdbbddae9d2a9fe5fac7bc734fc952b004cc64e97a559d39e2375840",
+      "bytes": 6126
+    },
+    {
+      "path": "native-install/run.py.txt",
+      "sha256": "4406dfe6ab750b4c87eeac6b541b758d3bcea8391ae60f73a488df8512f93b89",
+      "bytes": 1487
+    },
+    {
+      "path": "native-install/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-install-l/broker.ps1.txt",
+      "sha256": "53dd77e2e443771798894a91edfaed6134e938a6900f545c9f19e814df45a28b",
+      "bytes": 8227
+    },
+    {
+      "path": "native-install-l/child.ps1.txt",
+      "sha256": "6bc92f2a0ded6614f5591057b778bbdaf631db78b7cd0d7c153a35f0059b1ba0",
+      "bytes": 9273
+    },
+    {
+      "path": "native-install-l/harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+      "bytes": 20181
+    },
+    {
+      "path": "native-install-l/parent.ps1.txt",
+      "sha256": "78be9b2bd69b0104e38abe75679744b73770bb150ca86e23046cc88ff7508699",
+      "bytes": 6303
+    },
+    {
+      "path": "native-install-l/run.py.txt",
+      "sha256": "1c6987fe6cd9cb3bccd684a75a25f3d85f87c7373b20360bbc9ce65a84e3545f",
+      "bytes": 1487
+    },
+    {
+      "path": "native-install-l/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-install-z/broker.ps1.txt",
+      "sha256": "961c01cab22b9419332c5fcdf98ea3f320323d547f8746fcf86cb290fb10d448",
+      "bytes": 9271
+    },
+    {
+      "path": "native-install-z/child.ps1.txt",
+      "sha256": "44c9ab6f6ed7b8a8b54a781a4fdf99cc6f58f78b2c51d7277c2e68201259ea2c",
+      "bytes": 12286
+    },
+    {
+      "path": "native-install-z/harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+      "bytes": 20181
+    },
+    {
+      "path": "native-install-z/parent.ps1.txt",
+      "sha256": "fc1cc07970aceb119e3a4efd1d99e63b454451bd870ec1e3d5dc67c9df0e9819",
+      "bytes": 6303
+    },
+    {
+      "path": "native-install-z/run.py.txt",
+      "sha256": "4fdb5b4f00f5741a48f70681acd11485727c168821b86c07b35da1b69611ee64",
+      "bytes": 1487
+    },
+    {
+      "path": "native-install-z/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-install-z-y-boundary/broker.ps1.txt",
+      "sha256": "0ab0ed6f818f6bc976322860ed7c7180517e7f60de7e32cdcdb51b730102eb63",
+      "bytes": 8231
+    },
+    {
+      "path": "native-install-z-y-boundary/child.ps1.txt",
+      "sha256": "387c9e95e81fcae75623d8aa2b6883f16b19c669cdb8a1dffd5306e0a0054905",
+      "bytes": 9273
+    },
+    {
+      "path": "native-install-z-y-boundary/harness.cs.txt",
+      "sha256": "da20638cc8d26f65eff35b96831f2f5c768e9ffbec3350252483514b63f95842",
+      "bytes": 20181
+    },
+    {
+      "path": "native-install-z-y-boundary/parent.ps1.txt",
+      "sha256": "917b230374e6b190a33e809ca36d623be29231ea4bdd6e3062282f097162ee94",
+      "bytes": 6303
+    },
+    {
+      "path": "native-install-z-y-boundary/run.py.txt",
+      "sha256": "4fdb5b4f00f5741a48f70681acd11485727c168821b86c07b35da1b69611ee64",
+      "bytes": 1487
+    },
+    {
+      "path": "native-install-z-y-boundary/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-start/broker.ps1.txt",
+      "sha256": "89324ff32ee2a18885d8185b9155a7591afa4cdd02d4b5b610d6193807071584",
+      "bytes": 8302
+    },
+    {
+      "path": "native-start/child.ps1.txt",
+      "sha256": "c32d12e7bedf57ece6f96616e2e2c8f6103393f7c4863965a5af536856c57b88",
+      "bytes": 8601
+    },
+    {
+      "path": "native-start/harness.cs.txt",
+      "sha256": "b314a668d5ff666d3578c7ff8a90add1f0dc75683c00484601335476e17a78d7",
+      "bytes": 22400
+    },
+    {
+      "path": "native-start/parent.ps1.txt",
+      "sha256": "7252fae66c038c506dd3a93dcb0f4b02e168128a716b396ba39252dcbc5066c5",
+      "bytes": 6285
+    },
+    {
+      "path": "native-start/run.py.txt",
+      "sha256": "3a836350dcd352380a99bad40e2ee4b084a439cf92819bc0f2b987c6b26e6a0e",
+      "bytes": 1479
+    },
+    {
+      "path": "native-start/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-start-l-prerequisite/broker.ps1.txt",
+      "sha256": "d0ce1841387dcb5b714ae2443c20fed8d002f5206b2c9950060b770b26ea2701",
+      "bytes": 8302
+    },
+    {
+      "path": "native-start-l-prerequisite/child.ps1.txt",
+      "sha256": "549ffb3f5255ea4e5464c5f72701071f6c55a9af0019296db3ccd73b683f5b96",
+      "bytes": 8601
+    },
+    {
+      "path": "native-start-l-prerequisite/harness.cs.txt",
+      "sha256": "b314a668d5ff666d3578c7ff8a90add1f0dc75683c00484601335476e17a78d7",
+      "bytes": 22400
+    },
+    {
+      "path": "native-start-l-prerequisite/parent.ps1.txt",
+      "sha256": "e8532f10d28a1da1ccf72513924afb05f6f30a907cc702eea9a4852c5c48c2b1",
+      "bytes": 6285
+    },
+    {
+      "path": "native-start-l-prerequisite/run.py.txt",
+      "sha256": "3a836350dcd352380a99bad40e2ee4b084a439cf92819bc0f2b987c6b26e6a0e",
+      "bytes": 1479
+    },
+    {
+      "path": "native-start-l-prerequisite/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-ui/rc3-addon-access-ac-parent.py.txt",
+      "sha256": "14d951de7b71d9d8661b3baa97804ff2a472d218a7e0258189140cade524dc6f",
+      "bytes": 6805
+    },
+    {
+      "path": "native-ui/rc3-addon-access-ac.ps1.txt",
+      "sha256": "bc8316425dfdcf62bd0991af6d66653df54274f89218e5652eb18b114d27fbfa",
+      "bytes": 6843
+    },
+    {
+      "path": "native-ui/rc3-addon-capture-u-parent.py.txt",
+      "sha256": "d3c40dd1a45010679dfb9dcd92253932e060e616b596284de196a4d75394f7a3",
+      "bytes": 6843
+    },
+    {
+      "path": "native-ui/rc3-addon-capture-u.ps1.txt",
+      "sha256": "79770ff87961112ae0aaf0051203c852b9b27f1d29e1254c17046db8b85b8a1e",
+      "bytes": 8181
+    },
+    {
+      "path": "native-ui/rc3-addon-filequit-x-parent.py.txt",
+      "sha256": "a042db1acfc19b0f0834d1c81e206da9ed42c699e40d75807b842461f0962401",
+      "bytes": 6848
+    },
+    {
+      "path": "native-ui/rc3-addon-filequit-x.ps1.txt",
+      "sha256": "5efa3efbd105478e6e8499b8b00ef64a96af9552315a53a0a23ed5fb6ff4e1ba",
+      "bytes": 24641
+    },
+    {
+      "path": "native-ui/rc3-addon-hidden-s-parent.py.txt",
+      "sha256": "0bb5884210617f4f731dc86700d2ceea49d406a823e4803ffe006079814665e3",
+      "bytes": 6781
+    },
+    {
+      "path": "native-ui/rc3-addon-hidden-s.ps1.txt",
+      "sha256": "7252506c5d6e2e47d30610e8c47c00700a1b88ebe565217ba6038cc297e8effd",
+      "bytes": 5008
+    },
+    {
+      "path": "native-ui/rc3-addon-menumodel-w-parent.py.txt",
+      "sha256": "45aec5e24275c805b7175ed587b58314ac8b3edd9c048fc18343161a7627061d",
+      "bytes": 6813
+    },
+    {
+      "path": "native-ui/rc3-addon-menumodel-w.ps1.txt",
+      "sha256": "2ad74158808b377294597d43e4313ff3ba61953dfcd7d08974a5f9feec6040eb",
+      "bytes": 6389
+    },
+    {
+      "path": "native-ui/rc3-addon-msaaquit-ad-parent.py.txt",
+      "sha256": "cc6a80dce8f932298624ee93d230ac66e08ce253f448413451d4179f7cd4507d",
+      "bytes": 6848
+    },
+    {
+      "path": "native-ui/rc3-addon-msaaquit-ad.ps1.txt",
+      "sha256": "4f6ccb5985196554bcd9cea7194a2f02a6841a487e08d90042100a5bee8c5fa3",
+      "bytes": 11995
+    },
+    {
+      "path": "native-ui/rc3-addon-msaaquit-ae-parent.py.txt",
+      "sha256": "729386dd1a07cb681148a887399f1516195b4bdd6f9d23d96079d46a7c82525f",
+      "bytes": 6848
+    },
+    {
+      "path": "native-ui/rc3-addon-msaaquit-ae.ps1.txt",
+      "sha256": "dccbc0a3ec69aab40a4b1c3859e3b91af8d2254bf2a49242984759afdf3f91d3",
+      "bytes": 12279
+    },
+    {
+      "path": "native-ui/rc3-addon-point-ab-parent.py.txt",
+      "sha256": "df1f762ab42e22311ba7ad9308fbe9c37dc85cb93a25838a9f20f12d9385334c",
+      "bytes": 6833
+    },
+    {
+      "path": "native-ui/rc3-addon-point-ab.ps1.txt",
+      "sha256": "97d490bbbebee0eec5c4a56c685ea9f475b2a3d0ec69588eda762a24f8479866",
+      "bytes": 9181
+    },
+    {
+      "path": "native-ui/rc3-addon-quit-q-parent.py.txt",
+      "sha256": "35377055922dff1993be99543f0337ca3b690ab0c0f710250e2009a673ca94cc",
+      "bytes": 6825
+    },
+    {
+      "path": "native-ui/rc3-addon-quit-q.ps1.txt",
+      "sha256": "c7ae945e5fe04251bb435dae07d8d6d82cf35369badce6eec5d90ed10e6594e9",
+      "bytes": 21200
+    },
+    {
+      "path": "native-ui/rc3-addon-restore-t-parent.py.txt",
+      "sha256": "ced9147aaa01ac9268ce11b9d6bcfaf6087a472b2ea50601f57b2d1ac9786e9c",
+      "bytes": 6821
+    },
+    {
+      "path": "native-ui/rc3-addon-restore-t.ps1.txt",
+      "sha256": "48b2806c9c7505338fbe8b2926b4cf5e15f202c22a28b691eb96f6dea517061d",
+      "bytes": 6657
+    },
+    {
+      "path": "native-ui/rc3-addon-screen-aa-parent.py.txt",
+      "sha256": "0bd6d17e9127d328f52d5e7d1a72ba5edbe04fae8705914e42673f20396b68f2",
+      "bytes": 6821
+    },
+    {
+      "path": "native-ui/rc3-addon-screen-aa.ps1.txt",
+      "sha256": "c226dae56e50ae80c619f7295329aa2560b46914193d8a7338f36963d1146e00",
+      "bytes": 8991
+    },
+    {
+      "path": "native-ui/rc3-addon-scroll-v-parent.py.txt",
+      "sha256": "28ff78dd7a23e6e9f24e885fd45337c11faa7d94af6452a6f56695ab9a634862",
+      "bytes": 6823
+    },
+    {
+      "path": "native-ui/rc3-addon-scroll-v.ps1.txt",
+      "sha256": "e113c951d2986d4060a0fcb55eb624b82aea92a8a2e0782fc5c8b245a07e1f12",
+      "bytes": 11360
+    },
+    {
+      "path": "native-ui/rc3-chromium-quit-parent.py.txt",
+      "sha256": "016356ac132231290226d56b7c38fd67fc96fd82f965422276d212969c67c430",
+      "bytes": 6829
+    },
+    {
+      "path": "native-ui/rc3-chromium-quit.cs.txt",
+      "sha256": "b7fb2dab28d12fa43597ded1f41a71ede5ac7c44a571c9ad843faf929426af26",
+      "bytes": 18679
+    },
+    {
+      "path": "native-ui/rc3-chromium-quit.ps1.txt",
+      "sha256": "894743e12a6b56857d4f1fb97285303dd2a3721040fe383cfad0ee12b602341c",
+      "bytes": 20848
+    },
+    {
+      "path": "native-ui/rc3-menu-inspect-parent.py.txt",
+      "sha256": "99c88d39f7cff4c0e6cfe29579b1daa93b48e60d4d3681fc5ca82bae9637bee6",
+      "bytes": 6786
+    },
+    {
+      "path": "native-ui/rc3-menu-inspect.cs.txt",
+      "sha256": "a30df0b9376903dbf36925382affbb18d6c4cf03cbcefde0ab51c4ae69c50669",
+      "bytes": 12311
+    },
+    {
+      "path": "native-ui/rc3-menu-inspect.ps1.txt",
+      "sha256": "672ede16fcb03fc2cc515bf8f9c0f1bdb759054a3b18a521d2837e6509338d16",
+      "bytes": 14465
+    },
+    {
+      "path": "native-ui/rc3-menu-readonly-parent.py.txt",
+      "sha256": "22b9cea4772ae6fef9aec9f52d32af99a5c19d11f924abc0a847b4e4e5b494ef",
+      "bytes": 6727
+    },
+    {
+      "path": "native-ui/rc3-menu-readonly.ps1.txt",
+      "sha256": "0990a85e114b5e710a329a604b72d7aefcbb2133e2ce2b1999f2853208df840f",
+      "bytes": 11268
+    },
+    {
+      "path": "native-ui/rc3-msaa-readonly-e-parent.py.txt",
+      "sha256": "571596c41f52d141867fd6db55d8c010a4783f0c065525f243d493a3a4d7901d",
+      "bytes": 5632
+    },
+    {
+      "path": "native-ui/rc3-msaa-readonly-e.ps1.txt",
+      "sha256": "b89106777156146c7f60ec6f3938dcea80a86f55455bfdb49b8225758f8b121f",
+      "bytes": 4857
+    },
+    {
+      "path": "native-ui/rc3-msaa-readonly-parent.py.txt",
+      "sha256": "1b79dc35a0070f757ff9e18db23b0050bce9a6d605ad6555fa5dd50eb4c6c583",
+      "bytes": 5626
+    },
+    {
+      "path": "native-ui/rc3-msaa-readonly.ps1.txt",
+      "sha256": "c1d820409646a7d6c16a2f09456b60b51585964e752777db93edc56a990091c4",
+      "bytes": 4856
+    },
+    {
+      "path": "native-ui/rc3-normal-tray-quit-parent.py.txt",
+      "sha256": "ba0033a9d0e04877e98c60502e58cab2b12b0885c5030020eda8cf83548cea98",
+      "bytes": 6802
+    },
+    {
+      "path": "native-ui/rc3-normal-tray-quit.cs.txt",
+      "sha256": "c1f7155ebcf5b3bbb90bf7d81cd2571d1c3397aacb146583de5d8e08149d6415",
+      "bytes": 10809
+    },
+    {
+      "path": "native-ui/rc3-normal-tray-quit.ps1.txt",
+      "sha256": "ec99bce0da019cb2fed1e2f1725acdd6c31ed848e22021182026203098cb3c78",
+      "bytes": 12935
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly-b-parent.py.txt",
+      "sha256": "7143846619928a91ecca0d5a089331cce7110da1db38625a0dfe4d8e918d5e65",
+      "bytes": 5223
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly-b.ps1.txt",
+      "sha256": "ee1ae7466765840bed1c01441bcfb8946148f28824949fc79ac793cf02b4620f",
+      "bytes": 3433
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly-c-parent.py.txt",
+      "sha256": "31dab78f2a5a9fc986f0228d85cab915c3399ed5fe5dafe52177e572509afda1",
+      "bytes": 5620
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly-c.ps1.txt",
+      "sha256": "beb4e07ee6b8b9499b59f0d6cc2aeb59753eef0349361e553e1fdb2d8bec4ce4",
+      "bytes": 3851
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly-parent.py.txt",
+      "sha256": "124c86236e33b83087a36bcef91329960e3042e0c62b3dacbac877b867e88a56",
+      "bytes": 4924
+    },
+    {
+      "path": "native-ui/rc3-uia-readonly.ps1.txt",
+      "sha256": "1bbf18145847485a80e99137d4c3d20158af31863d6ca577494146be96ba41c1",
+      "bytes": 3433
+    },
+    {
+      "path": "native-uninstall/broker.ps1.txt",
+      "sha256": "8ff2a3a123dc8a9c46b164d302a71d9e1d0f2ea6bfecd50f5dbe781136460757",
+      "bytes": 9071
+    },
+    {
+      "path": "native-uninstall/child.ps1.txt",
+      "sha256": "407e6ee4290ab1e426f88e9187678185d2e967bbe97f071d61f5349a93f0cfb8",
+      "bytes": 11910
+    },
+    {
+      "path": "native-uninstall/harness.cs.txt",
+      "sha256": "5916031c3423470f37820dac085f60d05122a78770b9b1f4df78797787a52542",
+      "bytes": 20156
+    },
+    {
+      "path": "native-uninstall/parent.ps1.txt",
+      "sha256": "db1c27795f7cb7e1882d8062bb89c68387a07e49f4bcc2aa0481407b91f8f9d3",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall/run.py.txt",
+      "sha256": "9596708c191836bf8aa996ca60b6b2c61cccc0afbd01ebdded42db7291fa06c8",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-uninstall-af/rc3-uninstall-af-parent.py.txt",
+      "sha256": "cecb0e6b5f2316796fe8008f4c0d7939681ed29e2cba3a4d78400d32078931b2",
+      "bytes": 1135
+    },
+    {
+      "path": "native-uninstall-af/rc3-uninstall-af.ps1.txt",
+      "sha256": "8777a2193075423ba9f783305240dcd16a99660fdfb4e96a3cebf1baf0a6770b",
+      "bytes": 6562
+    },
+    {
+      "path": "native-uninstall-m/broker.ps1.txt",
+      "sha256": "7aa0c0ff29d6e0f9944b93da889fe7802d339f29196103919a50e42032f3ca70",
+      "bytes": 9467
+    },
+    {
+      "path": "native-uninstall-m/child.ps1.txt",
+      "sha256": "45968154972db624712d21f6a9809192e1c27178246caf794629ded51d399e52",
+      "bytes": 13331
+    },
+    {
+      "path": "native-uninstall-m/harness.cs.txt",
+      "sha256": "20af2855ba3d5132d49504456771009897c8e7f2ee737fd4539ea733857fe8e9",
+      "bytes": 20233
+    },
+    {
+      "path": "native-uninstall-m/parent.ps1.txt",
+      "sha256": "f0167375d4b479d7b7ad4c15781e401099dae2c26c8d7084789587569fefb1fd",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall-m/run.py.txt",
+      "sha256": "48fa74996982bae841848214d511b52759b9698bdb7c0eed022914ed289812dd",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall-m/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-uninstall-r/broker.ps1.txt",
+      "sha256": "b05b0a1667dab3ba0eb3de278abeeff5d4e5ec49ad7cef1c93a4b48bed8fd759",
+      "bytes": 9603
+    },
+    {
+      "path": "native-uninstall-r/child.ps1.txt",
+      "sha256": "0de0ef1a144a6a8b799e78ade0e04919a2eea99bca04e8a453fafc97f3dbe9b1",
+      "bytes": 13831
+    },
+    {
+      "path": "native-uninstall-r/harness.cs.txt",
+      "sha256": "2c996922a9820fb3c22ffd879c286f65a25fb4e8eebecb7f4b55761a3404b3c9",
+      "bytes": 20233
+    },
+    {
+      "path": "native-uninstall-r/parent.ps1.txt",
+      "sha256": "256b619b20fc616167cbc7c08af7b1d46c4f95c6427cad0ee7b67dda22e24f50",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall-r/run.py.txt",
+      "sha256": "cc01d275048e62053e41c2a3a5b48242aea357322980ee25916c5f235895d229",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall-r/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-uninstall-y/broker.ps1.txt",
+      "sha256": "560eb6a0642374f56c2cdc9acd61704d40ab4a62d888562164e37390fac77346",
+      "bytes": 9615
+    },
+    {
+      "path": "native-uninstall-y/child.ps1.txt",
+      "sha256": "65d9929f2681ae6c52407d20df255c985c4155d9825c338c0834f706db338812",
+      "bytes": 13842
+    },
+    {
+      "path": "native-uninstall-y/harness.cs.txt",
+      "sha256": "5812e00738ae13106627e66af8b5556e507fa14a13960e1fed725112cd3f1113",
+      "bytes": 20233
+    },
+    {
+      "path": "native-uninstall-y/parent.ps1.txt",
+      "sha256": "c7084295e117cb3e7b13986b9635cc0fbb35397dcbcd19807849006ea72752f5",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall-y/run.py.txt",
+      "sha256": "09e8cab628ed699cc2d36958ec01fb8add805a7701bb4fa8c83f31ec28a243ea",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall-y/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/broker.ps1.txt",
+      "sha256": "b0b42922f0481dcec2a96af31dcfa58a4aed84048923fb05c29d23f2242a1fd8",
+      "bytes": 9615
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/child.ps1.txt",
+      "sha256": "fad738a04c79f0c702d772aef6a59cf31a0fa7d8b98994875b8965809a30651b",
+      "bytes": 13842
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/harness.cs.txt",
+      "sha256": "5812e00738ae13106627e66af8b5556e507fa14a13960e1fed725112cd3f1113",
+      "bytes": 20233
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/parent.ps1.txt",
+      "sha256": "64eed550b9add4fc7953b87c7cce453491fea657e99b92de98cfa723c9dd58a2",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/run.py.txt",
+      "sha256": "09e8cab628ed699cc2d36958ec01fb8add805a7701bb4fa8c83f31ec28a243ea",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall-y-ad-prerequisite/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/broker.ps1.txt",
+      "sha256": "1a111018d5f32b4223b924e751a2a6f612dab100a192dc5470645095b0ad1bd8",
+      "bytes": 9611
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/child.ps1.txt",
+      "sha256": "b6c91eb98a4fd11174071b96d590f1b299e20c24ed1df24c38eb129766067ab7",
+      "bytes": 13840
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/harness.cs.txt",
+      "sha256": "5812e00738ae13106627e66af8b5556e507fa14a13960e1fed725112cd3f1113",
+      "bytes": 20233
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/parent.ps1.txt",
+      "sha256": "27f00884297436a7618688f09661636b43c369d1de35bfa8e1357e53e3d4289f",
+      "bytes": 6294
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/run.py.txt",
+      "sha256": "09e8cab628ed699cc2d36958ec01fb8add805a7701bb4fa8c83f31ec28a243ea",
+      "bytes": 1495
+    },
+    {
+      "path": "native-uninstall-y-x-prerequisite/token-access.cs.txt",
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+      "bytes": 4120
+    },
+    {
+      "path": "results/RC3-COMPONENT-INTEGRITY.json",
+      "sha256": "f73063e61597575249b069f318e6ae5d9fc799307433d212fc5b6ea0019f17eb",
+      "bytes": 10265
+    },
+    {
+      "path": "results/RC3-INSTALL-Z-READBACK.json",
+      "sha256": "96dd28ec7284433fae23be4f736ed1516d3b34aa1ae65b2bbc06c1e81c49be33",
+      "bytes": 7451
+    },
+    {
+      "path": "results/RC3-INSTALL-Z.log",
+      "sha256": "5c4106133dd7d8bab5213ee93cf3f14eab01a04f8026ed6e140747c2bd3cef10",
+      "bytes": 10142
+    },
+    {
+      "path": "results/RC3-PACKAGED-MAINTENANCE-ARGV-REPRO.json",
+      "sha256": "5cacf01bfd85994cf65c1441df194ed5235bad0524b0b8a9fc652aa3bacea3a8",
+      "bytes": 2212
+    },
+    {
+      "path": "results/RC3-POST-AE-NORMAL-QUIT-STATE.json",
+      "sha256": "2d51459c2dfd9237d701ad4b2712841a4db40a47d18108d99064a0a1a9cb6e63",
+      "bytes": 723
+    },
+    {
+      "path": "results/RC3-POST-Z-CLOUD-COUNTS.json",
+      "sha256": "2add39b3250eb15bf3e68b28ab5504faf7e043f4d44723e0292a354f1f77bf36",
+      "bytes": 302
+    },
+    {
+      "path": "results/RC3-POST-Z-READONLY-PREFLIGHT.json",
+      "sha256": "660ab332886f2284292fed494eac355fa645d2bda3f5d1ba8e38537da4aaf4eb",
+      "bytes": 1286
+    },
+    {
+      "path": "results/RC3-POST-Z-READONLY-QUEUES.json",
+      "sha256": "e606a37fbc28fb332499b55e2b8192162c9584069ae4156f6fe526d7ee31150d",
+      "bytes": 399
+    },
+    {
+      "path": "results/RC3-SHORTCUT-HISTORY-VERSIONS-UTF8.json",
+      "sha256": "b8cb5a9ca60f2d290a0ae6c23eeb0d01feace4fc839865fa07189003991a7f85",
+      "bytes": 4464
+    },
+    {
+      "path": "results/RC3-SUCCESSOR-LINEAGE.log",
+      "sha256": "67ee21d9eea1016c02226738ecf6b8841efbff9e05e619ae06cb57f02da9243c",
+      "bytes": 415
+    },
+    {
+      "path": "results/RC3-SUCCESSOR-PRODUCTION-PREFLIGHT.json",
+      "sha256": "d808a5fe06dca1480757caacf632c4c3057ee552d7678c59067d67cac5a8f843",
+      "bytes": 179
+    },
+    {
+      "path": "results/RC3-UNINSTALL-AF-RAW.log",
+      "sha256": "c71c8d9608597bac482b5b359be1d8418bee6ee176e8dfd04833961663ff3599",
+      "bytes": 5798
+    },
+    {
+      "path": "results/RC3-UNINSTALL-AF.json",
+      "sha256": "9612ccede1e9543191207412115beac071c0b81131176ea52ef9709f7ccf58f3",
+      "bytes": 7831
+    },
+    {
+      "path": "results/RC3-UNINSTALL-Y-READBACK.json",
+      "sha256": "8133bc4da5df57dec6d9f1824110f17b0cc62222a804900a9564e30cb596f774",
+      "bytes": 2333
+    },
+    {
+      "path": "results/RC3-UNINSTALL-Y.log",
+      "sha256": "83c784cf196fd37e86220f8fe551da8e468543b3681057e7eea03012a8b5fa9a",
+      "bytes": 8058
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+    "task":  "ES-Desktop-RC3-Uninstall-20261123-Y",
+    "instance":  "{6DAC1CF3-2345-4A0B-A6D2-9730686740FA}",
+    "state":  4,
+    "registeredPrincipal":  "Administrator",
+    "logonType":  3,
+    "runLevel":  0,
+    "triggers":  0
+}
+TASK_RESULT=1;STATE=3
+{
+    "pid":  4556,
+    "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "session":  1,
+    "elevated":  0,
+    "uiAccess":  0,
+    "tokenType":  1,
+    "integrity":  "S-1-16-8192",
+    "groups":  [
+                   "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                   "S-1-1-0:7",
+                   "S-1-5-114:16",
+                   "S-1-5-32-544:16",
+                   "S-1-5-32-545:7",
+                   "S-1-5-4:7",
+                   "S-1-2-1:7",
+                   "S-1-5-11:7",
+                   "S-1-5-15:7",
+                   "S-1-5-113:7",
+                   "S-1-5-5-0-2041706:3221225479",
+                   "S-1-2-0:7",
+                   "S-1-5-64-10:7",
+                   "S-1-16-8192:96"
+               ],
+    "privilegesLuidAttributes":  [
+                                     "23:3"
+                                 ],
+    "ownTokenAccess":  {
+                           "freshSelfOpenAttempts":  [
+                                                         {
+                                                             "requestedMask":  8,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  2,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  1,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  128,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  131072,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  983551,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         }
+                                                     ],
+                           "tokenOwner":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                           "tokenDefaultDacl":  "D:(A;;GA;;;LA)(A;;GA;;;BA)(A;;GA;;;SY)(A;;GXGR;;;S-1-5-5-0-2041706)",
+                           "restrictingSids":  [
+
+                                               ],
+                           "mandatoryPolicy":  3,
+                           "tokenObjectOwnerGroupDacl":  "O:LAG:S-1-5-21-2940716421-1445443513-1004396770-513D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;LA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPRC;;;S-1-5-5-0-2041706)",
+                           "tokenObjectMandatoryLabel":  "S:AI(ML;;NW;;;ME)"
+                       },
+    "shell":  {
+                  "pid":  5028,
+                  "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                  "session":  1,
+                  "elevated":  1,
+                  "uiAccess":  0,
+                  "tokenType":  1,
+                  "integrity":  "S-1-16-12288",
+                  "groups":  [
+                                 "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                 "S-1-1-0:7",
+                                 "S-1-5-114:7",
+                                 "S-1-5-32-544:15",
+                                 "S-1-5-32-545:7",
+                                 "S-1-5-4:7",
+                                 "S-1-2-1:7",
+                                 "S-1-5-11:7",
+                                 "S-1-5-15:7",
+                                 "S-1-5-113:7",
+                                 "S-1-5-5-0-2041706:3221225479",
+                                 "S-1-2-0:7",
+                                 "S-1-5-64-10:7",
+                                 "S-1-16-12288:96"
+                             ],
+                  "privilegesLuidAttributes":  [
+                                                   "5:0",
+                                                   "8:0",
+                                                   "9:0",
+                                                   "10:0",
+                                                   "11:0",
+                                                   "12:0",
+                                                   "13:0",
+                                                   "14:0",
+                                                   "15:0",
+                                                   "17:0",
+                                                   "18:0",
+                                                   "19:0",
+                                                   "20:0",
+                                                   "22:0",
+                                                   "23:3",
+                                                   "24:0",
+                                                   "25:0",
+                                                   "28:0",
+                                                   "29:3",
+                                                   "30:3",
+                                                   "33:0",
+                                                   "34:0",
+                                                   "35:0",
+                                                   "36:0"
+                                               ]
+              },
+    "activeConsole":  1,
+    "adminMembership":  false,
+    "protectedRegistryProbes":  [
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry32",
+                                        "openWriteDenied":  true
+                                    },
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry64",
+                                        "openWriteDenied":  true
+                                    }
+                                ],
+    "profile":  "C:\\Users\\Administrator",
+    "hkcuReadable":  true,
+    "probePass":  true,
+    "runNonce":  "RC3-UNINSTALL-20261123-Y"
+}
+{
+    "runNonce":  "RC3-UNINSTALL-20261123-Y",
+    "startedUtc":  "2026-11-23T09:33:47.5542833Z",
+    "durationMs":  32049,
+    "status":  "FAILED_OR_UNKNOWN",
+    "error":  "ProgramDirectoriesStillPresent",
+    "nativeError":  null,
+    "installerResumed":  true,
+    "exitCode":  0
+}
+TASK_REMOVAL_VERIFIED

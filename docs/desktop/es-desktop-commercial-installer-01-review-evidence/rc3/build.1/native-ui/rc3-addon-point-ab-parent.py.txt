@@ -1,0 +1,55 @@
+from pathlib import Path
+import subprocess,base64,hashlib,json,gzip
+source=Path('/private/tmp/rc3-addon-point-ab.ps1').read_text()
+encoded=base64.b64encode(source.encode('utf-16le')).decode()
+source_sha=hashlib.sha256(source.encode()).hexdigest()
+compressed=base64.b64encode(gzip.compress(source.encode('utf-8'),mtime=0)).decode()
+assert source_sha=='97d490bbbebee0eec5c4a56c685ea9f475b2a3d0ec69588eda762a24f8479866'
+ps=r'''
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+if($env:COMPUTERNAME -ne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetMismatch'}
+$probe=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('__ENCODED__'))
+$sha=[Security.Cryptography.SHA256]::Create();$actual=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($probe))).Replace('-','').ToLowerInvariant();$sha.Dispose();if($actual -ne '__SHA__'){throw 'SourceHashMismatch'}
+$tokens=$null;$parseErrors=$null;[void][Management.Automation.Language.Parser]::ParseInput($probe,[ref]$tokens,[ref]$parseErrors);if($parseErrors.Count -ne 0){throw 'ProbeSourceParseFailed'}
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC3-AddonPoint-20261123-AB';$name='ES-Desktop-RC3-AddonPoint-20261123-AB'
+if(Test-Path -LiteralPath $root){throw 'RefuseExistingRoot'}
+$svc=New-Object -ComObject 'Schedule.Service';$svc.Connect();$folder=$svc.GetFolder('\');$existing=$null
+try{$existing=$folder.GetTask($name)}catch{$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};if($e.HResult -ne -2147024894){throw}}
+if($existing){throw 'RefuseExistingTask'}
+[void][IO.Directory]::CreateDirectory($root)
+$d=$svc.NewTask(0);$d.RegistrationInfo.Description='Authorized isolated V727 read-only exact own window GUI metadata and small File-region capture with strict pre/post Z-order privacy; no input, termination, app start, API or printing.'
+$d.Principal.UserId='S-1-5-21-2940716421-1445443513-1004396770-500';$d.Principal.LogonType=3;$d.Principal.RunLevel=0
+$d.Settings.Enabled=$true;$d.Settings.AllowDemandStart=$true;$d.Settings.MultipleInstances=2;$d.Settings.ExecutionTimeLimit='PT1M';$d.Settings.DisallowStartIfOnBatteries=$false;$d.Settings.StopIfGoingOnBatteries=$false;$d.Settings.StartWhenAvailable=$false
+$deadline=[DateTime]::UtcNow.AddMinutes(2).ToString('o')
+$bootstrap=@'
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';$deadline='__DEADLINE__'
+$inputBytes=[Convert]::FromBase64String('__COMPRESSED__');$memory=New-Object IO.MemoryStream(,$inputBytes);$gzip=New-Object IO.Compression.GZipStream($memory,[IO.Compression.CompressionMode]::Decompress);$output=New-Object IO.MemoryStream
+try{$buffer=New-Object byte[] 4096;while(($count=$gzip.Read($buffer,0,$buffer.Length)) -gt 0){if($output.Length+$count -gt 65536){throw 'TransportLimit'};$output.Write($buffer,0,$count)};$codeBytes=$output.ToArray();$hash=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($hash.ComputeHash($codeBytes)).Replace('-','').ToLowerInvariant()}finally{$hash.Dispose()};if($actual -ne '__SHA__'){throw 'TransportSourceHashMismatch'};$code=(New-Object Text.UTF8Encoding($false,$true)).GetString($codeBytes);& ([ScriptBlock]::Create($code))}finally{$gzip.Dispose();$memory.Dispose();$output.Dispose()}
+'@
+$wrapped=$bootstrap.Replace('__DEADLINE__',$deadline)
+$a=$d.Actions.Create(0);$a.Path='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe';$a.WorkingDirectory=$root;$a.Arguments='-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($wrapped))
+$task=$folder.RegisterTaskDefinition($name,$d,2,$d.Principal.UserId,$null,3,$null);$ownedXml=$task.Xml
+try{
+ $read=$folder.GetTask($name).Definition
+ $principalSid=if($read.Principal.UserId.StartsWith('S-')){[Security.Principal.SecurityIdentifier]::new($read.Principal.UserId).Value}else{(New-Object Security.Principal.NTAccount($read.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value}
+ if($principalSid -ne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or $read.Principal.LogonType -ne 3 -or $read.Principal.RunLevel -ne 0 -or $read.Triggers.Count -ne 0 -or $read.Actions.Count -ne 1 -or $read.Actions.Item(1).Path -ne $a.Path -or $read.Actions.Item(1).Arguments -ne $a.Arguments -or $read.Settings.RestartCount -ne 0){throw 'TaskReadbackMismatch'}
+ [void]$task.Run($null);$watch=[Diagnostics.Stopwatch]::StartNew();$result=Join-Path $root 'READONLY-RESULT.json'
+ while(!(Test-Path -LiteralPath $result) -and $watch.Elapsed.TotalSeconds -lt 45){Start-Sleep -Milliseconds 500}
+ $current=$folder.GetTask($name);if($current.Xml -ne $ownedXml){throw 'TaskOwnershipDrift'}
+ if(!(Test-Path -LiteralPath $result)){if($current.State -eq 4){$current.Stop(0)};throw 'ReadonlyProbeTimeout'}
+ $data=[IO.File]::ReadAllText($result)|ConvertFrom-Json
+ $data|Add-Member -NotePropertyName sourceSha256 -NotePropertyValue '__SHA__'
+ $data|Add-Member -NotePropertyName taskLastResult -NotePropertyValue $current.LastTaskResult
+ $data|ConvertTo-Json -Depth 8 -Compress
+}finally{
+ $current=$folder.GetTask($name);if($current.Xml -ne $ownedXml){throw 'TaskCleanupOwnershipDrift'};if($current.State -eq 4){$current.Stop(0)};$folder.DeleteTask($name,0);$missing=$false;try{[void]$folder.GetTask($name)}catch{$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};if($e.HResult -ne -2147024894){throw};$missing=$true};if(!$missing){throw 'TaskDeletionNotVerified'};[Console]::WriteLine('OWN_TASK_MISSING_VERIFIED')
+}
+'''.replace('__ENCODED__',encoded).replace('__SHA__',source_sha).replace('__COMPRESSED__',compressed)
+Path('/private/tmp/rc3-addon-point-ab-register.ps1').write_text(ps)
+result=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51','powershell.exe','-NoProfile','-NonInteractive','-Command','-'],input=(ps+"\n\n").encode(),capture_output=True,timeout=65)
+Path('/private/tmp/rc3-addon-point-ab-raw.log').write_bytes(result.stdout+b'\nSTDERR\n'+result.stderr)
+if result.returncode:print(json.dumps({'status':'REGISTER_OR_PROBE_UNKNOWN','exitCode':result.returncode}));raise SystemExit(1)
+lines=[s.strip() for s in result.stdout.decode('utf-8-sig','replace').splitlines() if s.strip().startswith('{')]
+if not lines:print(json.dumps({'status':'NO_STRUCTURED_RESULT'}));raise SystemExit(2)
+assert b'OWN_TASK_MISSING_VERIFIED' in result.stdout
+data=json.loads(lines[-1]);data['taskDeletionMissingVerified']=True;Path('.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PHASE2/RC3-ADDON-POINT-AB.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n');print(json.dumps(data,ensure_ascii=False))
