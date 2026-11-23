@@ -1,0 +1,22 @@
+{
+  "classification": "All9 original failures reproduced in old pilot-test/live-RC-context; no new Runtime defect proved",
+  "originalRawFullStatus": "642PASS9FAIL1SKIP; retained, not relabelled",
+  "sevenArtifactCases": {
+    "correctedInvocationContext": "disposable pilot.2 metadata fixture; current implementation and original test file bytes unchanged",
+    "executedPass": 7,
+    "executedFail": 0,
+    "unselected": 8,
+    "notProductionBuild": true
+  },
+  "twoHistoricalPolicyCases": {
+    "currentStatus": "FAIL / not waived",
+    "reason": "time-bounded exact historical approval graph; expired historical authority cannot be renewed or faked",
+    "requiredDisposition": "separate current exact frozen-snapshot adoption plus qualified historical fixture/replay; no production clock or guard changes"
+  },
+  "fixtureRoot": "/private/tmp/es-desktop-rc1-phase1-artifact-validation",
+  "originalTestSHA256": "596ac754c1c978a9e806a39c64c7438a55c91fb13908f0c8cb461b3d7ea8c56b",
+  "productChangesMade": false,
+  "currentSignaturePackagePreserved": true,
+  "newTestsSkippedOrDeleted": false,
+  "realWindowsInstallOrPrintPerformed": false
+}

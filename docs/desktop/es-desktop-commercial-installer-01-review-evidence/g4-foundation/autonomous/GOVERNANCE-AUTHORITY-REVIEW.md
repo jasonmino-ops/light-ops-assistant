@@ -1,0 +1,13 @@
+# Autonomous engineering authority — independent read-only assessment
+
+Reviewer: fresh-context Codex `/root/autonomy_governance_review`, not Claude. Received the exact current Founder instruction and task scope; no implementer conversation inherited. Read actual workflows, pending receipt/sealed signing request and nine failing tests. No edits, ref changes, tests, builds or device/service operations by reviewer.
+
+PASS: The newer Founder instruction authorizes autonomous remaining engineering, minimum test repairs, internal candidate builds, independent Codex review, V727 isolated validation and controlled admission of genuinely approved precise reviewed records. Old records saying previous turns were not authorized do not negate the current instruction. Record current Founder authority honestly as Engineering Authorization, with Codex as recorder.
+
+UNKNOWN: Whether current instruction also personally adopts the exact pending frozen-snapshot signature. Its conditional permission for already approved records through the existing formal process does not by itself prove the exact personal adoption required by Workflow V1 §6.2 / V2 §6. Do not infer missing signature solely from old PENDING text; verify actual approval source. Conversely, do not invent signedAt or claim Codex's current recording time is Founder's signature. Real adoption may reference the existing exact linked signing request without gratuitously retyping hashes.
+
+FAIL: Activating merely because JSON fields can be filled. Field format checks are not authenticity checks. Minimum activation is verifiable exact Founder adoption, accurately recorded source/time, finalized receipt review, fresh lineage/platform checks, controlled seven-path admission and readback. No ordinary engineering reapproval is needed.
+
+Nine failures: first two old pilot positives execute current RC policy without pinned inputs; seven artifact cases enter unsupported-RC rejection before their original assertions. Preserve all original assertions. Seven cases can execute with current code in disposable pilot metadata fixtures. Two historical frozen positives also depend on a bounded historical graph, trusted refs and an expired deadline; do not renew it, alter production clock, fabricate real approval or replace assertions with generic rejection checks. A permanent Product test change would require exact source resealing because the current rule permits only four changed code paths. Prefer validation fixtures outside Product build source where appropriate.
+
+This assessment does not provide formal Freeze approval, commercial release authorization, FIELD or closure. The implementation candidate's previous source/governance PASS remains a distinct result.
