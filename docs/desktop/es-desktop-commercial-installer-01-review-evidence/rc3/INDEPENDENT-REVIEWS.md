@@ -21,3 +21,15 @@ Result JSON SHA bfae0dfe5c3c5be082ac389602631f1f8af4baf0d22449408f5285229fece9b6
 Reviewer: /root/autonomy_governance_review. FileSHA984724efe7dcd96c8a996e68fb0e6cbdd5335a5ae289e388ea3976779b1a8d72. Append-only one grant;29previous records/root fields and byteprefix preserved.44 exact paths, mapping83e8bd9b7027269231f38e9fd4a9e1234974176c93aa52e311dfb04b0eb358cc,375 discovered input bytes verified against metadata47127ae. Sole additional path windowsPrintChildProtection.ts. No forbidden path/guard/config change or generic RC channel.
 
 Existing Founder Autonomous §§III.11/IV authorizes this routine exact governance registration after source review and fresh main/lineage/platform/deployment checks; V1§6.2 and V2§4 do not require repeated same-action approval. Only record registration, never Product branch merge. New RC3 Foundation personal exact adoption remains required under V2§6. Production audit/session writes for real merchant refresh remain prohibited under the latest explicit boundary.
+
+## Exact grant correction — PASS (supersedes executable-readiness inference)
+
+Actual original builder rejected stale local trusted ref, then rejected grantbasee79 as notancestor of Product HEAD. Both refusals retained. Independent reviewer acknowledged original ancestry omission; exact onefield correction e79→common trustedanchor ce7df582dbbd3b8ac9d776b95c06011f8153dcec reviewedPASS, candidateb692180349b60bf595aeaa6fd6e2fd757762690e, recordSHA9761ea155acb0de3ad101298fc2580c8b1eb8e93c38cb7e0ab0687fca144cbcb. Prior29records/all44inputhashes preserved. ce7 actualancestor of Product and main. After lawful realregistration3a0d97ad, original ScopeGuard and original Add-on build both actualPASS. No fake ref or guardchange.
+
+## RC3 frozen Foundation successor — independent source/governance PASS
+
+Reviewer /root/autonomy_governance_review; read-only Codex, notClaude. Exactcandidatedbe1eef7ead383607c3415d678ac00880a984e1a, tree361b4f7e848977ac91c643833afa0d3c320f4dec, parentb692180349b60bf595aeaa6fd6e2fd757762690e. Eightpaths only; all5source seals33Product pins12frozen groups3locks and actualProvider/rc12archive hashes verified. Payload54d69f43f026365dc269e36686e4a70a45b8316a401fb6e4bf4e225679fe476d; frozen14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462; inputmanifestd8b8816bba3b2b76a8c34a96c7d9befd765dc6ecac7a7641411eb1faee8bb87d.
+
+Executorraw204/204PASS,zeroSKIP reviewed (RC3 73/RC2 72/RC1 59), resultSHAbfcdefcab1c4019ad328bc4215e5f2721d63170a0afb222cd084ab4c48e190af. OldPhase1/write/verify/trusted equality/unknown-source/cleanbranch/ancestry/environment/ScopeGuard retained; no genericRC or inheritedreceipt. InitialnewfixturestaleRC2path caused4FAIL, corrected andrawfailure retained. Reviewer didnot independentlyrerunthese204 tests.
+
+Actualreceipt PENDING_FOUNDER_SIGNATURE/formalApprovalnull. SourcePASS is notpersonaladoption, trustedadmission, installation, FIELD, Release or closure. ExactnewFounderadoption is thehardgate underWorkflowV2§6.

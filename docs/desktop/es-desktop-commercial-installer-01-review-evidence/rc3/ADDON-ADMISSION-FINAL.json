@@ -1,0 +1,12 @@
+{
+  "trustedMain": "3a0d97ad2c72e260596d413573c587f584f55603",
+  "initialRecordMainCommit": "8049f88c80b849fe04c2b16b43bce425488cb5bc",
+  "correctedRecordSha256": "9761ea155acb0de3ad101298fc2580c8b1eb8e93c38cb7e0ab0687fca144cbcb",
+  "commonLineageAnchor": "ce7df582dbbd3b8ac9d776b95c06011f8153dcec",
+  "onlyCorrection": "one baseOriginMainSha field; no input/source/guard change",
+  "actualTaskScopeGuard": "PASS",
+  "actualOriginalAddonBuilder": "PASS",
+  "buildSourceCommit": "b692180349b60bf595aeaa6fd6e2fd757762690e",
+  "productMainMerge": false,
+  "productionDeploy": false
+}

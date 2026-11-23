@@ -1,0 +1,2 @@
+TEST candidate staging and build log: /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-Sos912
+{"status":"PASS","mode":"candidate","buildClass":"unsigned-test-candidate","sourceCommit":"e4563bbf0dd0e61606dcd6bcb37cc83862abdb30","sourceSnapshotSha256":"efe3b6a8d0afb7d13553781f568fad3a1346f62851adbef3d517c7e95ff7ee27","electronRuntime":"44.3.0","outputDirectory":"/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-network-addon-TEST-Sos912","releaseReady":false}

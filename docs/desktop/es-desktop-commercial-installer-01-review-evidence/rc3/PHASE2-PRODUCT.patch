@@ -1,0 +1,1156 @@
+diff --git a/desktop/build/installer.nsh b/desktop/build/installer.nsh
+index 2fe0800d..fd78d7f7 100644
+--- a/desktop/build/installer.nsh
++++ b/desktop/build/installer.nsh
+@@ -20,13 +20,13 @@
+ 
+ !define ESHOP_DESKTOP_AUTOSTART_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+ !define ESHOP_DESKTOP_AUTOSTART_VALUE "E-Shop Desktop"
+-!define ESHOP_NETWORK_ADDON_INSTALLER "$INSTDIR\resources\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe"
++!define ESHOP_NETWORK_ADDON_INSTALLER "$INSTDIR\resources\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.12-x64.exe"
+ !define ESHOP_NETWORK_ADDON_ROOT "$LOCALAPPDATA\Programs\E-Shop-Network-Print-Addon"
+ !define ESHOP_NETWORK_ADDON_UNINSTALLER "${ESHOP_NETWORK_ADDON_ROOT}\Uninstall E-Shop-Network-Print-Addon.exe"
+ !define ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY "Software\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
+ !define ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71"
+ !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
+-!define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.11"
++!define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.12"
+ ; Separate from builder's registration: --updated removes that registration
+ ; before replacement, but must not release ownership of the per-user effects.
+ !define ESHOP_DESKTOP_OWNER_KEY "Software\E-Shop\Desktop\LifecycleOwner"
+@@ -804,7 +804,7 @@ FunctionEnd
+   ${EndIf}
+   InitPluginsDir
+   SetOutPath "$PLUGINSDIR"
+-  File /oname=eshop-network-addon-preflight.exe "${BUILD_RESOURCES_DIR}\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe"
++  File /oname=eshop-network-addon-preflight.exe "${BUILD_RESOURCES_DIR}\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.12-x64.exe"
+   SetOutPath "$TEMP"
+   ClearErrors
+   WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" PendingVersion "${ESHOP_NETWORK_ADDON_VERSION}"
+diff --git a/desktop/electron-builder.yml b/desktop/electron-builder.yml
+index 2c825729..339df0b4 100644
+--- a/desktop/electron-builder.yml
++++ b/desktop/electron-builder.yml
+@@ -32,7 +32,7 @@ extraResources:
+   - from: build/network-print-addon
+     to: network-print-addon
+     filter:
+-      - E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe
++      - E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.12-x64.exe
+       - network-print-addon-manifest.json
+ 
+ win:
+diff --git a/desktop/package-lock.json b/desktop/package-lock.json
+index 899df95e..ef3f84a5 100644
+--- a/desktop/package-lock.json
++++ b/desktop/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "eshop-desktop",
+-  "version": "0.3.0-rc.2",
++  "version": "0.3.0-rc.3",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "eshop-desktop",
+-      "version": "0.3.0-rc.2",
++      "version": "0.3.0-rc.3",
+       "dependencies": {
+         "@eshop/hrt-contract": "file:../packages/hrt-contract"
+       },
+diff --git a/desktop/package.json b/desktop/package.json
+index 5b5bdb63..6ac412a9 100644
+--- a/desktop/package.json
++++ b/desktop/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "eshop-desktop",
+   "productName": "E-Shop Desktop",
+-  "version": "0.3.0-rc.2",
++  "version": "0.3.0-rc.3",
+   "description": "E-Shop Desktop — Windows 一体机门店收银客户端（Milestone A: Desktop Shell）",
+   "private": true,
+   "main": "dist/main/main.js",
+diff --git a/desktop/scripts/single-installer-contract.mjs b/desktop/scripts/single-installer-contract.mjs
+index 8599c6f7..c6a15ef9 100644
+--- a/desktop/scripts/single-installer-contract.mjs
++++ b/desktop/scripts/single-installer-contract.mjs
+@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
+ import { lstat, readFile } from 'node:fs/promises'
+ import path from 'node:path'
+ 
+-export const DESKTOP_VERSION = '0.3.0-rc.2'
+-export const ADDON_VERSION = '0.1.0-commercial-rc.11'
++export const DESKTOP_VERSION = '0.3.0-rc.3'
++export const ADDON_VERSION = '0.1.0-commercial-rc.12'
+ export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
+ export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
+ export const PRODUCT_CANDIDATE_COMMIT = '3323419217cccd614a40b01976dbf6b27f29c6fe'
+diff --git a/desktop/src/main/managedPrintChildHandoff.ts b/desktop/src/main/managedPrintChildHandoff.ts
+index d8ff4044..65aef666 100644
+--- a/desktop/src/main/managedPrintChildHandoff.ts
++++ b/desktop/src/main/managedPrintChildHandoff.ts
+@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
+ import { lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
+ import path from 'node:path'
+ import { safeStorage } from 'electron'
++import { sealPrintChildHandoff } from './windowsPrintChildProtection'
+ 
+ const CHILD_AUDIENCE = 'eshop-managed-print-child' as const
+ const CHILD_SCHEMA_VERSION = 1 as const
+@@ -25,9 +26,12 @@ type ManagedPrintChildLocalIdentity = {
+   installationId: string
+   deviceSecret: string
+   storeCode?: string
++  boundAt?: string
+ }
+ 
+-type ManagedPrintChildHandoff = ManagedPrintChildLocalIdentity & {
++type ManagedPrintChildHandoff = Omit<ManagedPrintChildLocalIdentity, 'schemaVersion'> & {
++  schemaVersion: 2
++  boundAt: string
+   childId: string
+   storeCode: string
+   expiresAt: string
+@@ -51,18 +55,20 @@ function validDeviceSecret(value: unknown): value is string {
+ function parseLocal(value: unknown): ManagedPrintChildLocalIdentity {
+   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('PRINT_CHILD_IDENTITY_INVALID')
+   const row = value as Record<string, unknown>
+-  if (!['audience,deviceSecret,installationId,schemaVersion', 'audience,deviceSecret,installationId,schemaVersion,storeCode'].includes(Object.keys(row).sort().join(','))
++  if (!['audience,deviceSecret,installationId,schemaVersion', 'audience,deviceSecret,installationId,schemaVersion,storeCode', 'audience,boundAt,deviceSecret,installationId,schemaVersion,storeCode'].includes(Object.keys(row).sort().join(','))
+     || row.schemaVersion !== CHILD_SCHEMA_VERSION || row.audience !== CHILD_AUDIENCE
+     || !validInstallationId(row.installationId) || !validDeviceSecret(row.deviceSecret)
+-    || (row.storeCode !== undefined && (typeof row.storeCode !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.storeCode)))) {
++    || (row.storeCode !== undefined && (typeof row.storeCode !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.storeCode)))
++    || (row.boundAt !== undefined && (typeof row.boundAt !== 'string' || !Number.isFinite(Date.parse(row.boundAt)) || Date.parse(row.boundAt) > Date.now()))) {
+     throw new Error('PRINT_CHILD_IDENTITY_INVALID')
+   }
+   return { schemaVersion: CHILD_SCHEMA_VERSION, audience: CHILD_AUDIENCE,
+     installationId: row.installationId, deviceSecret: row.deviceSecret,
+-    ...(typeof row.storeCode === 'string' ? { storeCode: row.storeCode } : {}) }
++    ...(typeof row.storeCode === 'string' ? { storeCode: row.storeCode } : {}),
++    ...(typeof row.boundAt === 'string' ? { boundAt: row.boundAt } : {}) }
+ }
+ 
+-async function atomicEncryptedWrite(destination: string, value: string) {
++async function atomicEncryptedWrite(destination: string, value: string, handoff = false) {
+   if (!safeStorage.isEncryptionAvailable()) throw new Error('PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE')
+   await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 })
+   const directory = await lstat(path.dirname(destination))
+@@ -71,7 +77,8 @@ async function atomicEncryptedWrite(destination: string, value: string) {
+   const handle = await open(temporary, 'wx', 0o600)
+   try {
+     try {
+-      await handle.writeFile(safeStorage.encryptString(value).toString('base64'), 'utf8')
++      const ciphertext = handoff ? await sealPrintChildHandoff(value) : safeStorage.encryptString(value).toString('base64')
++      await handle.writeFile(ciphertext, 'utf8')
+       await handle.sync()
+     } finally {
+       await handle.close()
+@@ -164,9 +171,11 @@ async function provisionHandoff(
+   }
+   const expiresAt = Math.min(Date.parse(session.expiresAt), Date.parse(body.credentialExpiresAt), Date.now() + MAX_HANDOFF_AGE_MS)
+   if (expiresAt <= Date.now()) throw new Error('PRINT_CHILD_SESSION_EXPIRED')
+-  await atomicEncryptedWrite(childPath(appDataPath, CHILD_IDENTITY_FILENAME), JSON.stringify({ ...identity, storeCode: session.storeCode }))
++  const boundAt = identity.boundAt ?? new Date().toISOString()
++  await atomicEncryptedWrite(childPath(appDataPath, CHILD_IDENTITY_FILENAME), JSON.stringify({ ...identity, storeCode: session.storeCode, boundAt }))
+   const handoff: ManagedPrintChildHandoff = {
+-    schemaVersion: identity.schemaVersion,
++    schemaVersion: 2,
++    boundAt,
+     audience: identity.audience,
+     installationId: identity.installationId,
+     deviceSecret: identity.deviceSecret,
+@@ -175,7 +184,7 @@ async function provisionHandoff(
+     expiresAt: new Date(expiresAt).toISOString(),
+     nonce: randomUUID(),
+   }
+-  await atomicEncryptedWrite(destination, JSON.stringify(handoff))
++  await atomicEncryptedWrite(destination, JSON.stringify(handoff), true)
+ }
+ 
+ export async function writeManagedPrintChildHandoff(
+diff --git a/desktop/src/main/posSessionBridge.ts b/desktop/src/main/posSessionBridge.ts
+index 2cb4e810..92c937d7 100644
+--- a/desktop/src/main/posSessionBridge.ts
++++ b/desktop/src/main/posSessionBridge.ts
+@@ -79,12 +79,15 @@ export class PosSessionBridge {
+   }
+ 
+   /**
+-   * Issue a fresh, server-derived short-lived session for a managed local
++   * Reuse the existing server-derived session proof for a managed local
+    * companion. The Desktop device credential remains main-process-only; the
+    * returned payload is the bounded BrowserPosDevice capability.
+    */
+-  issue(): Promise<PosSessionPayload | null> {
+-    return this.requestSession()
++  async issue(): Promise<PosSessionPayload | null> {
++    // Issuance rotates the server BrowserPosDevice and revokes the cashier's
++    // previous proof. A companion must share the same in-flight/session proof.
++    const payload = await this.prepare()
++    return payload && Date.parse(payload.expiresAt) > Date.now() ? payload : null
+   }
+ 
+   private async requestSession(): Promise<PosSessionPayload | null> {
+diff --git a/desktop/src/main/windowsPrintChildProtection.ts b/desktop/src/main/windowsPrintChildProtection.ts
+new file mode 100644
+index 00000000..940becf9
+--- /dev/null
++++ b/desktop/src/main/windowsPrintChildProtection.ts
+@@ -0,0 +1,86 @@
++import { spawn } from 'node:child_process'
++import { TextDecoder } from 'node:util'
++
++// Cross-process handoff only. Each app retains its own safeStorage keys.
++const PREFIX = 'ESHOP-PRINT-CHILD-DPAPI-2:'
++const MAX_BYTES = 32_768
++const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
++const SCRIPT = `
++$ErrorActionPreference='Stop'
++try {
++ Add-Type -AssemblyName System.Security
++ $request=[Console]::In.ReadToEnd()|ConvertFrom-Json
++ if((($request.PSObject.Properties.Name|Sort-Object)-join ',') -cne 'operation,payload'){throw 'InvalidRequest'}
++ if($request.operation -cne 'protect' -and $request.operation -cne 'unprotect'){throw 'InvalidOperation'}
++ $inputBytes=[Convert]::FromBase64String($request.payload)
++ if($inputBytes.Length -lt 1 -or $inputBytes.Length -gt 32768){throw 'InvalidSize'}
++ $entropy=[Text.Encoding]::UTF8.GetBytes('E-Shop:managed-print-child:handoff:v2')
++ $scope=[Security.Cryptography.DataProtectionScope]::CurrentUser
++ if($request.operation -ceq 'protect'){$result=[Security.Cryptography.ProtectedData]::Protect($inputBytes,$entropy,$scope)}
++ else{$result=[Security.Cryptography.ProtectedData]::Unprotect($inputBytes,$entropy,$scope)}
++ if($result.Length -lt 1 -or $result.Length -gt 32768){throw 'InvalidResultSize'}
++ [Console]::Out.Write([Convert]::ToBase64String($result))
++} catch {[Console]::Error.Write('PRINT_CHILD_DPAPI_FAILED');exit 1}
++`
++const ENCODED_SCRIPT = Buffer.from(SCRIPT, 'utf16le').toString('base64')
++
++function decode(value: string): Buffer {
++  if (!value || value.length > MAX_BYTES * 2 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
++    throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  }
++  const bytes = Buffer.from(value, 'base64')
++  if (!bytes.length || bytes.length > MAX_BYTES || bytes.toString('base64') !== value) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return bytes
++}
++
++async function currentUserDpapi(operation: 'protect' | 'unprotect', input: Buffer): Promise<Buffer> {
++  if (process.platform !== 'win32') throw new Error('PRINT_CHILD_WINDOWS_REQUIRED')
++  if (!input.length || input.length > MAX_BYTES) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return new Promise((resolve, reject) => {
++    let settled = false
++    const output: Buffer[] = []
++    let size = 0
++    // The command is fixed. Secret bytes travel through private stdio, never
++    // argv, environment, shell interpolation, logs or a plaintext file.
++    const child = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', ENCODED_SCRIPT], {
++      shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
++    })
++    const fail = (code: string) => {
++      if (settled) return
++      settled = true; clearTimeout(timer)
++      child.kill() // Only this retained, side-effect-free DPAPI helper handle.
++      reject(new Error(code))
++    }
++    const timer = setTimeout(() => fail('PRINT_CHILD_DPAPI_TIMEOUT'), 5_000)
++    child.once('error', () => fail('PRINT_CHILD_DPAPI_UNAVAILABLE'))
++    child.stdin.on('error', () => fail('PRINT_CHILD_DPAPI_FAILED'))
++    child.stdout.on('data', (chunk: Buffer) => {
++      size += chunk.length
++      if (size > MAX_BYTES * 2) { fail('PRINT_CHILD_DPAPI_INVALID_RESPONSE'); return }
++      output.push(Buffer.from(chunk))
++    })
++    // Never retain or forward helper stderr, which is not an authority source.
++    child.stderr.on('data', () => undefined)
++    child.once('close', (exit) => {
++      if (settled) return
++      settled = true; clearTimeout(timer)
++      if (exit !== 0) { reject(new Error('PRINT_CHILD_DPAPI_FAILED')); return }
++      try { resolve(decode(Buffer.concat(output).toString('utf8'))) }
++      catch { reject(new Error('PRINT_CHILD_DPAPI_INVALID_RESPONSE')) }
++    })
++    child.stdin.end(JSON.stringify({ operation, payload: input.toString('base64') }), 'utf8')
++  })
++}
++
++export async function sealPrintChildHandoff(plaintext: string): Promise<string> {
++  const protectedBytes = await currentUserDpapi('protect', Buffer.from(plaintext, 'utf8'))
++  const envelope = PREFIX + protectedBytes.toString('base64')
++  if (Buffer.byteLength(envelope) > MAX_BYTES) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return envelope
++}
++
++export async function unsealPrintChildHandoff(envelope: string): Promise<string> {
++  if (Buffer.byteLength(envelope) > MAX_BYTES || !envelope.startsWith(PREFIX)) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  const plain = await currentUserDpapi('unprotect', decode(envelope.slice(PREFIX.length)))
++  return new TextDecoder('utf-8', { fatal: true }).decode(plain)
++}
+diff --git a/desktop/tests/addon-installer-shortcut-contract.test.ts b/desktop/tests/addon-installer-shortcut-contract.test.ts
+index d4257376..2c28e512 100644
+--- a/desktop/tests/addon-installer-shortcut-contract.test.ts
++++ b/desktop/tests/addon-installer-shortcut-contract.test.ts
+@@ -36,7 +36,7 @@ async function fixture() {
+     readShortcutRegistration: async () => ({ programs, registrations: [] }),
+     networkUninstaller: async () => uninstaller, desktopRegistration: vi.fn(async () => null), networkRegistration: async () => null,
+     managedDesktopRegistration: async () => ({ source: 'windows-registry', hive: 'HKCU', registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518',
+-      appId: 'com.eshop.desktop', version: '0.3.0-rc.2', installLocation: modern, executable: modernExe, shortcutName: 'E-Shop Desktop', executableVerified: true }),
++      appId: 'com.eshop.desktop', version: '0.3.0-rc.3', installLocation: modern, executable: modernExe, shortcutName: 'E-Shop Desktop', executableVerified: true }),
+     assertNormalShortcutDirectory, assertNormalShortcutFile: async (file: string) => { if (!(await lstat(file)).isFile()) throw new Error('UNSAFE_FIXTURE_FILE') },
+     protectNetworkDirectory: vi.fn(async () => {}), shell: {
+       readShortcutLink: (file: string) => JSON.parse(readFileSync(file, 'utf8')),
+diff --git a/desktop/tests/managed-print-child-handoff.test.ts b/desktop/tests/managed-print-child-handoff.test.ts
+index 1d9ae4b5..041f331c 100644
+--- a/desktop/tests/managed-print-child-handoff.test.ts
++++ b/desktop/tests/managed-print-child-handoff.test.ts
+@@ -10,6 +10,10 @@ vi.mock('electron', () => ({ safeStorage: {
+   decryptString: (value: Buffer) => value.toString(),
+ } }))
+ 
++vi.mock('../src/main/windowsPrintChildProtection', () => ({
++  sealPrintChildHandoff: async (value: string) => 'TEST-TRANSPORT:' + Buffer.from(value).toString('base64'),
++}))
++
+ import { managedPrintChildHandoffPath, managedPrintChildIdentityPath, writeManagedPrintChildHandoff } from '../src/main/managedPrintChildHandoff'
+ 
+ const roots: string[] = []
+@@ -17,7 +21,7 @@ async function fixture() { const root = await mkdtemp(path.join(os.tmpdir(), 'co
+ const session = () => ({ browserDeviceId: 'desktop-browser-fixture', storeCode: 'STORE-A', token: 'fixture-token', expiresAt: new Date(Date.now() + 300_000).toISOString() })
+ const reply = (storeCode = 'STORE-A') => ({ ok: true, childId: 'child-fixture-001', storeCode, credentialExpiresAt: '2099-01-01T00:00:00.000Z' })
+ const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+-async function decoded(file: string) { return JSON.parse(Buffer.from(await readFile(file, 'utf8'), 'base64').toString()) }
++async function decoded(file: string) { const raw = await readFile(file, 'utf8'); return JSON.parse(Buffer.from(raw.replace(/^TEST-TRANSPORT:/, ''), 'base64').toString()) }
+ afterEach(async () => { storage.available = true; storage.failEncrypt = false; await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))) })
+ 
+ describe('commercial managed Print Child writer', () => {
+@@ -30,7 +34,8 @@ describe('commercial managed Print Child writer', () => {
+     })
+     await writeManagedPrintChildHandoff(root, input, { fetchImpl })
+     const h = await decoded(managedPrintChildHandoffPath(root))
+-    expect(Object.keys(h).sort()).toEqual(['audience', 'childId', 'deviceSecret', 'expiresAt', 'installationId', 'nonce', 'schemaVersion', 'storeCode'])
++    expect(Object.keys(h).sort()).toEqual(['audience', 'boundAt', 'childId', 'deviceSecret', 'expiresAt', 'installationId', 'nonce', 'schemaVersion', 'storeCode'])
++    expect(h.schemaVersion).toBe(2); expect(Number.isFinite(Date.parse(h.boundAt))).toBe(true)
+     expect(h.storeCode).toBe('STORE-A'); expect(Date.parse(h.expiresAt)).toBeGreaterThan(before)
+     expect(Date.parse(h.expiresAt)).toBeLessThanOrEqual(Date.now() + 60_000)
+     expect(Date.parse(h.expiresAt)).toBeLessThanOrEqual(Date.parse(input.expiresAt))
+@@ -87,4 +92,16 @@ describe('commercial managed Print Child writer', () => {
+     storage.available = false
+     await expect(writeManagedPrintChildHandoff(root, session(), { fetchImpl: async () => response(reply()) })).rejects.toThrow('PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE')
+   })
++  it('retains one binding timestamp across repeated successful handoffs without rewriting a profile', async () => {
++    const root = await fixture(); const fetchImpl = async () => response(reply())
++    await writeManagedPrintChildHandoff(root, session(), { fetchImpl })
++    const first = await decoded(managedPrintChildHandoffPath(root))
++    await new Promise(resolve => setTimeout(resolve, 5))
++    await writeManagedPrintChildHandoff(root, session(), { fetchImpl })
++    const second = await decoded(managedPrintChildHandoffPath(root))
++    expect(second.boundAt).toBe(first.boundAt)
++    expect(second.installationId).toBe(first.installationId)
++    expect(second.nonce).not.toBe(first.nonce)
++  })
++
+ })
+diff --git a/desktop/tests/pos-session-bridge-static.test.ts b/desktop/tests/pos-session-bridge-static.test.ts
+index 55935bd1..9f19255f 100644
+--- a/desktop/tests/pos-session-bridge-static.test.ts
++++ b/desktop/tests/pos-session-bridge-static.test.ts
+@@ -60,6 +60,28 @@ describe('Desktop managed POS-session bridge', () => {
+     )
+   })
+ 
++
++  it('shares the same in-flight proof with cashier and companion without issuing a replacement session', async () => {
++    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 }))
++    const bridge = new PosSessionBridge({ baseUrl: 'https://example.test',
++      credentialReader: { readCredential: async () => ({ ok: true as const, credential: { schemaVersion: 1 as const, deviceToken: 'fixture-only' } }) }, fetchImpl })
++    const [cashier, companion, again] = await Promise.all([bridge.take(), bridge.issue(), bridge.issue()])
++    expect(cashier).toEqual(companion); expect(again).toEqual(companion)
++    expect(fetchImpl).toHaveBeenCalledTimes(1)
++    expect(await bridge.take()).toBeNull()
++    expect(await bridge.issue()).toEqual(companion)
++    expect(fetchImpl).toHaveBeenCalledTimes(1)
++  })
++
++  it('refuses an expired cached companion proof without rotating the cashier session', async () => {
++    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ...payload, expiresAt: '2020-01-01T00:00:00.000Z' }), { status: 200 }))
++    const bridge = new PosSessionBridge({ baseUrl: 'https://example.test',
++      credentialReader: { readCredential: async () => ({ ok: true as const, credential: { schemaVersion: 1 as const, deviceToken: 'fixture-only' } }) }, fetchImpl })
++    await bridge.prepare()
++    expect(await bridge.issue()).toBeNull(); expect(await bridge.issue()).toBeNull()
++    expect(fetchImpl).toHaveBeenCalledTimes(1)
++  })
++
+   it('does not call the adapter without a readable credential and rejects malformed payloads', async () => {
+     const missingFetch = vi.fn()
+     const missing = new PosSessionBridge({
+diff --git a/desktop/tests/print-child-cross-application.test.ts b/desktop/tests/print-child-cross-application.test.ts
+new file mode 100644
+index 00000000..b93c1cc9
+--- /dev/null
++++ b/desktop/tests/print-child-cross-application.test.ts
+@@ -0,0 +1,57 @@
++import { mkdtemp, readFile, rm } from 'node:fs/promises'
++import os from 'node:os'
++import path from 'node:path'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++
++vi.mock('electron', () => ({ safeStorage: {
++  isEncryptionAvailable: () => true,
++  encryptString: (plain: string) => Buffer.from('DESKTOP-OWN-PROFILE:' + plain),
++  decryptString: (cipher: Buffer) => {
++    if (!cipher.toString().startsWith('DESKTOP-OWN-PROFILE:')) throw new Error('wrong own-profile key')
++    return cipher.toString().slice('DESKTOP-OWN-PROFILE:'.length)
++  },
++} }))
++vi.mock('../src/main/windowsPrintChildProtection', () => ({
++  sealPrintChildHandoff: async (plain: string) => 'MOCK-CURRENT-USER:' + Buffer.from(plain).toString('base64'),
++}))
++vi.mock('../../e-shop-tray/src/windowsPrintChildProtection', () => ({
++  unsealPrintChildHandoff: async (value: string) => {
++    if (!value.startsWith('MOCK-CURRENT-USER:')) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++    return Buffer.from(value.slice('MOCK-CURRENT-USER:'.length), 'base64').toString()
++  },
++}))
++import { writeManagedPrintChildHandoff } from '../src/main/managedPrintChildHandoff'
++import { consumeManagedPrintChildIdentity } from '../../e-shop-tray/src/managedPrintChildIdentity'
++import { NetworkAddonProfile } from '../../e-shop-tray/network-addon/profile'
++
++const roots: string[] = []
++afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
++const tuple = (value: NonNullable<Awaited<ReturnType<typeof consumeManagedPrintChildIdentity>>>) => ({
++  installationId: value.installationId, computerId: value.computerId, storeCode: value.storeCode, boundAt: value.boundAt,
++})
++
++describe('actual writer/reader/profile contract with isolated OS crypto ports', () => {
++  it('reopens the same protected profile after a fresh one-use handoff without replacing identity or journal', async () => {
++    const root = await mkdtemp(path.join(os.tmpdir(), 'print-child-two-apps-')); roots.push(root)
++    const session = { browserDeviceId: 'desktop-synthetic', storeCode: 'SYNTH_STORE', token: 'not-a-real-proof', expiresAt: new Date(Date.now() + 120000).toISOString() }
++    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ok: true, childId: 'synthetic-child-0001', storeCode: session.storeCode, credentialExpiresAt: '2099-01-01T00:00:00.000Z' })))
++    await writeManagedPrintChildHandoff(root, session, { fetchImpl })
++    const first = (await consumeManagedPrintChildIdentity(root))!
++    expect(first.storeCode).toBe(session.storeCode)
++    expect(await consumeManagedPrintChildIdentity(root)).toBeNull()
++    const directory = path.join(root, 'synthetic-addon-profile')
++    const protector = { protect: (value: string) => Buffer.from('ADDON-OWN-PROFILE:' + value).toString('base64'),
++      unprotect: (value: string) => Buffer.from(value, 'base64').toString().slice('ADDON-OWN-PROFILE:'.length) }
++    const profile = new NetworkAddonProfile({ directory, identity: tuple(first), protector }); await profile.open()
++    const before = await readFile(path.join(directory, 'profile.sealed'))
++    await new Promise(resolve => setTimeout(resolve, 5))
++    await writeManagedPrintChildHandoff(root, session, { fetchImpl })
++    const second = (await consumeManagedPrintChildIdentity(root))!
++    expect(tuple(second)).toEqual(tuple(first))
++    const reopened = new NetworkAddonProfile({ directory, identity: tuple(second), protector }); await reopened.open()
++    expect(reopened.snapshot()).toMatchObject({ enabled: false, revision: 0 })
++    expect(reopened.journal.records()).toEqual([])
++    expect(await readFile(path.join(directory, 'profile.sealed'))).toEqual(before)
++    expect(fetchImpl).toHaveBeenCalledTimes(2) // Explicit synthetic provisioning, no real API.
++  })
++})
+diff --git a/desktop/tests/single-installer-packaging.test.ts b/desktop/tests/single-installer-packaging.test.ts
+index 3a9db3c3..db5faf6a 100644
+--- a/desktop/tests/single-installer-packaging.test.ts
++++ b/desktop/tests/single-installer-packaging.test.ts
+@@ -11,7 +11,7 @@ describe('single installer packaging contract', () => {
+     const installer = read('build/installer.nsh')
+     const contract = read('scripts/single-installer-contract.mjs')
+     expect(config).toContain('to: network-print-addon')
+-    expect(config).toContain('E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.11-x64.exe')
++    expect(config).toContain('E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.12-x64.exe')
+     expect(installer).toContain('ExecWait \'"$PLUGINSDIR\\eshop-network-addon-preflight.exe" /S /desktop-prerequisite\' $R0')
+     expect(installer).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe" --install-shortcuts --silent-shortcuts --desktop-install-prerequisite\' $R6')
+     expect(installer).toContain('The managed Network Print Add-on shortcut contract could not be verified or repaired. Stopping.')
+diff --git a/desktop/tests/windows-print-child-protection.test.ts b/desktop/tests/windows-print-child-protection.test.ts
+new file mode 100644
+index 00000000..f0b55374
+--- /dev/null
++++ b/desktop/tests/windows-print-child-protection.test.ts
+@@ -0,0 +1,69 @@
++import { EventEmitter } from 'node:events'
++import { PassThrough } from 'node:stream'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++
++const ports = vi.hoisted(() => ({ spawn: vi.fn() }))
++vi.mock('node:child_process', () => ({ spawn: ports.spawn }))
++import { sealPrintChildHandoff, unsealPrintChildHandoff } from '../src/main/windowsPrintChildProtection'
++
++const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
++beforeEach(() => { Object.defineProperty(process, 'platform', { ...platform, value: 'win32' }); ports.spawn.mockReset() })
++afterEach(() => { Object.defineProperty(process, 'platform', platform); vi.useRealTimers() })
++function helper(mode = 'ok') {
++  const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), kill: vi.fn(() => true) })
++  let request = ''
++  child.stdin.on('data', chunk => { request += chunk.toString() })
++  child.stdin.on('finish', () => { queueMicrotask(() => {
++    if (mode === 'timeout') return
++    if (mode === 'exit') { child.emit('close', 1); return }
++    if (mode === 'oversize') { child.stdout.write('A'.repeat(65537)); return }
++    if (mode === 'non-ascii') { child.stdout.write(Buffer.from([0xc1, 0x41, 0x3d, 0x3d])); child.emit('close', 0); return }
++    const data = JSON.parse(request), bytes = Buffer.from(data.payload, 'base64')
++    const output = data.operation === 'protect' ? Buffer.concat([Buffer.from('FAKE-PORT:'), bytes]) : bytes.subarray('FAKE-PORT:'.length)
++    child.stdout.write(output.toString('base64')); child.emit('close', 0)
++  }) })
++  ports.spawn.mockReturnValue(child)
++  return { child, request: () => JSON.parse(request) }
++}
++
++describe('bounded current-user Print Child protection port', () => {
++  it('keeps plaintext on pipes and uses only the fixed CurrentUser command', async () => {
++    const protect = helper(), text = 'synthetic payload only'
++    const envelope = await sealPrintChildHandoff(text)
++    const call = ports.spawn.mock.calls[0]
++    expect(call[0]).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
++    expect(call[1].slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-EncodedCommand'])
++    const script = Buffer.from(call[1][3], 'base64').toString('utf16le')
++    expect(script).toContain('DataProtectionScope]::CurrentUser'); expect(script).not.toContain('LocalMachine')
++    expect(script).not.toMatch(/WriteAllText|Set-Content|Out-File|Invoke-Expression|ExecutionPolicy/)
++    expect(call[1].join(' ')).not.toContain(text); expect(call[2]).toMatchObject({ shell: false, stdio: ['pipe', 'pipe', 'pipe'] })
++    expect(protect.request()).toMatchObject({ operation: 'protect', payload: Buffer.from(text).toString('base64') })
++    helper(); expect(await unsealPrintChildHandoff(envelope)).toBe(text)
++  })
++
++  it.each(['', 'old-safeStorage-base64', 'ESHOP-PRINT-CHILD-DPAPI-2:!!!!', 'ESHOP-PRINT-CHILD-DPAPI-2:'+'A'.repeat(32769)])('rejects malformed or old envelopes before spawning', async value => {
++    await expect(unsealPrintChildHandoff(value)).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
++    expect(ports.spawn).not.toHaveBeenCalled()
++  })
++
++  it.each(['exit', 'oversize', 'non-ascii'])('fails closed for a %s helper response', async mode => {
++    const f = helper(mode)
++    await expect(sealPrintChildHandoff('synthetic')).rejects.toThrow(/PRINT_CHILD_DPAPI_/)
++    if (mode === 'oversize') expect(f.child.kill).toHaveBeenCalledOnce()
++  })
++
++  it('bounds and cancels only its own side-effect-free helper', async () => {
++    vi.useFakeTimers(); const f = helper('timeout')
++    const result = expect(sealPrintChildHandoff('synthetic')).rejects.toThrow('PRINT_CHILD_DPAPI_TIMEOUT')
++    await vi.advanceTimersByTimeAsync(5001); await result
++    expect(f.child.kill).toHaveBeenCalledOnce()
++  })
++
++  it('refuses non-Windows and oversized plaintext', async () => {
++    Object.defineProperty(process, 'platform', { ...platform, value: 'linux' })
++    await expect(sealPrintChildHandoff('synthetic')).rejects.toThrow('PRINT_CHILD_WINDOWS_REQUIRED')
++    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
++    await expect(sealPrintChildHandoff('x'.repeat(32769))).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
++    expect(ports.spawn).not.toHaveBeenCalled()
++  })
++})
+diff --git a/e-shop-tray/network-addon/main.ts b/e-shop-tray/network-addon/main.ts
+index 21f6f98a..c3096eca 100644
+--- a/e-shop-tray/network-addon/main.ts
++++ b/e-shop-tray/network-addon/main.ts
+@@ -57,6 +57,10 @@ let resultLog: RelayResultLog | undefined
+ const transport = new NetworkRawTcpTransport()
+ let scanner: AbortController | undefined
+ let lastCode = 'STARTING'
++let firstInitializationError: string | undefined
++let managedCashierOpening: Promise<void> | undefined
++let managedCashierCode = 'DESKTOP_ENTRY_READY'
++let managedCashierAvailability: Promise<boolean> | undefined
+ // Process-local only: DONE means startup activation was consumed, not RUNNING.
+ let activation: 'PENDING' | 'DONE' = 'PENDING'
+ let settingsRequest = 0
+@@ -381,12 +385,20 @@ async function status() {
+   if (cashierAvailable) {
+     try { await assertIdentity() } catch { cashierAvailable = false }
+   }
++  if (managedRuntime) {
++    // This cached hint is for display only. Every actual launch revalidates
++    // HKCU, physical EXE/ASAR metadata and the current-user uninstaller.
++    managedCashierAvailability ??= verifiedManagedDesktop().then(() => true, () => false)
++    cashierAvailable = await managedCashierAvailability
++  }
+   return { version: app.getVersion(), server: SERVER, storeCode: binding?.storeCode ?? null,
++    managedSettings: managedRuntime, firstInitializationError: firstInitializationError ?? null,
+     ready: !!profile && !!lifecycle && !!state, busy: entry.busy, code: lastCode, activation, settingsRequest, mode: state?.mode ?? null,
+     enabled: state?.enabled ?? false, endpoint: endpoint ?? null, kitchenEndpoint: kitchenEndpoint ?? null,
+     revision: state?.revision ?? 0,
+     test: state?.test ?? null, kitchenTest: state?.kitchenTest ?? null, lastEvent: lastEvent ?? null,
+-    restartRequired, cashierAvailable, entryCode: entry.entryCode, entryPending: entry.entryPending, shortcutCode,
++    restartRequired, cashierAvailable, entryCode: managedRuntime ? managedCashierCode : entry.entryCode,
++    entryPending: managedRuntime ? !!managedCashierOpening : entry.entryPending, shortcutCode,
+     coldEnableCheckRequired: state?.coldEnableCheckRequired ?? false,
+     coldProcess: lifecycle?.coldProcess ?? false, endpointChangeProcess: lifecycle?.endpointChangeProcess ?? false,
+     dualSetupRequired: (state?.schemaVersion === 3 || state?.schemaVersion === 4) && state.mode === 'SHARED_PRINTER',
+@@ -469,6 +481,32 @@ async function sendTest(input: Record<string, unknown>) {
+     sha256: createHash('sha256').update(bytes).digest('hex'), physicalCompletionKnown: false }
+ }
+ 
++async function verifiedManagedDesktop() {
++  const registration = await managedDesktopRegistration(await readShortcutRegistration())
++  if (!registration) throw new Error('DESKTOP_ENTRY_UNAVAILABLE')
++  return registration
++}
++
++function openManagedDesktop(): Promise<void> {
++  if (managedCashierOpening) return managedCashierOpening
++  managedCashierCode = 'DESKTOP_ENTRY_OPENING'
++  const operation = (async () => {
++    // A print-only child never grants cashier authority. The existing Desktop
++    // process owns PIN/authentication, POS session and cashier admission.
++    const desktop = await verifiedManagedDesktop()
++    if (entry.isExiting) throw new Error('ADDON_EXIT_IN_PROGRESS')
++    await new Promise<void>((resolve, reject) => {
++      const child = spawn(desktop.executable, [], { shell: false, detached: true, stdio: 'ignore', windowsHide: false })
++      child.once('error', () => reject(new Error('DESKTOP_ENTRY_OPEN_FAILED')))
++      child.once('spawn', () => { child.unref(); resolve() })
++    })
++    managedCashierCode = 'DESKTOP_ENTRY_OPENED'
++  })().catch(error => { managedCashierCode = code(error); throw error })
++    .finally(() => { if (managedCashierOpening === operation) managedCashierOpening = undefined })
++  managedCashierOpening = operation
++  return operation
++}
++
+ async function openCashier(config: NetworkPrinterConfig) {
+   if (managedPrintChild) throw new Error('PRINT_CHILD_CAPABILITY_REJECTED')
+   await assertIdentity()
+@@ -501,7 +539,10 @@ async function openCashier(config: NetworkPrinterConfig) {
+   })
+ }
+ 
+-const entry = new EntryCoordinator({ initialize: initializeDependencies, activateAtStartup, openCashier,
++const entry = new EntryCoordinator({ initialize: async () => {
++  try { await initializeDependencies() }
++  catch (error) { firstInitializationError ??= code(error); throw error }
++}, activateAtStartup, openCashier,
+   showManagement(settings) { if (settings) settingsRequest++; showWindow() }, errorCode: code,
+   readCashier: () => readCashierEntry({ profile: knownProfile(), restartRequired: knownLifecycle().restartRequired,
+     printingReady: lastCode === 'RUNNING' && knownLifecycle().everStartedPoller, assertIdentity }),
+@@ -516,6 +557,10 @@ const entry = new EntryCoordinator({ initialize: initializeDependencies, activat
+ })
+ 
+ async function dispatchEntry(intent: EntryIntent) {
++  if (managedRuntime && intent === 'cashier') {
++    try { await openManagedDesktop() } catch { showWindow() }
++    return
++  }
+   try { await entry.dispatch(intent) } catch { /* The coordinator retains entry diagnostics and opens setup when appropriate. */ }
+ }
+ 
+@@ -535,7 +580,11 @@ async function perform(action: unknown, value: unknown) {
+       return (await shortcutManager()).migrateLegacy(data.id as LegacyShortcutId, { sha256: data.sha256, ownershipConfirmed: true })
+     }, false, true)
+   }
+-  if (action === 'cashier') { exactObject(value ?? {}, []); await entry.launchCashier(); return null }
++  if (action === 'cashier') { exactObject(value ?? {}, []);
++    if (managedRuntime) await openManagedDesktop()
++    else await entry.launchCashier()
++    return null
++  }
+   if (action !== 'exit' && (lifecycle?.restartRequired || profile?.restartRequired)) throw new Error('ADDON_PROFILE_RESTART_REQUIRED')
+   if (['discover', 'test', 'confirmTest'].includes(String(action)) && profile?.snapshot().coldEnableCheckRequired) {
+     throw new Error('ADDON_COLD_EXPLICIT_ENABLE_REQUIRED')
+diff --git a/e-shop-tray/network-addon/shortcutLifecycle.ts b/e-shop-tray/network-addon/shortcutLifecycle.ts
+index c1e1a26b..af50a30e 100644
+--- a/e-shop-tray/network-addon/shortcutLifecycle.ts
++++ b/e-shop-tray/network-addon/shortcutLifecycle.ts
+@@ -97,7 +97,7 @@ function parseRegistration(value: unknown, desktop: boolean, managed = false): S
+   if (managed) {
+     if (!desktop || data.source !== 'windows-registry' || data.hive !== 'HKCU'
+       || data.registryKey !== MANAGED_DESKTOP_KEY || data.appId !== MANAGED_DESKTOP_APP
+-      || data.version !== '0.3.0-rc.2' || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
++      || data.version !== '0.3.0-rc.3' || data.shortcutName !== 'E-Shop Desktop' || data.executableVerified !== true
+       || !equalPath(executable, path.join(location, 'E-Shop Desktop.exe'))) fail('SHORTCUT_REGISTRATION_INVALID')
+     return data as ShortcutRegistration
+   }
+diff --git a/e-shop-tray/network-addon/shortcutWindows.ts b/e-shop-tray/network-addon/shortcutWindows.ts
+index 6fe98ea8..2640bf5b 100644
+--- a/e-shop-tray/network-addon/shortcutWindows.ts
++++ b/e-shop-tray/network-addon/shortcutWindows.ts
+@@ -127,7 +127,7 @@ export async function desktopRegistration(snapshot: RegistrySnapshot): Promise<D
+ export async function managedDesktopRegistration(snapshot: RegistrySnapshot): Promise<DesktopRegistration | null> {
+   const row = uniqueRow(snapshot, MANAGED_DESKTOP_KEY.slice(9))
+   if (!row) return null
+-  if (row.hive !== 'HKCU' || row.version !== '0.3.0-rc.2' || row.shortcut !== 'E-Shop Desktop') fail()
++  if (row.hive !== 'HKCU' || row.version !== '0.3.0-rc.3' || row.shortcut !== 'E-Shop Desktop') fail()
+   const executable = path.join(row.location, 'E-Shop Desktop.exe')
+   const uninstaller = path.join(row.location, 'Uninstall E-Shop Desktop.exe')
+   if (row.uninstall !== `"${uninstaller}" /currentuser`) fail()
+diff --git a/e-shop-tray/network-addon/ui.ts b/e-shop-tray/network-addon/ui.ts
+index 09e9d70c..2b10168f 100644
+--- a/e-shop-tray/network-addon/ui.ts
++++ b/e-shop-tray/network-addon/ui.ts
+@@ -1,4 +1,5 @@
+ type Status = { version: string; server: string; storeCode: string | null; ready: boolean; busy: boolean; code: string;
++  managedSettings?: boolean; firstInitializationError?: string | null;
+   cashierAvailable: boolean; entryCode: string; entryPending: boolean;
+   shortcutCode: string;
+   activation: 'PENDING' | 'DONE'; settingsRequest: number;
+@@ -23,6 +24,16 @@ let advancedSettings = false
+ let flowRole: 'FRONT' | 'KITCHEN' | null = null
+ let flowPurpose: 'SETUP' | 'RETEST' | 'REPLACE' = 'SETUP'
+ const messages: Record<string, string> = {
++  DESKTOP_ENTRY_READY: '无需先配置打印机。本操作不会启用打印助手，打印状态以收银台为准。',
++  DESKTOP_ENTRY_OPENING: '正在打开 Desktop 收银台，请不要重复点击。',
++  DESKTOP_ENTRY_OPENED: '已打开 Desktop，请在收银台核对门店。',
++  DESKTOP_ENTRY_UNAVAILABLE: '无法核验本机 Desktop，请联系技术支持；不会改用旧版入口或打印身份登录。',
++  DESKTOP_ENTRY_OPEN_FAILED: 'Desktop 没有打开，请联系技术支持。',
++  PRINT_CHILD_HANDOFF_UNAVAILABLE: '尚未收到 Desktop 的打印授权交接。请从 Desktop 内打开打印设置；无需重新绑定门店。',
++  PRINT_CHILD_HANDOFF_INVALID: 'Desktop 打印授权交接校验失败，已安全停止。请保留诊断码并联系技术支持；不要重新绑定或反复读取。',
++  PRINT_CHILD_DPAPI_TIMEOUT: '读取本机加密交接超时，已安全停止；打印助手不会自动重试或打印。',
++  PRINT_CHILD_DPAPI_FAILED: '本机加密交接读取失败，已安全停止。请保留诊断码并联系技术支持。',
++  PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE: '本机加密存储暂不可用，打印设置已安全停止。',
+   ENTRY_IDLE: '日常点桌面上的「店小二收银」就可以。第一次使用请先完成门店绑定和打印机设置。',
+   ENTRY_OPENING: '正在打开收银台，请不要重复点击。',
+   ENTRY_OPENED: '收银台已经在 Chrome 里打开了。请核对一下浏览器里显示的门店是否正确。',
+@@ -102,7 +113,7 @@ function decideView(state: Status): { view: 'calm' | 'alarm' | 'setup'; severity
+ function pillText(state: Status, view: string, severity: string) {
+   if (view === 'alarm') return severity === 'unsure' ? '有单要核对' : '打印有问题'
+   if (view === 'calm') return state.enabled ? '打印正常' : '已暂停'
+-  if (!state.ready) return '正在启动'
++  if (!state.ready) return state.busy || state.code === 'STARTING' ? '正在连接门店' : '门店连接未完成'
+   if (state.activation === 'PENDING') return '自动打印未启动'
+   return state.mode ? '需要处理' : '准备设置'
+ }
+@@ -128,7 +139,8 @@ function render(state: Status) {
+     : message(state.code)
+   el('version').textContent = `店小二打印 ${state.version}`
+   el('diagnostic').textContent = [state.lastEvent?.jobId ? `任务 ${state.lastEvent.jobId}` : null,
+-    state.code, state.lastEvent?.resultCode, state.lastEvent?.effectBoundary].filter(Boolean).join(' · ')
++    state.code, state.firstInitializationError && state.firstInitializationError !== state.code
++      ? `首次：${state.firstInitializationError}` : null, state.lastEvent?.resultCode, state.lastEvent?.effectBoundary].filter(Boolean).join(' · ')
+   el('configured-endpoint').textContent = state.endpoint ? `前台打印机：${state.endpoint.host}，端口 ${state.endpoint.port}` : '还没有确认前台打印机'
+   el('configured-kitchen-endpoint').textContent = state.kitchenEndpoint
+     ? `厨房打印机：${state.kitchenEndpoint.host}，端口 ${state.kitchenEndpoint.port}`
+@@ -159,8 +171,8 @@ function render(state: Status) {
+   el<HTMLButtonElement>('enable').disabled = !state.ready || (state.enabled && state.activation !== 'PENDING') || !state.revision || blocked || state.test?.outcome !== 'CONFIRMED'
+     || (state.dualSetupRequired && state.kitchenTest?.outcome !== 'CONFIRMED') || !input('single-agent').checked
+     || (state.coldEnableCheckRequired && !input('enable-tabs-closed').checked)
+-  el<HTMLButtonElement>('cashier').disabled = !state.cashierAvailable || blocked || state.entryPending
+-  el('cashier').textContent = state.activation === 'PENDING' ? '打开收银台（不启动打印）'
++  el<HTMLButtonElement>('cashier').disabled = !state.cashierAvailable || (state.managedSettings ? busy : blocked) || state.entryPending
++  el('cashier').textContent = state.managedSettings ? '打开店小二收银台' : state.activation === 'PENDING' ? '打开收银台（不启动打印）'
+     : view === 'alarm' ? '仍然开始营业' : state.enabled ? '开始营业' : '打开收银台'
+   el('entry-message').textContent = state.entryCode && state.entryCode !== 'READY'
+     ? (messages[state.entryCode] ?? '请按提示完成设置，或先看一下打印状态。打开收银台不会解除暂停，也不会转到原来的打印方式。')
+diff --git a/e-shop-tray/scripts/build-network-addon.mjs b/e-shop-tray/scripts/build-network-addon.mjs
+index a28abddc..7cfc9e9b 100644
+--- a/e-shop-tray/scripts/build-network-addon.mjs
++++ b/e-shop-tray/scripts/build-network-addon.mjs
+@@ -9,7 +9,7 @@ import { inflateRawSync } from 'node:zlib'
+ 
+ export const TASK_ID = 'ES-PRINT-NETWORK-FIRST-01'
+ export const ADDON_VERSION = '0.1.0'
+-export const CANDIDATE_VERSION = '0.1.0-commercial-rc.11'
++export const CANDIDATE_VERSION = '0.1.0-commercial-rc.12'
+ export const ELECTRON_VERSION = '44.3.0'
+ export const BASELINE_COMMIT = '452de10f112140637bc419e7bff740fb3b5f2c27'
+ export const GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'
+diff --git a/e-shop-tray/src/managedPrintChildIdentity.ts b/e-shop-tray/src/managedPrintChildIdentity.ts
+index 789bbd23..e83dfa76 100644
+--- a/e-shop-tray/src/managedPrintChildIdentity.ts
++++ b/e-shop-tray/src/managedPrintChildIdentity.ts
+@@ -1,10 +1,10 @@
+-import { safeStorage } from 'electron'
++import { unsealPrintChildHandoff } from './windowsPrintChildProtection'
+ import { randomUUID } from 'node:crypto'
+ import { lstat, readFile, rename, unlink } from 'node:fs/promises'
+ import path from 'node:path'
+ 
+ const CHILD_AUDIENCE = 'eshop-managed-print-child' as const
+-const CHILD_SCHEMA_VERSION = 1 as const
++const CHILD_SCHEMA_VERSION = 2 as const
+ const CHILD_DIRECTORY = 'E-Shop-Network-Print-Addon'
+ const CHILD_HANDOFF_FILENAME = 'managed-print-child-handoff.bin'
+ 
+@@ -26,6 +26,7 @@ type Handoff = {
+   storeCode: string
+   expiresAt: string
+   nonce: string
++  boundAt: string
+ }
+ 
+ function handoffPath(appDataPath: string) {
+@@ -36,7 +37,8 @@ function parse(value: unknown): Handoff {
+   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
+   const row = value as Record<string, unknown>
+   const keys = Object.keys(row).sort().join(',')
+-  if (keys !== 'audience,childId,deviceSecret,expiresAt,installationId,nonce,schemaVersion,storeCode'
++  if (keys !== 'audience,boundAt,childId,deviceSecret,expiresAt,installationId,nonce,schemaVersion,storeCode'
++    || typeof row.boundAt !== 'string' || !Number.isFinite(Date.parse(row.boundAt)) || Date.parse(row.boundAt) > Date.now()
+     || row.schemaVersion !== CHILD_SCHEMA_VERSION || row.audience !== CHILD_AUDIENCE
+     || typeof row.installationId !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(row.installationId)
+     || typeof row.deviceSecret !== 'string' || !/^ecc_v1_[A-Za-z0-9_-]{32,128}$/.test(row.deviceSecret)
+@@ -52,7 +54,6 @@ function parse(value: unknown): Handoff {
+ 
+ /** Consume the Desktop-written handoff exactly once; no legacy identity is fabricated. */
+ export async function consumeManagedPrintChildIdentity(appDataPath: string): Promise<ManagedPrintChildIdentity | null> {
+-  if (!safeStorage.isEncryptionAvailable()) throw new Error('PRINT_CHILD_SAFE_STORAGE_UNAVAILABLE')
+   const source = handoffPath(appDataPath)
+   try {
+     const directory = await lstat(path.dirname(source))
+@@ -73,17 +74,19 @@ export async function consumeManagedPrintChildIdentity(appDataPath: string): Pro
+     const info = await lstat(consumed)
+     if (!info.isFile() || info.isSymbolicLink() || info.size === 0 || info.size > 32_768) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
+     const encrypted = await readFile(consumed, 'utf8')
+-    const handoff = parse(JSON.parse(safeStorage.decryptString(Buffer.from(encrypted, 'base64'))))
++    const handoff = parse(JSON.parse(await unsealPrintChildHandoff(encrypted)))
+     return {
+       installationId: handoff.installationId,
+       deviceSecret: handoff.deviceSecret,
+       bindingState: 'CLOUD_BOUND',
+       computerId: handoff.childId,
+       storeCode: handoff.storeCode,
+-      boundAt: new Date().toISOString(),
++      boundAt: handoff.boundAt,
+     }
+   } catch (error) {
+-    if (error instanceof Error && error.message === 'PRINT_CHILD_HANDOFF_INVALID') throw error
++    if (error instanceof Error && ['PRINT_CHILD_HANDOFF_INVALID', 'PRINT_CHILD_DPAPI_TIMEOUT',
++      'PRINT_CHILD_DPAPI_UNAVAILABLE', 'PRINT_CHILD_DPAPI_FAILED', 'PRINT_CHILD_DPAPI_INVALID_RESPONSE',
++      'PRINT_CHILD_WINDOWS_REQUIRED'].includes(error.message)) throw error
+     throw new Error('PRINT_CHILD_HANDOFF_INVALID')
+   } finally {
+     await unlink(consumed).catch(() => undefined)
+diff --git a/e-shop-tray/src/windowsPrintChildProtection.ts b/e-shop-tray/src/windowsPrintChildProtection.ts
+new file mode 100644
+index 00000000..940becf9
+--- /dev/null
++++ b/e-shop-tray/src/windowsPrintChildProtection.ts
+@@ -0,0 +1,86 @@
++import { spawn } from 'node:child_process'
++import { TextDecoder } from 'node:util'
++
++// Cross-process handoff only. Each app retains its own safeStorage keys.
++const PREFIX = 'ESHOP-PRINT-CHILD-DPAPI-2:'
++const MAX_BYTES = 32_768
++const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
++const SCRIPT = `
++$ErrorActionPreference='Stop'
++try {
++ Add-Type -AssemblyName System.Security
++ $request=[Console]::In.ReadToEnd()|ConvertFrom-Json
++ if((($request.PSObject.Properties.Name|Sort-Object)-join ',') -cne 'operation,payload'){throw 'InvalidRequest'}
++ if($request.operation -cne 'protect' -and $request.operation -cne 'unprotect'){throw 'InvalidOperation'}
++ $inputBytes=[Convert]::FromBase64String($request.payload)
++ if($inputBytes.Length -lt 1 -or $inputBytes.Length -gt 32768){throw 'InvalidSize'}
++ $entropy=[Text.Encoding]::UTF8.GetBytes('E-Shop:managed-print-child:handoff:v2')
++ $scope=[Security.Cryptography.DataProtectionScope]::CurrentUser
++ if($request.operation -ceq 'protect'){$result=[Security.Cryptography.ProtectedData]::Protect($inputBytes,$entropy,$scope)}
++ else{$result=[Security.Cryptography.ProtectedData]::Unprotect($inputBytes,$entropy,$scope)}
++ if($result.Length -lt 1 -or $result.Length -gt 32768){throw 'InvalidResultSize'}
++ [Console]::Out.Write([Convert]::ToBase64String($result))
++} catch {[Console]::Error.Write('PRINT_CHILD_DPAPI_FAILED');exit 1}
++`
++const ENCODED_SCRIPT = Buffer.from(SCRIPT, 'utf16le').toString('base64')
++
++function decode(value: string): Buffer {
++  if (!value || value.length > MAX_BYTES * 2 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
++    throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  }
++  const bytes = Buffer.from(value, 'base64')
++  if (!bytes.length || bytes.length > MAX_BYTES || bytes.toString('base64') !== value) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return bytes
++}
++
++async function currentUserDpapi(operation: 'protect' | 'unprotect', input: Buffer): Promise<Buffer> {
++  if (process.platform !== 'win32') throw new Error('PRINT_CHILD_WINDOWS_REQUIRED')
++  if (!input.length || input.length > MAX_BYTES) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return new Promise((resolve, reject) => {
++    let settled = false
++    const output: Buffer[] = []
++    let size = 0
++    // The command is fixed. Secret bytes travel through private stdio, never
++    // argv, environment, shell interpolation, logs or a plaintext file.
++    const child = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', ENCODED_SCRIPT], {
++      shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
++    })
++    const fail = (code: string) => {
++      if (settled) return
++      settled = true; clearTimeout(timer)
++      child.kill() // Only this retained, side-effect-free DPAPI helper handle.
++      reject(new Error(code))
++    }
++    const timer = setTimeout(() => fail('PRINT_CHILD_DPAPI_TIMEOUT'), 5_000)
++    child.once('error', () => fail('PRINT_CHILD_DPAPI_UNAVAILABLE'))
++    child.stdin.on('error', () => fail('PRINT_CHILD_DPAPI_FAILED'))
++    child.stdout.on('data', (chunk: Buffer) => {
++      size += chunk.length
++      if (size > MAX_BYTES * 2) { fail('PRINT_CHILD_DPAPI_INVALID_RESPONSE'); return }
++      output.push(Buffer.from(chunk))
++    })
++    // Never retain or forward helper stderr, which is not an authority source.
++    child.stderr.on('data', () => undefined)
++    child.once('close', (exit) => {
++      if (settled) return
++      settled = true; clearTimeout(timer)
++      if (exit !== 0) { reject(new Error('PRINT_CHILD_DPAPI_FAILED')); return }
++      try { resolve(decode(Buffer.concat(output).toString('utf8'))) }
++      catch { reject(new Error('PRINT_CHILD_DPAPI_INVALID_RESPONSE')) }
++    })
++    child.stdin.end(JSON.stringify({ operation, payload: input.toString('base64') }), 'utf8')
++  })
++}
++
++export async function sealPrintChildHandoff(plaintext: string): Promise<string> {
++  const protectedBytes = await currentUserDpapi('protect', Buffer.from(plaintext, 'utf8'))
++  const envelope = PREFIX + protectedBytes.toString('base64')
++  if (Buffer.byteLength(envelope) > MAX_BYTES) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  return envelope
++}
++
++export async function unsealPrintChildHandoff(envelope: string): Promise<string> {
++  if (Buffer.byteLength(envelope) > MAX_BYTES || !envelope.startsWith(PREFIX)) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++  const plain = await currentUserDpapi('unprotect', decode(envelope.slice(PREFIX.length)))
++  return new TextDecoder('utf-8', { fatal: true }).decode(plain)
++}
+diff --git a/e-shop-tray/tests/managed-print-child-identity.test.ts b/e-shop-tray/tests/managed-print-child-identity.test.ts
+index 192f051f..9bcd92d2 100644
+--- a/e-shop-tray/tests/managed-print-child-identity.test.ts
++++ b/e-shop-tray/tests/managed-print-child-identity.test.ts
+@@ -2,20 +2,24 @@ import { randomUUID } from 'node:crypto'
+ import { mkdir, writeFile } from 'node:fs/promises'
+ import os from 'node:os'
+ import path from 'node:path'
+-import { describe, expect, it, vi } from 'vitest'
++import { afterEach, describe, expect, it, vi } from 'vitest'
+ 
+-vi.mock('electron', () => ({
+-  safeStorage: {
+-    isEncryptionAvailable: () => true,
+-    encryptString: (value: string) => Buffer.from(value),
+-    decryptString: (value: Buffer) => value.toString(),
++const protection = vi.hoisted(() => ({ failure: undefined as string | undefined }))
++afterEach(() => { protection.failure = undefined })
++
++vi.mock('../src/windowsPrintChildProtection', () => ({
++  unsealPrintChildHandoff: async (value: string) => {
++    if (protection.failure) throw new Error(protection.failure)
++    if (!value.startsWith('TEST-TRANSPORT:')) throw new Error('PRINT_CHILD_HANDOFF_INVALID')
++    return Buffer.from(value.slice('TEST-TRANSPORT:'.length), 'base64').toString()
+   },
+ }))
+ 
+ import { consumeManagedPrintChildIdentity, managedPrintChildHandoffPath } from '../src/managedPrintChildIdentity'
+ 
+ const valid = {
+-  schemaVersion: 1,
++  schemaVersion: 2,
++  boundAt: '2026-11-01T00:00:00.000Z',
+   audience: 'eshop-managed-print-child',
+   installationId: 'print-child-installation-001',
+   deviceSecret: `ecc_v1_${'d'.repeat(48)}`,
+@@ -29,7 +33,7 @@ async function fixture(value: unknown) {
+   const root = await fsTemp()
+   const file = managedPrintChildHandoffPath(root)
+   await mkdir(path.dirname(file), { recursive: true })
+-  await writeFile(file, Buffer.from(JSON.stringify(value)).toString('base64'), 'utf8')
++  await writeFile(file, 'TEST-TRANSPORT:' + Buffer.from(JSON.stringify(value)).toString('base64'), 'utf8')
+   return root
+ }
+ 
+@@ -41,12 +45,15 @@ describe('managed print child handoff', () => {
+   it('consumes a bounded child identity exactly once', async () => {
+     const root = await fixture(valid)
+     await expect(consumeManagedPrintChildIdentity(root)).resolves.toMatchObject({
+-      installationId: valid.installationId, computerId: valid.childId, storeCode: valid.storeCode,
++      installationId: valid.installationId, computerId: valid.childId, storeCode: valid.storeCode, boundAt: valid.boundAt,
+     })
+     await expect(consumeManagedPrintChildIdentity(root)).resolves.toBeNull()
+   })
+ 
+   it.each([
++    ['obsolete schema', { ...valid, schemaVersion: 1 }],
++    ['invalid binding timestamp', { ...valid, boundAt: 'invalid' }],
++    ['future binding timestamp', { ...valid, boundAt: '2099-01-01T00:00:00.000Z' }],
+     ['wrong audience', { ...valid, audience: 'other' }],
+     ['expired', { ...valid, expiresAt: '2020-01-01T00:00:00.000Z' }],
+     ['extra field', { ...valid, extra: true }],
+@@ -57,6 +64,18 @@ describe('managed print child handoff', () => {
+     await expect(consumeManagedPrintChildIdentity(root)).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
+   })
+ 
++  it.each(['PRINT_CHILD_DPAPI_TIMEOUT', 'PRINT_CHILD_DPAPI_UNAVAILABLE', 'PRINT_CHILD_DPAPI_FAILED', 'PRINT_CHILD_DPAPI_INVALID_RESPONSE'])('retains finite safe %s diagnostics and still consumes once', async failure => {
++    const root = await fixture(valid); protection.failure = failure
++    await expect(consumeManagedPrintChildIdentity(root)).rejects.toThrow(failure)
++    await expect(consumeManagedPrintChildIdentity(root)).resolves.toBeNull()
++  })
++
++  it('redacts an unknown native error and removes its claimed capability', async () => {
++    const root = await fixture(valid); protection.failure = 'unknown native implementation detail'
++    await expect(consumeManagedPrintChildIdentity(root)).rejects.toThrow('PRINT_CHILD_HANDOFF_INVALID')
++    await expect(consumeManagedPrintChildIdentity(root)).resolves.toBeNull()
++  })
++
+   it('does not expose a legacy identity or a second principal', () => {
+     expect(valid.audience).toBe('eshop-managed-print-child')
+     expect(randomUUID()).toMatch(/[0-9a-f-]{36}/)
+diff --git a/e-shop-tray/tests/network-addon-settings-only.test.ts b/e-shop-tray/tests/network-addon-settings-only.test.ts
+index 03bef64b..402ac7f8 100644
+--- a/e-shop-tray/tests/network-addon-settings-only.test.ts
++++ b/e-shop-tray/tests/network-addon-settings-only.test.ts
+@@ -55,7 +55,8 @@ async function hashes(directory: string, prefix = ''): Promise<Record<string, st
+   return result
+ }
+ type FixtureOptions = { old?: boolean; args?: string[]; enabled?: boolean; unreachable?: boolean;
+-  cold?: boolean; fresh?: boolean; missingBinding?: boolean; interruptedRecovery?: boolean }
++  cold?: boolean; fresh?: boolean; missingBinding?: boolean; interruptedRecovery?: boolean;
++  bindingFailure?: string; managedDesktopValid?: boolean; desktopLaunch?: boolean }
+ async function mainFixture(options: FixtureOptions = {}) {
+   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'addon-settings-only-'))
+@@ -82,6 +83,14 @@ async function mainFixture(options: FixtureOptions = {}) {
+   const before = await hashes(directory)
+   const counts = { profiles: 0, pollers: 0, starts: 0, stops: 0, resume: 0, recovery: 0, enables: 0, pauses: 0 }
+   let profile!: profileModule.NetworkAddonProfile, lifecycle!: ColdModeLifecycle, poller!: RelayPoller
++  let bindingFailure = options.bindingFailure
++  const desktopExecutable = 'C:\\Users\\Fixture\\AppData\\Local\\Programs\\E-Shop Desktop\\E-Shop Desktop.exe'
++  const desktopSpawn = vi.fn(() => {
++    if (!options.desktopLaunch) throw new Error('NO_REAL_PROCESS')
++    const child = Object.assign(new EventEmitter(), { unref: vi.fn() })
++    queueMicrotask(() => child.emit('spawn')); return child
++  })
++  const ipcHandlers = new Map<string, (...args: any[]) => Promise<any>>()
+   let unreachable = options.unreachable ?? false, missingBinding = options.missingBinding ?? false
+   let validationHold: ReturnType<typeof deferred> | undefined
+   const validateReached = deferred()
+@@ -100,15 +109,15 @@ async function mainFixture(options: FixtureOptions = {}) {
+   })
+   const windows: FakeWindow[] = []
+   class FakeWindow extends EventEmitter {
+-    webContents = Object.assign(new EventEmitter(), { mainFrame: {}, setWindowOpenHandler: vi.fn(),
++    webContents = Object.assign(new EventEmitter(), { mainFrame: { url: '' }, setWindowOpenHandler: vi.fn(),
+       session: { setPermissionRequestHandler: vi.fn(), webRequest: { onBeforeRequest: vi.fn() } } })
+-    show = vi.fn(); focus = vi.fn(); hide = vi.fn(); loadFile = vi.fn(async () => {})
++    show = vi.fn(); focus = vi.fn(); hide = vi.fn(); loadFile = vi.fn(async (file: string) => { this.webContents.mainFrame.url = url.pathToFileURL(file).href })
+     isDestroyed() { return false }
+     constructor(_options: unknown) { super(); windows.push(this) }
+   }
+   let trayMenu: { label: string; click(): void }[] = []
+   const electron = { app, BrowserWindow: FakeWindow, dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })) },
+-    ipcMain: { handle: vi.fn() }, Menu: { buildFromTemplate: (items: typeof trayMenu) => { trayMenu = items; return items } },
++    ipcMain: { handle: vi.fn((name: string, handler: (...args: any[]) => Promise<any>) => { ipcHandlers.set(name, handler) }) }, Menu: { buildFromTemplate: (items: typeof trayMenu) => { trayMenu = items; return items } },
+     nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
+     safeStorage: { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(value),
+       decryptString: (value: Buffer) => value.toString() }, shell: {},
+@@ -124,7 +133,7 @@ async function mainFixture(options: FixtureOptions = {}) {
+     entryModule = exports as typeof coordinatorModule
+   }
+   const imports: Record<string, unknown> = {
+-    electron, 'node:crypto': { createHash, randomUUID }, 'node:fs/promises': fs, 'node:child_process': { spawn: () => { throw new Error('NO_REAL_PROCESS') } },
++    electron, 'node:crypto': { createHash, randomUUID }, 'node:fs/promises': fs, 'node:child_process': { spawn: desktopSpawn },
+     'node:path': path, 'node:url': url,
+     '../src/cloudRelayClient': { CloudRelayClient: class { constructor() { return client } } },
+     '../src/desktopBindingIdentity': { desktopBindingIdentityPath: () => 'synthetic-binding', readDesktopBindingIdentity: async () => {
+@@ -132,6 +141,7 @@ async function mainFixture(options: FixtureOptions = {}) {
+       return { ...identity, deviceSecret: 'synthetic-test-secret' }
+     } },
+     '../src/managedPrintChildIdentity': { consumeManagedPrintChildIdentity: async () => {
++      if (bindingFailure) throw new Error(bindingFailure)
+       if (missingBinding) return null
+       return { ...identity, deviceSecret: 'synthetic-test-secret', bindingState: 'CLOUD_BOUND' }
+     } },
+@@ -167,7 +177,9 @@ async function mainFixture(options: FixtureOptions = {}) {
+       async enable(...args: Parameters<ColdModeLifecycle['enable']>) { counts.enables++; await super.enable(...args) }
+       async pause() { counts.pauses++; await super.pause() }
+     } },
+-    './entryCoordinator': entryModule, './shortcutLifecycle': {}, './shortcutWindows': {},
++    './entryCoordinator': entryModule, './shortcutLifecycle': {}, './shortcutWindows': {
++      readShortcutRegistration: async () => ({}), managedDesktopRegistration: async () => options.managedDesktopValid
++        ? { executable: desktopExecutable } : null },
+   }
+   type Api = { status(): Promise<Record<string, any>>; perform(action: string, value?: unknown): Promise<any>;
+     entry: coordinatorModule.EntryCoordinator; dispatchEntry(intent: coordinatorModule.EntryIntent): Promise<void> }
+@@ -188,6 +200,8 @@ async function mainFixture(options: FixtureOptions = {}) {
+   const api = context.__api!
+   releases.push(async () => { if (lifecycle) await lifecycle.safeExit() })
+   return { ...api, before, directory, app, windows, counts, client, deliver, render, validateReached,
++    desktopSpawn, desktopExecutable, setBindingFailure(value: string) { bindingFailure = value },
++    invoke(action: string) { const web = windows[0].webContents; return ipcHandlers.get('network-addon:action')!({ sender: web, senderFrame: web.mainFrame }, action, {}) },
+     get profile() { return profile }, get lifecycle() { return lifecycle }, get poller() { return poller },
+     get menu() { return trayMenu }, settle,
+     reachable() { unreachable = false }, bind() { missingBinding = false },
+@@ -409,6 +423,48 @@ describe('M1 actual main settings-only lifecycle', () => {
+     })
+ })
+ 
++describe('Phase2 managed Desktop entry and initialization diagnostics', () => {
++  it('opens only the verified modern Desktop with no arguments before any printer or child profile exists', async () => {
++    const f = await mainFixture({ fresh: true, missingBinding: true, managedDesktopValid: true, desktopLaunch: true })
++    const before = await f.status()
++    expect(before).toMatchObject({ ready: false, managedSettings: true, cashierAvailable: true, enabled: false })
++    await Promise.all([f.invoke('cashier'), f.invoke('cashier')])
++    expect(f.desktopSpawn).toHaveBeenCalledTimes(1)
++    expect(f.desktopSpawn).toHaveBeenCalledWith(f.desktopExecutable, [], expect.objectContaining({ shell: false, detached: true }))
++    expect(f.snapshot()).toMatchObject({ profiles: 0, starts: 0, resume: 0 })
++    for (const spy of [f.client.receive, f.client.markExecuting, f.client.reportResult, f.client.networkQueueState, f.deliver, f.render]) expect(spy).not.toHaveBeenCalled()
++  })
++
++  it('routes managed tray and second-instance cashier intents before initialization or printer activation', async () => {
++    const f = await mainFixture({ fresh: true, missingBinding: true, managedDesktopValid: true, desktopLaunch: true })
++    await f.dispatchEntry('cashier')
++    expect(f.desktopSpawn).toHaveBeenCalledOnce()
++    expect(f.snapshot()).toMatchObject({ profiles: 0, starts: 0, resume: 0, enables: 0 })
++    for (const spy of [f.client.receive, f.client.networkQueueState, f.deliver, f.render]) expect(spy).not.toHaveBeenCalled()
++  })
++
++  it('does not fall back to a legacy or unverified Desktop', async () => {
++    const f = await mainFixture({ fresh: true, missingBinding: true, desktopLaunch: true })
++    expect((await f.status()).cashierAvailable).toBe(false)
++    const result = await f.invoke('cashier')
++    expect(result).toMatchObject({ ok: false, code: 'DESKTOP_ENTRY_UNAVAILABLE' })
++    expect(f.desktopSpawn).not.toHaveBeenCalled(); expect(f.counts.starts).toBe(0)
++  })
++
++  it('retains the first consumption error and shows a stopped state after a missing-file retry', async () => {
++    const f = await mainFixture({ fresh: true, bindingFailure: 'PRINT_CHILD_HANDOFF_INVALID' })
++    expect(await f.status()).toMatchObject({ code: 'PRINT_CHILD_HANDOFF_INVALID', firstInitializationError: 'PRINT_CHILD_HANDOFF_INVALID' })
++    f.setBindingFailure('PRINT_CHILD_HANDOFF_UNAVAILABLE')
++    expect(await f.invoke('retryBinding')).toMatchObject({ ok: false, code: 'PRINT_CHILD_HANDOFF_UNAVAILABLE' })
++    const state = await f.status()
++    expect(state).toMatchObject({ ready: false, code: 'PRINT_CHILD_HANDOFF_UNAVAILABLE', firstInitializationError: 'PRINT_CHILD_HANDOFF_INVALID' })
++    const ui = uiFixture(); ui.render(state)
++    expect(ui.element('pill').textContent).toBe('门店连接未完成')
++    expect(ui.element('diagnostic').textContent).toContain('首次：PRINT_CHILD_HANDOFF_INVALID')
++    expect(f.counts.starts).toBe(0); expect(f.deliver).not.toHaveBeenCalled()
++  })
++})
++
+ describe('RC10 baseline differential — actual full main source', () => {
+   for (const args of [[], ['--manage'], ['--cashier'], ['--background']]) {
+     it.each(['reachable', 'unreachable', 'cold', 'paused'] as const)(`${args.join(' ') || 'no args'} / %s`, async condition => {
+diff --git a/e-shop-tray/tests/network-addon-shortcut-windows.test.ts b/e-shop-tray/tests/network-addon-shortcut-windows.test.ts
+index 1c4d5a65..17fa0f2a 100644
+--- a/e-shop-tray/tests/network-addon-shortcut-windows.test.ts
++++ b/e-shop-tray/tests/network-addon-shortcut-windows.test.ts
+@@ -207,12 +207,12 @@ describe('required entry readiness without automatic public Desktop migration',
+   })
+ })
+ 
+-describe('RC2 exact managed Desktop registration', () => {
++describe('RC3 exact managed Desktop registration', () => {
+   const id = 'be247cb9-f9cd-575f-b032-177e26afd518'
+   const location = 'C:\\Users\\Cashier\\Apps\\Desktop'
+   const executable = path.win32.join(location, 'E-Shop Desktop.exe')
+   const uninstaller = path.win32.join(location, 'Uninstall E-Shop Desktop.exe')
+-  const registered = { hive: 'HKCU', id, location, shortcut: 'E-Shop Desktop', version: '0.3.0-rc.2', uninstall: `"${uninstaller}" /currentuser` }
++  const registered = { hive: 'HKCU', id, location, shortcut: 'E-Shop Desktop', version: '0.3.0-rc.3', uninstall: `"${uninstaller}" /currentuser` }
+   async function fixture() {
+     const source = await compiledFunctions('shortcutWindows.ts', ['fail', 'uniqueRow', 'managedDesktopRegistration'], ['MANAGED_DESKTOP_KEY'])
+     const verifyExecutable = vi.fn(async () => {}), regularLocal = vi.fn(async () => {})
+@@ -222,10 +222,10 @@ describe('RC2 exact managed Desktop registration', () => {
+   it('requires the actual current-user modern program, physical ASAR metadata and exact uninstaller contract', async () => {
+     const f = await fixture()
+     await expect(f.fn({ registrations: [registered] })).resolves.toMatchObject({ hive: 'HKCU', appId: 'com.eshop.desktop', executable, executableVerified: true })
+-    expect(f.verifyExecutable.mock.calls).toEqual([[executable, 'eshop-desktop', '0.3.0-rc.2']])
++    expect(f.verifyExecutable.mock.calls).toEqual([[executable, 'eshop-desktop', '0.3.0-rc.3']])
+     expect(f.regularLocal.mock.calls).toEqual([[uninstaller]])
+   })
+-  it.each([{ hive: 'HKLM' }, { version: '0.3.0-rc.1' }, { shortcut: 'E-Shop' },
++  it.each([{ hive: 'HKLM' }, { version: '0.3.0-rc.1' }, { version: '0.3.0-rc.2' }, { shortcut: 'E-Shop' },
+     { uninstall: `"${uninstaller}" /allusers` }, { uninstall: `"${uninstaller}" /currentuser /extra` },
+     { uninstall: `"${path.win32.join(location, 'other.exe')}" /currentuser` }])('rejects incompatible identity before opening files: %j', async change => {
+     const f = await fixture(); await expect(f.fn({ registrations: [{ ...registered, ...change }] })).rejects.toThrow()
+diff --git a/e-shop-tray/tests/network-addon-shortcuts.test.ts b/e-shop-tray/tests/network-addon-shortcuts.test.ts
+index c877a18c..88925837 100644
+--- a/e-shop-tray/tests/network-addon-shortcuts.test.ts
++++ b/e-shop-tray/tests/network-addon-shortcuts.test.ts
+@@ -486,7 +486,7 @@ async function managedFixture(present = true) {
+   const executable = path.join(f.root, 'DesktopProgram', 'E-Shop Desktop.exe')
+   await writeFile(executable, 'verified modern Desktop executable')
+   const registration: ShortcutRegistration = { source: 'windows-registry', hive: 'HKCU',
+-    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.2',
++    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.3',
+     installLocation: path.dirname(executable), executable, shortcutName: 'E-Shop Desktop', executableVerified: true }
+   const legacyReader = vi.fn(async () => { throw new Error('LEGACY_MUST_NOT_BE_REQUIRED') })
+   const modernReader = vi.fn(async () => present ? registration : null)

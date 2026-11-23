@@ -1,0 +1,75 @@
+{
+  "rawDesktopFull": {
+    "numTotalTests": 764,
+    "numPassedTests": 620,
+    "numFailedTests": 12,
+    "numPendingTests": 132
+  },
+  "cleanLegacySuite": {
+    "numTotalTests": 15,
+    "numPassedTests": 5,
+    "numFailedTests": 9,
+    "numPendingTests": 1
+  },
+  "legacyFailureNamesSameAsRC2": true,
+  "baselineEvidence": {
+    "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc2/rebuild.1/REBUILD-CLEAN-LEGACY-FOUNDATION.json",
+    "sha256": "15ea67fcdd93efce779c88799849d0a55896af059b9a7b0991edf336f4423fdc"
+  },
+  "currentEvidence": {
+    "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc3/DESKTOP-CLEAN-LEGACY-FOUNDATION.json",
+    "sha256": "13ac9361ffde807974e1fd547c9bae404308e45283722c0c1f2805020328e404"
+  },
+  "failureNames": [
+    "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes",
+    "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source",
+    "EP-MB3-07A release foundation policy rejects arbitrary extra files as unexpected published assets",
+    "EP-MB3-07A release foundation policy rejects builder-debug.yml as an unexpected published asset",
+    "EP-MB3-07A release foundation policy rejects duplicate asset filenames in release directories",
+    "EP-MB3-07A release foundation policy rejects missing allowlisted published assets",
+    "EP-MB3-07A release foundation policy rejects signed-commercial claims during Phase 1",
+    "EP-MB3-07A release foundation policy rejects tampered assets when SHA manifest no longer matches",
+    "EP-MB3-07A release foundation policy writes and verifies release provenance plus SHA manifest without secrets"
+  ],
+  "dispositions": [
+    {
+      "category": "baseline_reproduced",
+      "count": 9,
+      "status": "FAIL_RETAINED",
+      "reason": "Same9 testIDs as cleanRC2 legacy Phase1 fixture; current RC version does not satisfy old0.2.0-pilot.2 release assertions. Exact newinternalpolicy is separate; no formalreleasePASS."
+    },
+    {
+      "category": "environment_dirty_preemption",
+      "count": 2,
+      "status": "RESOLVED_BY_CLEAN_COMMIT_RERUN",
+      "reason": "Clean15-suite now5PASS/9FAIL/1SKIP; original full dirty failures retained."
+    },
+    {
+      "category": "candidate_introduced",
+      "count": 1,
+      "status": "CORRECTED_RETEST_PASS",
+      "reason": "Second strict modernDesktop version parser stillrc2; bothnowexactrc3, actual Add-on installer/registration contractPASS in224 subset."
+    },
+    {
+      "category": "environment_fixture_missing",
+      "status": "RESTORED_SOURCE_AND_ARTIFACT_SHA_VERIFIED_AFFECTED_224_PASS",
+      "reason": "Provider sibling missing caused2suite setup failures/131pending tests. Restored exact sealed7785source33/artifacts79; cause of sibling disappearance UNKNOWN."
+    },
+    {
+      "category": "environment_loopback_network",
+      "count": 12,
+      "status": "RESOLVED_WITH_LOCAL_ONLY_NETWORK_PERMISSION",
+      "reason": "Fake TCP socket EPERM in sandbox; fullAddon rerun713PASS/1existingSKIP, no realcloud/printer."
+    },
+    {
+      "category": "test_fixture_path",
+      "count": 4,
+      "status": "CORRECTED_RESEALED_204_PASS",
+      "reason": "InitialRC3 newfixture stillpointedrc2archive, correctedrc3 and added actualRC2receipt rejection. Initial199/4 retained."
+    }
+  ],
+  "core": "READ_ONLY_INVENTORY_BLOCKED_NO_EXECUTION",
+  "noTestsDeletedOrAssertionsWeakened": true,
+  "fullDesktopOverall": "NOT_PASS",
+  "commercialRelease": "NOT_APPROVED"
+}
