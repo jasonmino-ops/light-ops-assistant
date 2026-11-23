@@ -12,7 +12,7 @@
 | RC4 Foundation源码候选 | 19f8b36edab7f9de5016631e98b6207e79dd0990，payload4078abdc9bf46652e5d732e389f503ea6ea4c77c6f1ebc8a153323b9decd2b12；snapshot14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462；真实receipt仍PENDING/null，未登记冻结规则 |
 | Add-onrc13已构建 | 原可信流程PASS；implementation/Builddc9124f75e3f59991d344b4eaa04f2cbf2586176；installerSHA84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2；manifestSHA70a2148dc28ed6dca241858e3822f3c93463575883ced678244064a972b6b236；归档rc.4/partial-add-on，全部原始checksum验证。这不是完整DesktopRC4或商户额外安装前置 |
 | Provider | source7785be145d5259991038d17839d322e2694e338c/0.1.0，33source/79artifact精确绑定。原目录14额外旧输出未纳入；后续实际构建使用干净可信独立layout |
-| 完整Desktop RC4 | 尚未生成；未获新本人冻结签认，不能沿用RC3签名或冒称可安装 |
+| 完整Desktop RC4 | 尚未生成；干净候选上重跑原完整命令，实际在staging/compile前以RC4_TRUSTED_RECORD_NOT_REGISTERED拒绝；未获新本人冻结签认，不能沿用RC3签名或冒称可安装 |
 
 ## 原因、修复与证据
 

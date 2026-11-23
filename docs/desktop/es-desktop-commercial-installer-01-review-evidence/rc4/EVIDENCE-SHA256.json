@@ -38,8 +38,8 @@
     },
     {
       "path": "RC4-CHECKPOINT-REPORT.md",
-      "sha256": "b6238385d25bb22936bc8719e43760acaaa80bccbfd705c8f62e02dc152674e7",
-      "bytes": 6983
+      "sha256": "9757ba9998e24019b528117454e66afa614e9d088b212f178a5f5d06100f3488",
+      "bytes": 7094
     },
     {
       "path": "RC4-DESKTOP-TARGETED.LOG",
@@ -320,6 +320,11 @@
       "path": "rc4-main-platform-preflight.json",
       "sha256": "990beba0746ec3711d47ebcedf605d69be693d28ac6b6f9221fb228879d28077",
       "bytes": 451
+    },
+    {
+      "path": "rc4-original-desktop-build-personal-signature-block.log",
+      "sha256": "f1abfe15bf4880ac2dba01924b70b2cd44a18b1c53e19896a7219947e8bc7869",
+      "bytes": 114
     },
     {
       "path": "rc4-pre-admission-lineage.log",
