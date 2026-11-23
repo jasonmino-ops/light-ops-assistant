@@ -1,0 +1,8 @@
+{
+  "observedUtc": "2026-11-23T13:55:02.162910+00:00",
+  "projectId": "prj_Ld76p2KNULYeu7mcf40vTG0EprY1",
+  "deploymentId": "dpl_Enq3R1v2BezAHNh7G1mW6KYdj53g",
+  "state": "READY",
+  "commit": "b36c47e137693e067a7d26d40706df8f89610f29",
+  "ref": "release"
+}

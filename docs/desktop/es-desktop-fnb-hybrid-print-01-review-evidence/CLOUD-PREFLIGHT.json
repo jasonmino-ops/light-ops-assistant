@@ -1,0 +1,114 @@
+{
+  "source": "Bounded read-only SELECT",
+  "rows": [
+    {
+      "observedUtc": "2026-11-23 13:31:13.351836+00",
+      "storeId": "cmqjgcn05000204jo83w65tja",
+      "code": "ST04C05602",
+      "printKitchenTicket": false,
+      "control": {
+        "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+        "ownerEpoch": 1,
+        "leaseExpiresAt": "2026-10-20T16:05:41.901",
+        "mode": "V3_ACTIVE",
+        "stateVersion": 4744,
+        "handoffRequestedAt": null,
+        "handoffQuarantineUntil": null
+      },
+      "validBatches": 0,
+      "jobs": [
+        {
+          "id": "cmwsu69ep000f08jzuf976ydq",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-11-24T05:39:31.396",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmvbx2kkg002g06l3kfxiofo2",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-18T04:48:53.594",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmvb2vz9r001706l0enukk5ka",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-17T14:43:57.856",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmvb2tzu6000u06l0ipxlj18v",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-17T14:42:25.191",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmv9uhgyk000806l8ai460t0e",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-16T18:00:56.037",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmv9u906e000606l3ymf89zx2",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-16T17:54:18.67",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        },
+        {
+          "id": "cmv9u1fsf000u06jkc2lkghtj",
+          "status": "PENDING",
+          "schemaVersion": 3,
+          "expiresAt": "2026-10-16T17:48:28.836",
+          "claimAttempt": 0,
+          "attemptCount": 0,
+          "executingAt": null,
+          "completedAt": null,
+          "physicalCompletionKnown": false,
+          "effectBoundary": null,
+          "hasClaimReservation": false
+        }
+      ]
+    }
+  ]
+}

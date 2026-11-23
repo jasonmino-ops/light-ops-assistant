@@ -1,0 +1,95 @@
+{
+  "suite": "WINDOWS_USB_UNCHANGED_CONSUMER_PURE",
+  "passed": 9,
+  "failed": 0,
+  "printing": false,
+  "realRegistryOrPnpRead": false,
+  "cases": [
+    {
+      "name": "native-ready",
+      "exit": 0,
+      "actual": "READY",
+      "expected": "READY",
+      "passed": true,
+      "sourceSha256": "65331e53ed2531ab45d4b50e86e2db018e501c625fc5abef6a6f9a54a3a4b453"
+    },
+    {
+      "name": "wrong-queue-port",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "161830c98270fc313411f89278f8ece5b3956464602d7f2232fc65430c806343"
+    },
+    {
+      "name": "duplicate-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "d28c9f3ae4855e53a6b4d4627fe06570ac9d8eb10880a25633ebe2042448aca9"
+    },
+    {
+      "name": "offline-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "a9eeb486f9f8ed616916121a6fd1bd8fb54e6777dcc26158d913cbf3acfe53b5"
+    },
+    {
+      "name": "shared-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "146ba8458b0d6960035f9f1db7db37b19194f596eb1bd3e4a3221446cfbdcfc9"
+    },
+    {
+      "name": "unplugged-parent",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "4b8b52b3502f2ba6601c7cb6924929442f2c1c1ab8d7a4c2cf7abaa90e9de445"
+    },
+    {
+      "name": "replaced-device",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "d7ed238fb69ad6f2428e82f8222531f90ae0d39d9677cb9ba3f0cb5f4d965224"
+    },
+    {
+      "name": "inventory-ready",
+      "exit": 0,
+      "actual": [
+        {
+          "deviceInstanceId": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE",
+          "portName": "USB003",
+          "queueName": "Synthetic FRONT",
+          "kind": "windows-usb"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "windows-usb",
+          "queueName": "Synthetic FRONT",
+          "portName": "USB003",
+          "deviceInstanceId": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+        }
+      ],
+      "passed": true,
+      "sourceSha256": "b594847c50fd746f89148040d674e59958728c61a53a9a479f83bd79fdf14ca5"
+    },
+    {
+      "name": "inventory-wrong-port",
+      "exit": 0,
+      "actual": [],
+      "expected": [],
+      "passed": true,
+      "sourceSha256": "11a80821f4b60a9c941fbb852a9cbb5be2d33cd445f72de454667073b4c34db5"
+    }
+  ]
+}

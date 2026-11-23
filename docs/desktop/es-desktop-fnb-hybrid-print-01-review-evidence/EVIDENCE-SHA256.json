@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "scope": "This evidence directory excluding this index itself; original FAIL/UNKNOWN and Windows byte formats preserved. Product/source bundle indexed separately by SUCCESSOR-BUILD-PREPARATION.",
+  "files": [
+    {
+      "path": "ACTUAL-PROBE-SHORT-TRANSPORT.json",
+      "bytes": 585,
+      "sha256": "2cde19f648216abc77aa7b402e32ec001b636f362dc4e17dd71f0d3c342b59fc"
+    },
+    {
+      "path": "ACTUAL-PROBE-SHORT-TRANSPORT.ps1.txt",
+      "bytes": 7828,
+      "sha256": "55a44d884897c02c9a07a278e1797bebb0fd1f0101d0d732478888c15eb9f968"
+    },
+    {
+      "path": "ACTUAL-PROBE-SHORT-TRANSPORT.stderr",
+      "bytes": 1068,
+      "sha256": "70f0c4d368d36f8885d945d099b3cffe89b57b28db49263456307924336535c3"
+    },
+    {
+      "path": "ACTUAL-RESOLVER-READONLY-SOURCE.ps1.txt",
+      "bytes": 3587,
+      "sha256": "ecef7c3825f8ec62a4078c250f694bc8b24a0d38abf8f031f74f4f11b0562c9c"
+    },
+    {
+      "path": "ACTUAL-RESOLVER-READONLY.json",
+      "bytes": 622,
+      "sha256": "c516af4dccedea93a61be3e3f61ebd1e103321840b57efe16f95c5beb6d8a0e7"
+    },
+    {
+      "path": "ACTUAL-RESOLVER-READONLY.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "CLOUD-PREFLIGHT.json",
+      "bytes": 3474,
+      "sha256": "274f485e51fde7459c9555c09db4c504e31dfa49fc5ccfb872e2a5694e4f72f1"
+    },
+    {
+      "path": "COMPILE-FINAL.json",
+      "bytes": 116,
+      "sha256": "daff692f2d66fc94df2a06d80a016735474bec6e71609fb6ddda364d38213930"
+    },
+    {
+      "path": "COMPILE-FINAL.log",
+      "bytes": 184,
+      "sha256": "5b175c628a12787a1b57235d284de55faa11a1012e8bd38f86079081daf6b057"
+    },
+    {
+      "path": "CONSUMER-PURE-INITIAL.json",
+      "bytes": 2594,
+      "sha256": "cc11e228737e08da8c624af08266b0d1926f92fe964c416fe8c724c8f3f77691"
+    },
+    {
+      "path": "CONSUMER-PURE-SOURCES.json",
+      "bytes": 101033,
+      "sha256": "04b3544aa58c8ad36a900a1ae51fb570f6f2441ec33500026f990b3daa960b94"
+    },
+    {
+      "path": "CORE-MANIFEST-AUDIT.json",
+      "bytes": 19999,
+      "sha256": "708ae6dbd872a6346f474361fe59304d4dfc5e05446ee049ad924c14904d70d8"
+    },
+    {
+      "path": "DESKTOP-FAILURE-COMPARISON.json",
+      "bytes": 9290,
+      "sha256": "911cf78e2496bca0e956d67e2567ca65f92cdb00bbb1a0ada0a0c17dec01a14a"
+    },
+    {
+      "path": "DESKTOP-FULL-BASELINE-E00088CD.json",
+      "bytes": 340563,
+      "sha256": "2841156b8f90611377670aeffb0362c6d1babe9597a3a2ea699aa7209c4c6790"
+    },
+    {
+      "path": "DESKTOP-FULL-ITERATION-2.json",
+      "bytes": 342017,
+      "sha256": "eec76c9ebe1b699f6f3936e2580ca3dc79d1bcc3855c46d4ae05d35ee6d7e42b"
+    },
+    {
+      "path": "DUAL-ROLE-CONFIGURATION-PLAN.md",
+      "bytes": 3121,
+      "sha256": "5a6ac196485d600d0de5556802e5551c486242ddd46e827e2be2e27f02799b44"
+    },
+    {
+      "path": "FINAL-CHECKS.json",
+      "bytes": 692,
+      "sha256": "e934dc952f8020c4586da29a792a6617498b625dfeea0d41d20e32bab8f25f23"
+    },
+    {
+      "path": "FINAL-CLOUD-READONLY.json",
+      "bytes": 707,
+      "sha256": "c3cf99dfcaa2777ce2411a14eb78cb5a9ce8b36df87290ff11a0372a716a21b2"
+    },
+    {
+      "path": "FINAL-PRODUCTION-READONLY.json",
+      "bytes": 257,
+      "sha256": "c729195818c94f87db59b49593e2ece8a4fddee2bf266a4c08d3ceb6cf21ee32"
+    },
+    {
+      "path": "FINAL-SCOPE-GUARD.txt",
+      "bytes": 4312,
+      "sha256": "810adc0449c3dcb3c784dbf312045bb1bc0045c432b30023f57db8a5d0ecedfa"
+    },
+    {
+      "path": "IMPLEMENTATION-REPORT.md",
+      "bytes": 6766,
+      "sha256": "2817bd25af9a3da69090dbc376823151f882750efeb3dfa2a3cf578d5a000538"
+    },
+    {
+      "path": "INDEPENDENT-PLAN-REVIEW.md",
+      "bytes": 1261,
+      "sha256": "45ff4f00e39f4c6d5f3f084fb00f48e7ee370e4737f1863e48b5529a309c97cf"
+    },
+    {
+      "path": "INDEPENDENT-PREFLIGHT-REVIEW.md",
+      "bytes": 1338,
+      "sha256": "efe59946ea5cfd9881a36dd21dcdb5339715baf8a68fc8889f4ef69e7681d8e9"
+    },
+    {
+      "path": "INDEPENDENT-SOURCE-REVIEW-FINAL.md",
+      "bytes": 2651,
+      "sha256": "d8acbd0a529bbfcb988e3d697d7a304ecbf624c3942fdc7a93d9d1be8fc00c70"
+    },
+    {
+      "path": "INDEPENDENT-SOURCE-REVIEW-INITIAL-FAIL.md",
+      "bytes": 1011,
+      "sha256": "f567ae5d196641368688a9ee47dd9fe953ca396794a6095441f2929d6d6f59d5"
+    },
+    {
+      "path": "ITERATION-2-ACTUAL-RESULT.json",
+      "bytes": 799,
+      "sha256": "30199b3d50ec1b3c59dedd1d78ff3d2d134bbc2a57c36733bdf985d6be2e34d6"
+    },
+    {
+      "path": "ITERATION-2-ACTUAL-SOURCES.json",
+      "bytes": 11517,
+      "sha256": "ccdaba03bd0bdb0e9895e06b23bc74bb015fe7e877fd1b0bd730d91ad5d09733"
+    },
+    {
+      "path": "ITERATION-2-PURE-RESULT.json",
+      "bytes": 11694,
+      "sha256": "a3553e2bb7e0c89d48eb30a9d2d6ae420e832ab8bbda87bcc8020b9df7e40864"
+    },
+    {
+      "path": "ITERATION-2-PURE-SOURCES.json",
+      "bytes": 128255,
+      "sha256": "f5a3ae42c70f7b1b743668748d9fdea6f5563ad5f1b0d4f1433da904d54b9262"
+    },
+    {
+      "path": "NATIVE-PURE-INITIAL.json",
+      "bytes": 5195,
+      "sha256": "6d92b88ceb1110a08ceecae179137e249c43b5d5d407d7802b6a9de60f97551a"
+    },
+    {
+      "path": "NATIVE-PURE-INITIAL.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "NATIVE-PURE-SOURCE.ps1.txt",
+      "bytes": 11117,
+      "sha256": "5e433062884a516884240c1848c244f52320dba21da2634c0415e42ca25c8c39"
+    },
+    {
+      "path": "OWNER-HANDOFF-CHANGE-PLAN.md",
+      "bytes": 4670,
+      "sha256": "e5d8a2b6d28522d38dc503eb1d3c56f29228cd9f577ef197c856251eaee7d834"
+    },
+    {
+      "path": "PLANNED-SCOPE-GUARD.txt",
+      "bytes": 283,
+      "sha256": "113422f598e8c1919fddd674fd2004a05ca90b9c257668eb8832d95d8741eba4"
+    },
+    {
+      "path": "PREDECESSOR-INSTALLER-READBACK.json",
+      "bytes": 265,
+      "sha256": "9900b1d5b3aae6a3b4eb4c2477860fbbe7ac44c8a0c03d19a8d1f290cec92b55"
+    },
+    {
+      "path": "PRODUCTION-CONTRACT-MAPPING.json",
+      "bytes": 2190,
+      "sha256": "fb5c9a3ba35109a4214f0462ed809e7917c371b80e9b2d75f8f3eb93b03668c9"
+    },
+    {
+      "path": "PRODUCTION-PREFLIGHT.json",
+      "bytes": 257,
+      "sha256": "2d16a26129e0795e0af12cf17283a9c35c3d2fe0fb2970a9106ce1ba936715fd"
+    },
+    {
+      "path": "RAW-EVIDENCE-WHITESPACE.json",
+      "bytes": 1086,
+      "sha256": "2ebde7b0007e47893014fdaa356fdadd12e4e007679a26388a6b7e2b52bb92e3"
+    },
+    {
+      "path": "READINESS-AND-AUTHORIZATION.md",
+      "bytes": 4254,
+      "sha256": "83db53c04bb3e2bb3d6798103c8802e8729feaa6b5c032e1103df7ee4fd010a3"
+    },
+    {
+      "path": "REVIEW-CONTRADICTION-BASELINE.json",
+      "bytes": 267,
+      "sha256": "402c11d3344c9b1294b7d2d888c8cac14e77708e5c33a80c051b8748899a8f8d"
+    },
+    {
+      "path": "REVIEW-CONTRADICTION-BASELINE.ps1.txt",
+      "bytes": 11875,
+      "sha256": "5dea28a2fa530f3921c3db225c651ff76d22b7377f6141eda1fe9cd7119765bb"
+    },
+    {
+      "path": "SUCCESSOR-BUILD-PREPARATION.json",
+      "bytes": 4311,
+      "sha256": "94392c5470fc9a45a93bbc38892ff426104a1126f595965c116cb9ab41168da1"
+    },
+    {
+      "path": "TARGETED-REGRESSION-ITERATION-2.json",
+      "bytes": 70426,
+      "sha256": "b81d0cd8fd4ed6358f091e1a39141fe2eb9324ebd76a953761c4d32e76ccf86e"
+    },
+    {
+      "path": "TARGETED-REGRESSION.json",
+      "bytes": 70375,
+      "sha256": "f3189f1900ed081d2963f46666a1e09d9480b99fa4f7032792e6d740dd1ed050"
+    },
+    {
+      "path": "TARGETED-TESTS-INITIAL.json",
+      "bytes": 18634,
+      "sha256": "ddb501854356503b260cec05e42157ff30f89e437b4e4f76e1ec228cffcf3311"
+    },
+    {
+      "path": "TYPECHECK-FINAL.json",
+      "bytes": 118,
+      "sha256": "9c5b1905856019b88969460212c54e1a5a5f663845a03f7670159812b91300b0"
+    },
+    {
+      "path": "TYPECHECK-FINAL.log",
+      "bytes": 54,
+      "sha256": "65828e8eddd935291cfb31b817d811f392c88eb6bd18edcc8a1c0ef8b56e52a3"
+    },
+    {
+      "path": "UNCHANGED-CORE-P1-P3.json",
+      "bytes": 3181,
+      "sha256": "d2840565c1aa59be545e260ac020c47ee655b136550ecb20ad11fc4d596acc6e"
+    },
+    {
+      "path": "V727-HYBRID-ENDPOINTS-DRAFT-NOT-APPLIED.json",
+      "bytes": 396,
+      "sha256": "67679e05fb75a3167592dd24062bc9396ca1075bb4aadb6982b0ddb024877ad1"
+    }
+  ]
+}

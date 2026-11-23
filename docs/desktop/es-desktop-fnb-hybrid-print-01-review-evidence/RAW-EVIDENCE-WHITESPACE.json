@@ -1,0 +1,18 @@
+{
+  "wholeEvidenceStagedDiffCheckExit": 2,
+  "warnings": {
+    "trailing whitespace.": 3,
+    "new blank line at EOF.": 4
+  },
+  "affectedFiles": [
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/ACTUAL-PROBE-SHORT-TRANSPORT.stderr",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/ACTUAL-RESOLVER-READONLY-SOURCE.ps1.txt",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/ACTUAL-RESOLVER-READONLY.json",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/COMPILE-FINAL.log",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/NATIVE-PURE-INITIAL.json",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/NATIVE-PURE-SOURCE.ps1.txt",
+    "docs/desktop/es-desktop-fnb-hybrid-print-01-review-evidence/TYPECHECK-FINAL.log"
+  ],
+  "authoredMarkdownCheck": "PASS",
+  "disposition": "Preserve exact Windows CRLF and sealed executed test-source EOF bytes. Complete raw evidence whitespace check is not described as PASS; source commit and authored Markdown checks PASS. No test/guard was disabled."
+}

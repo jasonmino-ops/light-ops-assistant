@@ -1,0 +1,50 @@
+[
+  {
+    "path": "app/api/owner/v3-print-control-plane/route.ts",
+    "productionExists": true,
+    "productionSha256": "68aed6c3c831903b71b5348f451815cce299ec75515bc60167e71d6dd31524dd",
+    "candidateSha256": "68aed6c3c831903b71b5348f451815cce299ec75515bc60167e71d6dd31524dd"
+  },
+  {
+    "path": "lib/v3-print-control-plane.ts",
+    "productionExists": true,
+    "productionSha256": "ae2c872ce60efde7cbed31c4a3486ecb93b9cdad401c99278290348868696b47",
+    "candidateSha256": "ae2c872ce60efde7cbed31c4a3486ecb93b9cdad401c99278290348868696b47"
+  },
+  {
+    "path": "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/service.ts",
+    "productionExists": true,
+    "productionSha256": "97ab7b428ea560e032a16228f9befc00ea7387c2e5383d06665d404692d92339",
+    "candidateSha256": "97ab7b428ea560e032a16228f9befc00ea7387c2e5383d06665d404692d92339"
+  },
+  {
+    "path": "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts",
+    "productionExists": true,
+    "productionSha256": "3992c42d5271e2909632641dda989dba840b5daefde638da2cbd10b38215766b",
+    "candidateSha256": "3992c42d5271e2909632641dda989dba840b5daefde638da2cbd10b38215766b"
+  },
+  {
+    "path": "app/api/store/settings/route.ts",
+    "productionExists": true,
+    "productionSha256": "b266a5bbc70c0b9c44a767704f59dd8fabd91d71b22a3bee82508fed077db31f",
+    "candidateSha256": "b266a5bbc70c0b9c44a767704f59dd8fabd91d71b22a3bee82508fed077db31f"
+  },
+  {
+    "path": "app/api/cashier/store/route.ts",
+    "productionExists": true,
+    "productionSha256": "66cd7ac95acacd918156022744684a81e105a99dfcd8d2cab90bd2f43f8eb17d",
+    "candidateSha256": "66cd7ac95acacd918156022744684a81e105a99dfcd8d2cab90bd2f43f8eb17d"
+  },
+  {
+    "path": "app/cashier/page.tsx",
+    "productionExists": true,
+    "productionSha256": "b17504803ce6ab2c8c39dd79e247617c69ec45a9b45387db3a42b8bac54d3575",
+    "candidateSha256": "d7dccb90d9d9804458920cc7c9eba60ec7c3121df105adf63b9d35e634d79a1e"
+  },
+  {
+    "path": "app/management/PrintSettingsPanel.tsx",
+    "productionExists": false,
+    "productionSha256": null,
+    "candidateSha256": "39c994fa4b34c177119ba8a0655be5079661435df26c7718a8ce5a488d63fd8f"
+  }
+]

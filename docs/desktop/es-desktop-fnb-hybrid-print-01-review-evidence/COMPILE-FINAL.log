@@ -1,0 +1,4 @@
+
+> eshop-desktop@0.3.0-rc.4 compile
+> node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node scripts/copy-activation-assets.mjs && node scripts/build-v3-print-renderer.mjs
+

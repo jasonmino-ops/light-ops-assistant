@@ -1,0 +1,13 @@
+{
+  "test": "CURRENT_QUEUE_REJECTED_WITH_FIXED_SHORT_TRANSPORT",
+  "sourceSha256": "55a44d884897c02c9a07a278e1797bebb0fd1f0101d0d732478888c15eb9f968",
+  "exit": 0,
+  "expected": "FAILED",
+  "actual": "FAILED",
+  "pass": true,
+  "sshInclusiveElapsedMs": 1597,
+  "powershellBootstrapCharacters": 140,
+  "configurationApplied": false,
+  "printing": false,
+  "method": "Actual unchanged worker probe branch, fixed short stdin ScriptBlock transport; exits before OpenPrinter/GO/Submit. Prior long-command empty-exit failure remains unresolved original transport result, not overwritten."
+}

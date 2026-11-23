@@ -1,0 +1,10 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "typecheck"
+  ],
+  "cwd": "desktop",
+  "exitCode": 0,
+  "status": "PASS"
+}

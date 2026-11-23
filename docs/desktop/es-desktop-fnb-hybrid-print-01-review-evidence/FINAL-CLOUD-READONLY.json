@@ -1,0 +1,28 @@
+{
+  "source": "Bounded SELECT, no application auth mutation",
+  "rows": [
+    {
+      "observedUtc": "2026-11-23 13:51:18.65739+00",
+      "storeId": "cmqjgcn05000204jo83w65tja",
+      "code": "ST04C05602",
+      "printKitchenTicket": false,
+      "control": {
+        "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+        "ownerEpoch": 1,
+        "leaseExpiresAt": "2026-10-20T16:05:41.901",
+        "mode": "V3_ACTIVE",
+        "stateVersion": 4744,
+        "handoffRequestedAt": null,
+        "handoffQuarantineUntil": null
+      },
+      "validBatches": 0,
+      "jobs": {
+        "count": 7,
+        "pending": 7,
+        "notExpired": 1,
+        "claims": 0,
+        "attempts": 0
+      }
+    }
+  ]
+}

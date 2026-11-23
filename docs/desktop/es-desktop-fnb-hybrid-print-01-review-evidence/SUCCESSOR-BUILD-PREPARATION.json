@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-FNB-HYBRID-PRINT-01",
+  "purpose": "sealed source correction and successor build preparation, not executable admission",
+  "productCommit": "b3a9520d31ba761301f45ce743afc320c7c7b666",
+  "sourceBase": "e00088cd24b55f6208866d7e11bf83c6d9061c06",
+  "trustedMain": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "candidateVersionProposal": "0.3.0-rc.5",
+  "currentSourceMetadataVersion": "0.3.0-rc.4",
+  "proposedInstallerFile": "E-Shop-Desktop-Setup-0.3.0-rc.5-win-x64.exe",
+  "proposedArchive": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.5/",
+  "versionConflictCheck": "No local matching0.3.0tags orrc.5archive observed; remote release uniqueness remains official build preflight, not claimed.",
+  "buildCommit": null,
+  "installerGenerated": false,
+  "installerSha256": null,
+  "class": "INTERNAL TEST ONLY intended, not commercial",
+  "changedSourceSha256": {
+    "desktop/src/main/printing/windowsUsbIdentityScript.ts": "d0c2a63dbf79d2824a51b6364abfd2b61e88613a626cdf7d027a3af947322780",
+    "desktop/src/main/printing/windowsUsbQueueDiscovery.ts": "2c110763b00dccb50dc338d204e47ae9032386211036e2866a80a3c7baf0500f",
+    "desktop/src/main/printing/windowsUsbSpoolerScript.ts": "d2eecd58ed86c4c48fa32e26eb206460d4467e77fab936997788c3c160c0357f",
+    "desktop/tests/fixtures/windows-usb-identity.ps1": "f7b49742dfb96d8788a877d749bd9a936264f99e25d5d5e1d96532231487900f",
+    "desktop/tests/fixtures/windows-usb-probe-ports.ps1": "416d806332db0d600d12eb2491558b0a2833e435581bbc8432550b3d813da999",
+    "desktop/tests/windows-usb-identity.test.ts": "de2e320a57ca5b560424dae886af9cc6a6d97a117d9dcbaefe16fff2213c1377",
+    "docs/desktop/windows-usb-front.md": "be613bc89b1fe928c03819a17edb0ac40772804808ed41e13d78e7cd6e11bf00"
+  },
+  "dependencyLocks": {
+    "package-lock.json": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33",
+    "desktop/package-lock.json": "141671980e84614eb5626b4c50d1e2f142cc63f5c6ab6678e6b4e8700e2544ec",
+    "e-shop-tray/package-lock.json": "68e8bc816774d9b26a699bf04d7d915dc35d5c7315e797705e7b29114c41807b"
+  },
+  "components": {
+    "desktop": "New shared USB proof compiled into desktop/dist/main/printing/windowsUsbIdentityScript.js; types/compile PASS; no installer",
+    "provider": {
+      "version": "0.1.0",
+      "sourceCommit": "7785be145d5259991038d17839d322e2694e338c",
+      "entrySha256": "f47efcbef47ca28250509cd07dbf9c33d4b75734784eadf7a3ecd7a539796361",
+      "changed": false
+    },
+    "addon": {
+      "version": "0.1.0-commercial-rc.13",
+      "implementationCommit": "dc9124f75e3f59991d344b4eaa04f2cbf2586176",
+      "installerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+      "manifestSha256": "70a2148dc28ed6dca241858e3822f3c93463575883ced678244064a972b6b236",
+      "changed": false
+    }
+  },
+  "admission": "BLOCKED_NOT_REGISTERED",
+  "remainingBuildWork": [
+    "Complete unique successor version/NSIS metadata using exact existing流程; do not build changed source asRC4",
+    "Prepare and independently review exact successor source/dependency/component/freeze manifest; bind final metadata commit",
+    "Obtain required Founder precise new frozen-successor signature and lawful trusted-main registration; RC4signature cannotinherit",
+    "Run original trusted builder and all guards with exact component bytes; never edit existing RC4guard/snapshot to admit thissource"
+  ],
+  "commercialReady": false,
+  "fieldVerified": false,
+  "productionReleaseAuthorized": false,
+  "sourceBundle": {
+    "path": "/private/tmp/ES-DESKTOP-FNB-HYBRID-PRINT-01-b3a9520d.bundle",
+    "bytes": 12088014,
+    "sha256": "9ffa05c543ce66d5c4e2e7b727aee1f3ac4f302378d706ce2f3a038f5ae77604",
+    "verified": true,
+    "refs": [
+      "HEAD b3a9520d31ba761301f45ce743afc320c7c7b666",
+      "origin/main ecac43a5187ca23e336e3e114928568294a2f70a"
+    ]
+  },
+  "compiledRuntimeSha256": {
+    "desktop/dist/main/printing/windowsUsbIdentityScript.js": "bb6234a9b2d10b6faeaf3c0e0004d9f98a1fbc7ed637cccfe4d4dfba628366f3",
+    "desktop/dist/main/printing/windowsUsbQueueDiscovery.js": "c0091267639364d38bfb83befe1ec8645927d412b5c23848297b55730a3a5cda",
+    "desktop/dist/main/printing/windowsUsbSpoolerScript.js": "473f56436812892856928211ac58f972436aaf94f943425a13e74d8da1137e4e"
+  }
+}

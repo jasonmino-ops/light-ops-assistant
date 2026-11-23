@@ -1,0 +1,10 @@
+{
+  "case": "STALE_LEGACY_NATIVE_OTHER_PORT",
+  "sourceSha256": "5dea28a2fa530f3921c3db225c651ff76d22b7377f6141eda1fe9cd7119765bb",
+  "expected": "FAILED",
+  "actual": "READY",
+  "exit": 0,
+  "status": "FAIL_REPRODUCED",
+  "allPortsFake": true,
+  "printing": false
+}

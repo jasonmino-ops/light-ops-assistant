@@ -1,0 +1,32 @@
+{
+  "label": "ITERATION-2-ACTUAL",
+  "suite": "ACTUAL_READONLY",
+  "passed": 1,
+  "failed": 1,
+  "printing": false,
+  "configurationApplied": false,
+  "cases": [
+    {
+      "name": "actual-resolver",
+      "exit": 0,
+      "result": {
+        "utc": "2026-11-23T13:43:06.7902869Z",
+        "deviceInstanceId": "USB\\VID_0483&PID_5743\\1C7D118C0000",
+        "elapsedMs": 778,
+        "readOnly": true,
+        "printing": false
+      },
+      "passed": true
+    },
+    {
+      "name": "actual-probe-current-queue-remains-rejected",
+      "exit": 1,
+      "actual": "",
+      "expected": "FAILED",
+      "passed": false,
+      "sshInclusiveElapsedMs": 244,
+      "sourceSha256": "0cae9a4978d3e4f0ae25955b4453d2c2cbf63e8645bb0ccfd93d896c84834b27",
+      "encodedCommandCharacters": 20156
+    }
+  ]
+}

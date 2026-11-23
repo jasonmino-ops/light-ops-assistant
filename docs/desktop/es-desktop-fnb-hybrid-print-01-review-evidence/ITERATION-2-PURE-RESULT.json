@@ -1,0 +1,357 @@
+{
+  "label": "ITERATION-2-PURE",
+  "suite": "PURE_MEMORY_PS5",
+  "passed": 11,
+  "failed": 0,
+  "printing": false,
+  "configurationApplied": false,
+  "cases": [
+    {
+      "name": "identity-pure",
+      "exit": 0,
+      "result": {
+        "suite": "WINDOWS_USB_IDENTITY_PURE",
+        "powershell": "5.1.18362.2212",
+        "passed": 34,
+        "failed": 0,
+        "cases": [
+          {
+            "name": "valid legacy only",
+            "passed": true,
+            "expectedError": "",
+            "actualError": null,
+            "device": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+          },
+          {
+            "name": "legacy and native agree",
+            "passed": true,
+            "expectedError": "",
+            "actualError": null,
+            "device": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+          },
+          {
+            "name": "native direct parent without legacy key",
+            "passed": true,
+            "expectedError": "",
+            "actualError": null,
+            "device": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+          },
+          {
+            "name": "denied legacy key is not absence",
+            "passed": true,
+            "expectedError": "FAKE_LEGACY_PATH_DENIED",
+            "actualError": "FAKE_LEGACY_PATH_DENIED",
+            "device": null
+          },
+          {
+            "name": "unreadable legacy value is not absence",
+            "passed": true,
+            "expectedError": "FAKE_LEGACY_READ_FAILED",
+            "actualError": "FAKE_LEGACY_READ_FAILED",
+            "device": null
+          },
+          {
+            "name": "empty legacy value is not fallback",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_INVALID",
+            "actualError": "USB_PORT_IDENTITY_INVALID",
+            "device": null
+          },
+          {
+            "name": "multi string legacy value is invalid",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_INVALID",
+            "actualError": "USB_PORT_IDENTITY_INVALID",
+            "device": null
+          },
+          {
+            "name": "malformed legacy identity is invalid",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_INVALID",
+            "actualError": "USB_PORT_IDENTITY_INVALID",
+            "device": null
+          },
+          {
+            "name": "contradictory legacy identity cannot win or fallback",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_CONFLICT",
+            "actualError": "USB_PORT_IDENTITY_CONFLICT",
+            "device": null
+          },
+          {
+            "name": "stale legacy cannot hide physical parent now at another port",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_CONFLICT",
+            "actualError": "USB_PORT_IDENTITY_CONFLICT",
+            "device": null
+          },
+          {
+            "name": "physical parent on two native ports is ambiguous",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_CONFLICT",
+            "actualError": "USB_PORT_IDENTITY_CONFLICT",
+            "device": null
+          },
+          {
+            "name": "no legacy or native evidence",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_UNAVAILABLE",
+            "actualError": "USB_PORT_IDENTITY_UNAVAILABLE",
+            "device": null
+          },
+          {
+            "name": "failed enumeration cannot look unique",
+            "passed": true,
+            "expectedError": "FAKE_NATIVE_ENUMERATION_FAILED",
+            "actualError": "FAKE_NATIVE_ENUMERATION_FAILED",
+            "device": null
+          },
+          {
+            "name": "native read failure cannot look unique",
+            "passed": true,
+            "expectedError": "FAKE_NATIVE_READ_FAILED",
+            "actualError": "FAKE_NATIVE_READ_FAILED",
+            "device": null
+          },
+          {
+            "name": "unreadable unrelated native record also rejects",
+            "passed": true,
+            "expectedError": "FAKE_NATIVE_READ_FAILED",
+            "actualError": "FAKE_NATIVE_READ_FAILED",
+            "device": null
+          },
+          {
+            "name": "invalid native port",
+            "passed": true,
+            "expectedError": "USB_NATIVE_PORT_INVALID",
+            "actualError": "USB_NATIVE_PORT_INVALID",
+            "device": null
+          },
+          {
+            "name": "native mapping of another port cannot be followed",
+            "passed": true,
+            "expectedError": "USB_PORT_IDENTITY_UNAVAILABLE",
+            "actualError": "USB_PORT_IDENTITY_UNAVAILABLE",
+            "device": null
+          },
+          {
+            "name": "duplicate bindings even for same parent",
+            "passed": true,
+            "expectedError": "USB_NATIVE_PORT_NOT_UNIQUE",
+            "actualError": "USB_NATIVE_PORT_NOT_UNIQUE",
+            "device": null
+          },
+          {
+            "name": "unhealthy matching USBPRINT child",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "missing direct parent",
+            "passed": true,
+            "expectedError": "FAKE_PARENT_READ_FAILED",
+            "actualError": "FAKE_PARENT_READ_FAILED",
+            "device": null
+          },
+          {
+            "name": "multiple parent properties",
+            "passed": true,
+            "expectedError": "USB_NATIVE_PARENT_INVALID",
+            "actualError": "USB_NATIVE_PARENT_INVALID",
+            "device": null
+          },
+          {
+            "name": "multi string parent is invalid",
+            "passed": true,
+            "expectedError": "USB_NATIVE_PARENT_INVALID",
+            "actualError": "USB_NATIVE_PARENT_INVALID",
+            "device": null
+          },
+          {
+            "name": "intermediate ancestry is unsupported",
+            "passed": true,
+            "expectedError": "USB_NATIVE_PARENT_INVALID",
+            "actualError": "USB_NATIVE_PARENT_INVALID",
+            "device": null
+          },
+          {
+            "name": "unplugged physical parent",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "wrong returned physical identity",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "unhealthy physical parent",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "duplicate physical identities",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "bounded native inventory",
+            "passed": true,
+            "expectedError": "USB_NATIVE_INVENTORY_LIMIT",
+            "actualError": "USB_NATIVE_INVENTORY_LIMIT",
+            "device": null
+          },
+          {
+            "name": "native traversal rejected",
+            "passed": true,
+            "expectedError": "USB_NATIVE_IDENTITY_INVALID",
+            "actualError": "USB_NATIVE_IDENTITY_INVALID",
+            "device": null
+          },
+          {
+            "name": "invalid requested port",
+            "passed": true,
+            "expectedError": "USB_PORT_INVALID",
+            "actualError": "USB_PORT_INVALID",
+            "device": null
+          },
+          {
+            "name": "legacy identity still needs current physical presence",
+            "passed": true,
+            "expectedError": "USB_DEVICE_NOT_READY",
+            "actualError": "USB_DEVICE_NOT_READY",
+            "device": null
+          },
+          {
+            "name": "legacy cannot mask failed native enumeration",
+            "passed": true,
+            "expectedError": "FAKE_NATIVE_ENUMERATION_FAILED",
+            "actualError": "FAKE_NATIVE_ENUMERATION_FAILED",
+            "device": null
+          },
+          {
+            "name": "physical identity can be explicitly rebound at another port",
+            "passed": true,
+            "expectedError": "",
+            "actualError": null,
+            "device": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+          },
+          {
+            "name": "new device at old port resolves its actual identity",
+            "passed": true,
+            "expectedError": "",
+            "actualError": null,
+            "device": "USB\\VID_0525&PID_A4A8\\OTHER-DEVICE"
+          }
+        ],
+        "realRegistryOrPnpRead": false,
+        "printing": false
+      },
+      "passed": true
+    },
+    {
+      "name": "native-ready",
+      "exit": 0,
+      "actual": "READY",
+      "expected": "READY",
+      "passed": true,
+      "sourceSha256": "d71473e4fd2826a3fe315d159e508469b0aea8d0eb2082038d21faa187886fab"
+    },
+    {
+      "name": "wrong-queue-port",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "fdaf284cd289ea661868ba9186673d7ee08adf788a727fe48b0f99b5ddcebd30"
+    },
+    {
+      "name": "duplicate-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "dc6c5405518700dc61e75bc6b8b96ec702485cbf9e9c427d948ac91ed4c0a6c1"
+    },
+    {
+      "name": "offline-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "cd16a9ad4fe75d2531e5cf08fe8dd71fc95bca2554a54921ed0b86390ec9124a"
+    },
+    {
+      "name": "shared-queue",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "34454ae1dae4d2621d5525f264e085e6fbcc9d861ce89850c4c8158466e63979"
+    },
+    {
+      "name": "unplugged-parent",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "a962d23b52fd3b227af60ba3bdd9ff3b75a237db7c991b9c1ecd121419c1c2fb"
+    },
+    {
+      "name": "stale-legacy-native-other-port",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "0b12b361c84afcb305125f80271052922824100228973d78e16644c67aa301e6"
+    },
+    {
+      "name": "replaced-device",
+      "exit": 0,
+      "actual": "FAILED",
+      "expected": "FAILED",
+      "passed": true,
+      "sourceSha256": "161d397a729e323ea8c3ca73146156c5eed9b31d44e0be5aba8e7358cfe3f587"
+    },
+    {
+      "name": "inventory-ready",
+      "exit": 0,
+      "actual": [
+        {
+          "deviceInstanceId": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE",
+          "portName": "USB003",
+          "queueName": "Synthetic FRONT",
+          "kind": "windows-usb"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "windows-usb",
+          "queueName": "Synthetic FRONT",
+          "portName": "USB003",
+          "deviceInstanceId": "USB\\VID_0483&PID_5743\\SYNTHETIC-DEVICE"
+        }
+      ],
+      "passed": true,
+      "sourceSha256": "7beaa700a4f0cef1e412901aebf14bc609d17893b9859968c5acc8c23681fd6a"
+    },
+    {
+      "name": "inventory-wrong-port",
+      "exit": 0,
+      "actual": [],
+      "expected": [],
+      "passed": true,
+      "sourceSha256": "e3e1884d57a7d025b7b0b7e3d76e5057c08fbb9a54d6548cdc088c68e8084ea2"
+    }
+  ]
+}

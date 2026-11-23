@@ -1,0 +1,25 @@
+{
+  "productCommit": "b3a9520d31ba761301f45ce743afc320c7c7b666",
+  "sourceDiffCheck": "PASS",
+  "trackedProductDiffAfterCommit": "EMPTY",
+  "jsonStrictParse": "PASS",
+  "sourceReview": "SCOPED_PASS",
+  "planReview": "LIMITED_PASS",
+  "targeted": {
+    "passed": 201,
+    "failed": 0,
+    "platformSkipped": 2
+  },
+  "nativePure": {
+    "resolverPassed": 34,
+    "consumerPassed": 10,
+    "failed": 0
+  },
+  "desktopFullRawStatus": "FAIL_RETAINED",
+  "baselineComparison": "All existing test statuses identical; 12 same failure IDs",
+  "core": "BLOCKED_MANIFEST_AUDIT_ONLY",
+  "newInstallerGenerated": false,
+  "founderCloudWriteApproval": false,
+  "fieldVerified": false,
+  "closed": false
+}

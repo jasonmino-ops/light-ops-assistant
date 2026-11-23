@@ -1,0 +1,6 @@
+desktop/src/main/printing/windowsUsbIdentityScript.ts ALLOWED
+desktop/src/main/printing/windowsUsbQueueDiscovery.ts ALLOWED
+desktop/src/main/printing/windowsUsbSpoolerScript.ts ALLOWED
+desktop/tests/windows-usb-identity.test.ts ALLOWED
+docs/desktop/windows-usb-front.md ALLOWED
+PASS

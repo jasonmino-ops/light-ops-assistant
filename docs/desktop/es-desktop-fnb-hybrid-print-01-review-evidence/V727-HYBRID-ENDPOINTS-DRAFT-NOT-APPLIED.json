@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "storeId": "cmqjgcn05000204jo83w65tja",
+  "deviceId": "cmwsu4zip001s08l4a3464hkt",
+  "revision": 1,
+  "endpoints": {
+    "FRONT": {
+      "kind": "windows-usb",
+      "queueName": "前台",
+      "portName": "USB003",
+      "deviceInstanceId": "USB\\VID_0483&PID_5743\\1C7D118C0000"
+    },
+    "KITCHEN": {
+      "host": "192.168.18.229",
+      "port": 9100
+    }
+  }
+}

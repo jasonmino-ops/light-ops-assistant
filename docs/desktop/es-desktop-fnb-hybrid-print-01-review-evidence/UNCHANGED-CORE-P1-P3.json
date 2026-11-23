@@ -1,0 +1,90 @@
+{
+  "baseline": "e00088cd24b55f6208866d7e11bf83c6d9061c06",
+  "files": [
+    {
+      "path": "desktop/src/main/printing/executionLedger.ts",
+      "unchanged": true,
+      "sha256": "ee57fba08617f27a97c486581a195dfca2e7c7e66a4c36f779cbcaac977ca889"
+    },
+    {
+      "path": "desktop/src/main/printing/executionOutbox.ts",
+      "unchanged": true,
+      "sha256": "d2ca33e3e7cd7052f8aa86994c4582fec2c5ab970596eaafbea96a72b92ce064"
+    },
+    {
+      "path": "desktop/src/main/printing/sharedPrintingCore.ts",
+      "unchanged": true,
+      "sha256": "a81987d60c5989b5ea3d86180876bbcc62bff41380520847561a98e4bde24e39"
+    },
+    {
+      "path": "desktop/src/main/printing/localFirstPrintCoordinator.ts",
+      "unchanged": true,
+      "sha256": "cb398bbcf90c309ebff724b7b43252634e0ac1322bce51bc3a839393a92e79c9"
+    },
+    {
+      "path": "desktop/src/main/printing/controlPlaneRuntime.ts",
+      "unchanged": true,
+      "sha256": "7333518b0fa6f61c1b20272b6a80a4ef42ba2690977e39859f4044f624a23eac"
+    },
+    {
+      "path": "desktop/src/main/printing/controlPlaneClient.ts",
+      "unchanged": true,
+      "sha256": "9cd6d8f6be835369baa5708dc0ea0faba831ad67805bf18608455a7331935d27"
+    },
+    {
+      "path": "desktop/src/main/printing/v3PrintingRuntime.ts",
+      "unchanged": true,
+      "sha256": "85081c694cfa5cab0f1ad65905e20025e7a6efef637408c4226e482dc6f48cf1"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbPrintBoundary.ts",
+      "unchanged": true,
+      "sha256": "b665eec3df732eb060e6c2249e62cfff0a3776c00445f17d71e99f0973e1a13f"
+    },
+    {
+      "path": "desktop/src/main/provider/namedPipeClient.ts",
+      "unchanged": true,
+      "sha256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d"
+    },
+    {
+      "path": "desktop/src/main/provider/providerSupervisor.ts",
+      "unchanged": true,
+      "sha256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12"
+    },
+    {
+      "path": "desktop/src/main/managedPrintChildHandoff.ts",
+      "unchanged": true,
+      "sha256": "9e620bdb9e82eee65baa3a3b57561fefe124be26e8addcf85f3558b21b00426d"
+    },
+    {
+      "path": "desktop/src/main/posSessionBridge.ts",
+      "unchanged": true,
+      "sha256": "2544774a86029f7df51ca62fcaae9596d32f6c666121e23693f40c4ef282b3d6"
+    },
+    {
+      "path": "desktop/src/main/windowsPrintChildProtection.ts",
+      "unchanged": true,
+      "sha256": "7a3e59a37df6d1bf56fa7309b5b84d2ba204f638232e07ad972b4af60fc4394e"
+    },
+    {
+      "path": "e-shop-tray/src/managedPrintChildIdentity.ts",
+      "unchanged": true,
+      "sha256": "160a06d0c42126053993cde50400b78d6178a3b30055af8c23245d4ea2044da8"
+    },
+    {
+      "path": "e-shop-tray/network-addon/main.ts",
+      "unchanged": true,
+      "sha256": "593a04218bbcec0268703fc5fe4775a55f2965f0c000f43db95b0edf38143886"
+    },
+    {
+      "path": "desktop/build/installer.nsh",
+      "unchanged": true,
+      "sha256": "78e9b4a3812206d5f299465e5a7cf30ecf431f7cb6af470830281cddaf4499dc"
+    },
+    {
+      "path": "desktop/build/current-user-mode.nsh",
+      "unchanged": true,
+      "sha256": "1942e4871bf2984ea1ed773fdf6329edda341b4415f4dc8bb0436ecdd2ab84f9"
+    }
+  ]
+}
