@@ -1,0 +1,20 @@
+
+> eshop-desktop@0.3.0-rc.1 test
+> vitest run tests/single-installer-packaging.test.ts tests/windows-installer-current-user.test.ts tests/windows-installer-user-recovery.test.ts tests/windows-installer-upgrade-lifecycle.test.ts tests/windows-installer-allusers.test.ts tests/provider-startup-retry.test.ts tests/managed-print-child-handoff.test.ts
+
+
+ RUN  v2.1.9 /Users/jason/.codex/worktrees/99a3/light-ops-assistant/desktop
+
+ ✓ tests/single-installer-packaging.test.ts (2 tests) 2ms
+ ✓ tests/windows-installer-current-user.test.ts (6 tests) 3ms
+ ✓ tests/windows-installer-allusers.test.ts (11 tests) 5ms
+ ✓ tests/windows-installer-upgrade-lifecycle.test.ts (9 tests) 14ms
+ ✓ tests/provider-startup-retry.test.ts (34 tests) 23ms
+ ✓ tests/windows-installer-user-recovery.test.ts (82 tests) 87ms
+ ✓ tests/managed-print-child-handoff.test.ts (9 tests) 225ms
+
+ Test Files  7 passed (7)
+      Tests  153 passed (153)
+   Start at  08:10:21
+   Duration  549ms (transform 533ms, setup 0ms, collect 667ms, tests 359ms, environment 1ms, prepare 304ms)
+

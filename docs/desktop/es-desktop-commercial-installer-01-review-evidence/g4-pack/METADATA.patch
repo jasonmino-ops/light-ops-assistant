@@ -1,0 +1,58 @@
+diff --git a/desktop/package-lock.json b/desktop/package-lock.json
+index a682ab00..d5414c7e 100644
+--- a/desktop/package-lock.json
++++ b/desktop/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "eshop-desktop",
+-  "version": "0.2.0-pilot.2",
++  "version": "0.3.0-rc.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "eshop-desktop",
+-      "version": "0.2.0-pilot.2",
++      "version": "0.3.0-rc.1",
+       "dependencies": {
+         "@eshop/hrt-contract": "file:../packages/hrt-contract"
+       },
+diff --git a/desktop/package.json b/desktop/package.json
+index 61dd1f30..3232e6d6 100644
+--- a/desktop/package.json
++++ b/desktop/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "eshop-desktop",
+   "productName": "E-Shop Desktop",
+-  "version": "0.2.0-pilot.2",
++  "version": "0.3.0-rc.1",
+   "description": "E-Shop Desktop — Windows 一体机门店收银客户端（Milestone A: Desktop Shell）",
+   "private": true,
+   "main": "dist/main/main.js",
+diff --git a/desktop/scripts/single-installer-contract.mjs b/desktop/scripts/single-installer-contract.mjs
+index 54e8e5a2..3a77dbd0 100644
+--- a/desktop/scripts/single-installer-contract.mjs
++++ b/desktop/scripts/single-installer-contract.mjs
+@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
+ import { lstat, readFile } from 'node:fs/promises'
+ import path from 'node:path'
+ 
+-export const DESKTOP_VERSION = '0.2.0-pilot.2'
++export const DESKTOP_VERSION = '0.3.0-rc.1'
+ export const ADDON_VERSION = '0.1.0-commercial-rc.10'
+ export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
+ export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
+diff --git a/desktop/scripts/verify-single-installer.mjs b/desktop/scripts/verify-single-installer.mjs
+index f890c4b1..16632247 100644
+--- a/desktop/scripts/verify-single-installer.mjs
++++ b/desktop/scripts/verify-single-installer.mjs
+@@ -57,7 +57,7 @@ export async function verifySingleInstaller(installerPath, expectedBinding) {
+     } catch {
+       fail('SINGLE_INSTALLER_SOURCE_CONTEXT_UNAVAILABLE')
+     }
+-    if (embedded.product !== 'E-Shop Desktop Single Installer' || embedded.desktopVersion !== '0.2.0-pilot.2'
++    if (embedded.product !== 'E-Shop Desktop Single Installer' || embedded.desktopVersion !== '0.3.0-rc.1'
+       || embedded.desktopSourceCommit !== sourceCommit
+       || embedded.productCandidateCommit !== PRODUCT_CANDIDATE_COMMIT
+       || embedded.governanceHeadCommit !== GOVERNANCE_HEAD_COMMIT

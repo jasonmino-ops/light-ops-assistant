@@ -1,0 +1,5 @@
+
+> eshop-desktop@0.3.0-rc.1 release:foundation:policy
+> node scripts/release-foundation.mjs policy
+
+unsupported prerelease channel for Desktop version 0.3.0-rc.1

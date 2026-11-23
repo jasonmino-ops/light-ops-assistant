@@ -1,0 +1,65 @@
+{
+  "task": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "gate": "G4-PACK",
+  "status": "BLOCKED_EXISTING_FOUNDATION_GUARD",
+  "actualCommand": "npm run release:foundation:policy",
+  "exitCode": 1,
+  "actualError": "unsupported prerelease channel for Desktop version 0.3.0-rc.1",
+  "guardPath": "desktop/scripts/release-foundation.mjs",
+  "guardConditions": [
+    "inferReleaseChannel rejects non-pilot prerelease, including rc",
+    "runPolicy independently requires Phase1 version0.2.0-pilot.2 and channelpilot"
+  ],
+  "classification": "existing Phase1 policy restriction exposed by explicitly requested RC1 input; no Runtime/Provider regression inferred",
+  "guardLogicModified": false,
+  "guardBypassed": false,
+  "desktopBuildInvoked": false,
+  "desktopInstallerGenerated": false,
+  "newAddonBuildInvoked": false,
+  "providerRebuiltFromApprovedPin": true,
+  "providerSourceCommit": "7785be145d5259991038d17839d322e2694e338c",
+  "productReference": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "existingAddonImplementation": "fadad0343ea5930c8dbce98da0a0f93c86909710",
+  "trustedMain": "5938499bfa582828ebfa3e7fb302940d6c3df462",
+  "minimalUnblock": "Formally approve and independently review a narrowly scoped INTERNAL TEST ONLY RC policy successor covering exact RC1 version/source/components, preserving original Phase1, signing, trusted manifest, freeze and production release gates. Do not just add rc to parser or skip existing policy.",
+  "tests": {
+    "desktopTypecheck": "PASS",
+    "targetedDesktop": {
+      "pass": 153,
+      "fail": 0,
+      "skip": 0
+    },
+    "providerTypecheck": "PASS",
+    "providerTests": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 5
+    },
+    "fullDesktopSuite": "NOT_RERUN_AFTER_HARD_GUARD_BLOCK",
+    "WindowsInstall": "NOT_RUN",
+    "printing": "NOT_RUN"
+  },
+  "preservation": "168 runtime/NSIS/config/test paths byte-identical to Product; guards/authorization match origin/main",
+  "noPushMergeDeployMigrationRelease": true,
+  "noDiamondProductionV727Mutation": true,
+  "noFIELDCommercialREADYOrCLOSED": true,
+  "ObsidianSync": false,
+  "sourceChanges": "4 Desktop metadata files, 5 literal version replacements only",
+  "sourceDiffBase": "24371d58f5774ecd49334b1d263ad4f1947f9b3a",
+  "docsOnlyExceptionUsed": false,
+  "lineage": "PASS_CONTENT_SUBSET;STRICT_ANCESTRY_NO",
+  "versionPreflight": {
+    "requested": "0.3.0-rc.1",
+    "matchingFetchedTags": [],
+    "actualReleases": [
+      "desktop-v0.2.0-pilot.1",
+      "desktop-v0.2.0-pilot.2"
+    ],
+    "existingArchive": "only previous partial Add-on; no complete RC1 artifact; no history overwritten"
+  },
+  "independentReview": {
+    "metadataSource": "PASS",
+    "buildAdmission": "BLOCKED",
+    "actor": "fresh-context Codex, not Claude"
+  }
+}

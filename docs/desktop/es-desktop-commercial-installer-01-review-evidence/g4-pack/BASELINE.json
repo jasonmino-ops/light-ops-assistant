@@ -1,0 +1,12 @@
+{
+  "head": "24371d58f5774ecd49334b1d263ad4f1947f9b3a",
+  "product": "9895dc64c7c2db2ef837bc35b7cbe7777c68e20f",
+  "addonBuild": "fadad0343ea5930c8dbce98da0a0f93c86909710",
+  "trustedMain": "5938499bfa582828ebfa3e7fb302940d6c3df462",
+  "43InputsAndTrustedRegistry": "PASS",
+  "addonInstaller": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.1/partial-add-on/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe",
+  "addonSHA256": "0ffe545b77813c2f13f9ccd497baa460d3fed445d2e7ecd48e80853635c0046b",
+  "newAddonBuildInvoked": false,
+  "versionsFoundInTags": [],
+  "existingRC1Directory": "partial Add-on only; never overwrite; new full-package archive identifier required"
+}

@@ -57,7 +57,7 @@ export async function verifySingleInstaller(installerPath, expectedBinding) {
     } catch {
       fail('SINGLE_INSTALLER_SOURCE_CONTEXT_UNAVAILABLE')
     }
-    if (embedded.product !== 'E-Shop Desktop Single Installer' || embedded.desktopVersion !== '0.2.0-pilot.2'
+    if (embedded.product !== 'E-Shop Desktop Single Installer' || embedded.desktopVersion !== '0.3.0-rc.1'
       || embedded.desktopSourceCommit !== sourceCommit
       || embedded.productCandidateCommit !== PRODUCT_CANDIDATE_COMMIT
       || embedded.governanceHeadCommit !== GOVERNANCE_HEAD_COMMIT

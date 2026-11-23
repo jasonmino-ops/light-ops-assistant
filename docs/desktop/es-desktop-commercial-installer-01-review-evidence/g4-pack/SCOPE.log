@@ -1,0 +1,17 @@
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/BASELINE.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/BLOCKER.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/FOCUSED-TESTS.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/FOUNDATION-POLICY.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/INDEPENDENT-REVIEW.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/LINEAGE.log ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/METADATA.patch ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/PRESERVATION.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/PROVIDER-BUILD-MANIFEST.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/SUMMARY.md ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/TEST-RESULTS.json ALLOWED
+docs/desktop/es-desktop-commercial-installer-01-review-evidence/g4-pack/TYPECHECK.log ALLOWED
+desktop/package.json ALLOWED
+desktop/package-lock.json ALLOWED
+desktop/scripts/single-installer-contract.mjs ALLOWED
+desktop/scripts/verify-single-installer.mjs ALLOWED
+PASS

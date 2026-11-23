@@ -1,0 +1,23 @@
+{
+  "desktopTypecheck": {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "evidence": "actual tool completion; error-free invocation log"
+  },
+  "desktopFocused": {
+    "pass": 153,
+    "fail": 0,
+    "skip": 0,
+    "exitCode": 0,
+    "log": "FOCUSED-TESTS.log"
+  },
+  "foundationPolicy": {
+    "command": "npm run release:foundation:policy",
+    "exitCode": 1,
+    "log": "FOUNDATION-POLICY.log",
+    "status": "BLOCKED"
+  },
+  "fullDesktopSuite": "NOT_RERUN_AFTER_HARD_GUARD_BLOCK",
+  "windowsField": "NOT_RUN",
+  "desktopBuilder": "NOT_INVOKED"
+}
