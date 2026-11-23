@@ -630,6 +630,13 @@ describe('RC4 exact closed managed history compatibility', () => {
     await expect(f.freshManaged().recover()).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
     expect(await eventBytes(f)).toEqual(before)
   })
+  it('rejects a non-string archived version rather than coercing a JSON array', async () => {
+    const f = await closedManagedHistory()
+    await archivedManagedHistory(f, event => { if (event.intent?.registration) event.intent.registration.version = ['0.3.0-rc.2'] })
+    const before = await eventBytes(f)
+    await expect(f.freshManaged().recover()).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
+    expect(await eventBytes(f)).toEqual(before)
+  })
   it.each(['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.5'])('keeps live registry version %s rejected despite readable old history', async version => {
     const f = await managedFixture(); f.modernReader.mockResolvedValue({ ...f.registration, version })
     await expect(f.managed.ensure('cashier')).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
