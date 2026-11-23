@@ -1,0 +1,40 @@
+{
+  "taskId": "ES-DESKTOP-FNB-HYBRID-PRINT-01",
+  "class": "PREBUILD_SOURCE_AND_COMPONENTS_NOT_FULL_DESKTOP_INSTALLER",
+  "utc": "2026-11-23T14:42:47.168440+00:00",
+  "product": "b3a9520d31ba761301f45ce743afc320c7c7b666",
+  "packaging": "acad1e8675864efdd7495ea2a22e5a0691860361",
+  "successorSource": "9bd9b4719c16467efd1f458f4291d15b9a49cddc",
+  "addonBuildSource": "366d67bd04bcfd71e9914a930d707c212f991915",
+  "providerSource": "7785be145d5259991038d17839d322e2694e338c",
+  "trustedMain": "a425ddff032aeb3c18d4cda4ea6e7d423e16b923",
+  "rc4InstallerSha256": "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+  "fullDesktopInstallerGenerated": false,
+  "installerSha256": null,
+  "formalRc5Approval": "PENDING_FOUNDER_SIGNATURE",
+  "bundleVerify": true,
+  "files": [
+    {
+      "path": "Desktop-RC5-Source-9bd9b471.bundle",
+      "bytes": 12338784,
+      "sha256": "9264746d7862f33c5d7e405a118fcd53178bb993f9575816d45c30178c9b3885"
+    },
+    {
+      "path": "Provider-Source-7785be14.tar.gz",
+      "bytes": 49323,
+      "sha256": "3803465320665aa620662879b1e80b13e6bb26ad9943374b84537d85cb43d943"
+    },
+    {
+      "path": "partial-add-on/candidate-build-manifest.json",
+      "bytes": 67860,
+      "sha256": "80097ca5c2a7254ea2a215dd5e6a49ff91ec12432a53acbf09c384921d515176"
+    },
+    {
+      "path": "partial-add-on/artifacts/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.14-x64.exe",
+      "bytes": 114352547,
+      "sha256": "b007668e8e9a4b57c9bd64c0e2b83cdfebd96aa0d266e795ecac0843f7940f0f"
+    }
+  ],
+  "commercialReady": false,
+  "fieldVerified": false
+}

@@ -1,0 +1,3 @@
+# Exact signing packet independent readback
+
+/root/rc5_foundation_exact_review finalreadonlyPASS for exactsigningrequestpacket. Ninepaths equal9bd9b4719c16467efd1f458f4291d15b9a49cddc; sourceunchanged; payload7d510be8791a1b0ac81af583d46cb2ce972c39cd748190a4f8b6afc869ce2a85/snapshot14b unchanged. Rawfull977PASS12FAIL3SKIP/successfalse, bothrawhashesmatchcomparator/same12failureidentities, COREBLOCKED/nodBtests. Originalbuilderfilenamevsarchivecopywordingcorrected. ExcludesProduction/productmerge/install/print/Owner/kitchen/historymutation. ApprovalPENDING/null, personalexactsigmandatory. No edits/network/devices/tests byreviewer.

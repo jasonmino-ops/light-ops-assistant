@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0-commercial-rc.14",
+  "compatibilitySourceCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+  "implementationCommit": "366d67bd04bcfd71e9914a930d707c212f991915",
+  "manifestPath": "/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.5/partial-add-on/candidate-build-manifest.json",
+  "manifestSha256": "80097ca5c2a7254ea2a215dd5e6a49ff91ec12432a53acbf09c384921d515176",
+  "installerFile": "E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.14-x64.exe",
+  "installerSha256": "b007668e8e9a4b57c9bd64c0e2b83cdfebd96aa0d266e795ecac0843f7940f0f",
+  "sourceSnapshotSha256": "10f12cfc9b5c70c8dd84194d247328bfb2b3ae8c6249b91364814eee209e547d",
+  "testOnly": true,
+  "published": false,
+  "releaseReady": false,
+  "electronRuntimeVersionVerified": false,
+  "allArchiveChecksumsVerified": true,
+  "nativeInstalled": false
+}

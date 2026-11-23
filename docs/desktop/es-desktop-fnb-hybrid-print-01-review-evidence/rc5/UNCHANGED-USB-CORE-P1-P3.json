@@ -1,0 +1,123 @@
+{
+  "reference": "b3a9520d31ba761301f45ce743afc320c7c7b666",
+  "files": [
+    {
+      "path": "desktop/src/main/printing/executionLedger.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "ee57fba08617f27a97c486581a195dfca2e7c7e66a4c36f779cbcaac977ca889",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/executionOutbox.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "d2ca33e3e7cd7052f8aa86994c4582fec2c5ab970596eaafbea96a72b92ce064",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/sharedPrintingCore.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "a81987d60c5989b5ea3d86180876bbcc62bff41380520847561a98e4bde24e39",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/localFirstPrintCoordinator.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "cb398bbcf90c309ebff724b7b43252634e0ac1322bce51bc3a839393a92e79c9",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/controlPlaneRuntime.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "7333518b0fa6f61c1b20272b6a80a4ef42ba2690977e39859f4044f624a23eac",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/controlPlaneClient.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "9cd6d8f6be835369baa5708dc0ea0faba831ad67805bf18608455a7331935d27",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/v3PrintingRuntime.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "85081c694cfa5cab0f1ad65905e20025e7a6efef637408c4226e482dc6f48cf1",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbPrintBoundary.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "b665eec3df732eb060e6c2249e62cfff0a3776c00445f17d71e99f0973e1a13f",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/provider/namedPipeClient.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "1c832268c329aacd18a021a1ca59efcc69a65f823b2356bef7d308bc03e3790d",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/provider/providerSupervisor.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "42d29a9e21fa6e386483fd11af7d3a894fa5c95db6469ed356b114735a2afe12",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/managedPrintChildHandoff.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "9e620bdb9e82eee65baa3a3b57561fefe124be26e8addcf85f3558b21b00426d",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/posSessionBridge.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "2544774a86029f7df51ca62fcaae9596d32f6c666121e23693f40c4ef282b3d6",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/windowsPrintChildProtection.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "7a3e59a37df6d1bf56fa7309b5b84d2ba204f638232e07ad972b4af60fc4394e",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "e-shop-tray/src/managedPrintChildIdentity.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "160a06d0c42126053993cde50400b78d6178a3b30055af8c23245d4ea2044da8",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "e-shop-tray/network-addon/main.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "593a04218bbcec0268703fc5fe4775a55f2965f0c000f43db95b0edf38143886",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/build/installer.nsh",
+      "unchangedFromProductB3": false,
+      "sha256": "37493392069326a76fb1276f20a75d9112ba8e4767ee752f21d9edcde94d663f",
+      "scope": "component-version-only NSIS change"
+    },
+    {
+      "path": "desktop/build/current-user-mode.nsh",
+      "unchangedFromProductB3": true,
+      "sha256": "1942e4871bf2984ea1ed773fdf6329edda341b4415f4dc8bb0436ecdd2ab84f9",
+      "scope": "frozen core/P1/P3"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbIdentityScript.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "d0c2a63dbf79d2824a51b6364abfd2b61e88613a626cdf7d027a3af947322780"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbQueueDiscovery.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "2c110763b00dccb50dc338d204e47ae9032386211036e2866a80a3c7baf0500f"
+    },
+    {
+      "path": "desktop/src/main/printing/windowsUsbSpoolerScript.ts",
+      "unchangedFromProductB3": true,
+      "sha256": "d2eecd58ed86c4c48fa32e26eb206460d4467e77fab936997788c3c160c0357f"
+    }
+  ],
+  "nsisMeaning": "Only three exact embedded Addon filename/version substitutions13\u219214; lifecycle, UAC/owner/rollback behavior unchanged."
+}

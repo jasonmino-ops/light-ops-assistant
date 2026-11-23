@@ -1,0 +1,7 @@
+# Fresh-context independent RC5 Foundation review
+
+Reviewer /root/rc5_foundation_exact_review; sealed source9bd9b4719c16467efd1f458f4291d15b9a49cddc. LimitedPASS for source/preparation, not activeadmission/build/Claude/FIELD/CommercialREADY/CLOSED. Fresh-context readonly, no edits/commit/network/device/mutatingtests.
+
+Verifiedsixcandidatehashes/51Producthashes/3locks/12frozengroups, actualAddonrc14 b007.../manifest80097..., Providerexact7785 33source/79artifactfiles. Payload7d510be8791a1b0ac81af583d46cb2ce972c39cd748190a4f8b6afc869ce2a85; snapshot14b434860ab36968ef6935b0d07e48c1dbab897b3cddabf8ab08cd5a1448a462 unchanged. Twenty runtime/P1P3/Providerclient/Add-onmainUI surfaces equalProductb3; oldRC1–RC4 policies andoriginalPhase1 inferchannel/builder/writeverifyrefusals unchanged. No additional bypass/architectureissue.
+
+Foundactualfixturepathbug andmissingexpectedProvidersibling; afterminimalfixturefix/exactnewisolatedProviderbuild/rehash, actualFoundation356PASS0FAIL0SKIP,Provider21PASS5SKIP. IndependentreadonlyScope/diffPASS, realactualpolicyrejectsRC5_TRUSTED_RECORD_NOT_REGISTERED. ApprovalPENDING/null, nofakeformalreceipt. FullDesktopwaspendingatreviewerfinalhandoff; executorlateractual977PASS12FAIL3SKIP/all12failureIDsunchanged, notwaived. Additionalreadbackrequestedseparately. All initialFAILs retained. NewexactFounderpersonalFreezeapproval+lawfultrustedregistration/cleansource required beforeoriginalDesktopbuild.

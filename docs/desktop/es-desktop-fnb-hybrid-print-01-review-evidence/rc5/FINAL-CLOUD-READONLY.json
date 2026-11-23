@@ -1,0 +1,20 @@
+{
+  "query": "SELECT clock_timestamp() AS \"observedUtc\",s.code,s.\"printKitchenTicket\",c.\"ownerDeviceId\",c.\"ownerEpoch\",c.\"stateVersion\",c.mode,c.\"leaseExpiresAt\", (SELECT count(*) FROM \"EshopTrayPrintJob\" j WHERE j.\"storeId\"=s.id AND j.status='PENDING') AS \"pendingCount\",(SELECT sum(\"claimAttempt\") FROM \"EshopTrayPrintJob\" j WHERE j.\"storeId\"=s.id AND j.status='PENDING') AS claims,(SELECT sum(\"attemptCount\") FROM \"EshopTrayPrintJob\" j WHERE j.\"storeId\"=s.id AND j.status='PENDING') AS attempts,(SELECT count(*) FROM \"V3PrintExecutionBatch\" b WHERE b.\"storeId\"=s.id AND b.\"expiresAt\">now() AND b.\"revokedAt\" IS NULL) AS \"validBatches\" FROM \"Store\" s JOIN \"V3PrintControlPlane\" c ON c.\"storeId\"=s.id WHERE s.code='ST04C05602';",
+  "source": "Final bounded SELECT only",
+  "rows": [
+    {
+      "observedUtc": "2026-11-23 14:41:24.445521+00",
+      "code": "ST04C05602",
+      "printKitchenTicket": false,
+      "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+      "ownerEpoch": 1,
+      "stateVersion": 4744,
+      "mode": "V3_ACTIVE",
+      "leaseExpiresAt": "2026-10-20 16:05:41.901",
+      "pendingCount": 7,
+      "claims": 0,
+      "attempts": 0,
+      "validBatches": 0
+    }
+  ]
+}

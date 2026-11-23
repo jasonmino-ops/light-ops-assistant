@@ -1,0 +1,11 @@
+{
+  "query": "SELECT clock_timestamp() AS \"observedUtc\",count(*) AS \"exactJobTargetAuditCount\" FROM \"OperationLog\" WHERE \"storeId\"='cmqjgcn05000204jo83w65tja' AND \"targetId\" IN ('cmwsu69ep000f08jzuf976ydq','cmvbx2kkg002g06l3kfxiofo2','cmvb2vz9r001706l0enukk5ka','cmvb2tzu6000u06l0ipxlj18v','cmv9uhgyk000806l8ai460t0e','cmv9u906e000606l3ymf89zx2','cmv9u1fsf000u06jkc2lkghtj');",
+  "source": "Actual additional bounded SELECT; captured after review evidence-limit finding",
+  "rows": [
+    {
+      "observedUtc": "2026-11-23 14:33:47.239842+00",
+      "exactJobTargetAuditCount": 0
+    }
+  ],
+  "physicalTruth": "UNKNOWN; audit count zero is not no-print proof"
+}

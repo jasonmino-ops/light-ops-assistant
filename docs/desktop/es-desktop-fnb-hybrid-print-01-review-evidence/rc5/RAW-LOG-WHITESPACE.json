@@ -1,0 +1,10 @@
+{
+  "rawEvidenceDiffCheckExit": 2,
+  "files": [
+    "COMPILE-FINAL.log",
+    "PROVIDER-1.log",
+    "TYPECHECK-FINAL.log"
+  ],
+  "diagnostic": "new blank line at EOF",
+  "disposition": "Preserve actual compiler/npm raw log bytes and sealed hashes; do not normalize or claim raw evidence diff PASS. Source and authored Markdown diff checks separately PASS."
+}

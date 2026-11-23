@@ -1,0 +1,9 @@
+
+> eshop-windows-provider@0.1.0 package
+> npm run build && node scripts/package-provider.cjs
+
+
+> eshop-windows-provider@0.1.0 build
+> tsc -p tsconfig.build.json
+
+packaged eshop-windows-provider@0.1.0 -> /Users/jason/.codex/worktrees/99a3/eshop-windows-provider/artifacts/eshop-windows-provider

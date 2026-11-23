@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "7785be145d5259991038d17839d322e2694e338c",
+  "sourceFilesVerified": 33,
+  "steps": [
+    {
+      "command": [
+        "npm",
+        "ci"
+      ],
+      "exit": 0,
+      "log": "PROVIDER-0.log"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "type-check"
+      ],
+      "exit": 0,
+      "log": "PROVIDER-1.log"
+    },
+    {
+      "command": [
+        "npm",
+        "test",
+        "--",
+        "--reporter=json",
+        "--outputFile=/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-FNB-HYBRID-PRINT-01/rc5/PROVIDER-TEST.json"
+      ],
+      "exit": 0,
+      "log": "PROVIDER-2.log"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "package"
+      ],
+      "exit": 0,
+      "log": "PROVIDER-3.log"
+    }
+  ],
+  "isolatedNewClone": "/Users/jason/.codex/worktrees/99a3/eshop-windows-provider",
+  "originalProviderUntouched": true,
+  "artifactFilesVerified": 79,
+  "allPinnedArtifactHashesMatch": true,
+  "trackedSourceClean": true
+}

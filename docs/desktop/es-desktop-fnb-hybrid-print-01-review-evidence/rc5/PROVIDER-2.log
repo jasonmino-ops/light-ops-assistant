@@ -1,0 +1,6 @@
+
+> eshop-windows-provider@0.1.0 test
+> vitest run --reporter=json --outputFile=/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-FNB-HYBRID-PRINT-01/rc5/PROVIDER-TEST.json
+
+JSON report written to /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-FNB-HYBRID-PRINT-01/rc5/PROVIDER-TEST.json
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m

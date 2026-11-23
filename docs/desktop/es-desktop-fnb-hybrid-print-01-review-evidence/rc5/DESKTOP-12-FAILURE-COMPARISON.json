@@ -1,0 +1,67 @@
+{
+  "rawStatus": "FAIL_RETAINED",
+  "currentCounts": {
+    "numPassedTests": 977,
+    "numFailedTests": 12,
+    "numPendingTests": 3
+  },
+  "previousRawCounts": {
+    "numPassedTests": 621,
+    "numFailedTests": 12,
+    "numPendingTests": 282
+  },
+  "previousEvidenceSha256": "eec76c9ebe1b699f6f3936e2580ca3dc79d1bcc3855c46d4ae05d35ee6d7e42b",
+  "currentEvidenceSha256": "c66fa1b04816fca0be52cb951b9ccebb99d3b2bc25b5116bb34a282056273646",
+  "same12FailureIdentities": true,
+  "currentFailures": [
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy accepts only the exact authorized frozen-boundary successor bytes"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy keeps desktop/package.json as the unique Desktop version source"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects arbitrary extra files as unexpected published assets"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects builder-debug.yml as an unexpected published asset"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects duplicate asset filenames in release directories"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects missing allowlisted published assets"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects signed-commercial claims during Phase 1"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy rejects tampered assets when SHA manifest no longer matches"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "EP-MB3-07A release foundation policy writes and verifies release provenance plus SHA manifest without secrets"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "risk-based source acceptance policy fails closed when the declared Production SHA is outside current main lineage"
+    },
+    {
+      "file": "tests/release-foundation.test.ts",
+      "test": "risk-based source acceptance policy rejects a historical P2 source pilot after its exact authorization is closed"
+    },
+    {
+      "file": "tests/single-installer-packaging.test.ts",
+      "test": "single installer packaging contract embeds the exact Add-on payload and keeps merchant delivery single-package"
+    }
+  ],
+  "baselineFailureDisposition": "Not waived, no assertion deleted/relaxed; historical phase1/source-acceptance/packaging literal unchanged. Approved version-contract negative tests advance rc5→rc6 with explicit own-receipt rejection retained."
+}
