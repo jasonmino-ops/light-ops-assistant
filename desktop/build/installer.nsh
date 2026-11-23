@@ -653,7 +653,7 @@ FunctionEnd
 !macro eshopVerifyAddonPrerequisite
   !insertmacro eshopVerifyAddonRegistration prepared
   IfFileExists "$SMPROGRAMS\店小二\管理与维护\Network 打印设置.lnk" 0 eshopAddonPrerequisiteMissing
-  IfFileExists "$SMPROGRAMS\店小二\卸载 Network Print.lnk" 0 eshopAddonPrerequisiteMissing
+  IfFileExists "$SMPROGRAMS\店小二\管理与维护\卸载 Network Print.lnk" 0 eshopAddonPrerequisiteMissing
   Goto eshopAddonPrerequisiteVerified
   eshopAddonPrerequisiteMissing:
     DetailPrint "The Add-on prerequisite management entries are incomplete. Desktop was not replaced."
@@ -668,8 +668,8 @@ FunctionEnd
   !insertmacro eshopVerifyAddonRegistration complete
   IfFileExists "$DESKTOP\店小二收银.lnk" 0 eshopNetworkAddonLifecycleMissing
   IfFileExists "$SMPROGRAMS\店小二\管理与维护\Network 打印设置.lnk" 0 eshopNetworkAddonLifecycleMissing
-  IfFileExists "$SMPROGRAMS\店小二\Desktop 门店绑定.lnk" 0 eshopNetworkAddonLifecycleMissing
-  IfFileExists "$SMPROGRAMS\店小二\卸载 Network Print.lnk" 0 eshopNetworkAddonLifecycleMissing
+  IfFileExists "$SMPROGRAMS\店小二\管理与维护\Desktop 门店绑定.lnk" 0 eshopNetworkAddonLifecycleMissing
+  IfFileExists "$SMPROGRAMS\店小二\管理与维护\卸载 Network Print.lnk" 0 eshopNetworkAddonLifecycleMissing
   Goto eshopNetworkAddonLifecycleVerified
   eshopNetworkAddonLifecycleMissing:
     DetailPrint "The managed Network Print Add-on lifecycle artifacts are incomplete. Stopping."

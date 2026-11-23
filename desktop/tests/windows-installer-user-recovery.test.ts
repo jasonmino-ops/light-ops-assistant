@@ -216,11 +216,11 @@ class Installer {
     for (const [key, value] of [['InstallLocation', '${ESHOP_NETWORK_ADDON_ROOT}'], ['KeepShortcuts', 'true'], ['ShortcutName', 'E-Shop Network Print Add-on']]) this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_INSTALL_REGISTRY_KEY}', key, value)
     this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'UninstallString', '"${ESHOP_NETWORK_ADDON_UNINSTALLER}" /currentuser')
     this.setReg('HKCU', '${ESHOP_NETWORK_ADDON_UNINSTALL_REGISTRY_KEY}', 'DisplayVersion', '${ESHOP_NETWORK_ADDON_VERSION}')
-    for (const f of ['${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe', '${ESHOP_NETWORK_ADDON_UNINSTALLER}', '$SMPROGRAMS\\店小二\\管理与维护\\Network 打印设置.lnk', '$SMPROGRAMS\\店小二\\卸载 Network Print.lnk']) this.files.add(this.value(f))
+    for (const f of ['${ESHOP_NETWORK_ADDON_ROOT}\\E-Shop-Network-Print-Addon.exe', '${ESHOP_NETWORK_ADDON_UNINSTALLER}', '$SMPROGRAMS\\店小二\\管理与维护\\Network 打印设置.lnk', '$SMPROGRAMS\\店小二\\管理与维护\\卸载 Network Print.lnk']) this.files.add(this.value(f))
     if (!prerequisite) this.publishBusinessLinks()
   }
   publishBusinessLinks() {
-    for (const f of ['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk']) this.files.add(this.value(f))
+    for (const f of ['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\管理与维护\\Desktop 门店绑定.lnk']) this.files.add(this.value(f))
   }
   // Simulate only builder's documented file/registration effects immediately
   // before customInstall (installSection.nsh: registryAddInstallInfo then hook).
@@ -430,7 +430,7 @@ describe('RC2 no-legacy clean installation and final acceptance fault injection'
   it('prepares management only without any Desktop, and publishes business links only after actual payload registration', () => {
     const vm = clean(); vm.run('customInit'); vm.prepare()
     expect(vm.files.has(vm.value('$DESKTOP\\店小二收银.lnk'))).toBe(false)
-    expect(vm.files.has(vm.value('$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk'))).toBe(false)
+    expect(vm.files.has(vm.value('$SMPROGRAMS\\店小二\\管理与维护\\Desktop 门店绑定.lnk'))).toBe(false)
     expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'Managed')).toBe('')
     expect(vm.reg('${ESHOP_NETWORK_ADDON_MARKER_KEY}', 'PendingVersion')).not.toBe('')
     vm.installDesktopPayload(); vm.run('customInstall')
@@ -478,7 +478,7 @@ describe('RC2 no-legacy clean installation and final acceptance fault injection'
     expect(() => vm.prepare()).toThrow('QUIT:40')
     expect(vm.registry).toEqual(registry); expect(vm.files).toEqual(files)
   })
-  it.each(['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\Desktop 门店绑定.lnk'])('does not accept a final helper that returns success without required artifact %s', file => {
+  it.each(['$DESKTOP\\店小二收银.lnk', '$SMPROGRAMS\\店小二\\管理与维护\\Desktop 门店绑定.lnk'])('does not accept a final helper that returns success without required artifact %s', file => {
     const vm = clean(); vm.prepare(); vm.installDesktopPayload(); vm.publishBusinessLinks = () => {}
     expect(() => vm.run('customInstall')).toThrow('QUIT:34')
     expect(vm.files.has(vm.value(file))).toBe(false)
