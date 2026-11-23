@@ -1,0 +1,40 @@
+using System;using System.Runtime.InteropServices;using System.Security.Principal;using System.Security.AccessControl;using System.ComponentModel;using System.Collections.Generic;
+public static class Rc2PrivateTokenAccess {
+ [StructLayout(LayoutKind.Sequential)] struct TRUSTEE {public IntPtr MultipleTrustee;public int MultipleTrusteeOperation,TrusteeForm,TrusteeType;public IntPtr Name;}
+ [StructLayout(LayoutKind.Sequential)] struct EXPLICIT_ACCESS {public uint Permissions;public int Mode;public uint Inheritance;public TRUSTEE Trustee;}
+ [DllImport("advapi32.dll")] static extern uint GetSecurityInfo(IntPtr h,int type,uint flags,out IntPtr owner,out IntPtr group,out IntPtr dacl,out IntPtr sacl,out IntPtr sd);
+ [DllImport("advapi32.dll")] static extern uint SetSecurityInfo(IntPtr h,int type,uint flags,IntPtr owner,IntPtr group,IntPtr dacl,IntPtr sacl);
+ [DllImport("advapi32.dll",CharSet=CharSet.Unicode)] static extern uint SetEntriesInAcl(uint count,ref EXPLICIT_ACCESS entry,IntPtr oldAcl,out IntPtr newAcl);
+ [DllImport("advapi32.dll",SetLastError=true)] static extern bool GetTokenInformation(IntPtr t,int c,IntPtr b,int length,out int n);
+ [DllImport("advapi32.dll")] static extern uint GetSecurityDescriptorLength(IntPtr sd);
+ [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+ static IntPtr Info(IntPtr t,int c) {int n;GetTokenInformation(t,c,IntPtr.Zero,0,out n);if(n<1||n>1048576)throw new Exception("InvalidTokenInfoSize");IntPtr p=Marshal.AllocHGlobal(n);if(!GetTokenInformation(t,c,p,n,out n)){int e=Marshal.GetLastWin32Error();Marshal.FreeHGlobal(p);throw new Win32Exception(e,"TokenInfo"+c);}return p;}
+ static string Sid(IntPtr p) {return new SecurityIdentifier(p).Value;}
+ static string Groups(IntPtr p) {int n=Marshal.ReadInt32(p),offset=IntPtr.Size==8?8:4,size=IntPtr.Size==8?16:8;var r=new List<string>();for(int i=0;i<n;i++){IntPtr a=IntPtr.Add(p,offset+i*size);r.Add(Sid(Marshal.ReadIntPtr(a))+":"+Marshal.ReadInt32(a,IntPtr.Size));}return String.Join(";",r.ToArray());}
+ static string AclBytes(IntPtr p) {if(p==IntPtr.Zero)return "NULL";int n=(ushort)Marshal.ReadInt16(p,2);if(n<8)throw new Exception("InvalidAcl");var b=new byte[n];Marshal.Copy(p,b,0,n);return Convert.ToBase64String(b);}
+ static string Traits(IntPtr t) {var values=new List<string>();foreach(int c in new int[]{1,2,3,4,5,6,8,10,11,12,20,25,26,27}){IntPtr p=Info(t,c);try{string v;if(c==1||c==4||c==5||c==25)v=Sid(Marshal.ReadIntPtr(p));else if(c==2||c==11)v=Groups(p);else if(c==6)v=AclBytes(Marshal.ReadIntPtr(p));else if(c==3){var a=new List<string>();for(int i=0;i<Marshal.ReadInt32(p);i++)a.Add(Marshal.ReadInt64(p,4+i*12)+":"+Marshal.ReadInt32(p,12+i*12));v=String.Join(";",a.ToArray());}else if(c==10)v=Marshal.ReadInt64(p)+":"+Marshal.ReadInt64(p,8);else v=Marshal.ReadInt32(p).ToString();values.Add(c+"="+v);}finally{Marshal.FreeHGlobal(p);}}return String.Join("|",values.ToArray());}
+ static RawSecurityDescriptor Descriptor(IntPtr t) {IntPtr o,g,d,s,sd=IntPtr.Zero;uint e=GetSecurityInfo(t,6,0x17,out o,out g,out d,out s,out sd);if(e!=0)throw new Win32Exception((int)e,"ReadPrivateTokenDescriptor");try{int n=checked((int)GetSecurityDescriptorLength(sd));if(n<20||n>1048576)throw new Exception("InvalidDescriptorSize");byte[] b=new byte[n];Marshal.Copy(sd,b,0,n);return new RawSecurityDescriptor(b,0);}finally{if(sd!=IntPtr.Zero)LocalFree(sd);}}
+ static string Ace(GenericAce a){byte[] b=new byte[a.BinaryLength];a.GetBinaryForm(b,0);return Convert.ToBase64String(b);}
+ static string Acl(RawAcl a){if(a==null)return "NULL";byte[] b=new byte[a.BinaryLength];a.GetBinaryForm(b,0);return Convert.ToBase64String(b);}
+ public static Dictionary<string,object> PrepareOnlyNewPrivateToken(IntPtr original,IntPtr restricted) {
+  string pinned="S-1-5-21-2940716421-1445443513-1004396770-500";
+  IntPtr a=Info(original,10),b=Info(restricted,10);try{if(Marshal.ReadInt64(a)==Marshal.ReadInt64(b))throw new Exception("RefuseOriginalTokenObject");}finally{Marshal.FreeHGlobal(a);Marshal.FreeHGlobal(b);}
+  if(new WindowsIdentity(original).User.Value!=pinned||new WindowsIdentity(restricted).User.Value!=pinned)throw new Exception("PrivateTokenSidMismatch");
+  string originalTraits=Traits(original),privateTraits=Traits(restricted);var originalSd=Descriptor(original);var before=Descriptor(restricted);
+  if(before.DiscretionaryAcl==null)throw new Exception("NullPrivateTokenDacl");
+  foreach(GenericAce ace in before.DiscretionaryAcl){var k=ace as KnownAce;if(k!=null&&k.SecurityIdentifier.Value==pinned)throw new Exception("UnexpectedExistingPrivateSidAce");}
+  var ownSid=new SecurityIdentifier(pinned);byte[] sidBytes=new byte[ownSid.BinaryLength];ownSid.GetBinaryForm(sidBytes,0);IntPtr sid=Marshal.AllocHGlobal(sidBytes.Length),sd=IntPtr.Zero,newAcl=IntPtr.Zero;
+  try{Marshal.Copy(sidBytes,0,sid,sidBytes.Length);IntPtr o,g,d,s;uint e=GetSecurityInfo(restricted,6,4,out o,out g,out d,out s,out sd);if(e!=0)throw new Win32Exception((int)e,"ReadNewPrivateDacl");
+   var entry=new EXPLICIT_ACCESS{Permissions=0xf01ff,Mode=1,Inheritance=0,Trustee=new TRUSTEE{MultipleTrustee=IntPtr.Zero,MultipleTrusteeOperation=0,TrusteeForm=0,TrusteeType=1,Name=sid}};
+   e=SetEntriesInAcl(1,ref entry,d,out newAcl);if(e!=0)throw new Win32Exception((int)e,"MergeNewPrivateDacl");
+   // The only write: DACL on this proven distinct, newly-created private token.
+   // No OWNER/GROUP/SACL/MIC/defaultDACL/original-token changes or privileges.
+   e=SetSecurityInfo(restricted,6,4,IntPtr.Zero,IntPtr.Zero,newAcl,IntPtr.Zero);if(e!=0)throw new Win32Exception((int)e,"SetNewPrivateDacl");
+  }finally{if(newAcl!=IntPtr.Zero)LocalFree(newAcl);if(sd!=IntPtr.Zero)LocalFree(sd);Marshal.FreeHGlobal(sid);}
+  var after=Descriptor(restricted);var highAfter=Descriptor(original);
+  if(originalTraits!=Traits(original)||privateTraits!=Traits(restricted)||originalSd.GetSddlForm(AccessControlSections.All)!=highAfter.GetSddlForm(AccessControlSections.All))throw new Exception("TokenSemanticDrift");
+  if(before.Owner.Value!=after.Owner.Value||before.Group.Value!=after.Group.Value||before.ControlFlags!=after.ControlFlags||Acl(before.SystemAcl)!=Acl(after.SystemAcl)||after.DiscretionaryAcl==null||after.DiscretionaryAcl.Count!=before.DiscretionaryAcl.Count+1)throw new Exception("PrivateDescriptorBoundaryDrift");
+  var old=new List<string>();foreach(GenericAce x in before.DiscretionaryAcl)old.Add(Ace(x));int added=0;foreach(GenericAce x in after.DiscretionaryAcl){if(old.Remove(Ace(x)))continue;var c=x as CommonAce;if(c==null||c.AceQualifier!=AceQualifier.AccessAllowed||c.AceFlags!=AceFlags.None||c.SecurityIdentifier.Value!=pinned||c.AccessMask!=0xf01ff)throw new Exception("UnexpectedAddedAce");added++;}if(added!=1||old.Count!=0)throw new Exception("OriginalAceChanged");
+  return new Dictionary<string,object>{{"objectDistinct",true},{"originalUnchanged",true},{"privateTraitsUnchanged",true},{"privateTraits",privateTraits},{"beforeSddl",before.GetSddlForm(AccessControlSections.All)},{"afterSddl",after.GetSddlForm(AccessControlSections.All)},{"addedSid",pinned},{"addedMask",0xf01ff},{"onlyNewPrivateObjectDaclWritten",true}};
+ }
+}

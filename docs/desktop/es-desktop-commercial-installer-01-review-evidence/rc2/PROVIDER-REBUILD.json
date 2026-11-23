@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "7785be145d5259991038d17839d322e2694e338c",
+  "sourceFileCount": 33,
+  "artifactFileCount": 79,
+  "sourceMatches": true,
+  "artifactMatches": true,
+  "artifactMappingSha256": "8a408f69e62a811ea4e8349148f46968c6519120e08e3f50bbd265ae00d1e3e1",
+  "tests": {
+    "numPassedTests": 21,
+    "numFailedTests": 0,
+    "numPendingTests": 5
+  }
+}

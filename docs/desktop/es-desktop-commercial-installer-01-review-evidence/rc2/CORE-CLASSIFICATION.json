@@ -1,0 +1,17 @@
+{
+  "classification": "PRE_EXISTING_TEST_INVENTORY_OMISSION",
+  "result": "BLOCKED_NOT_PASS",
+  "blockingTest": "tests/cashier-large-cart-query.test.cjs",
+  "coreExecuted": false,
+  "integrationExecuted": false,
+  "sameAsBaseline": "f7ae9e197d04bed76a45c10206129f9e97bcbf8f",
+  "unchangedFileSha256": {
+    "scripts/test/run-root-full-suite.mjs": "58d38e5a58fc6b76f5aa5fa74e2d000b354378992de5eec880cdd3bf1a35f221",
+    "scripts/test/manifests/root-core-tests.json": "937428edcf7cc1ec61dc811a9eb365d9e5f5f824bfea40521f63124081dadde9",
+    "scripts/test/manifests/root-integration-tests.json": "8c855abc582121055bc5c48be944fb8c08be3e081695ea18cdd527747c7145e9",
+    "tests/cashier-large-cart-query.test.cjs": "921e54f9e65ad15cda09a25b7a5e88a3345f5c2928c062997bf35d6166e5795e"
+  },
+  "guardRelaxed": false,
+  "testsDeleted": false,
+  "canonicalLog": "/Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/RC2/ROOT-CORE.log"
+}

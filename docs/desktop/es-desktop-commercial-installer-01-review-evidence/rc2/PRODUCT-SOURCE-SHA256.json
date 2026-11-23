@@ -1,0 +1,26 @@
+{
+  "productCommit": "e14d1348cc11a540f2a82f9f52392e67d30fce79",
+  "metadataCommit": "14d42e0b8bd2a828438e0d6ae09ad580a0326f4d",
+  "files": {
+    "desktop/build/installer.nsh": "907fc6489156820091601f22face24545214005ba78db9e0331564e2c27ac82c",
+    "desktop/electron-builder.yml": "567502b966b3eceec5c59ab9ad30479d9ffa3b38adc433e5eb82ea5486e0afd7",
+    "desktop/package-lock.json": "ae490c70c32e9134383ea71a4517fa31775ef0030c63e63be8507478a72a1d0b",
+    "desktop/package.json": "fc7ada30768278627ca493c1de76c7baf737ef84ec693225cde02223044b5661",
+    "desktop/scripts/build-single-installer.mjs": "0b13cead39b3284decbb4422fd8455fbe73f5606f9c645088a0590f3f67c5e0e",
+    "desktop/scripts/desktop-nsis-profile.mjs": "ebae08fb482b96ac7b0a49372c2d610c0b0bdbab4f2d86b40175569dddca9a62",
+    "desktop/scripts/single-installer-contract.mjs": "cf99d8f5c86863661d5c13c001c5270d8d4efcb5a1917a72912864204237be49",
+    "desktop/scripts/verify-single-installer.mjs": "9c9d088b3ba83191121a7b9a3d2f6d39eb1ffd79d88a7241d305ede6b8b84315",
+    "desktop/tests/desktop-nsis-profile.test.ts": "4a0c4cc663c73c6d0918b791b8288bea1e99386f961a83a79f2dc4dac2124aff",
+    "desktop/tests/rc1-foundation-policy.test.ts": "a5f4cd83d8e2daa5fc64c298a8505432e9591e579f24b1a3e57a654aea38d4b9",
+    "desktop/tests/single-installer-packaging.test.ts": "720552eaddfc3d6a271b4fd3bcce6a673046cb31e642e49ba6b715ed5faa057a",
+    "desktop/tests/windows-installer-user-recovery.test.ts": "c9b24e7509c8ee3ad321340e380688df3c60ae1f5716f6c83b52fc91a1f518e4",
+    "e-shop-tray/network-addon/installer.nsh": "3d0c6e75251102ef98ada77554c3d10cfbd75b93165f9ec6e2a8f7de3dc4b0b0",
+    "e-shop-tray/network-addon/main.ts": "990aa0862d5e72e97150933fcf33f611e1f5ff35fa03015fb5e5c17cf8659ff2",
+    "e-shop-tray/network-addon/shortcutLifecycle.ts": "74071c0f5119feb61d4d3957666f5deb5022c5b4360d62bf8a26fef758e4b4a3",
+    "e-shop-tray/network-addon/shortcutWindows.ts": "115c18e7d1dc6edb54b0d01f71cc309b2d87b369d1640b8c55d059548221af2f",
+    "e-shop-tray/scripts/build-network-addon.mjs": "3c4c549e4a8e046f50aa3ccd7c3508ef3eaaa88793d87648433dc32ff74ee947",
+    "e-shop-tray/tests/network-addon-shortcut-windows.test.ts": "3424a08e49f03bec1539ccb368911855562a644557e806d0a54bd172e30e7448",
+    "e-shop-tray/tests/network-addon-shortcuts.test.ts": "9b052ca4489a78b8db7a03d4c9a21ecffeddac9f812c985fad425466d304e462",
+    "e-shop-tray/tests/network-addon.test.ts": "55659eeb2a0df7ec72029a1b78e5633b9ad5b523888adb2476cf7d01c1b99551"
+  }
+}

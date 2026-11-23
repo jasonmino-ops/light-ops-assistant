@@ -1,0 +1,26 @@
+{
+  "target": "V727/100.108.88.51/PC-20260119FZUI",
+  "executedProbe": "UNCHANGED_HARNESS_READ_ONLY_OWN_TOKEN_ACCESS",
+  "probeExit": 0,
+  "taskRemovalVerified": true,
+  "nonElevatedBoundaryPass": true,
+  "freshSelfAccess": {
+    "TOKEN_QUERY": true,
+    "TOKEN_DUPLICATE": true,
+    "TOKEN_ASSIGN_PRIMARY": true,
+    "TOKEN_ADJUST_DEFAULT": false,
+    "READ_CONTROL": true,
+    "TOKEN_ALL_ACCESS": false
+  },
+  "failedError": 5,
+  "objectLabel": "Medium NW",
+  "newPrivateDaclCandidate": {
+    "sourceReview": "PASS",
+    "executionAuthorization": "UNKNOWN_NOT_EXECUTED",
+    "nativeCompile": "NOT_RUN",
+    "nativeExecution": "NOT_RUN",
+    "scope": "one newly-created distinct private token object DACL; exact current SID access only; preserve original token/system permissions"
+  },
+  "installerExecutedInRC2": false,
+  "realPrinting": false
+}

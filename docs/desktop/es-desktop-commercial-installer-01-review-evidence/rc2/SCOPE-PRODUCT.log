@@ -1,0 +1,21 @@
+desktop/build/installer.nsh ALLOWED
+desktop/electron-builder.yml ALLOWED
+desktop/package-lock.json ALLOWED
+desktop/package.json ALLOWED
+desktop/scripts/build-single-installer.mjs ALLOWED
+desktop/scripts/desktop-nsis-profile.mjs ALLOWED
+desktop/scripts/single-installer-contract.mjs ALLOWED
+desktop/scripts/verify-single-installer.mjs ALLOWED
+desktop/tests/desktop-nsis-profile.test.ts ALLOWED
+desktop/tests/rc1-foundation-policy.test.ts ALLOWED
+desktop/tests/single-installer-packaging.test.ts ALLOWED
+desktop/tests/windows-installer-user-recovery.test.ts ALLOWED
+e-shop-tray/network-addon/installer.nsh ALLOWED
+e-shop-tray/network-addon/main.ts ALLOWED
+e-shop-tray/network-addon/shortcutLifecycle.ts ALLOWED
+e-shop-tray/network-addon/shortcutWindows.ts ALLOWED
+e-shop-tray/scripts/build-network-addon.mjs ALLOWED
+e-shop-tray/tests/network-addon-shortcut-windows.test.ts ALLOWED
+e-shop-tray/tests/network-addon-shortcuts.test.ts ALLOWED
+e-shop-tray/tests/network-addon.test.ts ALLOWED
+PASS

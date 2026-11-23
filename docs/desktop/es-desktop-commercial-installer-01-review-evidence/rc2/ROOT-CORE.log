@@ -1,0 +1,41 @@
+SUITE_START	root-top-level	lane=AGGREGATE	expected=128	head=971797178e5c3927d9b0766893a814cca39c8ab8
+SUITE_SUMMARY	root-top-level	expected=128	collected=0	executed=0	pass=0	fail=0	known=0	new=0	recovered=0	known_environment_blocked=0	environment_failures=0	unassigned=1	duplicate=0	environment=BLOCKED	overall=BLOCKED
+
+ROOT-TOP-LEVEL SUMMARY
+FULL SUITE STATUS: BLOCKED
+Expected: 128
+Collected: 0
+Executed: 0
+Passed: 0
+Failed: 0
+Known Failures: 0
+New Failures: 0
+Recovered Failures: 0
+Known but Environment Blocked: 0
+Skipped / Not Collected: 0 / 128
+Environment Failures: 0
+TEST ENVIRONMENT HEALTH: BLOCKED
+OVERALL STATUS: BLOCKED
+EXIT CODE: 2
+Known Failures:
+- NONE
+New Failures:
+- NONE
+Recovered Failures:
+- NONE
+Known but Environment Blocked:
+- NONE
+Skipped:
+- NONE
+Uncollected:
+- NONE
+Unexpected Collected:
+- tests/cashier-large-cart-query.test.cjs
+Blocking Reasons:
+- MANIFEST/ADDED_UNASSIGNED_TEST: filesystem tests absent from both manifests: tests/cashier-large-cart-query.test.cjs
+- ENVIRONMENT/CORE_LANE_NOT_EXECUTED: CORE lane was not executed
+- ENVIRONMENT/INTEGRATION_LANE_NOT_EXECUTED: INTEGRATION lane was not executed
+EXPECTED DURABLE EVIDENCE PATH: /Users/jason/.codex/worktrees/99a3/light-ops-assistant/docs/change-gates/evidence/ES-ENGINEERING-EVIDENCE-02B/971797178e5c/20261123T041352Z-971797178e5c
+EVIDENCE STATUS: NOT_DURABLE
+RUNTIME EVIDENCE: /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/RC2/ROOT-CORE
+CHECKSUMS: /Users/jason/.codex/worktrees/99a3/light-ops-assistant/.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/RC2/ROOT-CORE/checksums.json
