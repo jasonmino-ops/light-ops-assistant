@@ -1,0 +1,39 @@
+{
+  "originMain": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "admissionCommit": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "exactEightRecordsUnchanged": true,
+  "paths": [
+    {
+      "path": "desktop/scripts/build-single-installer.mjs",
+      "sha256": "0b79ca40e9d0395c91ed517fb553fa5d6c0e26a343635e71450420cf2d8c7cdf"
+    },
+    {
+      "path": "desktop/scripts/release-foundation.mjs",
+      "sha256": "9f043556dedd52c59e63cdd78026614dc94a61c5f6e8c3550dfe17280bbdee42"
+    },
+    {
+      "path": "desktop/scripts/rc4-foundation-policy.mjs",
+      "sha256": "cac3b131e68691120b5e7d1a33acff7edaab3d21860f0c66c84eba738dcd7c5c"
+    },
+    {
+      "path": "desktop/tests/rc3-foundation-policy.test.ts",
+      "sha256": "b36f58f7a0405b7ef8557da18c66e13cd39afc76c3f76461bfcfeff366e65e20"
+    },
+    {
+      "path": "desktop/tests/rc4-foundation-policy.test.ts",
+      "sha256": "d55413061f71a08da4c6207df08a517bff1930431a54ef7b92b623930c210d10"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-rc4-foundation.json",
+      "sha256": "e36037137f291f73acfbd2590be7945e0e3080f7d8e6dc7105cc1895f281cb57"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-rc4-foundation-approval.json",
+      "sha256": "256b9f3d617a5cb519327acd46fe67d5cd6857247215a5904911462b2928dd92"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-rc4-foundation-build-inputs.json",
+      "sha256": "daa61bcd930ccdd30cf05134a99c6dadbab607ed0f248a03be7b70bf1fca52cf"
+    }
+  ]
+}

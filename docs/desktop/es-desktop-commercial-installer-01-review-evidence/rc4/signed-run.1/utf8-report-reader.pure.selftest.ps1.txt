@@ -1,0 +1,15 @@
+# PURE MEMORY ONLY: no files, processes, native methods, tokens or product operations.
+$ErrorActionPreference='Stop'
+$utf8=New-Object Text.UTF8Encoding($false,$true)
+$legacy=[Text.Encoding]::GetEncoding(936)
+$cases=@()
+foreach($title in @('E-Shop Desktop','店小二助手','店小二 "收银"')){
+ $raw=([ordered]@{windowTitle=$title;status='CURRENT_STATE_STARTUP_OBSERVED'}|ConvertTo-Json -Compress)
+ $bytes=$utf8.GetBytes($raw);$good=$utf8.GetString($bytes)|ConvertFrom-Json
+ if($good.windowTitle -cne $title -or $good.status -cne 'CURRENT_STATE_STARTUP_OBSERVED'){throw 'StrictUtf8RoundtripFailed'}
+ $legacyCorrupt=$false;$legacyResult='CORRECT_ASCII'
+ try{$bad=$legacy.GetString($bytes)|ConvertFrom-Json;if($bad.windowTitle -cne $title){$legacyCorrupt=$true;$legacyResult='TITLE_CORRUPTED'}}catch{$legacyCorrupt=$true;$legacyResult='JSON_REJECTED'}
+ if($title -cne 'E-Shop Desktop' -and !$legacyCorrupt){throw 'LegacyUnicodeDefectNotReproduced'}
+ $cases+=@{status='PASS';strictUtf8Correct=$true;legacyResult=$legacyResult;unicode=($title -cne 'E-Shop Desktop')}
+}
+[ordered]@{suite='RC4_UTF8_REPORT_READER_PURE_MEMORY';passed=$cases.Count;cases=$cases;filesAccessed=$false;processesLaunched=$false;nativeInvoked=$false;originalParentRerun=$false}|ConvertTo-Json -Depth 5 -Compress

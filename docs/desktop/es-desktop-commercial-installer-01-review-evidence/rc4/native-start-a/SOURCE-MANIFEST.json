@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "purpose": "EXACT_RC4_STARTUP_WITH_EXISTING_ST04_IDENTITY_NO_PRINT",
+  "status": "SOURCE_CANDIDATE_NOT_RUN",
+  "installerSha256": "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+  "taskRoot": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Start-20261123-A",
+  "nonce": "RC4-START-20261123-A",
+  "sources": {
+    "harness.cs.txt": "e6f604259e32b382045b5055e16437532d8791e171d398656d53925a2d4f5c27",
+    "token-access.cs.txt": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122",
+    "child.ps1.txt": "2037360d034289c6091f13b1262e54a04d3654a5cbdbf02563ad838a5963c353",
+    "broker.ps1.txt": "ab4775d08b77dc0f0df150ecaf0d0df9d76d9862a6d5a7359ae44c454c35caa4",
+    "parent.ps1.txt": "3c5748305b1eaeff88708b9cacea973a7ced1adb450744a55de0430de9bcae7b"
+  },
+  "privateTokenMechanismUnchanged": true,
+  "allowedRuntimeWrites": "Existing Founder bounded normal device auth/POS/PrintChild audit/local encrypted state only; separate fresh cloud/noendpoint preflight required by executor",
+  "forbidden": [
+    "print",
+    "printer discovery/connection",
+    "V3 owner/lease/mode lifecycle",
+    "orders/payment/stock/merchantconfig",
+    "UAC/account/system/profileACL/originaltoken changes",
+    "retry/kill after resume"
+  ],
+  "realNonAdminAccount": "NOT_VERIFIED",
+  "nativeParserCompile": "PENDING",
+  "independentReview": "PENDING"
+}

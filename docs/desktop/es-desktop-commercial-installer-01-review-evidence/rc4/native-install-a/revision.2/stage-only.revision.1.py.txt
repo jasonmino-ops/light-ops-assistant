@@ -1,0 +1,35 @@
+from pathlib import Path
+import json,hashlib,subprocess,base64
+candidate=Path('docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2')
+manifest=candidate/'SOURCE-MANIFEST.json'
+sha=lambda b:hashlib.sha256(b).hexdigest()
+assert sha(manifest.read_bytes())=='433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1'
+m=json.loads(manifest.read_text());names=['parent.ps1.txt','broker.ps1.txt','child.ps1.txt','core.ps1.txt','native.ps1.txt','harness.cs.txt','token-access.cs.txt']
+for name in names:assert sha((candidate/name).read_bytes())==m['runtimeSourcesSha256'][name]
+installer=Path('/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.4/E-Shop-Desktop-Setup-0.3.0-rc.4-win-x64.exe');assert sha(installer.read_bytes())=='6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9'
+root=r'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Install-20261123-A'
+ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51']
+def remote(source):
+ r=subprocess.run(ssh+['powershell.exe -NoProfile -NonInteractive -Command -'],input=("[Console]::OutputEncoding=[Text.Encoding]::UTF8\ntry {\n"+source+"\n} catch {[Console]::Error.WriteLine('STAGE_FAILED_OR_UNKNOWN');exit 1}\n\n").encode(),capture_output=True,timeout=50)
+ assert r.returncode==0,r.stderr.decode('utf8','replace')[-1500:]
+ return r.stdout
+create=r'''$ErrorActionPreference='Stop';if($env:COMPUTERNAME -cne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or ![Environment]::Is64BitOperatingSystem){throw 'TargetRejected'}
+$root='ROOT';$p=$root;while($p){if(Test-Path -LiteralPath $p){if(([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'ReparseRejected'}};$p=[IO.Path]::GetDirectoryName($p)}
+if(Test-Path -LiteralPath $root){throw 'RefuseExistingTaskRoot_NoRetryOrOverwrite'}
+$null=New-Item -ItemType Directory -Path $root -ErrorAction Stop
+'''.replace('ROOT',root)
+remote(create)
+for name in names:
+ alias=name.removesuffix('.txt');b=(candidate/name).read_bytes()
+ source="$ErrorActionPreference='Stop';$bytes=[Convert]::FromBase64String('"+base64.b64encode(b).decode()+"');$f=[IO.File]::Open('"+root+'\\'+alias+"',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$f.Write($bytes,0,$bytes.Length);$f.Flush($true)}finally{$f.Dispose()}"
+ remote(source)
+# This destination is in the new task-owned root. Never use existing roots/files.
+r=subprocess.run(['scp','-q','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',str(installer),'Administrator@100.108.88.51:'+root.replace('\\','/')+'/'+installer.name],capture_output=True,timeout=240);assert r.returncode==0,r.stderr.decode('utf8','replace')[-1500:]
+checks={n.removesuffix('.txt'):m['runtimeSourcesSha256'][n] for n in names};checks[installer.name]=m['installerSha256']
+verify=r'''$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$root='ROOT';$expected='CHECKS'|ConvertFrom-Json;$rows=@();$files=@(Get-ChildItem -LiteralPath $root -Force);if($files.Count -ne @($expected.PSObject.Properties).Count){throw 'StageCountRejected'}
+foreach($e in $expected.PSObject.Properties){$f=Join-Path $root $e.Name;if(!(Test-Path -LiteralPath $f -PathType Leaf) -or (([IO.File]::GetAttributes($f) -band [IO.FileAttributes]::ReparsePoint) -ne 0)){throw 'StagePathRejected'};$h=(Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant();if($h -cne $e.Value){throw 'StageHashRejected'};$rows+=@{name=$e.Name;sha256=$h;bytes=(Get-Item -LiteralPath $f).Length}}
+[pscustomobject]@{status='CREATE_NEW_STAGE_VERIFIED_NOT_EXECUTED';utc=[DateTime]::UtcNow.ToString('o');host=$env:COMPUTERNAME;root=$root;files=$rows;installationExecuted=$false}|ConvertTo-Json -Depth 5 -Compress
+'''.replace('ROOT',root).replace('CHECKS',json.dumps(checks,separators=(',',':')))
+out=remote(verify);receipt=json.loads(out.decode('utf-8-sig'));assert receipt['status']=='CREATE_NEW_STAGE_VERIFIED_NOT_EXECUTED' and receipt['host']=='PC-20260119FZUI' and receipt['root']==root and receipt['installationExecuted'] is False;assert len(receipt['files'])==8 and {x['name']:x['sha256'] for x in receipt['files']}==checks;assert next(x['bytes'] for x in receipt['files'] if x['name']==installer.name)==310668112;dest=Path('.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PHASE2/RC4-INSTALL-A2-STAGE.json');assert not dest.exists();dest.write_bytes(out);print(out.decode('utf-8-sig'))
+# Deliberately no parent/task/controller/installer invocation here.

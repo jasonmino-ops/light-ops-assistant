@@ -1,0 +1,9 @@
+{
+  "reviewer": "/root/rc2_native_installation_review",
+  "reviewType": "Independent Codex read-only final consistency review",
+  "result": "LIMITED_PASS",
+  "reportSha256": "b4c02c34ff02f06c1d4e1d5f5948a0a24a94ae6d06761a1349fa0c0f96817aa5",
+  "reviewTranscriptionSha256": "0fbdb29f6a1164b81099ca5f06a1228f225ab38f8605a45e96d29da9f6e458c3",
+  "scope": "Corrected sealed-profile wording and transcription of handoff/POS, installation UNKNOWN, outer FAIL and human UI limits. Governance paragraph separately attributed, not revalidated by this final limited check.",
+  "reviewerChangedFilesOrDevices": false
+}

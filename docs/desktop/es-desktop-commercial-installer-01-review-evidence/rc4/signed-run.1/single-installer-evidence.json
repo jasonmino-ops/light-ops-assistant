@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "productCandidateCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+  "governanceHeadCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+  "desktop": {
+    "version": "0.3.0-rc.4",
+    "sourceCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+    "installerSha256": "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+    "installer": "E-Shop-Desktop-Setup-0.3.0-rc.4.exe"
+  },
+  "addon": {
+    "version": "0.1.0-commercial-rc.13",
+    "sourceCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+    "installerFile": "E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe",
+    "installerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+    "testOnly": true,
+    "releaseReady": false
+  },
+  "embedded": {
+    "schemaVersion": 1,
+    "product": "E-Shop Desktop Single Installer",
+    "desktopVersion": "0.3.0-rc.4",
+    "desktopSourceCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+    "productCandidateCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+    "governanceHeadCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+    "addon": {
+      "product": "E-Shop Network Print Add-on (TEST ONLY)",
+      "version": "0.1.0-commercial-rc.13",
+      "sourceCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+      "installerFile": "E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe",
+      "installerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+      "testOnly": true,
+      "releaseReady": false,
+      "published": false
+    },
+    "merchantDelivery": "single-desktop-installer",
+    "addonRuntime": "separate-process"
+  },
+  "delivery": "single-desktop-installer"
+}

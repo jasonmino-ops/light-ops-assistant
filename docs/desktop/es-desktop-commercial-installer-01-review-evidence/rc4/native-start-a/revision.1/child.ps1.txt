@@ -1,0 +1,56 @@
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC4-Start-20261123-A'
+function Read-Sealed([string]$name,[string]$sha){$bytes=[IO.File]::ReadAllBytes((Join-Path $root $name));$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -ne $sha){throw 'InputSourceSHARejected'};return (New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)}
+Add-Type -AssemblyName System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition (Read-Sealed 'harness.cs' 'e6f604259e32b382045b5055e16437532d8791e171d398656d53925a2d4f5c27')
+if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')){throw 'RefuseExistingChildReport'}
+Add-Type -TypeDefinition (Read-Sealed 'token-access.cs' '5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122')
+$r=[Rc1Harness]::Inspect($PID)
+$r['ownTokenAccess']=[Rc2TokenAccess]::QuerySelf()
+[uint32]$shellPid=0;[void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(),[ref]$shellPid)
+$shell=[Rc1Harness]::Inspect($shellPid)
+$identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=New-Object Security.Principal.WindowsPrincipal($identity)
+$admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$registry=@()
+foreach($view in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)) {
+ $base=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+ try {
+  $read=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',$false);if($null -eq $read){throw 'Protected key missing'};$read.Dispose()
+  $denied=$false
+  try {$k=$base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion',[Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,[Security.AccessControl.RegistryRights]::SetValue);if($k){$k.Dispose()}}
+  catch [System.Security.SecurityException] {$denied=$true}
+  catch [System.UnauthorizedAccessException] {$denied=$true}
+  $registry+=@{view=$view.ToString();existingKeyReadable=$true;openWriteDenied=$denied}
+ } finally {$base.Dispose()}
+}
+$r['shell']=$shell;$r['activeConsole']=[Rc1Harness]::WTSGetActiveConsoleSessionId();$r['adminMembership']=$admin;$r['protectedRegistryProbes']=$registry;$r['profile']=$env:USERPROFILE;$r['hkcuReadable']=$null -ne [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software',$false)
+$valid=($r['sid'] -eq 'S-1-5-21-2940716421-1445443513-1004396770-500' -and $r['elevated'] -eq 0 -and $r['uiAccess'] -eq 0 -and $r['integrity'] -eq 'S-1-16-8192' -and $r['tokenType'] -eq 1 -and $r['sid'] -eq $shell['sid'] -and $r['session'] -eq $shell['session'] -and $r['session'] -eq $r['activeConsole'] -and !$admin -and $r['hkcuReadable'] -and @($registry|Where-Object {!$_.openWriteDenied}).Count -eq 0)
+$self=@($r['ownTokenAccess']['freshSelfOpenAttempts']|Where-Object {($_.requestedMask -eq 128 -or $_.requestedMask -eq 983551) -and $_.success});$valid=$valid -and $self.Count -eq 2
+$r['probePass']=$valid;$r['runNonce']='RC4-START-20261123-A'
+$stream=[IO.File]::Open((Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$data=[Text.Encoding]::UTF8.GetBytes(($r|ConvertTo-Json -Depth 8));$stream.Write($data,0,$data.Length)}finally{$stream.Dispose()}
+if(!$valid){exit 90}
+if($env:COMPUTERNAME -ne 'PC-20260119FZUI'){throw 'TargetHostMismatch'}
+$install=Get-Content -LiteralPath 'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Install-20261123-A\CLEAN-INSTALL-RESULT.json' -Raw|ConvertFrom-Json;if($install.installationKind -cne 'FRESH_PROGRAM_WITH_RETAINED_ST04_IDENTITY' -or $install.retirementFinalAuditSha256 -cne 'c1d7217ff5de8ba97f753376da128a6b82b84b8678a45e08a8d124d7c8f15ea6' -or !$install.installerResumed -or $install.status -ne 'InstallerExit=0' -or $install.exitCode -ne 0 -or $install.installerSHA256 -ne '6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9' -or $install.runNonce -ne 'RC4-INSTALL-20261123-A'){throw 'RC4InstallationNotVerified'}
+if(@(Get-ChildItem Env:|Where-Object {$_.Name -match '^(ESHOP|ES_SHOP|E_SHOP)'}).Count -ne 0){throw 'UnexpectedEshopOverride'}
+if(@(Get-CimInstance Win32_Process -ErrorAction Stop|Where-Object {$_.Name -eq 'E-Shop Desktop.exe' -or $_.Name -eq 'E-Shop-Network-Print-Addon.exe'}).Count -gt 0){throw 'UnexpectedExistingProductProcess'}
+$desktop=Join-Path $env:LOCALAPPDATA 'Programs\E-Shop Desktop';$addon=Join-Path $env:LOCALAPPDATA 'Programs\E-Shop-Network-Print-Addon';$data=Join-Path $env:APPDATA 'E-Shop Desktop';$addonData=Join-Path $env:APPDATA 'E-Shop-Network-Print-Addon'
+if((Get-FileHash -LiteralPath (Join-Path $data 'activation\credential.json') -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1dc9ff0a248ba2210063430fb1a214311cfa9d0d7fd655cccde12da1694a0a45'){throw 'ParentCredentialChanged'}
+if((Get-FileHash -LiteralPath (Join-Path $addonData 'managed-print-child.bin') -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fe786e308f4799407bd2be67214efc682534fc8513309ae345d39c0446992362'){throw 'ChildIdentityChangedBeforeStartup'}
+foreach($pair in @(@{relative='activation\installation.json';sha='aa6e857b8f3b2bf722a596e4910aede3936e63fc9d7fc7ae50e08b6d2ec585b6'},@{relative='activation\metadata.json';sha='491af66f2c5dba2faf8a6f32b117dab9bf34f5a9af768da629b01ab718582911'})){if((Get-FileHash -LiteralPath (Join-Path $data $pair.relative) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $pair.sha){throw 'ProtectedPreStartupIdentityChanged'}}
+$meta=[IO.File]::ReadAllText((Join-Path $data 'activation\metadata.json'),[Text.Encoding]::UTF8)|ConvertFrom-Json;if($meta.storeCodeHint -ne 'ST04C05602'){throw 'StoreMismatch'}
+foreach($p in @((Join-Path $data '.execution-ledger.json'),(Join-Path $data '.execution-outbox.json'),(Join-Path $data 'v3-printing\endpoints.json'),(Join-Path $addonData 'state\profile.sealed'),(Join-Path $addonData 'state\execution-journal.json'))){if(Test-Path -LiteralPath $p){throw 'NoPrintPreconditionDrift'}}
+foreach($v in @([Microsoft.Win32.RegistryView]::Registry32,[Microsoft.Win32.RegistryView]::Registry64)){$u=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser,$v);$m=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$v);try{foreach($key in @('Software\be247cb9-f9cd-575f-b032-177e26afd518','Software\Microsoft\Windows\CurrentVersion\Uninstall\be247cb9-f9cd-575f-b032-177e26afd518','Software\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\Microsoft\Windows\CurrentVersion\Uninstall\3b0d00d3-14c9-55d6-bef2-f6474bb2de71','Software\E-Shop\Desktop\LifecycleOwner','Software\E-Shop\Desktop\NetworkPrintAddon')){$keyHandle=$m.OpenSubKey($key,$false);if($keyHandle){$keyHandle.Dispose();throw 'MachineRegistrationPresent'}}
+$reg=$u.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Uninstall\be247cb9-f9cd-575f-b032-177e26afd518',$false);if(!$reg){throw 'DesktopRegistrationMissing'};try{if($reg.GetValue('DisplayVersion') -ne '0.3.0-rc.4'){throw 'DesktopVersionMismatch'}}finally{$reg.Dispose()}
+$reg=$u.OpenSubKey('Software\E-Shop\Desktop\NetworkPrintAddon',$false);if(!$reg){throw 'AddonRegistrationMissing'};try{if($reg.GetValue('Version') -ne '0.1.0-commercial-rc.13' -or $reg.GetValue('Managed') -ne 'true' -or @($reg.GetValueNames()|Where-Object {$_ -like 'Pending*'}).Count -ne 0){throw 'AddonNotFinalized'}}finally{$reg.Dispose()}
+}finally{$u.Dispose();$m.Dispose()}}
+if((Get-FileHash -LiteralPath (Join-Path $addon 'resources\app.asar') -Algorithm SHA256).Hash.ToLowerInvariant() -ne '6b3ee814dcce0a97695f25c3c1bf021661981f67abc98f977f894cf8f5569596'){throw 'AddonHashMismatch'}
+$started=[DateTime]::UtcNow;$appPid=[Rc1Harness]::StartDesktop($deadline)
+Start-Sleep -Seconds 15;[Rc1Harness]::VerifyDesktop($appPid)
+$windows=@(Get-Process -Id $appPid -ErrorAction Stop|Select-Object Id,SessionId,MainWindowHandle,MainWindowTitle)
+$proof=@(Get-CimInstance Win32_Process -ErrorAction Stop|Where-Object {$_.Name -eq 'E-Shop Desktop.exe'}|ForEach-Object {$row=@{pid=$_.ProcessId;parentPid=$_.ParentProcessId;role=$(if($_.CommandLine -match '--type=([^\s]+)'){$matches[1]}else{'main'});sandboxDisableFlagPresent=($_.CommandLine -match '--no-sandbox|--disable-gpu-sandbox')};try{$row['token']=[Rc1Harness]::Inspect([uint32]$_.ProcessId)}catch{$row['token']='UNKNOWN_QUERY_FAILED'};$row})
+if(@($proof|Where-Object {$_.sandboxDisableFlagPresent}).Count -ne 0){throw 'SandboxDisablingFlagObserved'}
+$capture=$null;try{$capture=[Rc1Harness]::CaptureOwnDesktop($appPid,(Join-Path $root 'FIRST-LAUNCH.png'))}catch{$capture=@{status='UNKNOWN';reason='OWN_WINDOW_CAPTURE_UNAVAILABLE'}}
+$result=[ordered]@{capture=$capture;controllerPid=$PID;controllerSid=$r.sid;controllerSession=$r.session;runNonce='RC4-START-20261123-A';status='STARTUP_OBSERVED';exitCode=0;startedUtc=$started.ToString('o');observedUtc=[DateTime]::UtcNow.ToString('o');installerSHA256='6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9';desktopVersion='0.3.0-rc.4';desktopPid=$appPid;mainToken=[Rc1Harness]::Inspect($appPid);windows=$windows;processes=$proof;normalAuthenticationAllowed=$true;instrumentPrintCallAttempted=$false;instrumentRebindingRequested=$false;productRuntimeEffects='NOT_YET_VERIFIED';uiAndHandoffResult='NOT_YET_VERIFIED'}
+[IO.File]::WriteAllText((Join-Path $root 'CLEAN-INSTALL-RESULT.json'),($result|ConvertTo-Json -Depth 10),(New-Object Text.UTF8Encoding($false)))
+exit 0

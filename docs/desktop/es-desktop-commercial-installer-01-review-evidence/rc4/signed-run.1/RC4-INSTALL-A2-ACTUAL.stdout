@@ -1,0 +1,213 @@
+{
+    "task":  "ES-Desktop-RC4-Install-20261123-A",
+    "instance":  "{27848CA8-A9C8-4405-ACEA-8F65DC6253DA}",
+    "state":  4,
+    "registeredPrincipal":  "Administrator",
+    "logonType":  3,
+    "runLevel":  0,
+    "triggers":  0
+}
+TASK_RESULT=1;STATE=3
+{
+    "pid":  7444,
+    "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "session":  1,
+    "elevated":  0,
+    "uiAccess":  0,
+    "tokenType":  1,
+    "integrity":  "S-1-16-8192",
+    "groups":  [
+                   "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                   "S-1-1-0:7",
+                   "S-1-5-114:16",
+                   "S-1-5-32-544:16",
+                   "S-1-5-32-545:7",
+                   "S-1-5-4:7",
+                   "S-1-2-1:7",
+                   "S-1-5-11:7",
+                   "S-1-5-15:7",
+                   "S-1-5-113:7",
+                   "S-1-5-5-0-2041706:3221225479",
+                   "S-1-2-0:7",
+                   "S-1-5-64-10:7",
+                   "S-1-16-8192:96"
+               ],
+    "privilegesLuidAttributes":  [
+                                     "23:3"
+                                 ],
+    "ownTokenAccess":  {
+                           "freshSelfOpenAttempts":  [
+                                                         {
+                                                             "requestedMask":  8,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  2,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  1,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  128,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  131072,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  983551,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         }
+                                                     ],
+                           "tokenOwner":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                           "tokenDefaultDacl":  "D:(A;;GA;;;LA)(A;;GA;;;BA)(A;;GA;;;SY)(A;;GXGR;;;S-1-5-5-0-2041706)",
+                           "restrictingSids":  [
+
+                                               ],
+                           "mandatoryPolicy":  3,
+                           "tokenObjectOwnerGroupDacl":  "O:LAG:S-1-5-21-2940716421-1445443513-1004396770-513D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;LA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPRC;;;S-1-5-5-0-2041706)",
+                           "tokenObjectMandatoryLabel":  "S:AI(ML;;NW;;;ME)"
+                       },
+    "shell":  {
+                  "pid":  5028,
+                  "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                  "session":  1,
+                  "elevated":  1,
+                  "uiAccess":  0,
+                  "tokenType":  1,
+                  "integrity":  "S-1-16-12288",
+                  "groups":  [
+                                 "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                 "S-1-1-0:7",
+                                 "S-1-5-114:7",
+                                 "S-1-5-32-544:15",
+                                 "S-1-5-32-545:7",
+                                 "S-1-5-4:7",
+                                 "S-1-2-1:7",
+                                 "S-1-5-11:7",
+                                 "S-1-5-15:7",
+                                 "S-1-5-113:7",
+                                 "S-1-5-5-0-2041706:3221225479",
+                                 "S-1-2-0:7",
+                                 "S-1-5-64-10:7",
+                                 "S-1-16-12288:96"
+                             ],
+                  "privilegesLuidAttributes":  [
+                                                   "5:0",
+                                                   "8:0",
+                                                   "9:0",
+                                                   "10:0",
+                                                   "11:0",
+                                                   "12:0",
+                                                   "13:0",
+                                                   "14:0",
+                                                   "15:0",
+                                                   "17:0",
+                                                   "18:0",
+                                                   "19:0",
+                                                   "20:0",
+                                                   "22:0",
+                                                   "23:3",
+                                                   "24:0",
+                                                   "25:0",
+                                                   "28:0",
+                                                   "29:3",
+                                                   "30:3",
+                                                   "33:0",
+                                                   "34:0",
+                                                   "35:0",
+                                                   "36:0"
+                                               ]
+              },
+    "activeConsole":  1,
+    "adminMembership":  false,
+    "protectedRegistryProbes":  [
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry32",
+                                        "openWriteDenied":  true
+                                    },
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry64",
+                                        "openWriteDenied":  true
+                                    }
+                                ],
+    "profile":  "C:\\Users\\Administrator",
+    "hkcuReadable":  true,
+    "probePass":  true,
+    "runNonce":  "RC4-INSTALL-20261123-A"
+}
+{
+    "runNonce":  "RC4-INSTALL-20261123-A",
+    "installerSHA256":  "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+    "startedUtc":  "2026-11-23T11:36:06.7973130Z",
+    "durationMs":  191530,
+    "status":  "InstallerRunningUnknown",
+    "exitCode":  null,
+    "installerResumed":  true,
+    "controllerPid":  7444,
+    "controllerSid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "controllerSession":  1,
+    "installerObserved":  {
+                              "pid":  6468,
+                              "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                              "session":  1,
+                              "elevated":  0,
+                              "uiAccess":  0,
+                              "tokenType":  1,
+                              "integrity":  "S-1-16-8192",
+                              "groups":  [
+                                             "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                             "S-1-1-0:7",
+                                             "S-1-5-114:16",
+                                             "S-1-5-32-544:16",
+                                             "S-1-5-32-545:7",
+                                             "S-1-5-4:7",
+                                             "S-1-2-1:7",
+                                             "S-1-5-11:7",
+                                             "S-1-5-15:7",
+                                             "S-1-5-113:7",
+                                             "S-1-5-5-0-2041706:3221225479",
+                                             "S-1-2-0:7",
+                                             "S-1-5-64-10:7",
+                                             "S-1-16-8192:96"
+                                         ],
+                              "privilegesLuidAttributes":  [
+                                                               "23:3"
+                                                           ]
+                          },
+    "preserved":  [
+                      {
+                          "sha256":  "1dc9ff0a248ba2210063430fb1a214311cfa9d0d7fd655cccde12da1694a0a45",
+                          "relative":  "E-Shop Desktop\\activation\\credential.json"
+                      },
+                      {
+                          "sha256":  "aa6e857b8f3b2bf722a596e4910aede3936e63fc9d7fc7ae50e08b6d2ec585b6",
+                          "relative":  "E-Shop Desktop\\activation\\installation.json"
+                      },
+                      {
+                          "sha256":  "491af66f2c5dba2faf8a6f32b117dab9bf34f5a9af768da629b01ab718582911",
+                          "relative":  "E-Shop Desktop\\activation\\metadata.json"
+                      },
+                      {
+                          "sha256":  "fe786e308f4799407bd2be67214efc682534fc8513309ae345d39c0446992362",
+                          "relative":  "E-Shop-Network-Print-Addon\\managed-print-child.bin"
+                      }
+                  ],
+    "retirementSourceBinding":  "93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7",
+    "retirementFinalAuditSha256":  "c1d7217ff5de8ba97f753376da128a6b82b84b8678a45e08a8d124d7c8f15ea6",
+    "installationKind":  "FRESH_PROGRAM_WITH_RETAINED_ST04_IDENTITY",
+    "printAttempted":  false,
+    "productionAuthenticationAttempted":  false
+}
+TASK_REMOVAL_VERIFIED

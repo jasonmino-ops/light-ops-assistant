@@ -1,0 +1,40 @@
+# PURE MEMORY: parse the sealed child and import ONLY its scanner function.
+# Never execute/dot-source the child or call WMI, native ports or Desktop.
+param([Parameter(Mandatory=$true)][string]$ChildSourcePath)
+$ErrorActionPreference='Stop'
+$bytes=[IO.File]::ReadAllBytes($ChildSourcePath);$h=[Security.Cryptography.SHA256]::Create()
+try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
+if($actual -cne '5699f0fbc412227e59292a4162e601333f1febc00f3c4ccded19b0f8742f750c'){throw 'ChildSourceHashMismatch'}
+$source=(New-Object Text.UTF8Encoding($false,$true)).GetString($bytes);$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors);if($errors.Count){throw 'ChildParseFailed'}
+$functions=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Test-StartupBlockedProcess'},$true))
+if($functions.Count -ne 1){throw 'ExactScannerFunctionRequired'}
+# This exact extracted function contains string/property classification only.
+. ([ScriptBlock]::Create($functions[0].Extent.Text))
+$desktop='C:\Users\Fixture\AppData\Local\Programs\E-Shop Desktop';$addon='C:\Users\Fixture\AppData\Local\Programs\E-Shop-Network-Print-Addon'
+$cases=@(
+ @{name='unreadable-node-both-fields';process=@{ProcessId=100;Name='node.exe';ExecutablePath=$null;CommandLine=$null};blocked=$true},
+ @{name='unreadable-node-image';process=@{ProcessId=101;Name='node.exe';ExecutablePath=$null;CommandLine='node worker.js'};blocked=$true},
+ @{name='unreadable-node-command';process=@{ProcessId=102;Name='node.exe';ExecutablePath='C:\Tools\node.exe';CommandLine=$null};blocked=$true},
+ @{name='whitespace-node-field';process=@{ProcessId=103;Name='node';ExecutablePath='C:\Tools\node.exe';CommandLine=' '};blocked=$true},
+ @{name='unrelated-readable-node';process=@{ProcessId=104;Name='node.exe';ExecutablePath='C:\Tools\node.exe';CommandLine='node unrelated-worker.js'};blocked=$false},
+ @{name='unrelated-readable-node-no-extension';process=@{ProcessId=105;Name='node';ExecutablePath='C:\Tools\node';CommandLine='node unrelated-worker.js'};blocked=$false},
+ @{name='opaque-unrelated-os-row';process=@{ProcessId=4;Name='System';ExecutablePath=$null;CommandLine=$null};blocked=$false},
+ @{name='exact-provider-command';process=@{ProcessId=106;Name='node.exe';ExecutablePath='C:\Tools\node.exe';CommandLine='node C:\Installed\eshop-windows-provider\dist\index.js'};blocked=$true},
+ @{name='provider-image-under-desktop';process=@{ProcessId=107;Name='node.exe';ExecutablePath=($desktop+'\resources\eshop-windows-provider\node.exe');CommandLine='node index.js'};blocked=$true},
+ @{name='provider-image-ref-unreadable-command';process=@{ProcessId=115;Name='worker.exe';ExecutablePath='C:\Tools\eshop-windows-provider\worker.exe';CommandLine=$null};blocked=$true},
+ @{name='provider-command-ref-unreadable-image';process=@{ProcessId=116;Name='worker.exe';ExecutablePath=$null;CommandLine='worker eshop-windows-provider'};blocked=$true},
+ @{name='unreadable-provider-name';process=@{ProcessId=108;Name='provider.exe';ExecutablePath=$null;CommandLine=$null};blocked=$true},
+ @{name='readable-provider-name';process=@{ProcessId=109;Name='provider.exe';ExecutablePath='C:\Tools\provider.exe';CommandLine='provider'};blocked=$true},
+ @{name='eshop-name-without-fields';process=@{ProcessId=110;Name='E-Shop Desktop.exe';ExecutablePath=$null;CommandLine=$null};blocked=$true},
+ @{name='eshop-readable';process=@{ProcessId=111;Name='EShop-helper.exe';ExecutablePath='C:\Tools\EShop-helper.exe';CommandLine='helper'};blocked=$true},
+ @{name='nsis-au';process=@{ProcessId=112;Name='Au_.exe';ExecutablePath=$null;CommandLine=$null};blocked=$true},
+ @{name='nsis-uninstaller';process=@{ProcessId=113;Name='Un_123.exe';ExecutablePath=$null;CommandLine=$null};blocked=$true},
+ @{name='original-installer-pid';process=@{ProcessId=6468;Name='other.exe';ExecutablePath='C:\Tools\other.exe';CommandLine='other'};blocked=$true},
+ @{name='addon-program-root';process=@{ProcessId=114;Name='helper.exe';ExecutablePath=($addon+'\helper.exe');CommandLine='helper'};blocked=$true}
+)
+$results=@();foreach($case in $cases){$got=Test-StartupBlockedProcess ([pscustomobject]$case.process) 9999 $desktop $addon
+ if($got -isnot [bool] -or $got -ne $case.blocked){throw ('ScannerCaseFailed:'+ $case.name)}
+ $results+=@{name=$case.name;blocked=$got;status='PASS'}
+}
+[ordered]@{suite='RC4_START_B_EXACT_SCANNER_PURE_MEMORY';childSourceSha256=$actual;passed=$results.Count;cases=$results;wmiInvoked=$false;nativeInvoked=$false;childExecuted=$false;productEffect=$false}|ConvertTo-Json -Depth 6 -Compress

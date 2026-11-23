@@ -1,0 +1,30 @@
+# Pure memory regression: parse the sealed child and execute ONLY its exact
+# string-array assignment. Never dot-source/run the child or native ports.
+param([Parameter(Mandatory=$true)][string]$ChildSourcePath)
+$ErrorActionPreference='Stop'
+$bytes=[IO.File]::ReadAllBytes($ChildSourcePath)
+$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
+if($actual -cne '584aa8ead65b027479151ab9e584b678de177c82430b77b52192b42e218bc4f1'){throw 'ChildSourceHashMismatch'}
+$source=(New-Object Text.UTF8Encoding($false,$true)).GetString($bytes)
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+if($errors.Count -ne 0){throw 'ChildSourceParseFailed'}
+$nodes=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and
+ $node.Left -is [Management.Automation.Language.VariableExpressionAst] -and $node.Left.VariablePath.UserPath -ceq 'machineKeys'},$true))
+$exact=@'
+$machineKeys=@(('Software\'+$spec.id),('Software\Microsoft\Windows\CurrentVersion\Uninstall\'+$spec.id))
+'@
+if($nodes.Count -ne 1 -or $nodes[0].Extent.Text.Trim() -cne $exact.Trim()){throw 'ExactAssignmentNotFound'}
+$assignment=[ScriptBlock]::Create($nodes[0].Extent.Text)
+$cases=@()
+foreach($id in @('be247cb9-f9cd-575f-b032-177e26afd518','3b0d00d3-14c9-55d6-bef2-f6474bb2de71')){
+ $spec=@{id=$id};$machineKeys=$null
+ . $assignment
+ if($machineKeys.Count -ne 2 -or $machineKeys[0] -isnot [string] -or $machineKeys[1] -isnot [string] -or
+  $machineKeys[0] -cne "Software\$id" -or $machineKeys[1] -cne "Software\Microsoft\Windows\CurrentVersion\Uninstall\$id"){throw 'ExactTwoRegistryKeysRequired'}
+ # Historical bug reproduction, deliberately kept only in this pure test.
+ $legacy=@('Software\'+$spec.id,'Software\Microsoft\Windows\CurrentVersion\Uninstall\'+$spec.id)
+ if($legacy.Count -ne 1){throw 'LegacyPrecedenceFixtureChanged'}
+ $cases+=@{id=$id;exactKeyCount=$machineKeys.Count;legacyCombinedKeyCount=$legacy.Count;status='PASS'}
+}
+[ordered]@{suite='RC4_INSTALL_A_REGISTRY_KEYS_PURE_MEMORY';childSourceSha256=$actual;cases=$cases;nativePortsInvoked=$false;childExecuted=$false;registryAccess=$false;deviceMutation=$false}|ConvertTo-Json -Depth 5 -Compress

@@ -1,0 +1,18 @@
+# RC4 native instrument source review results
+
+Independent Codex reviewers, not Claude; reviewers made no source edits/device operations. SOURCE PASS never substitutes for actual execution results.
+
+- InstallA initial manifestbc0c: SOURCE FAIL beforeexecution because second proof saw own suspended installer. Revision.1 manifest6b700: source FAIL beforeexecution due PowerShell array concatenation precedence. Both retained NOT_EXECUTED. Revision.2 manifest433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1 SOURCE PASS conditional strictnewroot transport. PrivateTokenclass/Tokenaccess unchanged; onlyC#installerpath/hash pins change. Final WindowsPS5parse/C#compilePASS11:31:22Z; purememory2exactregistrycasesPASS and oldbugreproduced (onecombinedkey).
+- Install staging917580: SOURCE FAIL beforeexecution due stdin statement fallthrough on error. Newstaginge6a169a4826c58ca3a4fa295cbd130d4b98a2cbb432944a5ae3f4c050f99a2fb SOURCE PASS; wholeblocktry/catch exitsnonzero, strictnewroot/CreateNew/source+installerhashes/receipt. ActualstagePASS11:34:32Z,8files.
+- Installparentexecutor520522 SOURCE FAIL beforeexecution due separate manifest reads. Newb7321f910669a455d3a0bfe8578a9d9661dbf0bced69e7b2c2d5144e7076f6de SOURCE PASS: singlecapturedmanifestbytes/hash/strictdecode, exactstaging8rows, rehashremotesourcebytes/captureparent+invokeonce. Actualoneattempttimedout: originaltestUNKNOWN, notPASS; see actualraw.
+- StartupA originalmanifesta230 SOURCE FAIL/notexecuted (stalechildharnesspin/missingtwoidentityhashchecks/taskDescriptionRC3/effectlabels). Revision.1 manifest2b05976f534d1d495b531fb42d8385d8b71a3e67f273bdcf8e7aa1dcdc25bbc7 SOURCE PASS; allfixed/minimalpins/privateTokenclassunchanged. PS5parse/C#compilePASS11:33:00Z. Startupstagingac668 SOURCE PASS; singlemanifestcapturefollowupd9e7f66ef1106228aa8d3e19d3e490fe995d7a8f94f560e2d8904023b17e889d PASS. ActualfivefilesstagePASS11:36:51Z, noactualstartup.
+- Startupthinexecutor91000f23662c9e91750e2b9097ceb17c5bd81f66d04b6d0db76263584fce9390 SOURCE PASS conditional realinstallationPASS+freshcloud/localpreflight. NOT_EXECUTED because actualinstallationUNKNOWN. FreshOwner/epoch/state4744/7PENDING/0runtime+bindings required, no physical printing or business-state changes.
+
+Original UNKNOWN install result lists preserved baseline hashes only; its Exit0-only postchecks neverran. Never call that baseline a post-install identity verification. Separate actual after-timeoutreadback independently verifies fourcurrentidentityhashes, but does not prove finalinstallcompletion.
+
+
+## Startup B1 and actual-result limits
+
+Independent Codex source reviews: final B1 manifest d869e693369ebe0245c04025b248a010ee49cb6fcce0dda2433a696b86933202 PASS; staging a90808b58dd66e96796c79e8b02db943b4d80753a6f6e930423047e722e13a57 and executor 378902c2484606d9f4b1b68e2060d94ee713263faaef69ddba4c06dc64b6d421 PASS. Existing Founder authority covers a new current-state-gated normal startup, not rerunning/weakening the original Exit0-gated A. Private token mechanism unchanged. PS5 parse/C# compile PASS and 19/19 pure process-classification cases PASS before execution. Transport bounds and original rejected B preserved separately.
+
+One actual B1 child result CURRENT_STATE_STARTUP_OBSERVED/task Exit0. Outer parent FAIL because Windows PS5 default ANSI decoded BOMless UTF-8 JSON; retained as FAIL. Strict UTF-8 read-only recovery independently binds original result/context/observer, limited startup/runtime observation PASS. Source-only minimal future UTF-8 patch SHA9207a3641ddc699c6960f2678856e59eecaa88d60e24ee529afc3a2d84743f37 independent PASS; pure-memory Unicode regression 3/3 PASS. Patch not applied; no rerun or app restart.

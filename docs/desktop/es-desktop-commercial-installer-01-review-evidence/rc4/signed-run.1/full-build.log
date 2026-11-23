@@ -1,0 +1,167 @@
+{
+  "result": "PASS",
+  "mode": "INTERNAL TEST ONLY",
+  "version": "0.3.0-rc.4",
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "productCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+  "sourceCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+  "trustedMain": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "approvalPayloadSha256": "4078abdc9bf46652e5d732e389f503ea6ea4c77c6f1ebc8a153323b9decd2b12",
+  "signingStatus": "unsigned-test-only",
+  "published": false,
+  "releaseReady": false,
+  "frozenBoundary": [
+    {
+      "label": "06A Cloud Activation Contract",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "ActivationRuntime",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "desktop/src/main/activation/activationRuntime.ts"
+      ],
+      "authorizedSuccessorSnapshot": "227146b9e215e1441082c04e8941de8611592226",
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "CredentialStore",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "main startup gate",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "desktop/src/main/main.ts"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "WindowManager",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Runtime Core",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Provider Contract",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Prisma",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "prisma/migrations/20260530010000_bootstrap_missing_customer_order/migration.sql",
+        "prisma/migrations/20260719090000_bootstrap_missing_manual_schema/migration.sql",
+        "prisma/migrations/20261014000000_add_desktop_print_child_identity/migration.sql",
+        "prisma/migrations/20261101090000_add_retail_multi_unit/migration.sql",
+        "prisma/migrations/20261112120000_add_native_inventory/migration.sql",
+        "prisma/migrations/20261112131000_bind_inventory_order_and_payment_currency/migration.sql",
+        "prisma/migrations/20261112132000_authorize_native_inventory_runtime/migration.sql",
+        "prisma/migrations/20261112133000_isolate_native_inventory_capability/migration.sql",
+        "prisma/migrations/20261115120000_separate_native_inventory_sales/migration.sql",
+        "prisma/schema.prisma"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "Payment",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/api/orders/[orderNo]/cancel/route.ts",
+        "app/api/orders/[orderNo]/checkout/route.ts",
+        "app/api/payments/[paymentId]/cancel/route.ts",
+        "app/api/payments/[paymentId]/confirm/route.ts",
+        "app/api/sales/lookup/route.ts",
+        "app/api/sales/route.ts"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "Printer",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Scanner",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/sale/page.tsx"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "cashier/customer/mobile business",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/cashier/components/DiamondRecoveryAction.tsx",
+        "app/cashier/page.tsx",
+        "app/home/computer-client/page.tsx",
+        "app/home/page.tsx",
+        "app/menu/page.tsx",
+        "app/records/page.tsx"
+      ],
+      "legacyStatus": "FAIL"
+    }
+  ],
+  "formalReleaseWriteVerify": "NOT_AUTHORIZED_UNCHANGED_PHASE1_RULES",
+  "installerGenerated": false
+}
+
+> eshop-desktop@0.3.0-rc.4 compile
+> node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node scripts/copy-activation-assets.mjs && node scripts/build-v3-print-renderer.mjs
+
+  • electron-builder  version=25.1.8 os=25.3.0
+  • loaded configuration  file=/private/tmp/es-desktop-rc4-signed-build-20261123-1/light-ops-assistant/desktop/electron-builder.yml
+  • executing @electron/rebuild  electronVersion=33.4.11 arch=x64 buildFromSource=false appDir=./
+  • installing native dependencies  arch=x64
+  • completed installing native dependencies
+  • packaging       platform=win32 arch=x64 electron=33.4.11 appOutDir=release/win-unpacked
+  • updating asar integrity executable resource  executablePath=release/win-unpacked/E-Shop Desktop.exe
+  • signing with signtool.exe  path=release/win-unpacked/resources/network-print-addon/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • default Electron icon is used  reason=application icon is not set
+  • signing with signtool.exe  path=release/win-unpacked/E-Shop Desktop.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • building        target=nsis file=release/E-Shop-Desktop-Setup-0.3.0-rc.4.exe archs=x64 oneClick=false perMachine=false
+  • signing with signtool.exe  path=release/__uninstaller-nsis-eshop-desktop.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • signing with signtool.exe  path=release/E-Shop-Desktop-Setup-0.3.0-rc.4.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • building block map  blockMapFile=release/E-Shop-Desktop-Setup-0.3.0-rc.4.exe.blockmap
+{
+  "installer": "/private/tmp/es-desktop-rc4-signed-build-20261123-1/light-ops-assistant/desktop/release/E-Shop-Desktop-Setup-0.3.0-rc.4.exe",
+  "installerSha256": "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+  "embedded": {
+    "schemaVersion": 1,
+    "product": "E-Shop Desktop Single Installer",
+    "desktopVersion": "0.3.0-rc.4",
+    "desktopSourceCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+    "productCandidateCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+    "governanceHeadCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+    "addon": {
+      "product": "E-Shop Network Print Add-on (TEST ONLY)",
+      "version": "0.1.0-commercial-rc.13",
+      "sourceCommit": "e4563bbf0dd0e61606dcd6bcb37cc83862abdb30",
+      "installerFile": "E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe",
+      "installerSha256": "84fd2606c4d176c6fe392fbd690994d08c302964d6331c066913df9b105124c2",
+      "testOnly": true,
+      "releaseReady": false,
+      "published": false
+    },
+    "merchantDelivery": "single-desktop-installer",
+    "addonRuntime": "separate-process"
+  }
+}

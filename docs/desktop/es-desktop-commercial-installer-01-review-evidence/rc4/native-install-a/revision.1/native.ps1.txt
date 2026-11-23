@@ -1,0 +1,280 @@
+# ONE-OFF V727 native ports CANDIDATE. No automatic action, test fallback or
+# generic path/store/version override. Import defines functions only.
+# The future reviewed source-bound harness must load exact Rc1Harness and bind
+# core+adapter+selected phase SHA to actual Founder authorization. Merely having
+# this source, source PASS or a nonempty binding is NOT authorization to run it.
+function Assert-V727RollbackPath([string]$Path, [bool]$Missing = $false) {
+    if (![IO.Path]::IsPathRooted($Path) -or [IO.Path]::GetFullPath($Path) -cne $Path) { throw 'NATIVE_PATH_REJECTED' }
+    $item = $Path
+    while ($item) {
+        if ([IO.File]::Exists($item) -or [IO.Directory]::Exists($item)) {
+            if (([IO.File]::GetAttributes($item) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'NATIVE_REPARSE_REJECTED' }
+        } elseif ($item -ceq $Path -and !$Missing) { throw 'NATIVE_PATH_REQUIRED' }
+        $next = [IO.Path]::GetDirectoryName($item); if ($next -eq $item) { break }; $item = $next
+    }
+}
+function Get-V727RollbackFileHash([string]$Path) {
+    Assert-V727RollbackPath $Path
+    if (![IO.File]::Exists($Path)) { throw 'NATIVE_FILE_REQUIRED' }
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+}
+function Assert-V727RollbackCaller {
+    if (!('Rc1Harness' -as [type]) -or !('Rc2TokenAccess' -as [type]) -or $env:COMPUTERNAME -cne 'PC-20260119FZUI' -or
+        $env:APPDATA -cne 'C:\Users\Administrator\AppData\Roaming' -or $env:LOCALAPPDATA -cne 'C:\Users\Administrator\AppData\Local' -or
+        ![Environment]::Is64BitOperatingSystem -or ![Environment]::Is64BitProcess -or
+        [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName -ine 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe') { throw 'NATIVE_HARNESS_OR_TARGET_REQUIRED' }
+    $access = [Rc2TokenAccess]::QuerySelf()
+    $selfOpens = @($access['freshSelfOpenAttempts'] | Where-Object { ($_.requestedMask -eq 128 -or $_.requestedMask -eq 983551) -and $_.success })
+    if ($selfOpens.Count -ne 2) { throw 'NATIVE_OWN_TOKEN_ACCESS_NOT_VERIFIED' }
+    $t = [Rc1Harness]::Inspect([uint32]$PID)
+    [uint32]$shellPid = 0; [void][Rc1Harness]::GetWindowThreadProcessId([Rc1Harness]::GetShellWindow(), [ref]$shellPid)
+    if (!$shellPid) { throw 'NATIVE_SHELL_REQUIRED' }; $shell = [Rc1Harness]::Inspect($shellPid)
+    if ($t.sid -cne 'S-1-5-21-2940716421-1445443513-1004396770-500' -or $t.elevated -ne 0 -or $t.uiAccess -ne 0 -or
+        $t.integrity -cne 'S-1-16-8192' -or $t.tokenType -ne 1 -or $t.session -ne [Rc1Harness]::WTSGetActiveConsoleSessionId() -or
+        $shell.sid -cne $t.sid -or $shell.session -ne $t.session) { throw 'NATIVE_UNELEVATED_CONSOLE_REQUIRED' }
+    $adminDeny = $false
+    foreach ($g in $t.groups) {
+        if ($g.StartsWith('S-1-5-32-544:')) { $a = [uint32]($g.Split(':')[1]); $adminDeny = (($a -band 16) -ne 0 -and ($a -band 4) -eq 0) }
+        if ($g.StartsWith('S-1-5-32-547:') -and (([uint32]($g.Split(':')[1]) -band 4) -ne 0)) { throw 'NATIVE_POWER_GROUP_ENABLED' }
+    }
+    if (!$adminDeny) { throw 'NATIVE_ADMIN_NOT_DENY_ONLY' }
+    foreach ($privilege in $t.privilegesLuidAttributes) { if (!$privilege.StartsWith('23:')) { throw 'NATIVE_PRIVILEGE_REJECTED' } }
+    foreach ($view in @('Registry32', 'Registry64')) {
+        $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::$view)
+        try {
+            $read = $base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion', $false)
+            if (!$read) { throw 'NATIVE_HKLM_PROBE_KEY_MISSING' }; $read.Dispose(); $denied = $false
+            try { $w = $base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion', [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [Security.AccessControl.RegistryRights]::SetValue); if ($w) { $w.Dispose() } }
+            catch [Security.SecurityException] { $denied = $true }
+            catch [UnauthorizedAccessException] { $denied = $true }
+            if (!$denied) { throw 'NATIVE_HKLM_WRITE_NOT_DENIED' }
+        } finally { $base.Dispose() }
+    }
+}
+function Read-V727RollbackRegistry([string]$Hive, [string]$View, [string]$Key, [string[]]$Fields = @()) {
+    $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::$Hive, [Microsoft.Win32.RegistryView]::$View)
+    try { $r = $base.OpenSubKey($Key, $false); if (!$r) { return $null }
+        try {
+            $data = @{}
+            if (!$Fields.Count) { return @{ Exists = $true } }
+            if ($Fields.Count -eq 1 -and $Fields[0] -ceq 'EXACT_PENDING') {
+                if ($r.SubKeyCount -ne 0) { throw 'NATIVE_PENDING_UNKNOWN_SUBKEY' }; $Fields = @($r.GetValueNames())
+            }
+            foreach ($field in $Fields) {
+                if ($r.GetValueKind($field) -ne [Microsoft.Win32.RegistryValueKind]::String) { throw 'NATIVE_REGISTRY_STRING_REQUIRED' }
+                $data[$field] = $r.GetValue($field, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            }; return $data
+        } finally { $r.Dispose() }
+    } finally { $base.Dispose() }
+}
+function Read-V727RollbackPending {
+    $key = 'Software\E-Shop\Desktop\NetworkPrintAddon'
+    $a = Read-V727RollbackRegistry CurrentUser Registry64 $key @('EXACT_PENDING')
+    $b = Read-V727RollbackRegistry CurrentUser Registry32 $key @('EXACT_PENDING')
+    Assert-PartialRollbackMap $a $b
+    foreach ($view in @('Registry32', 'Registry64')) { if ($null -ne (Read-V727RollbackRegistry LocalMachine $view $key)) { throw 'NATIVE_MACHINE_MARKER_REJECTED' } }
+    return (ConvertTo-PartialRollbackMap $a)
+}
+function Get-V727RollbackShortcutHashes {
+    $root = 'C:\Users\Administrator\AppData\Roaming\E-Shop-Network-Print-Addon\shortcuts'
+    Assert-V727RollbackPath $root
+    $map = @{}; $queue = New-Object 'Collections.Generic.Queue[string]'; $queue.Enqueue($root); $visited = 0
+    while ($queue.Count) {
+        $directory = $queue.Dequeue(); $visited++; if ($visited -gt 4096) { throw 'NATIVE_HISTORY_DIRECTORY_LIMIT' }
+        foreach ($item in Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop) {
+            Assert-V727RollbackPath $item.FullName
+            if ($item.Name -ceq 'operation.lock') { throw 'NATIVE_SHORTCUT_OPERATION_PENDING' }
+            if ($item.PSIsContainer) { $queue.Enqueue($item.FullName) }
+            else { if ($map.Count -ge 8192 -or $item.Length -le 0 -or $item.Length -gt 131072) { throw 'NATIVE_HISTORY_FILE_LIMIT' }
+                $map[$item.FullName.Substring($root.Length + 1)] = Get-V727RollbackFileHash $item.FullName }
+        }
+    }; return $map
+}
+function Get-V727RollbackComponentMaps {
+    $file = 'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Partial-Rollback-20261123\component-hashes.json'
+    Assert-V727RollbackPath $file
+    $bytes = [IO.File]::ReadAllBytes($file)
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { $actual = [BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $hash.Dispose() }
+    if ($actual -cne '49c4601bf46165ebfdeda827676b293757e343334c5f70425e5446f16ebae4fb') { throw 'NATIVE_COMPONENT_SOURCE_MAP_REJECTED' }
+    return ((New-Object Text.UTF8Encoding($false, $true)).GetString($bytes) | ConvertFrom-Json)
+}
+function Get-V727RollbackProgramHashes([string]$Root) {
+    Assert-V727RollbackPath $Root
+    $map = @{}; $queue = New-Object 'Collections.Generic.Queue[string]'; $queue.Enqueue($Root)
+    while ($queue.Count) {
+        foreach ($item in Get-ChildItem -LiteralPath $queue.Dequeue() -Force -ErrorAction Stop) {
+            Assert-V727RollbackPath $item.FullName
+            if ($item.PSIsContainer) { $queue.Enqueue($item.FullName) }
+            else { if ($map.Count -ge 73) { throw 'NATIVE_PROGRAM_UNKNOWN_FILE' }; $map[$item.FullName.Substring($Root.Length + 1)] = Get-V727RollbackFileHash $item.FullName }
+        }
+    }
+    return $map
+}
+function Get-V727RollbackSnapshot([string]$Binding) {
+    Assert-V727RollbackCaller
+    $pins = Get-PartialRollbackPins
+    foreach ($path in @($pins.Desktop, $pins.Addon, $env:APPDATA)) { Assert-V727RollbackPath $path $true }
+    if (Test-Path -LiteralPath $pins.Desktop -ErrorAction Stop) { throw 'NATIVE_DESKTOP_PROGRAM_PRESENT' }
+    $registrations = @(); $addonId = '3b0d00d3-14c9-55d6-bef2-f6474bb2de71'
+    foreach ($hive in @('LocalMachine', 'CurrentUser')) { foreach ($view in @('Registry32', 'Registry64')) {
+        foreach ($id in @('be247cb9-f9cd-575f-b032-177e26afd518', '1acbd53d-b2f7-5af7-b432-3048068fa60f')) {
+            foreach ($key in @("Software\$id", "Software\Microsoft\Windows\CurrentVersion\Uninstall\$id")) {
+                if ($null -ne (Read-V727RollbackRegistry $hive $view $key)) { throw 'NATIVE_DESKTOP_REGISTRATION_PRESENT' }
+            }
+        }
+        if ($null -ne (Read-V727RollbackRegistry $hive $view 'Software\E-Shop\Desktop\LifecycleOwner')) { throw 'NATIVE_DESKTOP_OWNER_PRESENT' }
+        $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::$hive, [Microsoft.Win32.RegistryView]::$view)
+        try { $run = $base.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run', $false)
+            try { if ($run -and @($run.GetValueNames()) -contains 'E-Shop Desktop') { throw 'NATIVE_DESKTOP_RUN_PRESENT' }
+                $addonRun = $run -and (@($run.GetValueNames()) -contains 'EShopNetworkPrintAddon')
+            } finally { if ($run) { $run.Dispose() } }
+        } finally { $base.Dispose() }
+        $a = Read-V727RollbackRegistry $hive $view "Software\$addonId" @('InstallLocation')
+        $u = Read-V727RollbackRegistry $hive $view "Software\Microsoft\Windows\CurrentVersion\Uninstall\$addonId" @('DisplayVersion', 'UninstallString')
+        if ($addonRun) { throw 'NATIVE_ADDON_RUN_PRESENT' }
+        if ($hive -eq 'LocalMachine' -and ($null -ne $a -or $null -ne $u)) { throw 'NATIVE_MACHINE_ADDON_PRESENT' }
+        if ($hive -eq 'CurrentUser') { $registrations += @{ Install = $a; Uninstall = $u; Run = $addonRun } }
+    } }
+    foreach ($p in @(Get-CimInstance Win32_Process -ErrorAction Stop)) {
+        if ($p.Name -in @('E-Shop Desktop.exe', 'E-Shop-Network-Print-Addon.exe', 'E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe', 'rc13-uninstaller.exe') -or ($p.ExecutablePath -and
+            ($p.ExecutablePath.StartsWith($pins.Desktop + '\', [StringComparison]::OrdinalIgnoreCase) -or $p.ExecutablePath.StartsWith($pins.Addon + '\', [StringComparison]::OrdinalIgnoreCase) -or
+             $p.ExecutablePath.StartsWith('C:\Users\Administrator\AppData\Local\E-Shop-RC4-Partial-Rollback-20261123\', [StringComparison]::OrdinalIgnoreCase))) -or $p.Name -match '^(Au_|Un_[A-Za-z0-9_]*|Uninstall.*)\.exe$' -or $p.Name -match '^E-Shop-(Desktop-Setup-|Network-Print-Addon-TEST-).+\.exe$' -or
+            ($p.ProcessId -ne $PID -and $p.CommandLine -and $p.Name -notin @('powershell.exe', 'sshd.exe', 'conhost.exe') -and $p.CommandLine.IndexOf($pins.Addon, [StringComparison]::OrdinalIgnoreCase) -ge 0)) { throw 'NATIVE_PRODUCT_PROCESS_PRESENT' }
+    }
+    foreach ($relative in @('E-Shop Desktop\.execution-ledger.json', 'E-Shop Desktop\.execution-outbox.json', 'E-Shop Desktop\v3-printing\endpoints.json',
+        'E-Shop-Network-Print-Addon\state\profile.sealed', 'E-Shop-Network-Print-Addon\state\execution-journal.json', 'E-Shop-Network-Print-Addon\managed-print-child-handoff.bin')) {
+        $file = Join-Path $env:APPDATA $relative; Assert-V727RollbackPath $file $true
+        if (Test-Path -LiteralPath $file -ErrorAction Stop) { throw 'NATIVE_PRINT_STATE_PRESENT' }
+    }
+    $protected = @{}; foreach ($relative in $pins.Protected.Keys) { $protected[$relative] = Get-V727RollbackFileHash (Join-Path $env:APPDATA $relative) }
+    $component = 'UNKNOWN'
+    if (!(Test-Path -LiteralPath $pins.Addon -ErrorAction Stop)) {
+        if (@($registrations | Where-Object { $null -ne $_.Install -or $null -ne $_.Uninstall -or $_.Run }).Count -eq 0) { $component = 'ABSENT' }
+    } else {
+        $programs = Get-V727RollbackProgramHashes $pins.Addon
+        $maps = Get-V727RollbackComponentMaps
+        foreach ($name in @('RC12', 'RC13')) {
+            $expectedFiles = ConvertTo-PartialRollbackMap $maps.$name
+            $match = ($programs.Count -eq 73 -and $expectedFiles.Count -eq 73)
+            foreach ($relative in $expectedFiles.Keys) { if (!$programs.ContainsKey($relative) -or $programs[$relative] -cne $expectedFiles[$relative]) { $match = $false } }
+            foreach ($registration in $registrations) {
+                if (!$registration.Install -or !$registration.Uninstall -or $registration.Install.InstallLocation -cne $pins.Addon -or
+                    $registration.Uninstall.DisplayVersion -cne $(if ($name -eq 'RC12') { '0.1.0-commercial-rc.12' } else { '0.1.0-commercial-rc.13' }) -or
+                    $registration.Uninstall.UninstallString -cne ('"' + $pins.Addon + '\Uninstall E-Shop-Network-Print-Addon.exe" /currentuser')) { $match = $false }
+            }; if ($match) { $component = $name }
+        }
+    }
+    $linksAbsent = $true
+    foreach ($path in @((Join-Path ([Environment]::GetFolderPath('Desktop')) '店小二收银.lnk'),
+        (Join-Path ([Environment]::GetFolderPath('Programs')) '店小二\管理与维护\Network 打印设置.lnk'),
+        (Join-Path ([Environment]::GetFolderPath('Programs')) '店小二\管理与维护\Desktop 门店绑定.lnk'),
+        (Join-Path ([Environment]::GetFolderPath('Programs')) '店小二\管理与维护\卸载 Network Print.lnk'))) {
+        Assert-V727RollbackPath $path $true; if (Test-Path -LiteralPath $path -ErrorAction Stop) { $linksAbsent = $false }
+    }
+    return @{ Binding = $Binding; EnvironmentVerified = $true; DesktopAbsent = $true; ProcessesAbsent = $true; QueuesAbsent = $true
+        Protected = $protected; Pending = Read-V727RollbackPending; Component = $component; ManagedLinksAbsent = $linksAbsent; Shortcuts = Get-V727RollbackShortcutHashes }
+}
+function New-V727PartialRollbackNativePorts([string]$ExactReviewedSourceBinding) {
+    # The binding is supplied ONLY by the future exact-authorized sealed native
+    # harness, not a CLI/env approval flag. This constructor is not called by
+    # imports or the selftest. No actual rollback is currently authorized.
+    if ($ExactReviewedSourceBinding -cnotmatch '^[a-f0-9]{64}$') { throw 'NATIVE_SOURCE_BINDING_REQUIRED' }
+    Assert-V727RollbackCaller
+    $pins = Get-PartialRollbackPins
+    $root = 'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Partial-Rollback-20261123'
+    $installer = Join-Path $root 'E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.13-x64.exe'
+    $failed = 'C:\Users\Administrator\AppData\Local\E-Shop-RC3-Validation-20261123-P2\E-Shop-Desktop-Setup-0.3.0-rc.3-win-x64.exe'
+    if ((Get-V727RollbackFileHash $installer) -cne $pins.Installer -or (Get-V727RollbackFileHash $failed) -cne $pins.FailedInstaller) { throw 'NATIVE_EXACT_INSTALLERS_REQUIRED' }
+    $archive = Join-Path $root 'audit'; Assert-V727RollbackPath $archive $true
+    # New task-owned evidence directory only. No ACL, account, UAC or policy changes.
+    if (![IO.Directory]::Exists($archive)) { [void][IO.Directory]::CreateDirectory($archive) }
+    Assert-V727RollbackPath $archive
+    Assert-V727RollbackPath (Join-Path $archive 'transaction.lease') $true
+    $lease = [IO.File]::Open((Join-Path $archive 'transaction.lease'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    $copy = Join-Path $archive 'rc13-uninstaller.exe'
+    Assert-V727RollbackPath $copy $true
+    if ([IO.File]::Exists($copy) -and (Get-V727RollbackFileHash $copy) -cne $pins.RC13['Uninstall E-Shop-Network-Print-Addon.exe']) { $lease.Dispose(); throw 'NATIVE_ARCHIVED_UNINSTALLER_REJECTED' }
+    $ctx = @{ Archive = $archive; Installer = $installer; Pins = $pins; Binding = $ExactReviewedSourceBinding }
+    $helpers = @{}
+    foreach ($name in @('Assert-V727RollbackPath', 'Get-V727RollbackFileHash', 'Assert-V727RollbackCaller',
+        'Read-V727RollbackRegistry', 'Read-V727RollbackPending', 'Get-V727RollbackShortcutHashes',
+        'Get-V727RollbackComponentMaps', 'Get-V727RollbackProgramHashes', 'Get-V727RollbackSnapshot',
+        'Get-PartialRollbackPins', 'ConvertTo-PartialRollbackMap', 'Assert-PartialRollbackMap', 'Get-PartialRollbackPending')) {
+        $helpers[$name] = (Get-Command -CommandType Function -Name $name -ErrorAction Stop).ScriptBlock
+    }
+    $ports = @{}
+    $ports.Inspect = {
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        Get-V727RollbackSnapshot $ctx.Binding
+    }.GetNewClosure()
+    $ports.ReadJournal = {
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        $files = @(Get-ChildItem -LiteralPath $ctx.Archive -Force -ErrorAction Stop | Where-Object { $_.Name -cne 'transaction.lease' -and $_.Name -cne 'rc13-uninstaller.exe' } | Sort-Object Name)
+        if ($files.Count -gt 7) { throw 'NATIVE_AUDIT_INVALID' }
+        for ($i = 0; $i -lt $files.Count; $i++) {
+            if ($files[$i].Name -cne ('event-{0:D2}.json' -f ($i + 1)) -or $files[$i].PSIsContainer -or $files[$i].Length -gt 1048576) { throw 'NATIVE_AUDIT_INVALID' }
+            Assert-V727RollbackPath $files[$i].FullName
+            [IO.File]::ReadAllText($files[$i].FullName, (New-Object Text.UTF8Encoding($false, $true)))
+        }
+    }.GetNewClosure()
+    $ports.AppendJournal = { param($Index, $Raw)
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        $destination = Join-Path $ctx.Archive ('event-{0:D2}.json' -f $Index)
+        $temporary = Join-Path $ctx.Archive ('staging-' + [Guid]::NewGuid().ToString('N'))
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Raw)
+        $stream = [IO.File]::Open($temporary, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try { $stream.Write($bytes, 0, $bytes.Length); $stream.Flush($true) } finally { $stream.Dispose() }
+        [IO.File]::Move($temporary, $destination)
+        $stream = [IO.File]::Open($destination, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::Read)
+        try { $stream.Flush($true) } finally { $stream.Dispose() }
+        if ([IO.File]::ReadAllText($destination) -cne $Raw) { throw 'NATIVE_AUDIT_WRITE_UNKNOWN' }
+    }.GetNewClosure()
+    $run = { param([string]$File, [string]$Hash, [string]$Arguments)
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        Assert-V727RollbackCaller
+        Assert-V727RollbackPath $File
+        # Hold an immutable read-sharing handle across hash, launch and wait.
+        # No writer/delete sharing and no elevation or policy override.
+        $image = [IO.File]::Open($File, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+        $child = $null
+        try {
+            $digest = [Security.Cryptography.SHA256]::Create()
+            try { $actual = [BitConverter]::ToString($digest.ComputeHash($image)).Replace('-', '').ToLowerInvariant() } finally { $digest.Dispose() }
+            if ($actual -cne $Hash) { throw 'NATIVE_CHILD_HASH_REJECTED' }
+            Assert-V727RollbackPath $File
+            $info = New-Object Diagnostics.ProcessStartInfo; $info.FileName = $File; $info.Arguments = $Arguments
+            $info.UseShellExecute = $false; $info.WorkingDirectory = $ctx.Archive
+            $child = [Diagnostics.Process]::Start($info)
+            if (!$child.WaitForExit(180000)) { throw ('NATIVE_CHILD_RUNNING_UNKNOWN_PID_' + $child.Id) }
+            if ($child.ExitCode -ne 0) { throw ('NATIVE_CHILD_EXIT_FAILED_' + $child.ExitCode) }
+        } finally { if ($child) { $child.Dispose() }; $image.Dispose() } # Never terminate a child.
+    }.GetNewClosure()
+    $ports.RunUpgrade = { & $run $ctx.Installer $ctx.Pins.Installer '/S /desktop-prerequisite' }.GetNewClosure()
+    $ports.RunUninstall = {
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        $original = Join-Path $ctx.Pins.Addon 'Uninstall E-Shop-Network-Print-Addon.exe'
+        $hash = $ctx.Pins.RC13['Uninstall E-Shop-Network-Print-Addon.exe']
+        if ((Get-V727RollbackFileHash $original) -cne $hash) { throw 'NATIVE_UNINSTALLER_SOURCE_REJECTED' }
+        # Ordinary supported copy + final unquoted _?= binds the real child and
+        # releases the installation directory. Never run its in-place image.
+        $copy = Join-Path $ctx.Archive 'rc13-uninstaller.exe'
+        Assert-V727RollbackPath $copy $true
+        if (![IO.File]::Exists($copy)) { [IO.File]::Copy($original, $copy, $false) }
+        & $run $copy $hash ('/S /currentuser _?=' + $ctx.Pins.Addon)
+    }.GetNewClosure()
+    $ports.RemovePendingValue = { param([string]$Name, $Expected)
+        foreach ($helperName in $helpers.Keys) { Set-Item -LiteralPath ('Function:' + $helperName) -Value $helpers[$helperName] }
+        Assert-V727RollbackCaller
+        $approved = Get-PartialRollbackPending
+        if (!$approved.ContainsKey($Name)) { throw 'NATIVE_PENDING_NAME_REJECTED' }
+        $actual = Read-V727RollbackPending; Assert-PartialRollbackMap $actual $Expected; Assert-PartialRollbackMap $actual $approved $true
+        $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64)
+        try { $key = $base.OpenSubKey('Software\E-Shop\Desktop\NetworkPrintAddon', $true)
+            try { if (!$key) { throw 'NATIVE_PENDING_DISAPPEARED' }; $key.DeleteValue($Name, $true); $key.Flush() }
+            finally { if ($key) { $key.Dispose() } }
+        } finally { $base.Dispose() }
+    }.GetNewClosure()
+    return @{ Ports = $ports; Lease = $lease }
+}
+if ($MyInvocation.InvocationName -ne '.') { throw 'V727_NATIVE_SOURCE_ONLY_EXACT_AUTHORIZED_HARNESS_REQUIRED' }

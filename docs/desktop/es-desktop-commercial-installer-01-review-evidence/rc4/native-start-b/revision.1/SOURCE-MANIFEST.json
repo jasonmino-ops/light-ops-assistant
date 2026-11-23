@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "purpose": "INDEPENDENT_CURRENT_STATE_GATED_NORMAL_RC4_START",
+  "status": "SOURCE_CANDIDATE_NOT_RUN",
+  "taskRoot": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Start-20261123-B",
+  "nonce": "RC4-CURRENT-STATE-START-20261123-B",
+  "originalInstallA2": "UNKNOWN_PRESERVED_NOT_REINTERPRETED",
+  "baseline": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1",
+  "currentStateReadbackSha256": "f7e31f5f8ec46bc0eed865053e1ff9ea3868a445960a35a0d4bca27787060cd1",
+  "expectedDesktopFilesIncludingUninstaller": 152,
+  "expectedAddonFiles": 73,
+  "expectedProviderFilesWithinDesktop": 76,
+  "expectedHistoryFiles": 54,
+  "protectedIdentityFiles": 4,
+  "cloudPreflight": "Executor must freshly read 0..120s no-print/foreign-owner boundary immediately before authorized invocation",
+  "sources": {
+    "broker-payload.base64.txt": "458caee90793db4ea897fa8230dce51b034c99155a7bbee166e1585d6c48c8e7",
+    "broker.ps1.txt": "aa11b8eded8ce4284133423a778337f9ef4d1fe497c8a56edacb4351b45c9f11",
+    "child.ps1.txt": "5699f0fbc412227e59292a4162e601333f1febc00f3c4ccded19b0f8742f750c",
+    "current-state-pins.json.txt": "bd3acb15bd0e17dcf227067a29eaa4b6b99ae6418a3a9777b08a9f96206e5fd1",
+    "harness.cs.txt": "cc40f5ff93ec87bfcad13df0a5a28fa25aafea6ce0937d6c59be3147eae9eefc",
+    "parent.ps1.txt": "36dc248cf77488d8c6762c3226e51aeafa1b187b361e44eab397026b1698c771",
+    "token-access.cs.txt": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+  },
+  "privateTokenClassByteUnchanged": true,
+  "tokenAccessByteUnchanged": true,
+  "nativeParserCompile": "PENDING",
+  "independentReview": "PENDING",
+  "transport": {
+    "fullEmbeddedBrokerEncodedCommandUpperBound": 34940,
+    "reasonForFixedPayloadFile": "actual bound exceeds32000; same bounded sealed gzip payload read from fixed datafile",
+    "transportFileSha256": "458caee90793db4ea897fa8230dce51b034c99155a7bbee166e1585d6c48c8e7",
+    "transportFileBytes": 12420,
+    "gzipOutputLimit": 65536,
+    "transportFileLimit": 32768,
+    "shortTaskEncodedCommandUpperBound": 5404,
+    "childEncodedCommandUpperBound": 27376
+  },
+  "normalProductRuntimeWrites": "Existing Founder exact bounded current-device auth timestamps/POS Session creation or replacement/existing PrintChild idempotent recovery audit/local encrypted state; not direct API-driver or business DB mutation",
+  "instrumentDirectApiRequested": false,
+  "productRuntimeEffects": "NOT_YET_VERIFIED",
+  "originalStartupA1Exit0Gate": "UNCHANGED_NOT_RUN",
+  "revision": 1,
+  "supersedesSourceManifestSha256": "1f67e31f49edcb54fbce57bcb88b3c8bff75fdda082a6fd18d38ef33ec831b51",
+  "revisionReason": "Reject unreadable known Node/Provider candidates; preserve original current-state authority and all other gates",
+  "pureMemorySelftest": {
+    "file": "process-scanner.selftest.ps1.txt",
+    "sha256": "0980ec01f4c61f847b32408af5e00efe4e1a0316a0ccc3f63d7578be9238840b",
+    "status": "SOURCE_PREPARED_NOT_RUN",
+    "cases": 19
+  }
+}

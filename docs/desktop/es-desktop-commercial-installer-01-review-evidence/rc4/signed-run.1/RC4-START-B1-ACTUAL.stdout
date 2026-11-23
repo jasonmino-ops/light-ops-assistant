@@ -1,0 +1,419 @@
+{
+    "task":  "ES-Desktop-RC4-Start-20261123-B",
+    "instance":  "{677E5700-CCF2-47C5-9DDF-3810CA0268AA}",
+    "state":  4,
+    "registeredPrincipal":  "Administrator",
+    "logonType":  3,
+    "runLevel":  0,
+    "triggers":  0
+}
+TASK_RESULT=0;STATE=3
+{
+    "pid":  5840,
+    "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "session":  1,
+    "elevated":  0,
+    "uiAccess":  0,
+    "tokenType":  1,
+    "integrity":  "S-1-16-8192",
+    "groups":  [
+                   "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                   "S-1-1-0:7",
+                   "S-1-5-114:16",
+                   "S-1-5-32-544:16",
+                   "S-1-5-32-545:7",
+                   "S-1-5-4:7",
+                   "S-1-2-1:7",
+                   "S-1-5-11:7",
+                   "S-1-5-15:7",
+                   "S-1-5-113:7",
+                   "S-1-5-5-0-2041706:3221225479",
+                   "S-1-2-0:7",
+                   "S-1-5-64-10:7",
+                   "S-1-16-8192:96"
+               ],
+    "privilegesLuidAttributes":  [
+                                     "23:3"
+                                 ],
+    "ownTokenAccess":  {
+                           "freshSelfOpenAttempts":  [
+                                                         {
+                                                             "requestedMask":  8,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  2,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  1,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  128,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  131072,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         },
+                                                         {
+                                                             "requestedMask":  983551,
+                                                             "success":  true,
+                                                             "win32Error":  0
+                                                         }
+                                                     ],
+                           "tokenOwner":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                           "tokenDefaultDacl":  "D:(A;;GA;;;LA)(A;;GA;;;BA)(A;;GA;;;SY)(A;;GXGR;;;S-1-5-5-0-2041706)",
+                           "restrictingSids":  [
+
+                                               ],
+                           "mandatoryPolicy":  3,
+                           "tokenObjectOwnerGroupDacl":  "O:LAG:S-1-5-21-2940716421-1445443513-1004396770-513D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;LA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPRC;;;S-1-5-5-0-2041706)",
+                           "tokenObjectMandatoryLabel":  "S:AI(ML;;NW;;;ME)"
+                       },
+    "shell":  {
+                  "pid":  5028,
+                  "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                  "session":  1,
+                  "elevated":  1,
+                  "uiAccess":  0,
+                  "tokenType":  1,
+                  "integrity":  "S-1-16-12288",
+                  "groups":  [
+                                 "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                 "S-1-1-0:7",
+                                 "S-1-5-114:7",
+                                 "S-1-5-32-544:15",
+                                 "S-1-5-32-545:7",
+                                 "S-1-5-4:7",
+                                 "S-1-2-1:7",
+                                 "S-1-5-11:7",
+                                 "S-1-5-15:7",
+                                 "S-1-5-113:7",
+                                 "S-1-5-5-0-2041706:3221225479",
+                                 "S-1-2-0:7",
+                                 "S-1-5-64-10:7",
+                                 "S-1-16-12288:96"
+                             ],
+                  "privilegesLuidAttributes":  [
+                                                   "5:0",
+                                                   "8:0",
+                                                   "9:0",
+                                                   "10:0",
+                                                   "11:0",
+                                                   "12:0",
+                                                   "13:0",
+                                                   "14:0",
+                                                   "15:0",
+                                                   "17:0",
+                                                   "18:0",
+                                                   "19:0",
+                                                   "20:0",
+                                                   "22:0",
+                                                   "23:3",
+                                                   "24:0",
+                                                   "25:0",
+                                                   "28:0",
+                                                   "29:3",
+                                                   "30:3",
+                                                   "33:0",
+                                                   "34:0",
+                                                   "35:0",
+                                                   "36:0"
+                                               ]
+              },
+    "activeConsole":  1,
+    "adminMembership":  false,
+    "protectedRegistryProbes":  [
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry32",
+                                        "openWriteDenied":  true
+                                    },
+                                    {
+                                        "existingKeyReadable":  true,
+                                        "view":  "Registry64",
+                                        "openWriteDenied":  true
+                                    }
+                                ],
+    "profile":  "C:\\Users\\Administrator",
+    "hkcuReadable":  true,
+    "probePass":  true,
+    "runNonce":  "RC4-CURRENT-STATE-START-20261123-B"
+}
+{
+    "pid":  5840,
+    "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "session":  1,
+    "elevated":  0,
+    "uiAccess":  0,
+    "tokenType":  1,
+    "integrity":  "S-1-16-8192",
+    "groups":  [
+                   "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                   "S-1-1-0:7",
+                   "S-1-5-114:16",
+                   "S-1-5-32-544:16",
+                   "S-1-5-32-545:7",
+                   "S-1-5-4:7",
+                   "S-1-2-1:7",
+                   "S-1-5-11:7",
+                   "S-1-5-15:7",
+                   "S-1-5-113:7",
+                   "S-1-5-5-0-2041706:3221225479",
+                   "S-1-2-0:7",
+                   "S-1-5-64-10:7",
+                   "S-1-16-8192:96"
+               ],
+    "privilegesLuidAttributes":  [
+                                     "23:3"
+                                 ]
+}
+PARENT_ERROR=传入的对象无效，应为“:”或“}”。 (127): {
+    "capture":  {
+                    "pid":  3144,
+                    "windowTitle":  "搴楀皬浜屽姪鎵?,
+                    "visibleOwnWindowCount":  1,
+                    "width":  1280,
+                    "height":  853,
+                    "printWindowApiReturned":  true,
+                    "capturePath":  "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Start-20261123-B\\FIRST-LAUNCH.png",
+                    "captureDoesNotProveVisibleContent":  true
+                },
+    "controllerPid":  5840,
+    "controllerSid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+    "controllerSession":  1,
+    "runNonce":  "RC4-CURRENT-STATE-START-20261123-B",
+    "status":  "CURRENT_STATE_STARTUP_OBSERVED",
+    "exitCode":  0,
+    "startedUtc":  "2026-11-23T12:04:44.4251177Z",
+    "observedUtc":  "2026-11-23T12:05:08.7715712Z",
+    "installerSHA256":  "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+    "desktopVersion":  "0.3.0-rc.4",
+    "desktopPid":  3144,
+    "mainToken":  {
+                      "pid":  3144,
+                      "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                      "session":  1,
+                      "elevated":  0,
+                      "uiAccess":  0,
+                      "tokenType":  1,
+                      "integrity":  "S-1-16-8192",
+                      "groups":  [
+                                     "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                     "S-1-1-0:7",
+                                     "S-1-5-114:16",
+                                     "S-1-5-32-544:16",
+                                     "S-1-5-32-545:7",
+                                     "S-1-5-4:7",
+                                     "S-1-2-1:7",
+                                     "S-1-5-11:7",
+                                     "S-1-5-15:7",
+                                     "S-1-5-113:7",
+                                     "S-1-5-5-0-2041706:3221225479",
+                                     "S-1-2-0:7",
+                                     "S-1-5-64-10:7",
+                                     "S-1-16-8192:96"
+                                 ],
+                      "privilegesLuidAttributes":  [
+                                                       "23:3"
+                                                   ]
+                  },
+    "windows":  [
+                    {
+                        "Id":  3144,
+                        "SessionId":  1,
+                        "MainWindowHandle":  1049558,
+                        "MainWindowTitle":  "搴楀皬浜屽姪鎵?
+                    }
+                ],
+    "processes":  [
+                      {
+                          "token":  {
+                                        "pid":  3144,
+                                        "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                        "session":  1,
+                                        "elevated":  0,
+                                        "uiAccess":  0,
+                                        "tokenType":  1,
+                                        "integrity":  "S-1-16-8192",
+                                        "groups":  [
+                                                       "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                       "S-1-1-0:7",
+                                                       "S-1-5-114:16",
+                                                       "S-1-5-32-544:16",
+                                                       "S-1-5-32-545:7",
+                                                       "S-1-5-4:7",
+                                                       "S-1-2-1:7",
+                                                       "S-1-5-11:7",
+                                                       "S-1-5-15:7",
+                                                       "S-1-5-113:7",
+                                                       "S-1-5-5-0-2041706:3221225479",
+                                                       "S-1-2-0:7",
+                                                       "S-1-5-64-10:7",
+                                                       "S-1-16-8192:96"
+                                                   ],
+                                        "privilegesLuidAttributes":  [
+                                                                         "23:3"
+                                                                     ]
+                                    },
+                          "pid":  3144,
+                          "sandboxDisableFlagPresent":  false,
+                          "parentPid":  5840,
+                          "role":  "main"
+                      },
+                      {
+                          "token":  {
+                                        "pid":  2908,
+                                        "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                        "session":  1,
+                                        "elevated":  0,
+                                        "uiAccess":  0,
+                                        "tokenType":  1,
+                                        "integrity":  "S-1-16-4096",
+                                        "groups":  [
+                                                       "S-1-5-21-2940716421-1445443513-1004396770-513:16",
+                                                       "S-1-1-0:7",
+                                                       "S-1-5-114:16",
+                                                       "S-1-5-32-544:16",
+                                                       "S-1-5-32-545:7",
+                                                       "S-1-5-4:7",
+                                                       "S-1-2-1:16",
+                                                       "S-1-5-11:16",
+                                                       "S-1-5-15:16",
+                                                       "S-1-5-113:16",
+                                                       "S-1-5-5-0-2041706:3221225479",
+                                                       "S-1-2-0:16",
+                                                       "S-1-5-64-10:16",
+                                                       "S-1-16-4096:96"
+                                                   ],
+                                        "privilegesLuidAttributes":  [
+                                                                         "23:3"
+                                                                     ]
+                                    },
+                          "pid":  2908,
+                          "sandboxDisableFlagPresent":  false,
+                          "parentPid":  3144,
+                          "role":  "gpu-process"
+                      },
+                      {
+                          "token":  {
+                                        "pid":  7772,
+                                        "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                        "session":  1,
+                                        "elevated":  0,
+                                        "uiAccess":  0,
+                                        "tokenType":  1,
+                                        "integrity":  "S-1-16-8192",
+                                        "groups":  [
+                                                       "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                       "S-1-1-0:7",
+                                                       "S-1-5-114:16",
+                                                       "S-1-5-32-544:16",
+                                                       "S-1-5-32-545:7",
+                                                       "S-1-5-4:7",
+                                                       "S-1-2-1:7",
+                                                       "S-1-5-11:7",
+                                                       "S-1-5-15:7",
+                                                       "S-1-5-113:7",
+                                                       "S-1-5-5-0-2041706:3221225479",
+                                                       "S-1-2-0:7",
+                                                       "S-1-5-64-10:7",
+                                                       "S-1-16-8192:96"
+                                                   ],
+                                        "privilegesLuidAttributes":  [
+                                                                         "23:3"
+                                                                     ]
+                                    },
+                          "pid":  7772,
+                          "sandboxDisableFlagPresent":  false,
+                          "parentPid":  3144,
+                          "role":  "utility"
+                      },
+                      {
+                          "token":  {
+                                        "pid":  2260,
+                                        "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                        "session":  1,
+                                        "elevated":  0,
+                                        "uiAccess":  0,
+                                        "tokenType":  1,
+                                        "integrity":  "S-1-16-0",
+                                        "groups":  [
+                                                       "S-1-5-21-2940716421-1445443513-1004396770-513:16",
+                                                       "S-1-1-0:16",
+                                                       "S-1-5-114:16",
+                                                       "S-1-5-32-544:16",
+                                                       "S-1-5-32-545:16",
+                                                       "S-1-5-4:16",
+                                                       "S-1-2-1:16",
+                                                       "S-1-5-11:16",
+                                                       "S-1-5-15:16",
+                                                       "S-1-5-113:16",
+                                                       "S-1-5-5-0-2041706:3221225479",
+                                                       "S-1-2-0:16",
+                                                       "S-1-5-64-10:16",
+                                                       "S-1-16-0:96"
+                                                   ],
+                                        "privilegesLuidAttributes":  [
+
+                                                                     ]
+                                    },
+                          "pid":  2260,
+                          "sandboxDisableFlagPresent":  false,
+                          "parentPid":  3144,
+                          "role":  "renderer"
+                      },
+                      {
+                          "token":  {
+                                        "pid":  7836,
+                                        "sid":  "S-1-5-21-2940716421-1445443513-1004396770-500",
+                                        "session":  1,
+                                        "elevated":  0,
+                                        "uiAccess":  0,
+                                        "tokenType":  1,
+                                        "integrity":  "S-1-16-8192",
+                                        "groups":  [
+                                                       "S-1-5-21-2940716421-1445443513-1004396770-513:7",
+                                                       "S-1-1-0:7",
+                                                       "S-1-5-114:16",
+                                                       "S-1-5-32-544:16",
+                                                       "S-1-5-32-545:7",
+                                                       "S-1-5-4:7",
+                                                       "S-1-2-1:7",
+                                                       "S-1-5-11:7",
+                                                       "S-1-5-15:7",
+                                                       "S-1-5-113:7",
+                                                       "S-1-5-5-0-2041706:3221225479",
+                                                       "S-1-2-0:7",
+                                                       "S-1-5-64-10:7",
+                                                       "S-1-16-8192:96"
+                                                   ],
+                                        "privilegesLuidAttributes":  [
+                                                                         "23:3"
+                                                                     ]
+                                    },
+                          "pid":  7836,
+                          "sandboxDisableFlagPresent":  false,
+                          "parentPid":  3144,
+                          "role":  "main"
+                      }
+                  ],
+    "normalAuthenticationAllowed":  true,
+    "instrumentDirectApiRequested":  false,
+    "instrumentPrintCallAttempted":  false,
+    "instrumentRebindingRequested":  false,
+    "originalInstallTest":  "UNKNOWN",
+    "originalInstallerExitCode":  null,
+    "startupAuthority":  "NEW_CURRENT_STATE_GATED_NORMAL_START",
+    "currentStateSourceSha256":  "f7e31f5f8ec46bc0eed865053e1ff9ea3868a445960a35a0d4bca27787060cd1",
+    "productRuntimeEffects":  "NOT_YET_VERIFIED",
+    "uiAndHandoffResult":  "NOT_YET_VERIFIED"
+};NATIVE=
+TASK_REMOVAL_VERIFIED

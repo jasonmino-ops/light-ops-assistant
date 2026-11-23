@@ -1,0 +1,846 @@
+{
+  "schemaVersion": 1,
+  "scope": "New RC4 native instruments and signed-run evidence in this local evidence commit; excludes this index itself. Original immutable manifests and historical evidence remain unchanged.",
+  "files": [
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/EXACT-DIFF.patch",
+      "bytes": 60115,
+      "sha256": "0a42c50a4d4927f117a971c8e1c93f0639f84c946d514c71a7247d6c7f326af2"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/README.md",
+      "bytes": 2659,
+      "sha256": "cd8be127116772c2766c9c263996ae77d27bea5f0f3c8cbe859d08f15cbf5ea0"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/SOURCE-MANIFEST.json",
+      "bytes": 1981,
+      "sha256": "bc0c14a6019e9d0246a3ced09bb7a8c74ec6b4bd6c608a3b3cee11ff74e3cc6f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/broker.ps1.txt",
+      "bytes": 10231,
+      "sha256": "49de76ad3e5224f7043a811e414fd7d9d968fc085a46b63b4c96a25d53352397"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/child.ps1.txt",
+      "bytes": 12693,
+      "sha256": "ce607cac2a3ff6b5f299a4f1096688018300f20f826e9f3f2100fb4017817420"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/core.ps1.txt",
+      "bytes": 11682,
+      "sha256": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/harness.cs.txt",
+      "bytes": 20177,
+      "sha256": "250ca2da68e549a0eb8500435abdefb42ced8f0aa9f76e1a52ed645f97fd4ec3"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/native.ps1.txt",
+      "bytes": 22148,
+      "sha256": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/parent.ps1.txt",
+      "bytes": 17012,
+      "sha256": "865dd0a6c71482179f37461d950130cdeddd0e928d88b3506cf1485ea7379d88"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/EXACT-DIFF.patch",
+      "bytes": 60215,
+      "sha256": "e491c46df99d28542bc8e00d20d54601f17b739fc37f7ba42feff26469cefdba"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/README.md",
+      "bytes": 3132,
+      "sha256": "516209e68c2a311f11f15397b5589692cc59f23c0e3c2e7c3cc06476bcd25d7c"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/SOURCE-MANIFEST.json",
+      "bytes": 2220,
+      "sha256": "6b70011e64527c584666648f543336d89d60aa85e59e1a943273c186f2616af9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/broker.ps1.txt",
+      "bytes": 10235,
+      "sha256": "1577e0df8d55356eaa5e6d26c02ddb16c9c184281342fb5d1e1ba385cf096917"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/child.ps1.txt",
+      "bytes": 12693,
+      "sha256": "b1faae8673c821eb99e66daa650c5a284fe06887d031ee21bc6a0036b627c9cb"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/core.ps1.txt",
+      "bytes": 11682,
+      "sha256": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/harness.cs.txt",
+      "bytes": 20177,
+      "sha256": "250ca2da68e549a0eb8500435abdefb42ced8f0aa9f76e1a52ed645f97fd4ec3"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/native.ps1.txt",
+      "bytes": 22148,
+      "sha256": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/parent.ps1.txt",
+      "bytes": 17016,
+      "sha256": "787ae17409153339c47e420c6c419488c8b59027d950dcff56d90d797d7583b1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/run.py.txt",
+      "bytes": 717,
+      "sha256": "a57cceb8d1e45ac55738de0c870484768169465768e08a3e0d2afac523741add"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/EXACT-DIFF.patch",
+      "bytes": 60282,
+      "sha256": "406a51025a1bc0e183235a4f1b70770b9692ead82f92ee43f6bb78078d8b657a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/README.md",
+      "bytes": 3588,
+      "sha256": "9ee7fae4f6ccb2599b82e862a17430fd51eb95bdbbcbf0fafaa5bae2d8a04626"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/REVISION-1-TO-2.patch",
+      "bytes": 39306,
+      "sha256": "c1551a2c05953bd71e635e38e9f239e33305ae5c81814855477f7c8ee10c7e37"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/SOURCE-MANIFEST.json",
+      "bytes": 2389,
+      "sha256": "433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/broker.ps1.txt",
+      "bytes": 10251,
+      "sha256": "0c8c57030c5b96952e9f9c7d1e724a88dbcaa802b572270f6d342dc37dedf706"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/child.ps1.txt",
+      "bytes": 12727,
+      "sha256": "584aa8ead65b027479151ab9e584b678de177c82430b77b52192b42e218bc4f1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/core.ps1.txt",
+      "bytes": 11682,
+      "sha256": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/execute-parent-once.py.txt",
+      "bytes": 2929,
+      "sha256": "520522c92a06de236b961b1be8b064289efab7e1e513a0bdfdd9080ec41f2c59"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/execute-parent-once.revision.1.py.txt",
+      "bytes": 3110,
+      "sha256": "b7321f910669a455d3a0bfe8578a9d9661dbf0bced69e7b2c2d5144e7076f6de"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/harness.cs.txt",
+      "bytes": 20177,
+      "sha256": "250ca2da68e549a0eb8500435abdefb42ced8f0aa9f76e1a52ed645f97fd4ec3"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/native.ps1.txt",
+      "bytes": 22148,
+      "sha256": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/parent.ps1.txt",
+      "bytes": 17032,
+      "sha256": "1cf48c93ce94ebc2f78a5bcad1e4589cf2276d0534534ca8b0c10456c51351b0"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/registry-key-list.selftest.ps1.txt",
+      "bytes": 2333,
+      "sha256": "4e557335bab8c4220a009bc0131861b35d90b13ad8683cfa26a2397d460068aa"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/run.py.txt",
+      "bytes": 717,
+      "sha256": "a57cceb8d1e45ac55738de0c870484768169465768e08a3e0d2afac523741add"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/stage-only.py.txt",
+      "bytes": 4077,
+      "sha256": "9175800124ddafc1774a1b64dc8531b57d006a6029da2f73dce9acffd2a9a4d7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/stage-only.revision.1.py.txt",
+      "bytes": 4613,
+      "sha256": "e6a169a4826c58ca3a4fa295cbd130d4b98a2cbb432944a5ae3f4c050f99a2fb"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/run.py.txt",
+      "bytes": 717,
+      "sha256": "a57cceb8d1e45ac55738de0c870484768169465768e08a3e0d2afac523741add"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/EXACT-DIFF.patch",
+      "bytes": 38005,
+      "sha256": "cf33cbb11d9116893e77207704e8e0d552d722d36ad9e585c970a14592f0e518"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/SOURCE-MANIFEST.json",
+      "bytes": 1448,
+      "sha256": "a2307aa5e0a60c11f5284aa96b9d82c2e6612ecc8a04c44958e8a96feb893ec9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/broker.ps1.txt",
+      "bytes": 9570,
+      "sha256": "ab4775d08b77dc0f0df150ecaf0d0df9d76d9862a6d5a7359ae44c454c35caa4"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/child.ps1.txt",
+      "bytes": 9107,
+      "sha256": "2037360d034289c6091f13b1262e54a04d3654a5cbdbf02563ad838a5963c353"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/harness.cs.txt",
+      "bytes": 22400,
+      "sha256": "e6f604259e32b382045b5055e16437532d8791e171d398656d53925a2d4f5c27"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/parent.ps1.txt",
+      "bytes": 6683,
+      "sha256": "3c5748305b1eaeff88708b9cacea973a7ced1adb450744a55de0430de9bcae7b"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/REVISION-0-TO-1.patch",
+      "bytes": 20909,
+      "sha256": "a83646740040bbfc5fe7a776670c85618414689b6ac41394299de355546b4f52"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/SOURCE-MANIFEST.json",
+      "bytes": 1727,
+      "sha256": "2b05976f534d1d495b531fb42d8385d8b71a3e67f273bdcf8e7aa1dcdc25bbc7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/broker.ps1.txt",
+      "bytes": 9818,
+      "sha256": "5c9cd7d50041423b8ab04c3bf1bff02e3cb6d3a1bec94836229b7c1a4762fc4a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/child.ps1.txt",
+      "bytes": 9584,
+      "sha256": "02a1ad652b88b58c6b292864f06303d01e773166a7805cd8c68f7b1cf2443253"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/execute-parent-once.py.txt",
+      "bytes": 3570,
+      "sha256": "91000f23662c9e91750e2b9097ceb17c5bd81f66d04b6d0db76263584fce9390"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/harness.cs.txt",
+      "bytes": 22400,
+      "sha256": "e6f604259e32b382045b5055e16437532d8791e171d398656d53925a2d4f5c27"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/parent.ps1.txt",
+      "bytes": 6683,
+      "sha256": "489dcf4a5f32645d25c2d5aac5becbd4ea3de0c66f3af290beb538bc5a288cc7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/stage-only.py.txt",
+      "bytes": 3840,
+      "sha256": "ac6682350706f0b1b9bcbebee3517c18d01d7d8d77de55ca2ed09c32cba36dad"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/stage-only.revision.1.py.txt",
+      "bytes": 3886,
+      "sha256": "d9e7f66ef1106228aa8d3e19d3e490fe995d7a8f94f560e2d8904023b17e889d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/EXACT-DIFF.patch",
+      "bytes": 57102,
+      "sha256": "91858c8f73f2e3e0b4ddbcc3b6fccf8eef699c4c2d4717bbc10e7e61a9ed0e8f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/README.md",
+      "bytes": 3705,
+      "sha256": "ffbe11e1d3582d7769b2a63cd986d84f3b0e9138e1cb87574159fee443b5f133"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/SOURCE-MANIFEST.json",
+      "bytes": 2599,
+      "sha256": "1f67e31f49edcb54fbce57bcb88b3c8bff75fdda082a6fd18d38ef33ec831b51"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/broker-payload.base64.txt",
+      "bytes": 12008,
+      "sha256": "e26ab25e53fba05b9a4bcb122f86ed76581f7785f4f7503fd35a82f584b3e8f4"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/broker.ps1.txt",
+      "bytes": 13710,
+      "sha256": "da10782e68f6a2c6c2dd4ab135535d265a1044e0eebce53509b2d680cc0528a1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/child.ps1.txt",
+      "bytes": 18083,
+      "sha256": "ada709ed5074a9d63b9471985da1c53b15c9a3e0958dafc6ca64d7dcb6915287"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/current-state-pins.json.txt",
+      "bytes": 30400,
+      "sha256": "bd3acb15bd0e17dcf227067a29eaa4b6b99ae6418a3a9777b08a9f96206e5fd1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/harness.cs.txt",
+      "bytes": 22400,
+      "sha256": "cc40f5ff93ec87bfcad13df0a5a28fa25aafea6ce0937d6c59be3147eae9eefc"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/parent.ps1.txt",
+      "bytes": 9291,
+      "sha256": "8aa44195dab4ad74e29819074ea06b937c2173a703c0505186f1fefd6a4dcdcc"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/EXACT-DIFF.patch",
+      "bytes": 58532,
+      "sha256": "251d8780f1f81b66bbfadea58bdfaf4aef032de99686dc9c613cf54afba2c20e"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/README.md",
+      "bytes": 4221,
+      "sha256": "8aff6ff38374eb2c99220cdb2faa9ab1a9478868a908911a04bee66ccb68919f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/REVISION-0-TO-1.patch",
+      "bytes": 28126,
+      "sha256": "df37f705e34d2f142c82caa86fcec00ace5e89c2270fe0d2b663df583d281967"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/SOURCE-MANIFEST.json",
+      "bytes": 3073,
+      "sha256": "d869e693369ebe0245c04025b248a010ee49cb6fcce0dda2433a696b86933202"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/broker-payload.base64.txt",
+      "bytes": 12420,
+      "sha256": "458caee90793db4ea897fa8230dce51b034c99155a7bbee166e1585d6c48c8e7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/broker.ps1.txt",
+      "bytes": 14110,
+      "sha256": "aa11b8eded8ce4284133423a778337f9ef4d1fe497c8a56edacb4351b45c9f11"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/child.ps1.txt",
+      "bytes": 19057,
+      "sha256": "5699f0fbc412227e59292a4162e601333f1febc00f3c4ccded19b0f8742f750c"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/current-state-pins.json.txt",
+      "bytes": 30400,
+      "sha256": "bd3acb15bd0e17dcf227067a29eaa4b6b99ae6418a3a9777b08a9f96206e5fd1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/execute-parent-once.py.txt",
+      "bytes": 3674,
+      "sha256": "378902c2484606d9f4b1b68e2060d94ee713263faaef69ddba4c06dc64b6d421"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/harness.cs.txt",
+      "bytes": 22400,
+      "sha256": "cc40f5ff93ec87bfcad13df0a5a28fa25aafea6ce0937d6c59be3147eae9eefc"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/parent.ps1.txt",
+      "bytes": 9291,
+      "sha256": "36dc248cf77488d8c6762c3226e51aeafa1b187b361e44eab397026b1698c771"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/process-scanner.selftest.ps1.txt",
+      "bytes": 4711,
+      "sha256": "0980ec01f4c61f847b32408af5e00efe4e1a0316a0ccc3f63d7578be9238840b"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/stage-only.revision.1.py.txt",
+      "bytes": 3944,
+      "sha256": "a90808b58dd66e96796c79e8b02db943b4d80753a6f6e930423047e722e13a57"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/token-access.cs.txt",
+      "bytes": 4120,
+      "sha256": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/B1-TRANSPORT-BOUNDS-NOTE.md",
+      "bytes": 499,
+      "sha256": "d2de024adc651c5f5292fd3547b1278e4aba01f2813a1f41d776ea9312b9ceac"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/BUILD-MANIFEST.json",
+      "bytes": 28825,
+      "sha256": "1617f47c6e1503d658cb95bf073dec887f9c80b3fca17b708c34675c9cff2b65"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/DESKTOP-PAYLOAD-EXPECTED-SHA256.json",
+      "bytes": 17940,
+      "sha256": "7f7825efbd56a72429fa161220569fafa6a30a2da7fa9537abacc9879f3c2b0a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/FINAL-EVIDENCE-CHECKS.json",
+      "bytes": 2153,
+      "sha256": "8ecc4b53df507c140189dbf7f81a05d5044c46194d6c10425d3fe39b61107e4d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/FINAL-REVIEW-READBACK.json",
+      "bytes": 608,
+      "sha256": "f157257dbe77011d69b5b7dda427fd37a67dc55631d12722129777984b37fa60"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/FINAL-SCOPE-GUARD.txt",
+      "bytes": 19548,
+      "sha256": "79407580de8946d52f0df31b8bcd088e76e178c2cac5c15bb39aa06b87a82667"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/FOUNDER-SOFTWARE-OBSERVATIONS.json",
+      "bytes": 1329,
+      "sha256": "a53827e1a4cfdc0034665c7f0516101f2d3c912e2a1af13ffe46c280e1f873da"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/INDEPENDENT-ARTIFACT-REVIEW.md",
+      "bytes": 1572,
+      "sha256": "fdce0f9f81d610717c07a0b34b30f6b62178ee2d376b966ba06b2f2ad3130695"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/INDEPENDENT-CURRENT-STATE-REVIEW.md",
+      "bytes": 2332,
+      "sha256": "55827912044336e45d94e5ce494b4751bfc93345411ff16df74ce96b579e8b93"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/INDEPENDENT-FINAL-NONPRINT-REVIEW.md",
+      "bytes": 1954,
+      "sha256": "0fbdb29f6a1164b81099ca5f06a1228f225ab38f8605a45e96d29da9f6e458c3"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/INDEPENDENT-INSTRUMENT-REVIEWS.md",
+      "bytes": 3702,
+      "sha256": "08fb5364edf479e64d4d0f4434b929656ce56f715f0714786e23ffce509a1c9d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/INDEPENDENT-RECOVERY-REVIEW.md",
+      "bytes": 1431,
+      "sha256": "90a240802e9af8256705491450385bdae5cba5b554a91e409d777e79af8b49b8"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ACTUAL-BEGIN.stdout",
+      "bytes": 9324,
+      "sha256": "ece09fb14e115134b7f117a8c87afb63ca9609beccb8214874043ce8958ab0a7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ACTUAL-RETIRE.stdout",
+      "bytes": 9333,
+      "sha256": "7de0a92689d4b218ddb96b56f8ac9970362e2420fdad5c2680465dac4793d655"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ACTUAL-UNINSTALL.stdout",
+      "bytes": 9344,
+      "sha256": "14e4209861448b302af351f436e6b18dc82b454d20000209bb7cd2de543d9547"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ACTUAL-UPGRADE.stdout",
+      "bytes": 9334,
+      "sha256": "23027f7c4e89cbbfb5f033683547595185f828a150fddc5a21f68c26d733fb64"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-BEGIN-READBACK.json",
+      "bytes": 10610,
+      "sha256": "d154f3f4c341436b6c798bc29bdf473b71ebfd9e5337bd7c7c172c1c3e7f47a6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-MANUAL-SETTINGS-READONLY.json",
+      "bytes": 3475,
+      "sha256": "22c0196f21588ccdd0745129794909daa412c8145dd37f16a8e1249b8ed2de15"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-RETIRE-READBACK.json",
+      "bytes": 5375,
+      "sha256": "3391e62027857895d4725af62c4a340cabaaca2303407d2d8074e836abbb4564"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-TIMEOUT-READONLY-STATE.json",
+      "bytes": 3210,
+      "sha256": "44f0c3f028c624273451c79e1f3ce5b3004620a40197137c72424cb82a584a4b"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-UNINSTALL-READBACK.json",
+      "bytes": 5841,
+      "sha256": "5b2119f46f3f4558ef6b3f7c36cf96508d3ccce32b3b059b0162a5478d8704c1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-AFTER-UPGRADE-READBACK.json",
+      "bytes": 11224,
+      "sha256": "9a8f56aa493038501f66a43699a6efeb60888b2e351df5135385f39340e4ebe5"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-BACKUP-BYTE-VERIFY.json",
+      "bytes": 242,
+      "sha256": "6b741df61bc0a3be57174da35570cec5206414e1d68fc79dc8c62f2e94c41258"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-BEGIN-INDEPENDENT-READBACK.json",
+      "bytes": 4087,
+      "sha256": "fc6a2742b36c5a5119911e6dfce8f069a04eada045a590d8766516af5efcb017"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-CASHIER-RETURN-LOG-READONLY.json",
+      "bytes": 86,
+      "sha256": "62d84d2ed8db3bf192e70c14db8aee3e41dbb3a54f99921a2b84e00bac46074b"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-CURRENT-CONTEXT-REGISTRY-READONLY.json",
+      "bytes": 3085,
+      "sha256": "5039f6f8dc1d848247d87270c4b8d4e7aaf14ebf0c05b5a5fb5ad32b4ad04ea4"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-CURRENT-INSTALLED-STATE-READBACK.json",
+      "bytes": 32909,
+      "sha256": "f7e31f5f8ec46bc0eed865053e1ff9ea3868a445960a35a0d4bca27787060cd1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-EXISTING-TERMINATION-AUDIT-READONLY.json",
+      "bytes": 140,
+      "sha256": "7591ab7334ee599614971582fe44d5438416e3f262468644513aa352b55f02ce"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-FINAL-NONPRINT-READONLY.json",
+      "bytes": 2244,
+      "sha256": "0cabb2f952b4c8c780fe1802ad0d43b2e140f9fb0a9c4077cbb7148a70908528"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-FIRST-LAUNCH.png",
+      "bytes": 521151,
+      "sha256": "9a72353013a51e916903db2bc7106b79a404df19b4c2a03727b21d9366e7359f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-ACTUAL-EXIT.json",
+      "bytes": 193,
+      "sha256": "48ebe6f8ae0596baedf58a0877bbacafeaf5b654a3ec576c3ba2589099cd9560"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-ACTUAL.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-ACTUAL.stdout",
+      "bytes": 11222,
+      "sha256": "0c921f15f016f000da927fd81f1c21ed659d47fdbb26fb70528d629832415910"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-PROGRESS-READONLY.json",
+      "bytes": 991,
+      "sha256": "6649b28c036e95434b1f4bf7cc477b5f79b13d6000203d9998f21c2ce532d89d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-REGISTRY-KEYS-PURE.json",
+      "bytes": 459,
+      "sha256": "83d5ef11029dbc52effe441707ccf08152df9c75705d43707220f53d5c70c40f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-A2-STAGE.json",
+      "bytes": 1169,
+      "sha256": "11f8b57e95944571aa2f01966743c6560cff79288075e2792b2b3d97feb5d58a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-PARSE-COMPILE-A.json",
+      "bytes": 1502,
+      "sha256": "f93ef523291cfa79850cb8adf3956b55ad26c8915f77121f2429492364286e18"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-PARSE-COMPILE-A1.json",
+      "bytes": 1502,
+      "sha256": "ef44dc321669dbbd42c9b4b265e0534148b29e53c8b4e9e19123a7e16d20a28d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-INSTALL-PARSE-COMPILE-A2.json",
+      "bytes": 1502,
+      "sha256": "b6aacd2bfdebf41b6e944bae4c0998e7161e37dd22a239145e5a38661d7320a4"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-JUST-BEFORE-START-CONTROL.json",
+      "bytes": 296,
+      "sha256": "8ad52ad13c21551bbb9a0fe6968212de32bd91526ab742914412c7522796a210"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-MANAGED-ADDON-TOKEN-JOURNAL-READONLY.json",
+      "bytes": 1594,
+      "sha256": "ffdd756f63b469470666851baa1d25b7e70f3d764f58a73c06a33207fbcf2abc"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ORIGINAL-INSTALLER-NATURAL-EXIT-READONLY.2.json",
+      "bytes": 425,
+      "sha256": "b1d66236cf53af158ac7c480bfc0bbf7e3b00c7be80c0d39722133811cdc0a10"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ORIGINAL-INSTALLER-NATURAL-EXIT-READONLY.3.json",
+      "bytes": 138,
+      "sha256": "21457e5b5fa8156c11bb06a0b34ec854a298e0f8cc03bd46b4f437d385187cfd"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-ORIGINAL-INSTALLER-NATURAL-EXIT-READONLY.json",
+      "bytes": 277,
+      "sha256": "60ff9b852b539906a6a2c9701199a77147bd5c9d74bbf08e09811341c73ac353"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-POST-START-RUNTIME-READONLY.json",
+      "bytes": 5867,
+      "sha256": "ea0c6738cc50698da6921bee509f0db9bf7d9a2980f029d08c39be9822471d2f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-RETIRE-PROOF-READBACK.json",
+      "bytes": 27030,
+      "sha256": "7514ae562079ea8ffd25e367c4dfce69cf1876906fea35417b28ff958ace6e7d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-SIGNED-BUILD-AND-V727-REPORT.md",
+      "bytes": 15360,
+      "sha256": "b4c02c34ff02f06c1d4e1d5f5948a0a24a94ae6d06761a1349fa0c0f96817aa5"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-SIGNED-PRESERVATION-PREFLIGHT.json",
+      "bytes": 10610,
+      "sha256": "279973846f7100ff9726269f24bf86977bdb3c63a3b8faed31fc568b38a4592a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-STAGING-PRESERVATION.json",
+      "bytes": 1229,
+      "sha256": "526379c308d4d64c219fd397f155b40872bb7dc6d9a734986310dd52f0ae392c"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-A1-STAGE.json",
+      "bytes": 788,
+      "sha256": "785750a0fbf4469c7046e3eed70b48cc5e016aae4e30eeb6c89a665904ff2bea"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-ACTUAL-EXIT.json",
+      "bytes": 193,
+      "sha256": "6865a2cb7de907110b38c6f198fcf049d9e9caf943e3a20e2925b5037d6ee62c"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-ACTUAL.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-ACTUAL.stdout",
+      "bytes": 22789,
+      "sha256": "fd4bfca78e30171fd1d840b6d3c7c8eba0de2355501e283aa4c1a7d78b8aa4c5"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-SCANNER-PURE.json",
+      "bytes": 1511,
+      "sha256": "9658477164d4d3663021428a1352ce1ddd5d3cfcdc6d658d873cb056d24cdb9e"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-SCANNER-PURE.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-STAGE.json",
+      "bytes": 1038,
+      "sha256": "23ab6035db64857fa0f698d2a4b82d72b55c6bb4d9ea005a003c08695be6020e"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-B1-UTF8-READONLY.json",
+      "bytes": 7471,
+      "sha256": "79cde027a7669832c319a48ef8a5b65126eb916560a32ebea672dff3386aa10d"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-PARSE-COMPILE-A1.json",
+      "bytes": 1110,
+      "sha256": "c60abfd822f6b8a4a83714c1b728d9d97c872c3f4ade0908670133248c10a005"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-PARSE-COMPILE-B.json",
+      "bytes": 1302,
+      "sha256": "af713a600ab47044c997826b8fe08b8dcab6d6076ec5fa6bff17dcc57b67b5c8"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-PARSE-COMPILE-B.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-PARSE-COMPILE-B1.json",
+      "bytes": 1302,
+      "sha256": "645ded36adbd26d9bc504b8f0f96230875c2754dbc1268699d2160648ba9b645"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-START-PARSE-COMPILE-B1.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-UNINSTALL-PROOF-READBACK.json",
+      "bytes": 20244,
+      "sha256": "eb5072f95b2539c9699ee084bae7356ba7cd02d28115b2226556c34625733fe6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-UPGRADE-PROGRESS-READONLY.json",
+      "bytes": 1035,
+      "sha256": "cbff1eff7c28c3a6d43ee0ee8c13eb5e55ed4c94f813f10978386b5b9e594d5e"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/RC4-UPGRADE-PROOF-READBACK.json",
+      "bytes": 13431,
+      "sha256": "381c7ea292fa29f785e26a18a26a89a11ca511652dca4c90bc37f9ecd6365fa4"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/REPORT-READER-UTF8-FIX.patch",
+      "bytes": 2191,
+      "sha256": "9207a3641ddc699c6960f2678856e59eecaa88d60e24ee529afc3a2d84743f37"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/WEB-UI-RELEASE-COMPATIBILITY.json",
+      "bytes": 2424,
+      "sha256": "12128059ddf5a3958d410dd3f5b76d2fc063284278281cae35e257a06764c320"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/WHITESPACE-CHECK-NOTE.json",
+      "bytes": 7355,
+      "sha256": "3979a39c4c1e65638e5c7865471e0f839f93e1f07e2763fac8af398be327a6e9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/actual-foundation-policy.json",
+      "bytes": 4043,
+      "sha256": "48a479e533f9b3d153733687fd7f0a487c6a76e90e6d69ea4f45d03e2544c372"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/after-settings-identity-pos-readonly.json",
+      "bytes": 1698,
+      "sha256": "fea5fe3ed7bd657d88fe0c1e1110e090ef7bdb7179335c28c59794b88e42cad8"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/after-start-control-plane-readonly.json",
+      "bytes": 1089,
+      "sha256": "891b3d277fd26e2a6f4555286b3028829a6f88fc2f98d7f7d4a15055069e26ec"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/after-start-identity-pos-readonly.json",
+      "bytes": 1942,
+      "sha256": "8265c2a4b4f7d792088845e0be7cbaf1af759d35214c17ac650fbde34b4ee61a"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/before-manual-settings-control-readonly.json",
+      "bytes": 1025,
+      "sha256": "6d4d77e8e0cd242f715eaabcd9f210d9e86f673607a31b85945a25fe88cc072f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/current-production.json",
+      "bytes": 218,
+      "sha256": "1e9a307a12048cbb1e2a6eb5970c733febc7c3f3cf66c863e95c72ee2e501992"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/final-control-identity-readonly.json",
+      "bytes": 1657,
+      "sha256": "2da4f463484ac8807c9c7ebd4910e7c3f8da6e842edbe8552198b962be8d17c7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/final-current-production.json",
+      "bytes": 322,
+      "sha256": "1576adea0aa7cdb4d8646afa99f060d9b55be8e2773483c1cceed96762b6ef47"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/final-trusted-main-readback.json",
+      "bytes": 1525,
+      "sha256": "0a68b11d42f0a65482174885645808d49c5ff14e6663f23c4cbbde864eb69a28"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/full-build.log",
+      "bytes": 6940,
+      "sha256": "9bd49a4b9a45d2f2c13e2e06df30d03a50e8bf38e1171e2417016b77ed329669"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/just-before-start-control-raw.json",
+      "bytes": 1090,
+      "sha256": "88be7eb4071cb78cd204e4861daabd73e76848792f49d303fc03d53ef1dc515b"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/main-exact-paths.json",
+      "bytes": 481,
+      "sha256": "eb480a4f07ebe35debf76ecc62d5cc3ef72e9a2f650b5ec8d7c697ae98d8186c"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/main-lineage.log",
+      "bytes": 415,
+      "sha256": "fd234a8ea6632d271b8aa365b2041d75f6a380c7802acfab7db667c089789ff2"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/main-platform-preflight.json",
+      "bytes": 442,
+      "sha256": "2b3ed2d0f94235df6537675032d0fdf2c0dff02006db4d785f8a15e97a974640"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/pre-install-control-plane-readonly.json",
+      "bytes": 1084,
+      "sha256": "1847be72bb26f045faa4f5c0fd37749606a5864399e846c93a538932ee399036"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/pre-start-identity-pos-readonly.json",
+      "bytes": 3050,
+      "sha256": "1425e9aee876f04f5def5f9556c8726f5ade22de9c1510d99172bca24bc39464"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/prior-owner-session-audits-readonly.json",
+      "bytes": 1457,
+      "sha256": "46c9b7cdc67c4286bc9d054960f4de9abd32da83899d7fcacf45ae74e425dfd9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/single-installer-evidence.json",
+      "bytes": 1707,
+      "sha256": "d650de6d468b667cdcd60e90e0baf29d96865c19c0756253c1c7a6af19fa1ac6"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/utf8-report-reader.pure.result.json",
+      "bytes": 437,
+      "sha256": "b4286f4be4730c3e837c180787cbc103f905ee9808538c4388d49c62bd8df7b3"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/signed-run.1/utf8-report-reader.pure.selftest.ps1.txt",
+      "bytes": 1285,
+      "sha256": "e26c13d98775f4ec7f75edad248d9e49253a7595faa78ab6a64cf7d6e5b0deba"
+    }
+  ]
+}

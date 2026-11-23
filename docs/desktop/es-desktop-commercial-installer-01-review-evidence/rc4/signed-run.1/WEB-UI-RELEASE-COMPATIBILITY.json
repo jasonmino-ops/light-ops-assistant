@@ -1,0 +1,68 @@
+{
+  "productionCommit": "b36c47e137693e067a7d26d40706df8f89610f29",
+  "candidateBuildCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+  "files": [
+    {
+      "path": "app/management/page.tsx",
+      "production": {
+        "exists": true,
+        "sha256": "266b2ebc23ea6a1f4fda2ce89b6d1cc630b5720d12cb454cc0dda5409c6d6fdb"
+      },
+      "candidate": {
+        "exists": true,
+        "sha256": "b2738da6f7be6ee2824c4f09d813733941b6adba9e5966987bbee9253453f534"
+      }
+    },
+    {
+      "path": "app/management/PrintSettingsPanel.tsx",
+      "production": {
+        "exists": false,
+        "sha256": null
+      },
+      "candidate": {
+        "exists": true,
+        "sha256": "39c994fa4b34c177119ba8a0655be5079661435df26c7718a8ce5a488d63fd8f"
+      }
+    },
+    {
+      "path": "app/desktop/pos/page.tsx",
+      "production": {
+        "exists": true,
+        "sha256": "1d00ee7603c700a214587950b0bb0be35d186671f2ce391555d48746291d488b"
+      },
+      "candidate": {
+        "exists": true,
+        "sha256": "1d00ee7603c700a214587950b0bb0be35d186671f2ce391555d48746291d488b"
+      }
+    },
+    {
+      "path": "lib/desktop-pos-client.ts",
+      "production": {
+        "exists": true,
+        "sha256": "df49c1880b4770896cc88ca03afb8907a9b2da916ed5348169f1689af07119a8"
+      },
+      "candidate": {
+        "exists": true,
+        "sha256": "df49c1880b4770896cc88ca03afb8907a9b2da916ed5348169f1689af07119a8"
+      }
+    },
+    {
+      "path": "lib/desktop-owner-web-session.ts",
+      "production": {
+        "exists": true,
+        "sha256": "75dee1bc450c89c0fbe6c0d7b758abc911d4dece0e78496ad9c39950ce4c27c1"
+      },
+      "candidate": {
+        "exists": true,
+        "sha256": "75dee1bc450c89c0fbe6c0d7b758abc911d4dece0e78496ad9c39950ce4c27c1"
+      }
+    }
+  ],
+  "sourceFacts": [
+    "Production management printing invokes existing eshopDesktopPrintSettings.open directly.",
+    "Current candidate management includes newer V3 PrintSettingsPanel, absent in Production source.",
+    "OperatorBoundary/desktop-pos-client/desktop-owner-web-session byte-identical in inspected commits."
+  ],
+  "limits": "Git-source comparison against deployment metadata, not a substitute for actual UI observation. No deploy or config change performed.",
+  "commercialDependency": "V3 native USB/TCP settings web UI availability needs coordinated release validation; do not assume the web frontend ships in Desktop EXE."
+}

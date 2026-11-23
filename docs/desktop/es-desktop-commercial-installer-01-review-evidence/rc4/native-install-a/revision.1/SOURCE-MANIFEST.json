@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "purpose": "V727_RC4_PROGRAM_INSTALL_WITH_RETAINED_IDENTITY_SOURCE_CANDIDATE",
+  "actualExecution": "NOT_RUN",
+  "nativeParserCompile": "NOT_RUN",
+  "independentReview": "PENDING",
+  "taskRoot": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Install-20261123-A",
+  "nonce": "RC4-INSTALL-20261123-A",
+  "installerPath": "C:\\Users\\Administrator\\AppData\\Local\\E-Shop-RC4-Install-20261123-A\\E-Shop-Desktop-Setup-0.3.0-rc.4-win-x64.exe",
+  "installerSha256": "6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9",
+  "prerequisite": "ACTUAL_RETIRE_PHASE_VERIFIED_AND_VALID_7_EVENT_CHAIN_AND_CURRENT_PENDING_ABSENT",
+  "rollbackSourceBinding": "93f62a9665986650a40d1082dd178de38a9307d92caadb441b501d759f08a5c7",
+  "runtimeSourcesSha256": {
+    "broker.ps1.txt": "1577e0df8d55356eaa5e6d26c02ddb16c9c184281342fb5d1e1ba385cf096917",
+    "child.ps1.txt": "b1faae8673c821eb99e66daa650c5a284fe06887d031ee21bc6a0036b627c9cb",
+    "core.ps1.txt": "6e1227b60fb8e5d99ee93504e7adcd45d0a713472471bb398c014ececccc42a6",
+    "harness.cs.txt": "250ca2da68e549a0eb8500435abdefb42ced8f0aa9f76e1a52ed645f97fd4ec3",
+    "native.ps1.txt": "a8191f3b827cd33e32389f981556dc64d27655af5c6dee26fc747ded3d3e0040",
+    "parent.ps1.txt": "787ae17409153339c47e420c6c419488c8b59027d950dcff56d90d797d7583b1",
+    "run.py.txt": "a57cceb8d1e45ac55738de0c870484768169465768e08a3e0d2afac523741add",
+    "token-access.cs.txt": "5bfc065a330f96fe914823d1d4f475d4fb146100c35e0ccc77874a5513240122"
+  },
+  "baseline": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc3/build.1/native-install-z-y-boundary",
+  "privateTokenClassByteUnchanged": true,
+  "tokenAccessByteUnchanged": true,
+  "productCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+  "buildCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+  "retirementFinalAuditSha256": "c1d7217ff5de8ba97f753376da128a6b82b84b8678a45e08a8d124d7c8f15ea6",
+  "revision": 1,
+  "previousCandidateManifestSha256": "bc0c14a6019e9d0246a3ced09bb7a8c74ec6b4bd6c608a3b3cee11ff74e3cc6f",
+  "correction": "Second retirement snapshot immediately before suspended creation, no installer-process exemptions"
+}

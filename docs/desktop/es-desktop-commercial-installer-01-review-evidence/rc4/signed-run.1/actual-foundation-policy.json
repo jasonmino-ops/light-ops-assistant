@@ -1,0 +1,121 @@
+{
+  "result": "PASS",
+  "mode": "INTERNAL TEST ONLY",
+  "version": "0.3.0-rc.4",
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "productCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+  "sourceCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+  "trustedMain": "ecac43a5187ca23e336e3e114928568294a2f70a",
+  "approvalPayloadSha256": "4078abdc9bf46652e5d732e389f503ea6ea4c77c6f1ebc8a153323b9decd2b12",
+  "signingStatus": "unsigned-test-only",
+  "published": false,
+  "releaseReady": false,
+  "frozenBoundary": [
+    {
+      "label": "06A Cloud Activation Contract",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "ActivationRuntime",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "desktop/src/main/activation/activationRuntime.ts"
+      ],
+      "authorizedSuccessorSnapshot": "227146b9e215e1441082c04e8941de8611592226",
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "CredentialStore",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "main startup gate",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "desktop/src/main/main.ts"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "WindowManager",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Runtime Core",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Provider Contract",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Prisma",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "prisma/migrations/20260530010000_bootstrap_missing_customer_order/migration.sql",
+        "prisma/migrations/20260719090000_bootstrap_missing_manual_schema/migration.sql",
+        "prisma/migrations/20261014000000_add_desktop_print_child_identity/migration.sql",
+        "prisma/migrations/20261101090000_add_retail_multi_unit/migration.sql",
+        "prisma/migrations/20261112120000_add_native_inventory/migration.sql",
+        "prisma/migrations/20261112131000_bind_inventory_order_and_payment_currency/migration.sql",
+        "prisma/migrations/20261112132000_authorize_native_inventory_runtime/migration.sql",
+        "prisma/migrations/20261112133000_isolate_native_inventory_capability/migration.sql",
+        "prisma/migrations/20261115120000_separate_native_inventory_sales/migration.sql",
+        "prisma/schema.prisma"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "Payment",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/api/orders/[orderNo]/cancel/route.ts",
+        "app/api/orders/[orderNo]/checkout/route.ts",
+        "app/api/payments/[paymentId]/cancel/route.ts",
+        "app/api/payments/[paymentId]/confirm/route.ts",
+        "app/api/sales/lookup/route.ts",
+        "app/api/sales/route.ts"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "Printer",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [],
+      "legacyStatus": "PASS"
+    },
+    {
+      "label": "Scanner",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/sale/page.tsx"
+      ],
+      "legacyStatus": "FAIL"
+    },
+    {
+      "label": "cashier/customer/mobile business",
+      "status": "EXACT_RC4_FORMALLY_SIGNED_SNAPSHOT",
+      "changed": [
+        "app/cashier/components/DiamondRecoveryAction.tsx",
+        "app/cashier/page.tsx",
+        "app/home/computer-client/page.tsx",
+        "app/home/page.tsx",
+        "app/menu/page.tsx",
+        "app/records/page.tsx"
+      ],
+      "legacyStatus": "FAIL"
+    }
+  ],
+  "formalReleaseWriteVerify": "NOT_AUTHORIZED_UNCHANGED_PHASE1_RULES",
+  "installerGenerated": false
+}

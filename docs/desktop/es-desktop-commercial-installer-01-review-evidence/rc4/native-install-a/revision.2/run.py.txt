@@ -1,0 +1,10 @@
+# Candidate only. Main requires explicit invocation by the authorized executor.
+from pathlib import Path
+import hashlib,json
+SOURCE=Path(__file__).resolve().parent
+INSTALLER=Path('/Users/jason/E-Shop-Releases/desktop/0.3.0/rc.4/E-Shop-Desktop-Setup-0.3.0-rc.4-win-x64.exe')
+EXPECTED='6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9'
+# No network, staging, task registration or installer execution in this file.
+# The root executor must independently review and use sealed native transport.
+if __name__=='__main__':
+    print(json.dumps({'status':'SOURCE_CANDIDATE_ONLY_NOT_EXECUTED','installerSha256':EXPECTED,'remoteTaskRoot':r'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Install-20261123-A'}))

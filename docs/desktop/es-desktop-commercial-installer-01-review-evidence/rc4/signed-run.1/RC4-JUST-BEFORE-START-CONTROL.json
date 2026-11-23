@@ -1,0 +1,13 @@
+{
+  "observedUtc": "2026-11-23 12:04:25.026087+00",
+  "code": "ST04C05602",
+  "printKitchenTicket": false,
+  "mode": "V3_ACTIVE",
+  "ownerDeviceId": "cmv7pcvbz000206lat4q50o87",
+  "ownerEpoch": 1,
+  "stateVersion": 4744,
+  "jobs": 7,
+  "pending": 7,
+  "runtimeTasks": 0,
+  "runtimeBindings": 0
+}

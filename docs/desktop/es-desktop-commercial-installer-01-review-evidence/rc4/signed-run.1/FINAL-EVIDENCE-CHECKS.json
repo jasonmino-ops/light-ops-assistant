@@ -1,0 +1,46 @@
+{
+  "taskId": "ES-DESKTOP-COMMERCIAL-INSTALLER-01",
+  "productCommit": "b1998289ecd852f411d3e7acc5168385c8dbb5ba",
+  "buildCommit": "59040d052027d1f3e5b28786291064554f5795ce",
+  "checks": {
+    "newEvidenceJsonStrictParse": "PASS",
+    "newEvidenceOnlyWithinRc4": "PASS",
+    "scopeGuard": "PASS",
+    "trackedProductDiffEmpty": true
+  },
+  "instrumentManifests": [
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/SOURCE-MANIFEST.json",
+      "sha256": "bc0c14a6019e9d0246a3ced09bb7a8c74ec6b4bd6c608a3b3cee11ff74e3cc6f"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.1/SOURCE-MANIFEST.json",
+      "sha256": "6b70011e64527c584666648f543336d89d60aa85e59e1a943273c186f2616af9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2/SOURCE-MANIFEST.json",
+      "sha256": "433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/SOURCE-MANIFEST.json",
+      "sha256": "a2307aa5e0a60c11f5284aa96b9d82c2e6612ecc8a04c44958e8a96feb893ec9"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-a/revision.1/SOURCE-MANIFEST.json",
+      "sha256": "2b05976f534d1d495b531fb42d8385d8b71a3e67f273bdcf8e7aa1dcdc25bbc7"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/SOURCE-MANIFEST.json",
+      "sha256": "1f67e31f49edcb54fbce57bcb88b3c8bff75fdda082a6fd18d38ef33ec831b51"
+    },
+    {
+      "path": "docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-start-b/revision.1/SOURCE-MANIFEST.json",
+      "sha256": "d869e693369ebe0245c04025b248a010ee49cb6fcce0dda2433a696b86933202"
+    }
+  ],
+  "limits": [
+    "No claim of all-tests-PASS",
+    "Original install UNKNOWN and B1 parent FAIL retained",
+    "This record is local evidence validation, not execution of instruments or commercial approval"
+  ]
+}

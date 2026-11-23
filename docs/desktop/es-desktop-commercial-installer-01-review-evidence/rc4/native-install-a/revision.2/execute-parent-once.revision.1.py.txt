@@ -1,0 +1,18 @@
+from pathlib import Path
+import json,hashlib,subprocess
+p=Path('docs/desktop/es-desktop-commercial-installer-01-review-evidence/rc4/native-install-a/revision.2');manifestBytes=(p/'SOURCE-MANIFEST.json').read_bytes();assert hashlib.sha256(manifestBytes).hexdigest()=='433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1';m=json.loads(manifestBytes.decode('utf-8','strict'))
+state=Path('.task-state/ES-DESKTOP-COMMERCIAL-INSTALLER-01/PHASE2');stage=json.loads((state/'RC4-INSTALL-A2-STAGE.json').read_text(encoding='utf-8-sig'));assert stage['status']=='CREATE_NEW_STAGE_VERIFIED_NOT_EXECUTED' and stage['installationExecuted'] is False and stage['host']=='PC-20260119FZUI' and stage['root']==r'C:\Users\Administrator\AppData\Local\E-Shop-RC4-Install-20261123-A' and len(stage['files'])==8
+checks={n.removesuffix('.txt'):v for n,v in m['runtimeSourcesSha256'].items() if n in ['parent.ps1.txt','broker.ps1.txt','child.ps1.txt','core.ps1.txt','native.ps1.txt','harness.cs.txt','token-access.cs.txt']};checks['E-Shop-Desktop-Setup-0.3.0-rc.4-win-x64.exe']=m['installerSha256'];assert {x['name']:x['sha256'] for x in stage['files']}==checks
+for n in ['RC4-INSTALL-A2-ACTUAL.stdout','RC4-INSTALL-A2-ACTUAL.stderr','RC4-INSTALL-A2-ACTUAL-EXIT.json']:assert not (state/n).exists()
+s=r'''$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+try {
+if($env:COMPUTERNAME -cne 'PC-20260119FZUI' -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-21-2940716421-1445443513-1004396770-500'){throw 'TargetRejected'}
+$root='C:\Users\Administrator\AppData\Local\E-Shop-RC4-Install-20261123-A';$expected='CHECKS'|ConvertFrom-Json;$parentSource=$null
+foreach($e in $expected.PSObject.Properties){$file=Join-Path $root $e.Name;$b=[IO.File]::ReadAllBytes($file);$h=[Security.Cryptography.SHA256]::Create();try{$actual=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($actual -cne $e.Value){throw 'StagedSourceHashRejected'};if($e.Name -ceq 'parent.ps1'){$parentSource=(New-Object Text.UTF8Encoding($false,$true)).GetString($b)}}
+if(!$parentSource){throw 'ParentRequired'}
+& ([ScriptBlock]::Create($parentSource))
+} catch {[Console]::Error.WriteLine('INSTALL_PARENT_FAILED_OR_UNKNOWN');exit 1}
+'''.replace('CHECKS',json.dumps(checks,separators=(',',':')))+'\n\n'
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10','Administrator@100.108.88.51','powershell.exe -NoProfile -NonInteractive -Command -'],input=s.encode(),capture_output=True,timeout=420)
+(state/'RC4-INSTALL-A2-ACTUAL.stdout').write_bytes(r.stdout);(state/'RC4-INSTALL-A2-ACTUAL.stderr').write_bytes(r.stderr);(state/'RC4-INSTALL-A2-ACTUAL-EXIT.json').write_text(json.dumps({'sshExit':r.returncode,'installerSha256':m['installerSha256'],'sourceManifestSha256':'433d79331f0708cb0492c0201ded9f7da5654533acd4295d395a1015ff1868f1'}))
+print('REMOTE_EXIT',r.returncode);print(r.stdout.decode('utf-8-sig','replace')[-14000:]);print(r.stderr.decode('utf8','replace')[-1200:]);raise SystemExit(r.returncode)

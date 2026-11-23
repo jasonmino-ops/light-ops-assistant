@@ -1,0 +1,11 @@
+--- sealed-original/parent.ps1.txt
++++ future-observer/parent.ps1.txt
+@@ -50,7 +50,7 @@
+  if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-BROKER.log')}
+  if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CHILD-CONTEXT.json')}
+  if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')){Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')}
+- $ir=$null;if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')){$ir=Get-Content -Raw -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')|ConvertFrom-Json;$ir|ConvertTo-Json -Depth 8}
++ $ir=$null;if(Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')){$ir=[IO.File]::ReadAllText((Join-Path $root 'CLEAN-INSTALL-RESULT.json'),(New-Object Text.UTF8Encoding($false,$true)))|ConvertFrom-Json;$ir|ConvertTo-Json -Depth 8}
+  $success=($ir -and $ir.status -eq 'CURRENT_STATE_STARTUP_OBSERVED' -and $ir.exitCode -eq 0 -and $ir.runNonce -eq 'RC4-CURRENT-STATE-START-20261123-B' -and $ir.installerSHA256 -eq '6ecccf96cfceb01d59c7cd8ad6054f0771750f65cd168b87fd2a7cf14e134ee9' -and $t.LastTaskResult -eq 0 -and $t.State -eq 3 -and (Test-Path -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json')))
+  if($success){$observer=Get-Content -LiteralPath (Join-Path $root 'CLEAN-INSTALL-CONTROLLER-OBSERVER.json') -Raw|ConvertFrom-Json;$success=($ir.controllerPid -eq $observer.pid -and $ir.controllerSid -ceq $observer.sid -and $ir.controllerSession -eq $observer.session -and $ir.originalInstallTest -ceq 'UNKNOWN' -and $null -eq $ir.originalInstallerExitCode -and $ir.startupAuthority -ceq 'NEW_CURRENT_STATE_GATED_NORMAL_START' -and [DateTime]::Parse($ir.startedUtc).ToUniversalTime() -ge $launched -and (Get-Item -LiteralPath (Join-Path $root 'CLEAN-INSTALL-RESULT.json')).LastWriteTimeUtc -ge $launched)}
+ } catch { $e=$_.Exception;while($e.InnerException){$e=$e.InnerException};[Console]::WriteLine('PARENT_ERROR='+$e.Message+';NATIVE='+$e.NativeErrorCode) }
