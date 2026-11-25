@@ -61,10 +61,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const HASH = /^[0-9a-f]{64}$/
 const NETWORK_APP = 'com.elife.eshop.networkprint.addon', DESKTOP_APP = 'com.eshop.desktop.prototype'
 const MANAGED_DESKTOP_APP = 'com.eshop.desktop'
-const MANAGED_DESKTOP_VERSION = '0.3.0-rc.5'
+const MANAGED_DESKTOP_VERSION = '0.3.0-rc.6'
 // Read-only compatibility for exact prior candidates. These registrations
 // cannot authorize a current operation: history() requires closed ownership.
-const ARCHIVED_MANAGED_VERSIONS = ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+const ARCHIVED_MANAGED_VERSIONS = ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5']
 const NETWORK_KEY = 'Software\\3b0d00d3-14c9-55d6-bef2-f6474bb2de71'
 const DESKTOP_KEY = 'Software\\1acbd53d-b2f7-5af7-b432-3048068fa60f'
 const MANAGED_DESKTOP_KEY = 'Software\\be247cb9-f9cd-575f-b032-177e26afd518'

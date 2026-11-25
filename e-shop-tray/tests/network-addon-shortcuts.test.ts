@@ -486,7 +486,7 @@ async function managedFixture(present = true) {
   const executable = path.join(f.root, 'DesktopProgram', 'E-Shop Desktop.exe')
   await writeFile(executable, 'verified modern Desktop executable')
   const registration: ShortcutRegistration = { source: 'windows-registry', hive: 'HKCU',
-    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.5',
+    registryKey: 'Software\\be247cb9-f9cd-575f-b032-177e26afd518', appId: 'com.eshop.desktop', version: '0.3.0-rc.6',
     installLocation: path.dirname(executable), executable, shortcutName: 'E-Shop Desktop', executableVerified: true }
   const legacyReader = vi.fn(async () => { throw new Error('LEGACY_MUST_NOT_BE_REQUIRED') })
   const modernReader = vi.fn(async () => present ? registration : null)
@@ -590,8 +590,8 @@ async function closedManagedHistory() {
   return f
 }
 
-describe('RC5 exact closed managed history compatibility', () => {
-  it.each(['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', 'mixed'])('reads %s completed history, preserves bytes, and creates only current-version ownership', async version => {
+describe('RC6 exact closed managed history compatibility', () => {
+  it.each(['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', 'mixed'])('reads %s completed history, preserves bytes, and creates only current-version ownership', async version => {
     const f = await closedManagedHistory()
     await archivedManagedHistory(f, event => {
       if (event.intent?.registration?.appId === 'com.eshop.desktop') event.intent.registration.version = version === 'mixed'
@@ -604,7 +604,7 @@ describe('RC5 exact closed managed history compatibility', () => {
     const first = await eventBytes(f)
     for (const [name, raw] of Object.entries(before)) expect(first[name]).toBe(raw)
     const newIntents = (await allEvents(f)).slice(16).filter(x => x.intent?.registration)
-    expect(newIntents.map(x => x.intent.registration.version)).toEqual(['0.3.0-rc.5', '0.3.0-rc.5'])
+    expect(newIntents.map(x => x.intent.registration.version)).toEqual(['0.3.0-rc.6', '0.3.0-rc.6'])
     for (const role of ['manage', 'uninstall', 'cashier', 'desktop-binding'] as const) expect((await f.freshManaged().ensure(role)).status).toBe('UNCHANGED')
     expect(await eventBytes(f)).toEqual(first)
   })
@@ -623,7 +623,7 @@ describe('RC5 exact closed managed history compatibility', () => {
     await expect(f.freshManaged().recover()).rejects.toThrow('SHORTCUT_ARCHIVED_OWNERSHIP_NOT_CLOSED')
     expect(await readFile(f.cashier)).toEqual(link); expect(await eventBytes(f)).toEqual(before)
   })
-  it.each(['0.3.0-rc.1', '0.3.0-rc.6', '0.3.0', 'unknown'])('rejects unknown archived version %s', async version => {
+  it.each(['0.3.0-rc.1', '0.3.0-rc.7', '0.3.0', 'unknown'])('rejects unknown archived version %s', async version => {
     const f = await closedManagedHistory()
     await archivedManagedHistory(f, event => { if (event.intent?.registration) event.intent.registration.version = version })
     const before = await eventBytes(f)
@@ -637,7 +637,7 @@ describe('RC5 exact closed managed history compatibility', () => {
     await expect(f.freshManaged().recover()).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
     expect(await eventBytes(f)).toEqual(before)
   })
-  it.each(['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.6'])('keeps live registry version %s rejected despite readable old history', async version => {
+  it.each(['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0-rc.7'])('keeps live registry version %s rejected despite readable old history', async version => {
     const f = await managedFixture(); f.modernReader.mockResolvedValue({ ...f.registration, version })
     await expect(f.managed.ensure('cashier')).rejects.toThrow('SHORTCUT_REGISTRATION_INVALID')
     expect(f.shell.writeShortcutLink).not.toHaveBeenCalled()
