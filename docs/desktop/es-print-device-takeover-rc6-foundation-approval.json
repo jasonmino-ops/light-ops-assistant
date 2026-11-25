@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-PRINT-DEVICE-TAKEOVER",
+  "version": "0.3.0-rc.6",
+  "status": "PENDING_FOUNDER_SIGNATURE",
+  "payloadSha256": "a18f0603e0c08b66f6b2824619f6d1212503ac83227b3eec872451c3da0e2b19",
+  "frozenSnapshotSha256": "80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
+  "formalApproval": null,
+  "evidence": "Pending personal exact Founder signature. INTERNAL TEST ONLY. Existing failed checks retained."
+}
