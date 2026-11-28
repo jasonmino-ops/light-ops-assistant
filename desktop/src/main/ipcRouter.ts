@@ -182,7 +182,7 @@ export function registerIpcHandlers(windowManager: WindowManager) {
         const stillAuthorized = () => {
           const frame = event.senderFrame
           return authorize(windowManager, event, IPC_CHANNELS.V3_PRINT_SETTINGS, 'invoke') === 'employee' &&
-            !employee.isDestroyed() && frame && frame === event.sender.mainFrame &&
+            !employee.isDestroyed() && !!frame && frame === event.sender.mainFrame &&
             isAllowedNavigation(frame.url, config) && new URL(frame.url).pathname === '/management' &&
             runtime === v3PrintingRuntimeProvider()
         }
@@ -190,7 +190,7 @@ export function registerIpcHandlers(windowManager: WindowManager) {
         const { response } = await dialog.showMessageBox(employee, printSettingsConfirmation(request, config.lang, prepared?.test.display))
         if (response !== 1) return { ok: false, code: 'PRINT_SETTINGS_CANCELLED' }
         if (!stillAuthorized()) return { ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' }
-        return await runtime.printSettings(request, prepared?.test)
+        return await runtime.printSettings(request, prepared?.test, stillAuthorized)
       } finally {
         settingsConfirmationOpen = false
       }

@@ -55,7 +55,9 @@ export async function stageSingleInstallerInputs({ installerPath, manifestPath }
 
 export async function buildSingleInstaller(options) {
   let internalEnvironment
-  if (DESKTOP_VERSION === '0.3.0-rc.1' || DESKTOP_VERSION === '0.3.0-rc.2' || DESKTOP_VERSION === '0.3.0-rc.3' || DESKTOP_VERSION === '0.3.0-rc.4' || DESKTOP_VERSION === '0.3.0-rc.5' || DESKTOP_VERSION === '0.3.0-rc.6') {
+  const admittedRc = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0-rc.6'].includes(DESKTOP_VERSION)
+  if (DESKTOP_VERSION.startsWith('0.3.0-rc.') && !admittedRc) fail('SINGLE_INSTALLER_UNADMITTED_RC_VERSION')
+  if (admittedRc) {
     // Reject signing/loader/builder overrides before executing any build child.
     internalEnvironment = candidateEnvironment()
     run(process.execPath, ['scripts/release-foundation.mjs', 'policy',

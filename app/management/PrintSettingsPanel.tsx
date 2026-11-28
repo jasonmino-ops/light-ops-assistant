@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
 import type { PrintSettingsReply, PrintSettingsRequest, PrintSettingsState, UsbQueueChoice } from '../../desktop/src/shared/v3PrintSettings'
 
@@ -76,6 +76,10 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
   const [needsRefresh, setNeedsRefresh] = useState(false)
   const [unknownCode, setUnknownCode] = useState<string | null>(null)
   const [testLocked, setTestLocked] = useState<Partial<Record<Role, boolean>>>({})
+  const requestVersion = useRef(0)
+  const currentStore = useRef(storeCode)
+  const operationBusy = useRef(false)
+  currentStore.current = storeCode
 
   const savedFront = state?.front
   const savedKitchen = state?.kitchen
@@ -110,30 +114,95 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
 
   useEffect(() => {
     const bridge = window.eshopDesktopV3PrintSettings
+    const version = ++requestVersion.current
+    operationBusy.current = false
+    setBusy(false)
+    setState(null)
+    setStatus(null)
+    setQueues(null)
+    setDraftQueue(null)
+    setSaveFeedback({})
+    setNeedsRefresh(false)
+    setUnknownCode(null)
+    setTestLocked({})
     if (!storeCode || !bridge) return
     let active = true
     bridge.request({ action: 'read', storeCode }).then((reply) => {
-      if (!active) return
+      if (!active || version !== requestVersion.current || currentStore.current !== storeCode) return
       if (reply.ok && 'state' in reply) apply(reply.state)
       else if (!reply.ok) setStatus(statusCode(reply.code))
-    }).catch(() => { if (active) setStatus('PRINT_SETTINGS_UNAVAILABLE') })
-    return () => { active = false }
+    }).catch(() => {
+      if (active && version === requestVersion.current && currentStore.current === storeCode) setStatus('PRINT_SETTINGS_UNAVAILABLE')
+    })
+    return () => { active = false; requestVersion.current++ }
   }, [storeCode])
+
+  useEffect(() => {
+    const bridge = window.eshopDesktopV3PrintSettings
+    const authorityBlocked = (state?.blockedCode && statusKeys[state.blockedCode] === 'authority') ||
+      (status && statusKeys[status] === 'authority')
+    if (!bridge || !storeCode || !authorityBlocked || busy || unknownCode) return
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = async () => {
+      const version = requestVersion.current
+      try {
+        const reply = await bridge.request({ action: 'read', storeCode })
+        if (!active || operationBusy.current || version !== requestVersion.current || currentStore.current !== storeCode) return
+        if (reply.ok && 'state' in reply) {
+          const next = reply.state
+          if (state?.mode !== 'V3') {
+            apply(next)
+          } else if (next.mode !== 'V3') {
+            // Keep the displayed configuration and both drafts while authority is unavailable.
+            setState({ ...state, blockedCode: next.blockedCode ?? 'PRINT_SETTINGS_AUTHORITY_REQUIRED' })
+          } else if (next.revision !== state.revision || JSON.stringify([next.front, next.kitchen]) !== JSON.stringify([state.front, state.kitchen])) {
+            setState({ ...state, blockedCode: next.blockedCode })
+            setNeedsRefresh(true)
+            setStatus('ENDPOINT_CONFIG_REVISION_STALE')
+          } else {
+            setState(next)
+            setNeedsRefresh(false)
+            if (!next.blockedCode || statusKeys[next.blockedCode] !== 'authority') {
+              setSaveFeedback((previous) => {
+                const updated = { ...previous }
+                for (const role of ['FRONT', 'KITCHEN'] as const) {
+                  if (statusKeys[updated[role]?.code ?? ''] === 'authority') delete updated[role]
+                }
+                return updated
+              })
+            }
+          }
+          if (next.mode !== 'V3' || next.revision === state?.revision || state?.mode !== 'V3') {
+            setStatus((previous) => previous && statusKeys[previous] === 'authority' ? null : previous)
+          }
+        }
+      } catch { /* A transient read failure must not alter drafts or unlock UNKNOWN. */ }
+      finally { if (active) timer = setTimeout(refresh, 3_000) }
+    }
+    timer = setTimeout(refresh, 3_000)
+    return () => { active = false; clearTimeout(timer) }
+  }, [storeCode, state, status, busy, unknownCode])
 
   async function run(request: PrintSettingsRequest) {
     const bridge = window.eshopDesktopV3PrintSettings
-    if (!bridge || busy) return
+    if (!bridge || operationBusy.current) return
+    const version = ++requestVersion.current
+    const isCurrent = () => version === requestVersion.current && currentStore.current === request.storeCode
+    operationBusy.current = true
     setBusy(true)
     setStatus(null)
     if (request.action === 'save') updateSave(request.role)
     const testRole = request.action === 'test-role' ? request.role : request.action === 'test' ? 'FRONT' : null
     try {
       const reply = await bridge.request(request)
+      if (!isCurrent()) return
       if (!reply.ok) {
         const code = statusCode(reply.code)
         if (request.action === 'read' || code === 'ENDPOINT_CONFIG_REVISION_STALE' || statusKeys[code] === 'authority') {
           setNeedsRefresh(true)
         }
+        if (statusKeys[code] === 'authority') setStatus(code)
         if (code === 'LOCAL_EFFECT_AMBIGUITY' || (testRole &&
           ['USB_TEST_EXECUTION_UNVERIFIABLE', 'PRINT_SETTINGS_UNAVAILABLE'].includes(code))) {
           setUnknownCode(code)
@@ -159,6 +228,7 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
       }
       if (request.action === 'save' && 'code' in reply && reply.code === 'SETTINGS_SAVED') {
         const refreshed = await bridge.request({ action: 'read', storeCode: request.storeCode }).catch(() => null)
+        if (!isCurrent()) return
         if (refreshed?.ok && 'state' in refreshed) {
           const keepDraft = request.role === 'FRONT' ? (kitchenDirty ? 'KITCHEN' : undefined) : (frontDirty ? 'FRONT' : undefined)
           apply(refreshed.state, keepDraft)
@@ -169,6 +239,7 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
         }
       }
     } catch {
+      if (!isCurrent()) return
       if (testRole) {
         setUnknownCode('LOCAL_EFFECT_AMBIGUITY')
       } else if (request.action === 'save') {
@@ -180,7 +251,10 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
         setStatus(request.action === 'queues' ? 'USB_QUEUE_DISCOVERY_FAILED' : 'PRINT_SETTINGS_UNAVAILABLE')
       }
     } finally {
-      setBusy(false)
+      if (isCurrent()) {
+        operationBusy.current = false
+        setBusy(false)
+      }
     }
   }
 

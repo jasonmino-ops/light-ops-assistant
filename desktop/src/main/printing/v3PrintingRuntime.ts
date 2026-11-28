@@ -27,6 +27,7 @@ import { trustedPrintOrigins } from './trustedPrintOrigins'
 import type { PrintSettingsEndpoint, PrintSettingsReply, PrintSettingsRequest, PrintRoleTestRequest } from '../../shared/v3PrintSettings'
 
 const PRINT_ROLES: readonly PrinterRole[] = ['FRONT', 'KITCHEN']
+const SETTINGS_DRAIN_TIMEOUT_MS = 30_000
 type RunUsbFrontTest = (request: UsbFrontTestRequest, endpointKey: string, validate: ExecutionSafetyCheck) => Promise<SharedExecutionResult>
 
 type RunTcpTest = (role: PrinterRole, target: TcpDiagnosticTarget, revision: number,
@@ -70,6 +71,7 @@ const SAFE_SETTINGS_ERRORS = new Set([
   'ENDPOINT_CONFIG_CORRUPT', 'ENDPOINT_CONFIG_INVALID', 'ENDPOINT_CONFIG_REVISION_STALE',
   'ENDPOINT_CONFIG_UNAVAILABLE', 'ENDPOINT_IDENTITY_MISMATCH', 'ENDPOINT_SECURE_STORAGE_UNAVAILABLE',
   'PRINT_SETTINGS_AUTHORITY_REQUIRED', 'PRINT_SETTINGS_PENDING_REPORTS', 'LOCAL_EFFECT_AMBIGUITY',
+  'PRINT_SETTINGS_ACCESS_DENIED',
 ])
 
 function releaseSafeExecutionResult(result: { status: string; record?: { state?: string } }): boolean {
@@ -99,6 +101,8 @@ export class V3PrintingRuntime {
   private settingsReady = false
   private settingsPromise: Promise<PrintSettingsReply> | null = null
   private localExecutions = 0
+  private readonly localExecutionIdle = new Set<() => void>()
+  private cancelSettingsDrain: (() => void) | null = null
   private queueDiscoveryPromise: Promise<WindowsUsbEndpoint[]> | null = null
   private running = false
   private started = false
@@ -360,7 +364,8 @@ export class V3PrintingRuntime {
     }
   }
 
-  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest): Promise<PrintSettingsReply> {
+  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest,
+    callerStillAuthorized: () => boolean = () => true): Promise<PrintSettingsReply> {
     if (!this.settingsReady || process.platform !== 'win32') return rejectSettings('PRINT_SETTINGS_UNAVAILABLE')
     if (!this.settingsStoreCode || request.storeCode !== this.settingsStoreCode) return rejectSettings('PRINT_SETTINGS_STORE_MISMATCH')
     const snapshot = this.controlPlane.current()
@@ -393,14 +398,52 @@ export class V3PrintingRuntime {
       try { return { ok: true, queues: (await this.queueDiscoveryPromise).map(usbQueueChoice) } }
       catch { return rejectSettings('USB_QUEUE_DISCOVERY_FAILED') }
     }
-    if (this.settingsPromise || this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise) {
+    if (this.settingsPromise || (request.action !== 'save' &&
+        (this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise))) {
       return rejectSettings('PRINT_SETTINGS_BUSY')
     }
-    const blocked = this.settingsBlockedCode()
-    if (blocked) return rejectSettings(blocked)
     const generation = this.lifecycleGeneration
-    this.settingsPromise = this.changePrintSettings(request, generation, prepared)
+    // Publish the reservation before draining. Existing work may finish, but
+    // the next pump/local admission must not steal the configuration window.
+    this.settingsPromise = Promise.resolve().then(async () => {
+      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (request.action === 'save') {
+        const drained = await this.drainForSettings()
+        if (drained) return rejectSettings(drained)
+      }
+      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (!callerStillAuthorized()) return rejectSettings('PRINT_SETTINGS_ACCESS_DENIED')
+      const blocked = this.settingsBlockedCode()
+      if (blocked) return rejectSettings(blocked)
+      return this.changePrintSettings(request, generation, prepared, callerStillAuthorized)
+    })
     try { return await this.settingsPromise } finally { this.settingsPromise = null }
+  }
+
+  private async drainForSettings(): Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED' | null> {
+    let localIdle: (() => void) | undefined
+    const local = this.localExecutions ? new Promise<void>((resolve) => {
+      localIdle = resolve
+      this.localExecutionIdle.add(resolve)
+    }) : Promise.resolve()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const cancelled = new Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED'>((resolve) => {
+      timer = setTimeout(() => resolve('PRINT_SETTINGS_BUSY'), SETTINGS_DRAIN_TIMEOUT_MS)
+      this.cancelSettingsDrain = () => resolve('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+    })
+    try {
+      return await Promise.race([
+        Promise.allSettled([this.pumpPromise, this.usbTestPromise, this.queueDiscoveryPromise,
+          this.roleReadinessPromise, local]).then(() => null),
+        cancelled,
+      ])
+    } finally {
+      clearTimeout(timer)
+      this.cancelSettingsDrain = null
+      if (localIdle) this.localExecutionIdle.delete(localIdle)
+    }
+    // Only draining is timed out. A started fsync/rename is never abandoned:
+    // its real completion owns the reservation until printSettings's finally.
   }
 
   private settingsBlockedCode(): string | null {
@@ -413,9 +456,11 @@ export class V3PrintingRuntime {
 
   private async changePrintSettings(
     request: Extract<PrintSettingsRequest, { action: 'save' | 'test' | 'test-role' }>, generation: number, prepared?: PreparedPrintTest,
+    callerStillAuthorized: () => boolean = () => true,
   ): Promise<PrintSettingsReply> {
     const validate = () => {
       if (!this.running || generation !== this.lifecycleGeneration) throw new Error('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (!callerStillAuthorized()) throw new Error('PRINT_SETTINGS_ACCESS_DENIED')
       const blocked = this.settingsBlockedCode()
       if (blocked) throw new Error(blocked)
     }
@@ -465,10 +510,14 @@ export class V3PrintingRuntime {
   }
 
   public async execute(input: { source: PrintIntentSource; orderNo?: string; identity: SharedPrintIdentity; role: PrinterRole; payload: Uint8Array }) {
-    if (this.settingsPromise && input.source === 'LOCAL_DESKTOP' &&
-        this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') return this.holdLocal(input)
+    if (this.settingsPromise && this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') {
+      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input)
+      return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: 'PRINT_SETTINGS_BUSY' }
+    }
     this.localExecutions++
-    try { return await this.executeWithCurrentEndpoints(input) } finally { this.localExecutions-- }
+    try { return await this.executeWithCurrentEndpoints(input) } finally {
+      if (--this.localExecutions === 0) for (const idle of this.localExecutionIdle) idle()
+    }
   }
 
   private async executeWithCurrentEndpoints(input: Parameters<V3PrintingRuntime['execute']>[0]) {
@@ -566,12 +615,16 @@ export class V3PrintingRuntime {
     this.running = false
     this.started = false
     this.lifecycleGeneration += 1
+    this.cancelSettingsDrain?.()
     if (this.timer) clearInterval(this.timer)
     this.timer = null
     await this.usbTestPromise
     await this.settingsPromise
     await this.pumpPromise
     await this.roleReadinessPromise
+    if (this.localExecutions) await new Promise<void>((resolve) => {
+      this.localExecutionIdle.add(resolve)
+    }).finally(() => { this.localExecutionIdle.clear() })
     this.networkRenderer.dispose()
     const closed = await this.ledger.close()
     if (!closed.ok) throw new Error(closed.error.code)
