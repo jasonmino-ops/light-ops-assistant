@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "taskId": "ES-PRINT-DEVICE-TAKEOVER",
+  "taskId": "ES-STD9E5497D-FIELD-STABILITY-01-A",
   "purpose": "pre-build-input-manifest",
   "version": "0.3.0-rc.6",
-  "productCommit": "030286022c1b14018421396525d06888ede1ad8e",
+  "productCommit": "e1a72d49d2dffee30840d501592440491f44576b",
   "installerGenerated": false,
   "build": {
     "mode": "INTERNAL TEST ONLY",
@@ -147,6 +147,6 @@
     "e-shop-tray/package-lock.json": "68e8bc816774d9b26a699bf04d7d915dc35d5c7315e797705e7b29114c41807b"
   },
   "evidence": "Pre-build recipe/input provenance only. No Desktop installer, signature, Windows acceptance or commercial readiness is represented.",
-  "buildRevision": "rebuild.1",
+  "buildRevision": "rebuild.2",
   "parentInstallerSha256": "6553563e1f8571a19bd0be805a8e1e56c37a9e86a7e44033cf38c14354393fc5"
 }

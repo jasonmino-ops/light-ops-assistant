@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "taskId": "ES-PRINT-DEVICE-TAKEOVER",
+  "taskId": "ES-STD9E5497D-FIELD-STABILITY-01-A",
   "version": "0.3.0-rc.6",
   "status": "ACTIVE",
-  "payloadSha256": "ebeb654904e2626896ce564c96ac42cc68eb7bdbf64532627981737efc4f7b6e",
+  "payloadSha256": "c797f7572b71763ee965fb5c37143325f7dc2f8ec55f18695a391471d4f53912",
   "frozenSnapshotSha256": "80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
   "formalApproval": {
     "approvedBy": "Founder",
-    "signedAt": "2026-11-27",
-    "candidateCommit": "5a71de8e3901c637e6353e2cbecce76c9d6c1eb0",
-    "sourceReference": "Founder personal reply to call_2a25c9a60066421bb84afb8a36d26d68 item 0: 正式签认并批准五处精确登记. Product 030286022c1b14018421396525d06888ede1ad8e; frozen successor 5a71de8e3901c637e6353e2cbecce76c9d6c1eb0; payload ebeb654904e2626896ce564c96ac42cc68eb7bdbf64532627981737efc4f7b6e; snapshot 80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a. Exactly five changed registration paths under the existing ten-path policy. Windows x64 unelevated current-user RC6 rebuild.1 INTERNAL TEST ONLY. Internal packaging/archive only. V727 same-device recovery remains unresolved. No new paper, Production or commercial authorization. Local calendar date; no signing time asserted."
+    "signedAt": "2026-11-28T18:36:54.677Z",
+    "sourceReference": "Founder reply msg_01a22372-2c15-7673-9992-2485ecd9f656, ES-STD9E5497D-FIELD-STABILITY-01-A. Exact internal Windows x64 RC6 rebuild.2 packaging and offline inspection using archived rc.15. The separate CI control update requires a new Founder decision before push or build.",
+    "candidateCommit": "cbb76e472adc9f6381498c63c5725d2a98e7fd3b"
   },
-  "evidence": "Actual Founder signature for the exact diagnostic rebuild. Baseline failures retained. Internal packaging and archive only."
+  "evidence": "Recorded personal Founder decision for the native internal build scope. Local registration candidate only until the six-file update is separately authorized."
 }
