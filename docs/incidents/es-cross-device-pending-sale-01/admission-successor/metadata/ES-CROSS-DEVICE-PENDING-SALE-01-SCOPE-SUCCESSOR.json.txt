@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "taskId": "ES-CROSS-DEVICE-PENDING-SALE-01",
+  "featureBranch": "codex/es-cross-device-pending-sale-01",
+  "authorizationType": "DRAFT_TASK_SCOPED_EXCEPTION_SUCCESSOR",
+  "trustedRef": "origin/main",
+  "status": "DRAFT_NOT_ACTIVE",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5",
+  "authorizedPaths": [
+    "app/api/cashier/pending-orders/route.ts",
+    "app/api/orders/[orderNo]/cancel/route.ts",
+    "app/api/orders/[orderNo]/checkout/route.ts",
+    "app/api/sales/route.ts",
+    "app/cashier/page.tsx",
+    "app/sale/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/api/cashier/pending-orders/route.ts": "42514a39aef01bb0dac3393a853f13c9a9bc5c0b559f48e528fee6dda6d82ebd",
+    "app/api/orders/[orderNo]/cancel/route.ts": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
+    "app/api/orders/[orderNo]/checkout/route.ts": "1fde2f7187d7b91fa9d75f8cdd64473a6fe5c937147d6bc7c97261ba19a03ef0",
+    "app/cashier/page.tsx": "6e041dd785b90a466d33175518fc238866edab79a9f8fc93ad710e8c0d117936",
+    "app/sale/page.tsx": "e18b57b37ed31412ac8b0b632479273b14f00916f5f2fe1f51fb6beb66721c37",
+    "app/api/sales/route.ts": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80"
+  },
+  "reason": "Exact original DEFER creation-currency audit plus four unchanged previously scoped wiring paths plus the exact order-cancel successor; this draft adds no authority.",
+  "closeAfter": "FEATURE_MERGE",
+  "createdAt": "2026-11-28T11:20:51Z",
+  "approvedBy": null,
+  "approvedAt": null,
+  "approvalSource": null,
+  "registrationState": "PASSIVE_SUCCESSOR_PROPOSAL_ONLY",
+  "effectiveInTrustedMain": false,
+  "activationNote": "Not approved or installed. Requires the new exact Founder authorization, valid metadata and real trusted-main registration before use.",
+  "prohibitedChanges": [
+    "main merge",
+    "Preview or Production deployment",
+    "production data writes",
+    "formal release",
+    "schema or migrations",
+    "V3 print core / Local First / Owner / Lease / Fence / execution contract",
+    "automatic historical print catchup",
+    "test or successor-reader edits without separate exact authorization"
+  ]
+}

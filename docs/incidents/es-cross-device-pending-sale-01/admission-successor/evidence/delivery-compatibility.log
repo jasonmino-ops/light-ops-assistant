@@ -1,0 +1,23 @@
+PASS config 200 with fieldOnly=true and enabled=true enables Relay
+PASS config enabled=false keeps Relay disabled
+PASS config HTTP 401 keeps Relay disabled
+PASS config HTTP 403 keeps Relay disabled
+PASS config HTTP 404 keeps Relay disabled
+PASS config HTTP 500 keeps Relay disabled
+PASS invalid config payload keeps Relay disabled
+PASS config network error creates no Relay intent
+PASS a black-holed config request times out to the legacy path
+PASS one submit action produces exactly one enqueue request
+PASS the same logical retry reuses its stable requestId and exact bytes
+PASS an idempotent replay returns the same job without a new physical intent
+PASS a conflicting idempotency payload is an explicit 409 failure
+PASS the Desktop payload is byte-for-byte compatible with the Production parser
+PASS the client never injects tenant or store identifiers
+PASS the target queue remains the fixed 前台 Windows queue
+PASS commandStream byteLength, digest, and base64 are exact
+PASS an invalid success envelope is rejected
+PASS OrderDetailSheet alone owns the new config and enqueue integration
+PASS the existing cashier completion print path remains QZ/legacy
+PASS Desktop Records delegates intentional reprint to the V3-aware order detail
+PASS all supported locales contain the minimal Relay result messages
+es-tray Desktop compatibility tests passed (22 cases)

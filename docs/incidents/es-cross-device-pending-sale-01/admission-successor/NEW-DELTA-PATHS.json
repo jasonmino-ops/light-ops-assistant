@@ -1,0 +1,163 @@
+{
+  "status": "PASSIVE_NOT_APPROVED",
+  "basis": "Original accepted18overlay; other source bytes at718a3307",
+  "changedSourceCount": 26,
+  "paths": [
+    {
+      "path": "app/api/orders/[orderNo]/cancel/route.ts",
+      "beforeSha256": "750e1da6bc1d5070fba4b70e1743f509a8a2c3dc2a412eec64e174b6f2213029",
+      "proposedSha256": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
+      "purpose": "整单分流避免混合来源绕回旧取消链；确定前置拒绝返回未写入事实"
+    },
+    {
+      "path": "app/api/payments/[paymentId]/cancel/route.ts",
+      "beforeSha256": "88b09c87908bc133a7b867fdc8846b5b81928f1e45c1727129d19d1b2fa7e90b",
+      "proposedSha256": "05bf730497e54e4c9d57f33c2bcc000bcec7cea72a93fbd6a5be38578b18dbe3",
+      "purpose": "同上，保留非云旧链并处理确定前置拒绝"
+    },
+    {
+      "path": "app/api/payments/[paymentId]/confirm/route.ts",
+      "beforeSha256": "6f10880dd7c83aaf6b16f0fded0c5d6fbf0bbe1932702bab542458c437243a1a",
+      "proposedSha256": "1c054260a47d231823faaa518fea5e72e6f3b681afc7896ada9a78f61e8778d8",
+      "purpose": "完整订单分流与PI范围保护；禁止混合来源/状态绕过共享校验"
+    },
+    {
+      "path": "app/api/sales/route.ts",
+      "beforeSha256": "b640ac3f5be7cb0e6a99c3e62ec046b8fb5d86950d0a9f1e7e9e448185f84413",
+      "proposedSha256": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80",
+      "purpose": "只在现有DEFER创建事务中记录原始币种及完整行快照；无schema/新交易模型"
+    },
+    {
+      "path": "app/components/CheckoutSheet.tsx",
+      "beforeSha256": "5fa13e1a42329113e5b4f88c0dc4298e1d94f83eb43a4c420c754a4b826d4d71",
+      "proposedSha256": "9bfe38d6bc405ad0d4f528036ce1e46aa50196ed7c3ead340d3c7ef90be79012",
+      "purpose": "旧原单入口使用同一UNKNOWN保护；H5 override保持原行为"
+    },
+    {
+      "path": "app/components/CloudDeferredSalesPanel.tsx",
+      "beforeSha256": "37a4c4964f6a802e0cdc8034421f9e3eadcc0e130649e6be3ccc22cda527d11a",
+      "proposedSha256": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8",
+      "purpose": "同单共享写前UNKNOWN、原币种证据展示与操作阻断"
+    },
+    {
+      "path": "app/components/KhqrSheet.tsx",
+      "beforeSha256": "6667d112527e181d11cd8b8a8bd2d6a7d9a533dd97e5ca750cec25b4319c237b",
+      "proposedSha256": "f43d5c5fb769bae2b7a968fa554ac22cd2162c4421c374296a1ceaa5375867fc",
+      "purpose": "仅opt-in云DEFER确认/取消使用同一保护；直接零售/H5不变"
+    },
+    {
+      "path": "app/components/OrderDetailSheet.tsx",
+      "beforeSha256": "497aa48dc86bc2a18bfc0bcd72815045176ee1dc66c43db8eb012cdf2c94f79f",
+      "proposedSha256": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8",
+      "purpose": "同单取消、打开结账及已付款UNKNOWN打印入口保护；不改V3核心与旧打印顺序"
+    },
+    {
+      "path": "app/components/useCloudDeferredOutcomeLock.ts",
+      "beforeSha256": null,
+      "proposedSha256": "ed06af837492690d20027a2da2adb3c928b4dd5c01f09b93b722d14763607487",
+      "purpose": "统一原单/操作的写前持久化与只读恢复；存储失败禁止发送"
+    },
+    {
+      "path": "lib/cloud-deferred-http.ts",
+      "beforeSha256": "0e01984c906d5b431afff5ae0ee2dde8b8e8777c5da879532d4a6927544f3626",
+      "proposedSha256": "215bc9ee2262320f423c7590827c176c5eb67a9820740f68d61c51d49206266a",
+      "purpose": "原接口201/409与云接口200语义；只在真实提交状态变化后通知；确定未写入错误标记"
+    },
+    {
+      "path": "lib/cloud-deferred-sale.ts",
+      "beforeSha256": "b0c29758cc0cfda694d934f5c40d0d8d018d4337e8fbe0bc2e8554390d1aeb83",
+      "proposedSha256": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce",
+      "purpose": "同一原单锁；不可变原单/支付币种证明；矛盾终态拒绝；首次FRONT与单笔恢复安全"
+    },
+    {
+      "path": "lib/i18n/en.ts",
+      "beforeSha256": "35c1a006c2177aadb9a96f56b2b72b783fb600c38fd683a54dafef3b2e7d9b02",
+      "proposedSha256": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78",
+      "purpose": "对应币种/UNKNOWN人工核对文案；zh/en/km同步"
+    },
+    {
+      "path": "lib/i18n/km.ts",
+      "beforeSha256": "dc157186effa748fd43d35366f0e33cd484670a51e1e906d1328b69b254f260a",
+      "proposedSha256": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b",
+      "purpose": "对应币种/UNKNOWN人工核对文案；zh/en/km同步"
+    },
+    {
+      "path": "lib/i18n/zh.ts",
+      "beforeSha256": "ee4b4055c97978bc0a85bfd56bce3bf003f0aa205db61149250f1bcc9a694fa8",
+      "proposedSha256": "bc62f9e27b4023e35984efedeea64e6a09bdede66fe9e0087f5a6c0b8ac07527",
+      "purpose": "对应币种/UNKNOWN人工核对文案；zh/en/km同步"
+    },
+    {
+      "path": "scripts/governance/es-cross-device-pending-sale-01.cjs",
+      "beforeSha256": null,
+      "proposedSha256": "53a26109c79e89c3fbbab10091bd1fe48769b2485db855ea359cf9379830fd5b",
+      "purpose": "独立任务精确可信登记/完整树/索引/工作区/历史/制品读取器；不借旧授权"
+    },
+    {
+      "path": "scripts/governance/es-cross-device-pending-sale-01.test.cjs",
+      "beforeSha256": null,
+      "proposedSha256": "1b7c944f2d15e3cf42f38823d093b3fc28b95e8b88df6a4f047c555afd287589",
+      "purpose": "精确记录、篡改、索引/模式、制品与binary batch负向验证"
+    },
+    {
+      "path": "tests/browser-order-sync-static.test.ts",
+      "beforeSha256": "c53e66ad0441f0f0c6c78d221a8daa6ef127dc673a9f27c6a55d9a8f12321a45",
+      "proposedSha256": "f69ed9f0de0f85c74a496da71ec317677306bb03f71bddef3e34a860791d32ea",
+      "purpose": "补齐新面板能力盲区；有界普通云DEFER及弱授权/来源排除合同"
+    },
+    {
+      "path": "tests/cashier-realtime-integration.test.ts",
+      "beforeSha256": "477da4efb4fad2900f806b0d57cdc6e7df6f724d39e5997272bc648aa3d13096",
+      "proposedSha256": "9e4397a8696d438e0d79616ddab13daa18507e9f937085b1a9acdb47c6449177",
+      "purpose": "有精确新后继才验证共享提交后通知；旧断言保留"
+    },
+    {
+      "path": "tests/cloud-deferred-sale-postgres.test.ts",
+      "beforeSha256": "8415b91bd98d6912813053d8f8da342e2e884fe01e363f0d09ba0abffacfd447",
+      "proposedSha256": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
+      "purpose": "原始币种/PI证明、矛盾取消、竞态及回滚完整fixture后继"
+    },
+    {
+      "path": "tests/cloud-deferred-sale/browser.mjs",
+      "beforeSha256": "4962886c3dc81b29495db216e96e80d9632f89667678ced44b99dd6502383433",
+      "proposedSha256": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346",
+      "purpose": "实际创建币种证据、201/409合同及双端UNKNOWN浏览器验证"
+    },
+    {
+      "path": "tests/dine-in-m1-contract.test.ts",
+      "beforeSha256": "8ae81b53c19a63d97e3e163a4dd87d706b552e5b7f405b473f0a1e7116bb68c5",
+      "proposedSha256": "e65a2ea23a7ef38fc9fbc192dd175f0d6e8e0670f3097ac5044cfb2400ade381",
+      "purpose": "共享委托下真实堂食拒绝与零付款副作用；旧合同保留"
+    },
+    {
+      "path": "tests/es-tray-device-print-contract.test.ts",
+      "beforeSha256": "b4a65f432a064700540a2bf708b0c3eb7b3fe98a8341292cc9c490017d8bcd9c",
+      "proposedSha256": "ebd5e0c4f5d0f975fdf1448fafb4433eac77318a4c0b0ba962dfdf0b2f64c43e",
+      "purpose": "新精确输入后继与原打印安全/负例并存"
+    },
+    {
+      "path": "tests/native-inventory-currency-http.test.ts",
+      "beforeSha256": "c6af7ea88ef1ceb9a4ab715b315b2076b903c4d93aa8b8ec096a254f1026573a",
+      "proposedSha256": "458e8b924a08dc331448e6d64ac9f218fc1dce6921f180d2fe7a6e6a8e4cd495",
+      "purpose": "显式交代旧成功语义替代；币种/权限/竞态与零副作用真实HTTP检查"
+    },
+    {
+      "path": "tests/support/cross-device-pending-sale-contract.cjs",
+      "beforeSha256": null,
+      "proposedSha256": "954508ddd0ec3b5af50d7b1f1498c798e20dbd326cbd402b2f3f7c5a527989f3",
+      "purpose": "实际共享HTTP/service及组件行为合同，不用伪造源码标记"
+    },
+    {
+      "path": "tests/support/native-inventory-payment-contract.cjs",
+      "beforeSha256": "4a95330874778b3e903cfbf421559391a525d548851e40c2b556361bc575bccf",
+      "proposedSha256": "5c6a92ea8133cd20113674d90229aefc2d9033a9441d139f6548a5f924ba580c",
+      "purpose": "保留旧实际断言，增加有界新导入/委托合同识别"
+    },
+    {
+      "path": "tests/v3-reprint-recovery.test.ts",
+      "beforeSha256": "eecb277570dd8b2715e11eac108d775e69246efcecf410dd731f732f7682da2e",
+      "proposedSha256": "4fac1a2e039b5059253b35156ffdc4be08adb29de0060be01de9ed4791564970",
+      "purpose": "同上；不解除打印核心或UNKNOWN安全约束"
+    }
+  ]
+}

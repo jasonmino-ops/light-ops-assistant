@@ -1,0 +1,18 @@
+{
+  "base": "239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5",
+  "head": "b2e270cf5fa2bcda699116fb7bc353bcfe308d78",
+  "exactFiles": {
+    "docs/change-gates/exceptions/ES-CROSS-DEVICE-PENDING-SALE-01.json": "d5cef7611fe62c97cca62edde8f7e514de0da3862f9ffabaaa8491e86d722304",
+    "docs/change-gates/ES-CROSS-DEVICE-PENDING-SALE-01-FROZEN-SUCCESSOR.json": "0ab85b90ea62dd4809050063ea4e3a66350bc2c1618e4ca5f91bc7af835a4242"
+  },
+  "clean": true,
+  "scope": "PASS",
+  "diff": "PASS",
+  "businessChanges": false,
+  "deploymentPolicy": "main:false **:false release:true",
+  "liveProductionBranch": "release",
+  "liveMainRules": [],
+  "mainClassicProtection": "404 Branch not protected",
+  "independentReview": "formal_admission_review PASS for two records; Founder accepted b2e270cf",
+  "founderAuthorization": "APPROVED \u2014 GOVERNANCE BOOTSTRAP ONLY; push and merge exact2governance files allowed; no businessmainmerge/deploy/migration/datawrites"
+}

@@ -1,0 +1,6 @@
+app/api/cashier/pending-orders/route.ts ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/api/orders/[orderNo]/cancel/route.ts ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/api/orders/[orderNo]/checkout/route.ts ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/cashier/page.tsx ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/sale/page.tsx ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+PASS

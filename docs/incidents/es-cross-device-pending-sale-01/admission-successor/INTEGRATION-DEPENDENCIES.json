@@ -1,0 +1,467 @@
+{
+  "status": "DEPENDENCY_INVENTORY_NOT_AGGREGATE_PASS",
+  "manifestSha256": "cb3a16322772333e7f92e04f080b07d3a8da80b193fc6d844a40110c74fa41fc",
+  "expectedCount": 28,
+  "canonicalRunnerEnvironment": "runCollectedTests uses one process.env for every child (NODE_ENV=test), scripts/test/run-root-full-suite.mjs:1223-1240",
+  "heterogeneousUrlGuards": {
+    "networkPrint": "127.0.0.1/light_ops_test",
+    "nativeInventory": "loopback/native_inventory_test_*",
+    "cloudDeferred": "127.0.0.1:55479/cross_device_defer_test"
+  },
+  "preexistingCondition": "The first two incompatible URL guards already coexist in the predecessor27manifest; the new28 registration does not solve global fixture orchestration. Do not weaken guards or fake statuses.",
+  "taskTreatment": "Run affected tests with their explicit safe per-test fixture profiles after actual record activation; preserve canonical aggregate ENVIRONMENT/BLOCKED status until its legitimate prerequisites are satisfied. No global runner modification is included/authorized in this task.",
+  "rows": [
+    {
+      "file": "tests/native-inventory-control.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs complete isolated Prisma migrations, non-owner runtime SQL, signed HTTP and Chromium mobile/desktop sales-control checks with synthetic data.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/native-inventory-control/run.py",
+      "sourceSha256": "95c3b9d1ca79654e7fe442dd74702346fa6252c984eae66121bd47e18701a308",
+      "environmentNamesFound": [],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/cashier-large-cart-query.test.cjs",
+      "lane": "INTEGRATION",
+      "reason": "Includes checkout transactions against a disposable loopback PostgreSQL cluster with the Production-based cashier source fixture.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cashier-large-cart-query.test.cjs:115-147",
+      "sourceSha256": "c06ffa7c40f6c01e09619eafd88e4b5148c0e8edf1b558db175cfcc01d9f6871",
+      "environmentNamesFound": [
+        "CASHIER_QUERY_TEST_CASE",
+        "CASHIER_QUERY_TEST_SOURCE_ROOT",
+        "DESKTOP_NETWORK_PRINT_ENABLED",
+        "RUN_LOCAL_LARGE_CART_PG"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/v3-legacy-seven-clean-start.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Tests the seven-ticket quarantine and new Owner cutoff in a disposable private PostgreSQL schema with two Ops actors and independent connections.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/v3-legacy-seven-clean-start.test.ts",
+      "sourceSha256": "4c307908b8794b588e04bdd039ac0c31ecde48faa5dd33cc8638797caa34b5ff",
+      "environmentNamesFound": [
+        "AUTH_SECRET",
+        "DIAMOND_QUEUE_TEST_SOCKET",
+        "VERCEL_DEPLOYMENT_ID",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/dine-in-m1-db.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* that carries the ES-DINE-IN-01 migration; exercises real routes and commands on independent connections.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/dine-in-m1-db.test.ts:1-62",
+      "sourceSha256": "7f8f96d48a57b1f544327438ff756a914074fd24569f0afd94db8ef916e3e8f8",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "DINE_IN_TRIAL_STORE_CODES",
+        "ES_DINE_IN_TEST_DATABASE",
+        "ES_DINE_IN_TEST_DATABASE_URL",
+        "ES_DINE_IN_TEST_DISPOSABLE",
+        "ES_DINE_IN_TEST_REQUIRED",
+        "VERCEL_ENV"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/customer-order-renderer-host.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Starts disposable Unix socket and loopback health servers with an injected renderer; no database, device, native Chromium or external service.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/customer-order-renderer-host.test.ts:1",
+      "sourceSha256": "0e6ec825664aeefd06b09c4e57e02255754afea2a0d0ccb8e0433624b435a1fe",
+      "environmentNamesFound": [],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/cashier-network-print-v01.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated PostgreSQL test database and test secret.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cashier-network-print-v01.test.ts:20-24",
+      "sourceSha256": "121e190dfb0e39551efcdccea099de6c3c8ef18adfd30ce573b599ec671f6432",
+      "environmentNamesFound": [
+        "COMPUTER_CLIENT_TOKEN_SECRET",
+        "DATABASE_URL",
+        "DESKTOP_NETWORK_PRINT_ENABLED",
+        "NETWORK_V01_TEST_DATABASE",
+        "VERCEL_ENV"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/customer-order-fulfillment-db.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated disposable PostgreSQL database initialized with the candidate migration; no shared or Production database is accepted.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/customer-order-fulfillment-db.test.ts:1-88",
+      "sourceSha256": "1c828ad9674764721a6159bf83f940ed6e1ef1a661d3ac4c6a8e10e5ccb0e80f",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "DIRECT_URL",
+        "ESHOP_DISABLE_DEV_HEADERS",
+        "ES_H5_MIGRATION_SHADOW",
+        "ES_H5_MIGRATION_TARGET",
+        "ES_H5_ORDER_FULFILLMENT_DISPOSABLE",
+        "ES_H5_ORDER_FULFILLMENT_MIGRATION_DATABASE_URL",
+        "ES_H5_ORDER_FULFILLMENT_MIGRATION_TEST",
+        "ES_H5_ORDER_FULFILLMENT_SHADOW_DATABASE_URL",
+        "ES_H5_ORDER_FULFILLMENT_TEST_DATABASE",
+        "ES_H5_ORDER_FULFILLMENT_TEST_DATABASE_URL",
+        "ES_H5_ORDER_FULFILLMENT_TEST_RENDERER",
+        "NODE_ENV"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/dashboard-print-settings-mobile.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Launches Chromium against a local dashboard UI service.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/dashboard-print-settings-mobile.test.ts:2-4",
+      "sourceSha256": "c58c233061a1ef02f876158d009371088b381a39ca81e88db0f935f78c31a48c",
+      "environmentNamesFound": [
+        "CHROME_PATH",
+        "DASHBOARD_UI_BASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/desktop-activation-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real desktop activation test database and test secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-activation-runtime.test.ts:10-17",
+      "sourceSha256": "06f66f572f7d4db815409296f78796677bb6ba7cf8323e8fa4e973580719bcb3",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "DESKTOP_ACTIVATION_PIN_SECRET",
+        "DESKTOP_ACTIVATION_TEST_DATABASE",
+        "DESKTOP_DEVICE_TOKEN_SECRET"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/desktop-pos-session-bridge.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real Desktop activation/POS session test database and test secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-pos-session-bridge.test.ts:9-18",
+      "sourceSha256": "be033b9e14c164504fc821125a5d7b1b58b530aff5da5c19f7d2846a217f60fc",
+      "environmentNamesFound": [
+        "AUTH_SECRET",
+        "COMPUTER_CLIENT_TOKEN_SECRET",
+        "DATABASE_URL",
+        "DESKTOP_ACTIVATION_PIN_SECRET",
+        "DESKTOP_ACTIVATION_TEST_DATABASE",
+        "DESKTOP_DEVICE_TOKEN_SECRET"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/desktop-pos-web-auth-compat.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Mixes repository source assertions with a required local runtime URL and Chromium launch.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/desktop-pos-web-auth-compat.test.ts:7-8,166-170",
+      "sourceSha256": "49dcc8c1246a233faa93bc8c694479e754a28fdd3d07d5c55e9d73e5acdd26ed",
+      "environmentNamesFound": [
+        "DESKTOP_POS_AUTH_CHROME_PATH",
+        "DESKTOP_POS_AUTH_RUNTIME_BASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/desktop-pos-write-fallback-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real cashier security test database.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-pos-write-fallback-runtime.test.ts:12-16",
+      "sourceSha256": "60358c712a0a3d1362be88fb6acef20f024313e3040205e8436997e2b24d9545",
+      "environmentNamesFound": [
+        "AUTH_SECRET",
+        "CASHIER_REALTIME_GATEWAY_URL",
+        "CASHIER_REALTIME_NOTIFY_SECRET",
+        "CASHIER_SECURITY_TEST_DATABASE",
+        "DATABASE_URL",
+        "NEXT_PUBLIC_CASHIER_REALTIME_ENABLED"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/es-tray-desktop-launch-route.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "File-level test mixes static checks with a required local runtime URL and Chromium launch; future file-split candidate.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/es-tray-desktop-launch-route.test.ts:15-16,219-223",
+      "sourceSha256": "178c48a50cd7d244a4a4ba0155f7645743a595fd5de21b8d2486212e0c8162c2",
+      "environmentNamesFound": [
+        "A12_LAUNCH_CHROME_PATH",
+        "A12_LAUNCH_EVIDENCE_DIR",
+        "A12_LAUNCH_RUNTIME_BASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/es-tray-device-print-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real ES Tray device test database and runtime secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/es-tray-device-print-runtime.test.ts:22-26",
+      "sourceSha256": "343ca290d2dbbe8706fac62d5c0476a7263abf69941996323ed9e52b6701d053",
+      "environmentNamesFound": [
+        "AUTH_SECRET",
+        "COMPUTER_CLIENT_TOKEN_SECRET",
+        "DATABASE_URL",
+        "ES_TRAY_DEVICE_TEST_DATABASE"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/es-tray-relay-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real ES Tray relay test database and relay secret.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/es-tray-relay-runtime.test.ts:25-29",
+      "sourceSha256": "a16bfb2aff1f3d955487bc32845b11c37decd9afb6dab740f32d9b021fde1228",
+      "environmentNamesFound": [
+        "COMPUTER_CLIENT_TOKEN_SECRET",
+        "DATABASE_URL",
+        "ES_TRAY_RELAY_TEST_DATABASE"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs Chromium desktop and mobile against a loopback Next.js server and disposable native inventory PostgreSQL database.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/native-inventory-browser.test.ts:1-20",
+      "sourceSha256": "ae4455c1e0662ed6f2cb2d0f61e2fd648bff771e8fadf21290df99c3911a04a8",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "NATIVE_INVENTORY_REQUIRE_NON_SUPERUSER",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "NATIVE_INVENTORY_UI_SCREENSHOTS",
+        "NATIVE_INVENTORY_UI_TEST_URL",
+        "TELEGRAM_BOT_TOKEN"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-currency-http.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires isolated PostgreSQL and a loopback Next.js runtime to verify real POS/H5 currency, settlement, cancellation and refund races.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-currency-http.test.ts:1-20",
+      "sourceSha256": "458e8b924a08dc331448e6d64ac9f218fc1dce6921f180d2fe7a6e6a8e4cd495",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "NATIVE_INVENTORY_UI_TEST_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-electron.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires a compiled Electron executable, a loopback Next.js runtime and isolated PostgreSQL to verify activation and personnel pairing.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/native-inventory-electron.test.ts:1-25",
+      "sourceSha256": "260e6a7770c1e65ee7795dace20998f54d87a0fc1088b65dc5e61cd61094ae01",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "NATIVE_INVENTORY_ELECTRON_PATH",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "NATIVE_INVENTORY_UI_TEST_URL",
+        "TELEGRAM_BOT_TOKEN"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-postgres.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires a disposable loopback PostgreSQL database with the native inventory migration. Exercises real route handlers, permission checks and ledger transactions.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/native-inventory-postgres.test.ts:1-21",
+      "sourceSha256": "fa52546c21f11c9143dc0833e748456b0d975a2a5a65766c98885697d382512d",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "DESKTOP_ACTIVATION_PIN_SECRET",
+        "DESKTOP_DEVICE_TOKEN_SECRET",
+        "NATIVE_INVENTORY_REQUIRE_NON_SUPERUSER",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "TELEGRAM_BOT_TOKEN"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-runtime-http.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires isolated PostgreSQL roles and a loopback Next.js runtime for catalog, V3 and dining ACL regression.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-runtime-http.test.ts:9-16",
+      "sourceSha256": "fec8970a2dee0e166b8205349a0d3d21154b7307faba3e433084414fd0c9cd95",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "NATIVE_INVENTORY_UI_TEST_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/native-inventory-sales-rollout.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires disposable PostgreSQL and loopback Next.js runtimes to test manual inventory and the automatic sales activation, pause, and replay boundaries.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-sales-rollout.test.ts:1-16",
+      "sourceSha256": "ac07528a5761dbfc88dfb56cae09a43b8ddc3dc6f5e87346f437bd60bfbe1239",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "NATIVE_INVENTORY_DARK_TEST_URL",
+        "NATIVE_INVENTORY_PRIOR_TEST_URL",
+        "NATIVE_INVENTORY_TEST_DATABASE",
+        "NATIVE_INVENTORY_UI_TEST_URL",
+        "TELEGRAM_BOT_TOKEN"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/network-print-jobs-api.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly local light_ops_test PostgreSQL database and AUTH_SECRET.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/network-print-jobs-api.test.ts:9-16",
+      "sourceSha256": "23dc264173a233828ee6f7a2f13cf9e6e83897653134caea89b10b0ca51f47e1",
+      "environmentNamesFound": [
+        "AUTH_SECRET",
+        "DATABASE_URL",
+        "ESHOP_DISABLE_DEV_HEADERS",
+        "NETWORK_PRINT_OBSERVABILITY_TEST_DATABASE",
+        "VERCEL_ENV"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/product-bulk-import-integration.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated local PostgreSQL database; Storage and Anthropic HTTP contracts are deterministic in-process fakes.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/product-bulk-import-integration.test.ts:23-28",
+      "sourceSha256": "10b55c836b9ecffcc320183436c53e84d898d10fb410fac3833afae984b76829",
+      "environmentNamesFound": [
+        "ANTHROPIC_API_KEY",
+        "DATABASE_URL",
+        "PRODUCT_BULK_IMPORT_REAL_XLSX_FIXTURE",
+        "PRODUCT_BULK_IMPORT_TEST_DATABASE",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/product-sales-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Launches Chromium against a local built application.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/product-sales-browser.test.ts:9-12",
+      "sourceSha256": "2d5479f1cd694765bf42172ca0bfcd9b0931268fe68d0e88ac82bf326fc14a22",
+      "environmentNamesFound": [
+        "CHROME_PATH",
+        "PRODUCT_SALES_UI_BASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/product-sales-image-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs real Chromium and html2canvas against a local built application.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/product-sales-image-browser.test.ts:11-14",
+      "sourceSha256": "a12f323b981bbb1dbad585734dca6e66017d35d1ac0dbc2e842ba0f1339a0cb5",
+      "environmentNamesFound": [
+        "CHROME_PATH",
+        "PRODUCT_SALES_UI_BASE_URL"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/sales-transaction-timeout-integration.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated localhost PostgreSQL database and installs temporary per-test triggers for transaction timing and rollback evidence.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/sales-transaction-timeout-integration.test.ts:5-12",
+      "sourceSha256": "608527ba03e1658beb6e473984efece71a0227f61a5894e46c14cb0aedd6053d",
+      "environmentNamesFound": [
+        "DATABASE_URL",
+        "SALES_TRANSACTION_TIMEOUT_TEST_DATABASE"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/v2-relay-endtoend-snapshot.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated localhost light_ops_test PostgreSQL database (V2_INVARIANCE_TEST_DATABASE=1) and COMPUTER_CLIENT_TOKEN_SECRET; captures v2 end-to-end behavior snapshots for V2-INVARIANCE-02 I-1.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/v2-relay-endtoend-snapshot.test.ts:69-97",
+      "sourceSha256": "dfb8d31d35a35d6681a55da3dbab25afddc4ee179c8d65759888b2973cb0568d",
+      "environmentNamesFound": [
+        "COMPUTER_CLIENT_TOKEN_SECRET",
+        "DATABASE_URL",
+        "NODE_ENV",
+        "UPDATE_V2_ENDTOEND_SNAPSHOT",
+        "V2_INVARIANCE_TEST_DATABASE",
+        "VERCEL_ENV"
+      ],
+      "status": "NOT_RUN_FOR_FINAL_PROPOSAL",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    },
+    {
+      "file": "tests/cloud-deferred-sale-postgres.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Ordinary cloud DEFER concurrent settlement, original FRONT, isolation, rollback and historical evidence checks on a guarded disposable loopback database.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cloud-deferred-sale-postgres.test.ts",
+      "sourceSha256": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
+      "environmentNamesFound": [
+        "CLOUD_DEFER_LOCAL_TEST",
+        "DATABASE_URL"
+      ],
+      "status": "FOCUSED_SERVICE_FIXTURE_PASS_REUSED",
+      "note": "Names are a source inventory, not credentials or a claim that prerequisites have been satisfied. Embedded runner/fixture requirements remain in the cited evidence file."
+    }
+  ]
+}
