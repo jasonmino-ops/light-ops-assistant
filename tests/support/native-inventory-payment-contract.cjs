@@ -19,7 +19,7 @@ function load(root, path, dependencies) {
   return exported
 }
 
-async function assertNativeInventoryPaymentContract(root) {
+async function assertNativeInventoryPaymentContract(root, { crossDevice = false } = {}) {
   const orderLock = load(root, 'lib/order-settlement-lock.ts', {})
   const intent = { id: 'intent', tenantId: 'tenant', storeId: 'selected-store', orderNo: 'order', status: 'PENDING' }
 
@@ -87,6 +87,13 @@ async function assertNativeInventoryPaymentContract(root) {
         },
       }
       const prisma = {
+        ...(crossDevice ? {
+          saleRecord: { async findMany({ where }) {
+            assert.deepEqual(where, { tenantId: intent.tenantId, orderNo: intent.orderNo })
+            return [{ status: "COMPLETED", source: null, diningBatchId: null, offlineOrderId: null }]
+          } },
+          operationLog: { async findFirst() { return null } },
+        } : {}),
         paymentIntent: {
           async findFirst({ where }) {
             assert.equal(where.id, intent.id)
@@ -113,6 +120,7 @@ async function assertNativeInventoryPaymentContract(root) {
           NextResponse: { json(body, init) { return { body, status: init?.status ?? 200 } } },
         },
         '@/lib/prisma': { prisma },
+        ...(crossDevice ? { '@/lib/cloud-deferred-http': { cloudDeferredRequest() { assert.fail('fully COMPLETED direct retail without DEFER proof must not enter cloud DEFER') } } } : {}),
         '@/lib/order-settlement-lock': orderLock,
         '@/lib/context': { async getContext() { return actor } },
         '@/lib/cashier-realtime-notify': {

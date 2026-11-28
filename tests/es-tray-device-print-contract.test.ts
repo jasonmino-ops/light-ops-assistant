@@ -1,3 +1,4 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
 import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
@@ -474,7 +475,8 @@ async function main() {
     const { readNativeInventoryM1Successor } = createRequire(resolve(process.cwd(), 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
     const nativeInventoryM1 = readNativeInventoryM1Successor(process.cwd())
     const unchangedProduct = readUnchangedProductBaseline(process.cwd())
-    const successor = unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
+    const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
+    const successor = crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
     assert.notEqual(successor?.blocked, true, 'merged shift report freeze successor does not match the checkout')
     assert.equal(
       createHash('sha256').update(cashier).digest('hex'),

@@ -1,3 +1,5 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { assertCloudDeferredServiceExclusions } from './support/cross-device-pending-sale-contract.cjs'
 /**
  * ES-DINE-IN-01 M1 — rules that hold without a database: the pure kitchen-notice
  * logic, wording completeness, and the structural boundaries of the module
@@ -376,8 +378,12 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   // The two legacy write entries that could reach a dining bill refuse it before touching anything.
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
+  if (readCrossDevicePendingSaleSuccessor(process.cwd())) {
+    assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
+  } else {
+    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
+    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
+  }
   assert.ok(cancel.indexOf('DINING_VOID_REQUIRED') > 0 && cancel.indexOf('DINING_VOID_REQUIRED') < cancel.indexOf('updateMany'))
   assert.match(cancel, /select: \{[^}]*diningBatchId: true/)
 
@@ -745,4 +751,8 @@ test('dining read queue: rejection releases the key and a queued newer revision 
   assert.equal(await second, 2)
   assert.equal(reads, 2)
   assert.equal(await queue.run('same-resource', 2, async () => 3), 3, 'result is not cached by the scheduler')
+})
+
+test('exact cross-device successor rejects excluded orders before payment effects', async () => {
+  if (readCrossDevicePendingSaleSuccessor(process.cwd())) await assertCloudDeferredServiceExclusions(process.cwd())
 })
