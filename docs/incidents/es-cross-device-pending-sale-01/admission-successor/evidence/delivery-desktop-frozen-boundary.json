@@ -1,0 +1,95 @@
+[
+  {
+    "label": "06A Cloud Activation Contract",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "ActivationRuntime",
+    "status": "PASS",
+    "changed": [
+      "desktop/src/main/activation/activationRuntime.ts"
+    ],
+    "authorizedSuccessorSnapshot": "227146b9e215e1441082c04e8941de8611592226"
+  },
+  {
+    "label": "CredentialStore",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "main startup gate",
+    "status": "FAIL",
+    "changed": [
+      "desktop/src/main/main.ts"
+    ]
+  },
+  {
+    "label": "WindowManager",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "Runtime Core",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "Provider Contract",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "Prisma",
+    "status": "FAIL",
+    "changed": [
+      "prisma/migrations/20260530010000_bootstrap_missing_customer_order/migration.sql",
+      "prisma/migrations/20260719090000_bootstrap_missing_manual_schema/migration.sql",
+      "prisma/migrations/20261014000000_add_desktop_print_child_identity/migration.sql",
+      "prisma/migrations/20261101090000_add_retail_multi_unit/migration.sql",
+      "prisma/migrations/20261112120000_add_native_inventory/migration.sql",
+      "prisma/migrations/20261112131000_bind_inventory_order_and_payment_currency/migration.sql",
+      "prisma/migrations/20261112132000_authorize_native_inventory_runtime/migration.sql",
+      "prisma/migrations/20261112133000_isolate_native_inventory_capability/migration.sql",
+      "prisma/migrations/20261115120000_separate_native_inventory_sales/migration.sql",
+      "prisma/migrations/20261125120000_diamond_sales_control/migration.sql",
+      "prisma/schema.prisma"
+    ]
+  },
+  {
+    "label": "Payment",
+    "status": "FAIL",
+    "changed": [
+      "app/api/orders/[orderNo]/cancel/route.ts",
+      "app/api/orders/[orderNo]/checkout/route.ts",
+      "app/api/payments/[paymentId]/cancel/route.ts",
+      "app/api/payments/[paymentId]/confirm/route.ts",
+      "app/api/sales/lookup/route.ts",
+      "app/api/sales/route.ts"
+    ]
+  },
+  {
+    "label": "Printer",
+    "status": "PASS",
+    "changed": []
+  },
+  {
+    "label": "Scanner",
+    "status": "FAIL",
+    "changed": [
+      "app/sale/page.tsx"
+    ]
+  },
+  {
+    "label": "cashier/customer/mobile business",
+    "status": "FAIL",
+    "changed": [
+      "app/cashier/components/DiamondRecoveryAction.tsx",
+      "app/cashier/page.tsx",
+      "app/home/computer-client/page.tsx",
+      "app/home/page.tsx",
+      "app/menu/page.tsx",
+      "app/records/page.tsx"
+    ]
+  }
+]

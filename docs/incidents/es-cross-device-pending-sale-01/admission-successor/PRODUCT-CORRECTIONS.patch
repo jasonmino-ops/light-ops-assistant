@@ -1,0 +1,1145 @@
+--- a/lib/cloud-deferred-sale.ts
++++ b/lib/cloud-deferred-sale.ts
+@@ -3,7 +3,7 @@
+ import type { MerchantKhqrConfig } from './merchant-config'
+ import { generateKhqrPayload } from './khqr'
+ import { isKhqrSupportedCurrency } from './currency'
+-import { recordInventoryOrderCurrency } from './native-inventory/order-currency'
++import { inventoryDisplayedCurrency, recordInventoryOrderCurrency } from './native-inventory/order-currency'
+ import { enqueueCashierNetworkJobs } from './es-tray-relay/cashier-network-producer'
+ import { canonicalV3OriginalPrintJobId } from './v3-print-operator-status'
+ import { isPrintOriginAfterStart, readPrintExecutionStart } from './v3-print-execution-start'
+@@ -50,6 +50,35 @@
+   return store
+ }
+ 
++function verifiedOriginalCurrency(rows: SaleRecord[], total: Prisma.Decimal,
++  audits: Array<{ userId: string | null; payloadSnapshot: Prisma.JsonValue | null }>): string | null {
++  if (audits.length !== 1) return null
++  const value = audits[0].payloadSnapshot
++  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
++  const snapshot = value as Prisma.JsonObject
++  if (snapshot.schemaVersion !== 1 || typeof snapshot.currencyCode !== 'string' ||
++    !/^[A-Z]{3}$/.test(snapshot.currencyCode) || snapshot.creatorUserId !== audits[0].userId ||
++    rows.some(row => row.operatorUserId !== snapshot.creatorUserId) ||
++    typeof snapshot.totalAmount !== 'string' || snapshot.totalAmount.length > 64 ||
++    !Array.isArray(snapshot.lineIds) || snapshot.lineIds.length !== rows.length ||
++    new Set(snapshot.lineIds).size !== rows.length || rows.some(row => !(snapshot.lineIds as Prisma.JsonArray).includes(row.id)) ||
++    !Array.isArray(snapshot.lineSnapshots) || snapshot.lineSnapshots.length !== rows.length) return null
++  try { if (!new Prisma.Decimal(snapshot.totalAmount).equals(total)) return null } catch { return null }
++  const lines = snapshot.lineSnapshots as Prisma.JsonValue[]
++  if (rows.some(row => {
++    const matches = lines.filter(line => line && typeof line === 'object' && !Array.isArray(line) && line.id === row.id)
++    if (matches.length !== 1) return true
++    const line = matches[0] as Prisma.JsonObject
++    const expected = { id: row.id, productId: row.productId, barcode: row.barcode,
++      productNameSnapshot: row.productNameSnapshot, specSnapshot: row.specSnapshot,
++      quantity: row.quantity.toString(), sellingUnitType: row.sellingUnitType,
++      sellingQuantity: row.sellingQuantity?.toString() ?? null, sellingUnitNameSnapshot: row.sellingUnitNameSnapshot,
++      sellingConversionFactor: row.sellingConversionFactor, unitPrice: row.unitPrice.toString(), lineAmount: row.lineAmount.toString() }
++    return Object.entries(expected).some(([key, item]) => line[key] !== item)
++  })) return null
++  return snapshot.currencyCode
++}
++
+ async function loadOrder(tx: Tx, actor: DeferredActor, orderNo: string) {
+   if (!/^[A-Za-z0-9._:-]{1,128}$/.test(orderNo)) throw new DeferredSaleError('NOT_FOUND', 404)
+   const store = await validateDeferredActor(tx, actor)
+@@ -59,6 +88,7 @@
+   // Full-order checks, never a subset that could settle part of an order.
+   if (!rows.length || rows.some(r => r.storeId !== actor.storeId ||
+     (actor.role === 'STAFF' && r.operatorUserId !== actor.userId))) throw new DeferredSaleError('NOT_FOUND', 404)
++  if (rows.some(r => r.diningBatchId !== null)) throw new DeferredSaleError('DINING_CHECKOUT_REQUIRED')
+   if (rows.some(r => r.saleType !== 'SALE' || r.diningBatchId !== null || r.offlineOrderId !== null ||
+     r.source !== null || r.remark?.startsWith('电脑收银台'))) throw new DeferredSaleError('NOT_CLOUD_DEFERRED')
+   if (await tx.customerOrder.findFirst({ where: { tenantId: actor.tenantId, orderNo }, select: { id: true } })) {
+@@ -81,7 +111,11 @@
+   if (!proof && !settlement && !rows.every(r => r.status === 'PENDING_PAYMENT')) {
+     throw new DeferredSaleError('DEFER_ORIGIN_UNPROVEN')
+   }
+-  return { rows, store, payment, total }
++  const creation = await tx.operationLog.findMany({ where: {
++    tenantId: actor.tenantId, storeId: actor.storeId, actionType: 'CLOUD_DEFER_CREATED',
++    targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++  }, select: { userId: true, payloadSnapshot: true } })
++  return { rows, store, payment, total, currencyCode: verifiedOriginalCurrency(rows, total, creation) }
+ }
+ 
+ function requireConsistentState(rows: SaleRecord[], payment: PaymentIntent | null) {
+@@ -91,7 +125,11 @@
+     if (state !== 'COMPLETED' || !payment.paidAt) throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
+     return 'PAID' as const
+   }
+-  if (state === 'CANCELLED' || payment?.status === 'CANCELLED') return 'CANCELLED' as const
++  if (state === 'CANCELLED') {
++    if (payment && payment.status !== 'CANCELLED') throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
++    return 'CANCELLED' as const
++  }
++  if (payment?.status === 'CANCELLED') throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
+   if (state !== 'PENDING_PAYMENT') throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
+   if (!payment) return 'UNPAID' as const
+   if (payment.status === 'PENDING' && payment.paymentMethod === 'KHQR') return 'PAYMENT_PENDING' as const
+@@ -134,13 +172,42 @@
+   return { state: 'UNKNOWN', jobId: job.id }
+ }
+ 
++async function verifiedPaymentProof(tx: Tx, actor: DeferredActor,
++  order: Awaited<ReturnType<typeof loadOrder>>, payment: PaymentIntent) {
++  if (!order.currencyCode) return null
++  const audits = await tx.operationLog.findMany({ where: {
++    tenantId: actor.tenantId, storeId: actor.storeId, actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED',
++    targetType: 'SaleOrder', targetId: payment.orderNo, status: 'SUCCESS',
++    payloadSnapshot: { path: ['operation'], equals: 'CREATE_PAYMENT' },
++  }, select: { userId: true, payloadSnapshot: true } })
++  if (audits.length !== 1) return null
++  const value = audits[0].payloadSnapshot
++  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
++  const proof = value as Prisma.JsonObject
++  const payloadHash = payment.khqrPayload ? createHash('sha256').update(payment.khqrPayload).digest('hex') : null
++  if (proof.schemaVersion !== 1 || proof.paymentIntentId !== payment.id || proof.currencyCode !== order.currencyCode ||
++    proof.createdAt !== payment.createdAt.toISOString() ||
++    proof.paymentMethod !== payment.paymentMethod || proof.merchantConfigId !== payment.merchantConfigId ||
++    proof.provider !== payment.provider || proof.khqrPayloadSha256 !== payloadHash ||
++    audits[0].userId !== payment.operatorUserId || typeof proof.amount !== 'string' || proof.amount.length > 64 ||
++    (proof.khqrImageUrl !== null && typeof proof.khqrImageUrl !== 'string')) return null
++  try { if (!new Prisma.Decimal(proof.amount).equals(order.total)) return null } catch { return null }
++  return { khqrImageUrl: proof.khqrImageUrl as string | null }
++}
++
+ async function firstFront(tx: Tx, actor: DeferredActor, order: Awaited<ReturnType<typeof loadOrder>>,
+   payment: PaymentIntent, lang: 'zh' | 'en' | 'km', fresh: boolean): Promise<DeferredPrintState> {
++  if (!await verifiedPaymentProof(tx, actor, order, payment)) {
++    return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'PAYMENT_CURRENCY_PROOF_REQUIRED' }
++  }
+   const prior = await readDeferredPrint(tx, actor, payment.orderNo)
+   if (prior.jobId) return prior
+   // Historical absence is not evidence of no physical effect. Automatic
+   // first production is restricted to this transaction's new paid transition.
+   if (!fresh) return { ...prior, reason: 'HISTORICAL_PRINT_EVIDENCE_REQUIRED' }
++  if (!order.currencyCode || order.currencyCode !== order.store.currencyCode) {
++    return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'ORIGINAL_CURRENCY_REVIEW_REQUIRED' }
++  }
+   if (payment.createdAt.getTime() + V3_PRINT_INTENT_TTL_MS <= Date.now()) {
+     return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'PRINT_ORIGIN_EXPIRED' }
+   }
+@@ -159,7 +226,7 @@
+     // A DEFER receipt belongs to its committed payment event. Do not mint a
+     // fresh timestamp for a historical replay or copy current catalog prices.
+     createdAt: payment.createdAt.toISOString(), cashierName: owner.displayName || 'POS',
+-    paymentMethod: payment.paymentMethod as 'CASH' | 'KHQR', currencyCode: order.store.currencyCode,
++    paymentMethod: payment.paymentMethod as 'CASH' | 'KHQR', currencyCode: order.currencyCode,
+     totalAmount: order.total.toNumber(), lang,
+     items: order.rows.map(r => ({ name: r.productNameSnapshot,
+       spec: [r.specSnapshot, r.sellingUnitNameSnapshot].filter(Boolean).join(' / ') || null,
+@@ -174,7 +241,7 @@
+     const order = await loadOrder(tx, actor, orderNo)
+     const state = requireConsistentState(order.rows, order.payment)
+     return { orderNo, state, totalAmount: order.total.toNumber(),
+-      currencyCode: order.store.currencyCode, createdAt: order.rows[0].createdAt.toISOString(),
++      currencyCode: order.currencyCode, currencyReview: !order.currencyCode || order.currencyCode !== order.store.currencyCode, createdAt: order.rows[0].createdAt.toISOString(),
+       items: order.rows.map(r => ({ name: r.productNameSnapshot, quantity: (r.sellingQuantity ?? r.quantity).toNumber(),
+         unitName: r.sellingUnitNameSnapshot, unitPrice: r.unitPrice.toNumber(), lineAmount: r.lineAmount.toNumber() })),
+       paymentIntentId: order.payment?.id ?? null, paymentMethod: order.payment?.paymentMethod ?? null,
+@@ -189,6 +256,8 @@
+     await lockOrderSettlement(tx, actor.tenantId, orderNo)
+     const order = await loadOrder(tx, actor, orderNo)
+     if (requireConsistentState(order.rows, order.payment) !== 'PAID') throw new DeferredSaleError('PAYMENT_REQUIRED')
++    if (!order.currencyCode || order.currencyCode !== order.store.currencyCode) throw new DeferredSaleError('ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    if (!order.payment || !await verifiedPaymentProof(tx, actor, order, order.payment)) throw new DeferredSaleError('PAYMENT_CURRENCY_PROOF_REQUIRED')
+     const originalId = canonicalV3OriginalPrintJobId(orderNo, 'FRONT')
+     const original = await tx.eshopTrayPrintJob.findUnique({ where: { tenantId_storeId_idempotencyKey: {
+       tenantId: actor.tenantId, storeId: actor.storeId, idempotencyKey: originalId,
+@@ -231,7 +300,8 @@
+ }
+ 
+ export async function settleCloudDeferredSale(db: Database, actor: DeferredActor, orderNo: string,
+-  method: 'CASH' | 'KHQR', lang: 'zh' | 'en' | 'km' = 'zh') {
++  method: 'CASH' | 'KHQR', lang: 'zh' | 'en' | 'km' = 'zh',
++  displayedCurrency?: unknown, legacyCheckout = false) {
+   if (method !== 'CASH' && method !== 'KHQR') throw new DeferredSaleError('INVALID_PAYMENT_METHOD', 400)
+   return db.$transaction(async tx => {
+     await lockOrderSettlement(tx, actor.tenantId, orderNo)
+@@ -240,7 +310,17 @@
+     if (state === 'CANCELLED') throw new DeferredSaleError('ORDER_CANCELLED')
+     let payment = order.payment
+     const replayed = payment !== null
++    // Preserve the legacy endpoint's conflict reply after full scope, amount
++    // and state validation; a replay never creates or recovers print work.
++    if (legacyCheckout && payment) return { orderNo, totalAmount: order.total.toNumber(),
++      paymentIntentId: payment.id, status: payment.status, paymentMethod: payment.paymentMethod,
++      replayed: true, pendingTransition: false, khqrPayload: payment.khqrPayload, khqrImageUrl: null,
++      print: { state: 'NOT_PAID' as const, jobId: null } }
+     if (payment && payment.paymentMethod !== method) throw new DeferredSaleError('PAYMENT_METHOD_CONFLICT')
++    if (!payment && (!order.currencyCode || order.currencyCode !== order.store.currencyCode ||
++      inventoryDisplayedCurrency(displayedCurrency, order.currencyCode) !== order.currencyCode)) {
++      throw new DeferredSaleError('ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    }
+     let config: MerchantKhqrConfig | null = null
+     if (!payment) {
+       if (method === 'KHQR') {
+@@ -253,31 +333,39 @@
+           tenantId: actor.tenantId, storeId: null, khqrEnabled: true, isActive: true, isDefault: true,
+         } })
+         if (!config) throw new DeferredSaleError('KHQR_NOT_CONFIGURED', 422)
++        if (config.currency !== order.currencyCode) throw new DeferredSaleError('ORIGINAL_CURRENCY_REVIEW_REQUIRED')
+       }
+-      await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
+-        actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
+-        saleRecordId: order.rows[0].id, payloadSnapshot: { amount: order.total.toString(), method,
+-          saleRecordIds: order.rows.map(r => r.id), creatorUserId: order.rows[0].operatorUserId } } })
+       await recordInventoryOrderCurrency(tx, { tenantId: actor.tenantId, storeId: actor.storeId,
+-        kind: 'POS_PAYMENT', currencyCode: config?.currency ?? order.store.currencyCode })
++        kind: 'POS_PAYMENT', currencyCode: config?.currency ??
++          inventoryDisplayedCurrency(displayedCurrency, order.store.currencyCode) })
+       payment = await tx.paymentIntent.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId,
+         operatorUserId: actor.userId, orderNo, paymentMethod: method, amount: order.total,
+         status: method === 'CASH' ? 'PAID' : 'PENDING', paidAt: method === 'CASH' ? new Date() : null,
+         khqrPayload: config ? generateKhqrPayload({ amount: order.total.toNumber(), orderNo, config }) : null,
+         provider: config?.provider ?? null, merchantConfigId: config?.id ?? null } })
++      await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
++        actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++        saleRecordId: order.rows[0].id, payloadSnapshot: { schemaVersion: 1, operation: 'CREATE_PAYMENT',
++          paymentIntentId: payment.id, createdAt: payment.createdAt.toISOString(), amount: order.total.toString(), currencyCode: order.currencyCode,
++          paymentMethod: method, merchantConfigId: payment.merchantConfigId, provider: payment.provider,
++          khqrPayloadSha256: payment.khqrPayload ? createHash('sha256').update(payment.khqrPayload).digest('hex') : null,
++          khqrImageUrl: config?.khqrImageUrl ?? null, saleRecordIds: order.rows.map(r => r.id),
++          creatorUserId: order.rows[0].operatorUserId } } })
+       if (method === 'CASH') {
+         const changed = await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
+           orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'COMPLETED' } })
+         if (changed.count !== order.rows.length) throw new DeferredSaleError('ORDER_STATE_CHANGED')
+       }
+     }
+-    if (!config && payment.merchantConfigId) config = await tx.merchantPaymentConfig.findUnique({ where: { id: payment.merchantConfigId } })
++    const paymentProof = await verifiedPaymentProof(tx, actor, order, payment)
++    if (!paymentProof) throw new DeferredSaleError('PAYMENT_CURRENCY_PROOF_REQUIRED')
+     const print = payment.status === 'PAID'
+       ? await firstFront(tx, actor, order, payment, lang, !replayed)
+       : { state: 'NOT_PAID' as const, jobId: null }
+     return { orderNo, totalAmount: order.total.toNumber(), paymentIntentId: payment.id,
+       status: payment.status, paymentMethod: payment.paymentMethod, replayed,
+-      khqrPayload: payment.khqrPayload, khqrImageUrl: config?.khqrImageUrl ?? null, print }
++      pendingTransition: !replayed && method === 'CASH',
++      khqrPayload: payment.khqrPayload, khqrImageUrl: paymentProof.khqrImageUrl, print }
+   })
+ }
+ 
+@@ -292,18 +380,22 @@
+     const state = requireConsistentState(order.rows, payment)
+     if (state === 'CANCELLED') throw new DeferredSaleError('ORDER_CANCELLED')
+     if (state !== 'PAID' && state !== 'PAYMENT_PENDING') throw new DeferredSaleError('PAYMENT_REVIEW_REQUIRED')
++    if (!await verifiedPaymentProof(tx, actor, order, payment)) throw new DeferredSaleError('PAYMENT_CURRENCY_PROOF_REQUIRED')
+     const replayed = state === 'PAID'
++    if (!replayed && (!order.currencyCode || order.currencyCode !== order.store.currencyCode)) {
++      throw new DeferredSaleError('ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    }
+     if (!replayed) await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
+       actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
+       saleRecordId: order.rows[0].id, payloadSnapshot: { operation: 'CONFIRM', paymentIntentId: paymentId,
+-        amount: order.total.toString(), currencyCode: order.store.currencyCode, saleRecordIds: order.rows.map(r => r.id) } } })
++        amount: order.total.toString(), currencyCode: order.currencyCode, saleRecordIds: order.rows.map(r => r.id) } } })
+     const paid = replayed ? payment : await tx.paymentIntent.update({ where: { id: paymentId }, data: { status: 'PAID', paidAt: new Date() } })
+     if (!replayed) {
+       const changed = await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
+         orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'COMPLETED' } })
+       if (changed.count !== order.rows.length) throw new DeferredSaleError('ORDER_STATE_CHANGED')
+     }
+-    return { orderNo, paymentIntentId: paymentId, status: 'PAID' as const, paidAt: paid.paidAt, replayed,
++    return { orderNo, paymentIntentId: paymentId, status: 'PAID' as const, paidAt: paid.paidAt, replayed, pendingTransition: !replayed,
+       print: await firstFront(tx, actor, order, paid, lang, !replayed) }
+   })
+ }
+@@ -314,7 +406,7 @@
+     const order = await loadOrder(tx, actor, orderNo)
+     const state = requireConsistentState(order.rows, order.payment)
+     if (state === 'PAID') throw new DeferredSaleError('ALREADY_PAID')
+-    if (state === 'CANCELLED') return { orderNo, status: 'CANCELLED' as const, replayed: true }
++    if (state === 'CANCELLED') return { orderNo, status: 'CANCELLED' as const, replayed: true, pendingTransition: false }
+     await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
+       orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } })
+     if (order.payment) await tx.paymentIntent.updateMany({ where: { id: order.payment.id, status: 'PENDING' },
+@@ -323,6 +415,6 @@
+     await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
+       actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo,
+       status: 'SUCCESS', message: 'Cancelled without payment', payloadSnapshot: { operation: 'CANCEL' } } })
+-    return { orderNo, status: 'CANCELLED' as const, replayed: false }
+-  })
+-}
++    return { orderNo, status: 'CANCELLED' as const, replayed: false, pendingTransition: true }
++  })
++}
+--- a/lib/cloud-deferred-http.ts
++++ b/lib/cloud-deferred-http.ts
+@@ -69,7 +69,8 @@
+     const action = fixed?.action ?? body.action
+     const lang = body.lang === 'en' || body.lang === 'km' ? body.lang : 'zh'
+     let result
+-    if (action === 'checkout') result = await settleCloudDeferredSale(prisma, actor, orderNo, body.paymentMethod, lang)
++    if (action === 'checkout') result = await settleCloudDeferredSale(prisma, actor, orderNo,
++      fixed && body.paymentMethod === undefined ? 'CASH' : body.paymentMethod, lang, body.displayedCurrency, Boolean(fixed))
+     else if (action === 'confirm') {
+       const paymentId = fixed?.paymentId ?? body.paymentId
+       if (typeof paymentId !== 'string') throw new DeferredSaleError('INVALID_PAYMENT', 400)
+@@ -84,10 +85,18 @@
+       if (body.confirmation !== 'OPERATOR_CONFIRMED') throw new DeferredSaleError('OPERATOR_CONFIRMATION_REQUIRED', 400)
+       result = await recoverCloudDeferredFront(prisma, actor, orderNo)
+     } else throw new DeferredSaleError('INVALID_ACTION', 400)
+-    after(() => notifyCashierGateway({ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }))
+-    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
++    const { pendingTransition, ...response } = { pendingTransition: false, ...result }
++    // Wake the pending list only after a real committed line transition.
++    // KHQR intent creation/replay and print recovery do not change that list.
++    if (pendingTransition) after(() => notifyCashierGateway({ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }))
++    if (fixed?.action === 'checkout' && 'replayed' in response && response.replayed && 'paymentIntentId' in response) {
++      return NextResponse.json({ error: 'ALREADY_CHECKED_OUT', mutationApplied: false, paymentIntentId: response.paymentIntentId,
++        status: response.status }, { status: 409, headers: { 'Cache-Control': 'private, no-store' } })
++    }
++    return NextResponse.json(response, { status: fixed?.action === 'checkout' ? 201 : 200,
++      headers: { 'Cache-Control': 'private, no-store' } })
+   } catch (error) {
+-    if (error instanceof DeferredSaleError || error instanceof V3ReprintError) return NextResponse.json({ error: error.code }, { status: error.status })
++    if (error instanceof DeferredSaleError || error instanceof V3ReprintError) return NextResponse.json({ error: error.code, mutationApplied: false }, { status: error.status })
+     console.error('[cloud-deferred-sale] outcome requires reconciliation')
+     return NextResponse.json({ error: 'OUTCOME_UNKNOWN', reconcileRequired: true }, { status: 500 })
+   }
+--- a/app/components/CloudDeferredSalesPanel.tsx
++++ b/app/components/CloudDeferredSalesPanel.tsx
+@@ -7,7 +7,7 @@
+ import { formatMoney } from '@/lib/currency'
+ import { useLocale } from './LangProvider'
+ 
+-type Order = { orderNo: string; state: string; totalAmount: number; currencyCode: string; createdAt: string
++type Order = { orderNo: string; state: string; totalAmount: number; currencyCode: string | null; currencyReview: boolean; createdAt: string
+   paymentIntentId: string | null; paymentMethod: string | null
+   items: Array<{ name: string; quantity: number; unitName: string | null; lineAmount: number }>
+   print: { state: string; jobId: string | null; reason?: string } }
+@@ -32,13 +32,32 @@
+   const settlementListener = useRef(onSettled)
+   settlementListener.current = onSettled
+   const unknownAction = useRef<string | null>(null)
+-  const scope = storeCode ?? 'account'
+-  const unknownKey = useCallback((id: string) => `cloud-defer:unknown:${scope}:${id}`, [scope])
++  const unknownKey = useCallback((id: string) => `cloud-defer:unknown:${id}`, [])
+   const markUnknown = useCallback((id: string, action: string) => {
+     setUncertain(true)
+     unknownAction.current = action
+     try { sessionStorage.setItem(unknownKey(id), action) } catch { /* fail closed in memory */ }
+   }, [unknownKey])
++  function beginMutation(id: string, action: string) {
++    try {
++      const remembered = sessionStorage.getItem(unknownKey(id))
++      if (remembered) {
++        unknownAction.current = remembered; setUncertain(true); return false
++      }
++      sessionStorage.setItem(unknownKey(id), action)
++    } catch {
++      unknownAction.current = action; setUncertain(true); return false
++    }
++    unknownAction.current = action
++    setUncertain(true)
++    return true
++  }
++  function knownOutcome(id: string) {
++    try { sessionStorage.removeItem(unknownKey(id)) } catch { return false }
++    unknownAction.current = null
++    setUncertain(false)
++    return true
++  }
+   const request = useCallback((query: URLSearchParams, init?: RequestInit) => {
+     if (storeCode) query.set('storeCode', storeCode)
+     return apiFetch(`/api/cloud-deferred-sales?${query}`, { ...init,
+@@ -91,17 +110,21 @@
+     if ((method === 'CASH' || action === 'confirm' || action === 'recover' || action === 'cancel') &&
+       !window.confirm(t(action === 'cancel' ? 'cloudDeferred.cancelConfirm' : action === 'recover'
+         ? 'cloudDeferred.recoverConfirm' : 'cloudDeferred.moneyConfirm'))) return
++    if (!beginMutation(selected.orderNo, action)) { setError(t('cloudDeferred.unknown')); return }
+     inFlight.current = true; setBusy(true); setError(null)
+     try {
+       const response = await request(new URLSearchParams(), { method: 'POST', body: JSON.stringify({
+         action, orderNo: selected.orderNo, paymentMethod: method, paymentId: selected.paymentIntentId,
++        displayedCurrency: selected.currencyCode,
+         confirmation: action === 'recover' ? 'OPERATOR_CONFIRMED' : undefined, lang,
+       }) })
+       const value = await response.json()
+       if (!response.ok) {
+-        if (response.status >= 500 || value.reconcileRequired) { markUnknown(selected.orderNo, action); setError(t('cloudDeferred.unknown')); return }
+-        setError(t('cloudDeferred.readFailed')); return
++        if (value.mutationApplied !== false) { markUnknown(selected.orderNo, action); setError(t('cloudDeferred.unknown')); return }
++        knownOutcome(selected.orderNo)
++        setError(value.error === 'ORIGINAL_CURRENCY_REVIEW_REQUIRED' ? t('cloudDeferred.currencyReview') : t('cloudDeferred.readFailed')); return
+       }
++      knownOutcome(selected.orderNo)
+       if (value.status === 'PENDING') {
+         setQr({ payload: value.khqrPayload, image: value.khqrImageUrl })
+         setSelected({ ...selected, state: 'PAYMENT_PENDING', paymentIntentId: value.paymentIntentId, paymentMethod: 'KHQR' })
+@@ -124,22 +147,23 @@
+       {!selected && items.map(item => <button key={item.orderNo} type="button" disabled={busy}
+         style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 8 }}
+         onClick={() => { void read(item.orderNo).catch(() => setError(t('cloudDeferred.readFailed'))) }}>
+-        {item.orderNo} · {formatMoney(item.totalAmount, item.currencyCode)}
++        {item.orderNo} · {item.currencyCode ? formatMoney(item.totalAmount, item.currencyCode) : item.totalAmount.toFixed(2)}
+       </button>)}
+       {!selected && !items.length && <p>{t('cloudDeferred.empty')}</p>}
+       {!selected && more && <button type="button" onClick={() => { void load(page + 1).catch(() => setError(t('cloudDeferred.readFailed'))) }}>{t('records.loadMore')}</button>}
+       {selected && <div>
+         <p style={{ overflowWrap: 'anywhere' }}>{selected.orderNo}</p>
+         {selected.items.map((item, index) => <div key={index}>{item.name} × {item.quantity}{item.unitName ?? ''}</div>)}
+-        <p><strong>{formatMoney(selected.totalAmount, selected.currencyCode)}</strong> · {t(`cloudDeferred.${selected.state}`)}</p>
++        <p><strong>{selected.currencyCode ? formatMoney(selected.totalAmount, selected.currencyCode) : selected.totalAmount.toFixed(2)}</strong> · {t(`cloudDeferred.${selected.state}`)}</p>
++        {selected.currencyReview && <p role="alert">{t('cloudDeferred.currencyReview')}</p>}
+         {qr && (qr.image ? <img alt="KHQR" src={qr.image} style={{ maxWidth: 220 }} /> : qr.payload ? <QRCode value={qr.payload} size={200} /> : null)}
+         {selected.state === 'UNPAID' && <>
+-          <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'CASH')}>{t('sale.paymentCash')}</button>{' '}
+-          <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'KHQR')}>KHQR</button>
++          <button type="button" disabled={busy || uncertain || selected.currencyReview} onClick={() => void mutate('checkout', 'CASH')}>{t('sale.paymentCash')}</button>{' '}
++          <button type="button" disabled={busy || uncertain || selected.currencyReview} onClick={() => void mutate('checkout', 'KHQR')}>KHQR</button>
+         </>}
+         {selected.state === 'PAYMENT_PENDING' && <>
+-          {!qr && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'KHQR')}>{t('cloudDeferred.resumeQr')}</button>}
+-          {qr && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('confirm')}>{t('sale.khqrConfirmBtn')}</button>}
++          {!qr && <button type="button" disabled={busy || uncertain || selected.currencyReview} onClick={() => void mutate('checkout', 'KHQR')}>{t('cloudDeferred.resumeQr')}</button>}
++          {qr && <button type="button" disabled={busy || uncertain || selected.currencyReview} onClick={() => void mutate('confirm')}>{t('sale.khqrConfirmBtn')}</button>}
+         </>}
+         {['UNPAID', 'PAYMENT_PENDING'].includes(selected.state) && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('cancel')}>{t('order.cancelOrder')}</button>}
+         {selected.state === 'PAID' && <p>{t(`cloudDeferred.print${selected.print.state}`)}</p>}
+--- a/app/api/sales/route.ts
++++ b/app/api/sales/route.ts
+@@ -319,6 +319,8 @@
+       let totalAmount = 0
+       let firstCreatedAt: Date | null = null
+       let isFirst = true
++      const originalLines: Prisma.JsonObject[] = []
++      let originalTotal = new Prisma.Decimal(0)
+ 
+       for (const line of saleLines) {
+         totalAmount += line.lineAmount.toNumber()
+@@ -345,7 +347,22 @@
+         })
+ 
+         if (!firstCreatedAt) firstCreatedAt = record.createdAt
+-      }
++        originalTotal = originalTotal.add(record.lineAmount)
++        originalLines.push({ id: record.id, productId: record.productId, barcode: record.barcode,
++          productNameSnapshot: record.productNameSnapshot, specSnapshot: record.specSnapshot,
++          quantity: record.quantity.toString(), sellingUnitType: record.sellingUnitType,
++          sellingQuantity: record.sellingQuantity?.toString() ?? null,
++          sellingUnitNameSnapshot: record.sellingUnitNameSnapshot, sellingConversionFactor: record.sellingConversionFactor,
++          unitPrice: record.unitPrice.toString(), lineAmount: record.lineAmount.toString() })
++      }
++      // Immutable creation evidence accompanies the original rows in this
++      // transaction. No current catalog value can later re-denominate a hold.
++      await tx.operationLog.create({ data: { tenantId: ctx.tenantId, storeId: ctx.storeId, userId: ctx.userId,
++        actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++        saleRecordId: originalLines[0].id as string, payloadSnapshot: { schemaVersion: 1,
++          currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
++          creatorUserId: ctx.userId, totalAmount: originalTotal.toString(),
++          lineIds: originalLines.map(line => line.id as string), lineSnapshots: originalLines } } })
+ 
+       return { orderNo, totalAmount, itemCount: items.length, createdAt: firstCreatedAt!.toISOString() }
+     })
+--- a/lib/i18n/zh.ts
++++ b/lib/i18n/zh.ts
+@@ -1340,6 +1340,7 @@
+     addressPhotoAlt: '门牌照片',
+   },
+   cloudDeferred: {
++    currencyReview: "原单币种证据缺失或与门店当前币种不一致，请先核对，勿收款。",
+     "title": "待收款挂单",
+     "empty": "暂无可操作的云端挂单",
+     "readFailed": "读取失败，请核对登录门店后刷新",
+--- a/lib/i18n/en.ts
++++ b/lib/i18n/en.ts
+@@ -1340,6 +1340,7 @@
+     addressPhotoAlt: 'Location photo',
+   },
+   cloudDeferred: {
++    currencyReview: "Original order currency is unproven or differs from the current store currency. Review it before collecting payment.",
+     "title": "Pending payment holds",
+     "empty": "No eligible cloud holds",
+     "readFailed": "Could not read orders. Check the signed-in store and refresh.",
+--- a/lib/i18n/km.ts
++++ b/lib/i18n/km.ts
+@@ -1337,6 +1337,7 @@
+     addressPhotoAlt: 'រូបថតទីតាំង',
+   },
+   cloudDeferred: {
++    currencyReview: "រូបិយប័ណ្ណនៃការបញ្ជាទិញដើមមិនទាន់បានបញ្ជាក់ ឬមិនត្រូវគ្នានឹងរូបិយប័ណ្ណបច្ចុប្បន្នរបស់ហាងទេ។ សូមផ្ទៀងផ្ទាត់មុនពេលទទួលប្រាក់។",
+     "title": "ការលក់ផ្អាករង់ចាំទូទាត់",
+     "empty": "មិនមានការលក់ផ្អាកដែលអាចទូទាត់បានទេ",
+     "readFailed": "មិនអាចអានបាន។ សូមពិនិត្យហាងដែលបានចូល ហើយផ្ទុកឡើងវិញ។",
+--- a/app/components/useCloudDeferredOutcomeLock.ts
++++ b/app/components/useCloudDeferredOutcomeLock.ts
+@@ -0,0 +1,78 @@
++'use client'
++
++import { useEffect, useRef, useState } from 'react'
++import { apiFetch } from '@/lib/api'
++
++/** Original-order uncertainty survives sheet remounts. Reconciliation is read-only;
++ * a nonterminal read never grants permission to submit the mutation again. */
++export function useCloudDeferredOutcomeLock(orderNo: string, enabled: boolean) {
++  const key = `cloud-defer:unknown:${orderNo}`
++  const [uncertain, setUncertain] = useState(enabled)
++  const blocked = useRef(enabled)
++  const inFlight = useRef(false)
++  useEffect(() => {
++    let remembered = enabled
++    if (enabled) {
++      try { remembered = Boolean(sessionStorage.getItem(key)) } catch { /* unavailable storage fails closed */ }
++    }
++    blocked.current = remembered
++    setUncertain(remembered)
++  }, [enabled, key])
++  function blockedNow() {
++    if (!enabled) return false
++    try {
++      if (sessionStorage.getItem(key)) { blocked.current = true; setUncertain(true) }
++    } catch { blocked.current = true; setUncertain(true) }
++    return blocked.current
++  }
++  function begin() {
++    if (inFlight.current || blocked.current) return false
++    if (enabled) {
++      try {
++        if (sessionStorage.getItem(key)) {
++          blocked.current = true; setUncertain(true); return false
++        }
++        // A reload after dispatch must observe uncertainty, even before a response.
++        sessionStorage.setItem(key, 'PENDING')
++      } catch {
++        blocked.current = true; setUncertain(true); return false
++      }
++      blocked.current = true
++      setUncertain(true)
++    }
++    inFlight.current = true
++    return true
++  }
++  function resolved() {
++    if (!enabled) return true
++    try { sessionStorage.removeItem(key) } catch { return false }
++    blocked.current = false
++    setUncertain(false)
++    return true
++  }
++  function end() { inFlight.current = false }
++  function markUnknown() {
++    blocked.current = true
++    setUncertain(true)
++    try { sessionStorage.setItem(key, 'UNKNOWN') } catch { /* the current sheet remains locked */ }
++  }
++  async function reconcile(): Promise<'PAID' | 'CANCELLED' | null> {
++    if (!enabled || inFlight.current) return null
++    inFlight.current = true
++    try {
++      const response = await apiFetch(`/api/cloud-deferred-sales?${new URLSearchParams({ orderNo })}`, { cache: 'no-store' })
++      const value = await response.json()
++      let action: string | null
++      try { action = sessionStorage.getItem(key) } catch { return null }
++      const terminal = action === 'recover'
++        ? value.print?.state === 'PRINTED' || value.print?.reason === 'RECOVERY_FAILED_NOT_CROSSED'
++        : value.state === 'PAID' || value.state === 'CANCELLED'
++      if (!response.ok || !terminal) return null
++      try { sessionStorage.removeItem(key) } catch { /* authoritative terminal state remains valid */ }
++      blocked.current = false
++      setUncertain(false)
++      return value.state
++    } finally { inFlight.current = false }
++  }
++  return { uncertain, blockedNow, begin, end, resolved, markUnknown, reconcile }
++}
+--- a/app/components/CheckoutSheet.tsx
++++ b/app/components/CheckoutSheet.tsx
+@@ -11,6 +11,7 @@
+  */
+ 
+ import { useState } from 'react'
++import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
+ import { apiFetch } from '@/lib/api'
+ import { useLocale } from '@/app/components/LangProvider'
+ import KhqrSheet from '@/app/components/KhqrSheet'
+@@ -51,6 +52,18 @@
+   const [error, setError] = useState<string | null>(null)
+   const [overrideConfirmOnly, setOverrideConfirmOnly] = useState(false)
+   const khqrSupported = isKhqrSupportedCurrency(currencyCode)
++  const outcome = useCloudDeferredOutcomeLock(orderNo, !onOverridePay)
++
++  async function reconcileDeferred() {
++    setStatus('loading')
++    try {
++      const state = await outcome.reconcile()
++      if (state === 'PAID') onSuccess()
++      else if (state === 'CANCELLED') onClose()
++      else setError(t('cloudDeferred.unknown'))
++    } catch { setError(t('cloudDeferred.unknown')) }
++    finally { setStatus('idle') }
++  }
+ 
+   async function handleOverridePay(method: 'CASH' | 'KHQR') {
+     setError(null)
+@@ -82,6 +95,7 @@
+   }
+ 
+   async function handlePay(method: 'CASH' | 'KHQR') {
++    if (!outcome.begin()) return
+     setError(null)
+     setStatus('loading')
+     try {
+@@ -91,6 +105,7 @@
+       })
+       const body = await res.json()
+       if (res.ok) {
++        outcome.resolved()
+         if (method === 'CASH') {
+           onSuccess()
+         } else {
+@@ -100,17 +115,24 @@
+           setStep('khqr_pending')
+           setStatus('idle')
+         }
++      } else if (body.mutationApplied !== false) {
++        outcome.markUnknown()
++        setError(t('cloudDeferred.unknown'))
++        setStatus('idle')
+       } else if (body.error === 'KHQR_NOT_CONFIGURED') {
++        outcome.resolved()
+         setError(body.message ?? t('sale.khqrNotConfigured'))
+         setStatus('idle')
+       } else {
++        outcome.resolved()
+         setError(body.message ?? body.error ?? t('common.networkError'))
+         setStatus('idle')
+       }
+     } catch {
+-      setError(t('common.networkError'))
++      outcome.markUnknown()
++      setError(t('cloudDeferred.unknown'))
+       setStatus('idle')
+-    }
++    } finally { outcome.end() }
+   }
+ 
+   const busy = status !== 'idle'
+@@ -122,6 +144,7 @@
+         totalAmount={totalAmount}
+         currencyCode={currencyCode}
+         paymentIntentId={khqrId}
++        cloudDeferred={!onOverridePay}
+         khqrPayload={khqrPayload}
+         khqrImageUrl={khqrImageUrl}
+         onSuccess={onSuccess}
+@@ -143,7 +166,7 @@
+           <span style={cs.amtValue}>{formatMoney(totalAmount, currencyCode)}</span>
+         </div>
+ 
+-        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy}>
++        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy || outcome.uncertain}>
+           <span style={cs.optIcon}>💵</span>
+           <div style={cs.optText}>
+             <div style={cs.optLabel}>{t('sale.paymentCash')}</div>
+@@ -155,7 +178,7 @@
+           <button
+             style={{ ...cs.option, ...((!onOverridePay && error) ? cs.optDisabled : {}) }}
+             onClick={() => onOverridePay ? handleOverridePay('KHQR') : handlePay('KHQR')}
+-            disabled={busy || (!onOverridePay && !!error)}
++            disabled={busy || outcome.uncertain || (!onOverridePay && !!error)}
+           >
+             <span style={cs.optIcon}>📱</span>
+             <div style={cs.optText}>
+@@ -165,6 +188,8 @@
+           </button>
+         )}
+ 
++        {outcome.uncertain && <button type="button" disabled={busy} onClick={() => void reconcileDeferred()}>{t('cloudDeferred.reconcile')}</button>}
++        {outcome.uncertain && !error && <div role="alert" style={cs.errorMsg}>{t('cloudDeferred.unknown')}</div>}
+         {error && <div style={cs.errorMsg}>{error}</div>}
+       </div>
+     </div>
+--- a/app/components/KhqrSheet.tsx
++++ b/app/components/KhqrSheet.tsx
+@@ -19,6 +19,7 @@
+  */
+ 
+ import { useState } from 'react'
++import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
+ import QRCode from 'react-qr-code'
+ import { apiFetch } from '@/lib/api'
+ import { useLocale } from '@/app/components/LangProvider'
+@@ -37,6 +38,7 @@
+   onCancel,
+   confirmOnly,
+   onConfirm,
++  cloudDeferred = false,
+ }: {
+   orderNo: string
+   totalAmount: number
+@@ -52,14 +54,29 @@
+    *   - 点「已收款」走 onConfirm()，点「取消」直接 onCancel()
+    *   - 用于无 PaymentIntent 的场景（如 /home 顾客订单）
+    */
++  /** Only the ordinary cloud-DEFER compatibility entry opts into this lock. */
++  cloudDeferred?: boolean
+   confirmOnly?: boolean
+   onConfirm?: () => Promise<void>
+ }) {
+   const { t } = useLocale()
+   const [status, setStatus] = useState<Status>('idle')
+   const [error, setError] = useState<string | null>(null)
++  const outcome = useCloudDeferredOutcomeLock(orderNo, cloudDeferred && !confirmOnly)
++
++  async function reconcileDeferred() {
++    setStatus('confirming')
++    try {
++      const state = await outcome.reconcile()
++      if (state === 'PAID') onSuccess()
++      else if (state === 'CANCELLED') onCancel()
++      else setError(t('cloudDeferred.unknown'))
++    } catch { setError(t('cloudDeferred.unknown')) }
++    finally { setStatus('idle') }
++  }
+ 
+   async function handleConfirm() {
++    if (cloudDeferred && !outcome.begin()) return
+     setStatus('confirming')
+     setError(null)
+     try {
+@@ -69,25 +86,51 @@
+         return
+       }
+       if (!paymentIntentId) {
++        if (cloudDeferred) outcome.resolved()
+         setError(t('common.networkError'))
+         setStatus('idle')
+         return
+       }
+       const res = await apiFetch(`/api/payments/${paymentIntentId}/confirm`, { method: 'POST' })
+       if (res.ok) {
++        if (cloudDeferred) outcome.resolved()
+         onSuccess()
+       } else {
+         const b = await res.json().catch(() => ({}))
+-        setError(b.error ?? t('common.networkError'))
++        if (cloudDeferred && b.mutationApplied !== false) {
++          outcome.markUnknown()
++          setError(t('cloudDeferred.unknown'))
++        } else {
++          if (cloudDeferred) outcome.resolved()
++          setError(b.error ?? t('common.networkError'))
++        }
+         setStatus('idle')
+       }
+     } catch (e) {
+-      setError((e as Error)?.message ?? t('common.networkError'))
++      if (cloudDeferred) outcome.markUnknown()
++      setError(cloudDeferred ? t('cloudDeferred.unknown') : (e as Error)?.message ?? t('common.networkError'))
+       setStatus('idle')
++    } finally { if (cloudDeferred) outcome.end() }
++  }
++
++  async function handleCancel() {
++    if (cloudDeferred) {
++      if (!outcome.begin()) return
++      setStatus('cancelling')
++      setError(null)
++      try {
++        if (!paymentIntentId) { outcome.resolved(); setError(t('common.networkError')); return }
++        const response = await apiFetch(`/api/payments/${paymentIntentId}/cancel`, { method: 'POST' })
++        if (response.ok) { outcome.resolved(); onCancel(); return }
++        const body = await response.json()
++        if (body.mutationApplied !== false) {
++          outcome.markUnknown()
++          setError(t('cloudDeferred.unknown'))
++        } else { outcome.resolved(); setError(body.error ?? t('common.networkError')) }
++      } catch { outcome.markUnknown(); setError(t('cloudDeferred.unknown')) }
++      finally { outcome.end(); setStatus('idle') }
++      return
+     }
+-  }
+-
+-  async function handleCancel() {
+     setStatus('cancelling')
+     if (!confirmOnly && paymentIntentId) {
+       try {
+@@ -127,12 +170,14 @@
+           </div>
+         </div>
+ 
++        {outcome.uncertain && <button type="button" disabled={busy} onClick={() => void reconcileDeferred()}>{t('cloudDeferred.reconcile')}</button>}
++        {outcome.uncertain && !error && <div role="alert" style={cs.errorMsg}>{t('cloudDeferred.unknown')}</div>}
+         {error && <div style={cs.errorMsg}>{error}</div>}
+ 
+-        <button style={cs.confirmBtn} disabled={busy} onClick={handleConfirm}>
++        <button style={cs.confirmBtn} disabled={busy || outcome.uncertain} onClick={handleConfirm}>
+           {status === 'confirming' ? t('sale.khqrConfirming') : t('sale.khqrConfirmBtn')}
+         </button>
+-        <button style={cs.cancelBtn} disabled={busy} onClick={handleCancel}>
++        <button style={cs.cancelBtn} disabled={busy || outcome.uncertain} onClick={handleCancel}>
+           {status === 'cancelling' ? t('sale.khqrCancelling') : t('sale.khqrCancelBtn')}
+         </button>
+       </div>
+--- a/app/api/payments/[paymentId]/confirm/route.ts
++++ b/app/api/payments/[paymentId]/confirm/route.ts
+@@ -14,7 +14,7 @@
+   { params }: { params: Promise<{ paymentId: string }> },
+ ) {
+   const ctx = await getContext(req)
+-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
++  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT', mutationApplied: false }, { status: 401 })
+ 
+   const { paymentId } = await params
+ 
+@@ -23,15 +23,19 @@
+   })
+ 
+   if (!pi) {
+-    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
++    return NextResponse.json({ error: 'NOT_FOUND', mutationApplied: false }, { status: 404 })
+   }
+ 
+-  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, storeId: pi.storeId, orderNo: pi.orderNo },
++  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, orderNo: pi.orderNo },
+     select: { status: true, source: true, diningBatchId: true, offlineOrderId: true } })
+-  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId, storeId: pi.storeId,
+-    actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
+-  if (deferRows.length && deferRows.every(row => row.source === null && row.diningBatchId === null && row.offlineOrderId === null)
+-    && (deferRows.every(row => row.status === 'PENDING_PAYMENT') || deferProof)) {
++  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId,
++    actionType: { in: ['CLOUD_DEFER_CREATED', 'CLOUD_DEFER_SETTLEMENT_STARTED'] }, targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
++  const ordinaryRow = (row: (typeof deferRows)[number]) =>
++    row.source === null && row.diningBatchId === null && row.offlineOrderId === null
++  // One potential ordinary-DEFER line requires validation of the WHOLE order;
++  // a mixed source, state or store must never fall through to legacy mutation.
++  if (deferProof || (deferRows.some(ordinaryRow) &&
++    (deferRows.some(row => row.status !== 'COMPLETED') || deferRows.some(row => !ordinaryRow(row))))) {
+     return cloudDeferredRequest(req, { action: 'confirm', orderNo: pi.orderNo, paymentId })
+   }
+ 
+--- a/app/api/payments/[paymentId]/cancel/route.ts
++++ b/app/api/payments/[paymentId]/cancel/route.ts
+@@ -15,7 +15,7 @@
+   { params }: { params: Promise<{ paymentId: string }> },
+ ) {
+   const ctx = await getContext(req)
+-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
++  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT', mutationApplied: false }, { status: 401 })
+ 
+   const { paymentId } = await params
+ 
+@@ -24,15 +24,19 @@
+   })
+ 
+   if (!pi) {
+-    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
++    return NextResponse.json({ error: 'NOT_FOUND', mutationApplied: false }, { status: 404 })
+   }
+ 
+-  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, storeId: pi.storeId, orderNo: pi.orderNo },
++  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, orderNo: pi.orderNo },
+     select: { status: true, source: true, diningBatchId: true, offlineOrderId: true } })
+-  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId, storeId: pi.storeId,
+-    actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
+-  if (deferRows.length && deferRows.every(row => row.source === null && row.diningBatchId === null && row.offlineOrderId === null)
+-    && (deferRows.every(row => row.status === 'PENDING_PAYMENT') || deferProof)) {
++  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId,
++    actionType: { in: ['CLOUD_DEFER_CREATED', 'CLOUD_DEFER_SETTLEMENT_STARTED'] }, targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
++  const ordinaryRow = (row: (typeof deferRows)[number]) =>
++    row.source === null && row.diningBatchId === null && row.offlineOrderId === null
++  // One potential ordinary-DEFER line requires validation of the WHOLE order;
++  // a mixed source, state or store must never fall through to legacy mutation.
++  if (deferProof || (deferRows.some(ordinaryRow) &&
++    (deferRows.some(row => row.status !== 'COMPLETED') || deferRows.some(row => !ordinaryRow(row))))) {
+     return cloudDeferredRequest(req, { action: 'cancel', orderNo: pi.orderNo, paymentId })
+   }
+ 
+--- a/app/api/orders/[orderNo]/cancel/route.ts
++++ b/app/api/orders/[orderNo]/cancel/route.ts
+@@ -19,7 +19,7 @@
+   { params }: { params: Promise<{ orderNo: string }> },
+ ) {
+   const ctx = await getContext(req)
+-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
++  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT', mutationApplied: false }, { status: 401 })
+ 
+   const { orderNo } = await params
+ 
+@@ -31,7 +31,7 @@
+   })
+ 
+   if (records.length === 0) {
+-    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
++    return NextResponse.json({ error: 'NOT_FOUND', mutationApplied: false }, { status: 404 })
+   }
+ 
+   // A shared orderNo is not sufficient authority to cancel a dining meal.
+@@ -39,14 +39,19 @@
+   // through the batch-aware whole-line void flow.
+   if (records.some((record) => record.diningBatchId)) {
+     return NextResponse.json(
+-      { error: 'DINING_VOID_REQUIRED', message: '堂食菜品请从堂食页面整行退菜' },
++      { error: 'DINING_VOID_REQUIRED', mutationApplied: false, message: '堂食菜品请从堂食页面整行退菜' },
+       { status: 409 },
+     )
+   }
+ 
+   const cloudRows = await prisma.saleRecord.findMany({ where: { tenantId: ctx.tenantId, orderNo },
+     select: { source: true, offlineOrderId: true, diningBatchId: true } })
+-  if (cloudRows.length && cloudRows.every(row => row.source === null && row.offlineOrderId === null && row.diningBatchId === null)) {
++  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: ctx.tenantId,
++    actionType: { in: ['CLOUD_DEFER_CREATED', 'CLOUD_DEFER_SETTLEMENT_STARTED'] },
++    targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS' } })
++  // Any ordinary-DEFER line or immutable origin proof requires whole-order
++  // validation; mixed origins must never enter legacy cancellation.
++  if (deferProof || cloudRows.some(row => row.source === null && row.offlineOrderId === null && row.diningBatchId === null)) {
+     return cloudDeferredRequest(req, { action: 'cancel', orderNo })
+   }
+ 
+--- a/app/components/OrderDetailSheet.tsx
++++ b/app/components/OrderDetailSheet.tsx
+@@ -4,6 +4,7 @@
+ import { apiFetch } from '@/lib/api'
+ import { useLocale } from '@/app/components/LangProvider'
+ import CheckoutSheet from '@/app/components/CheckoutSheet'
++import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
+ import OrderShareCard, { buildPrintHTML, type ShareData, type ShareLabels } from '@/app/components/OrderShareCard'
+ import { renderTicketHtmlToEscPosRaw } from '@/lib/qzHtmlBitmapRenderer'
+ import {
+@@ -205,10 +206,15 @@
+       .finally(() => setLoading(false))
+   }, [orderNo, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
+ 
++  const guardedDetail = Boolean(orderNo && detail?.orderNo === orderNo && detail.orderSource !== 'CUSTOMER_H5')
++  const ordinaryDeferred = guardedDetail && detail?.saleStatus === 'PENDING_PAYMENT' && !detail.paymentMethod
++  const deferredOutcome = useCloudDeferredOutcomeLock(detail?.orderNo === orderNo ? detail.orderNo : orderNo ?? '', guardedDetail)
++
+   if (!orderNo) return null
+ 
+   const d = detail
+   const isDeferred = d?.saleStatus === 'PENDING_PAYMENT' && !d?.paymentMethod
++  const deferredBlocked = d?.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.uncertain)
+   const isPending = d?.paymentStatus === 'PENDING' || isDeferred
+   const isCancelled = d?.paymentStatus === 'CANCELLED' || d?.saleStatus === 'CANCELLED'
+ 
+@@ -256,22 +262,47 @@
+ 
+   // ── Handlers ──────────────────────────────────────────────────────────────
+ 
++  async function reconcileDeferredOutcome() {
++    if (!d || d.orderNo !== orderNo || !guardedDetail) return
++    setCancelling(true)
++    setCancelError(null)
++    try {
++      const state = await deferredOutcome.reconcile()
++      if (state === 'PAID' || state === 'CANCELLED') {
++        setCancelConfirm(false)
++        setShowCheckout(false)
++        setReloadKey((key) => key + 1)
++      } else setCancelError(t('cloudDeferred.unknown'))
++    } catch { setCancelError(t('cloudDeferred.unknown')) }
++    finally { setCancelling(false) }
++  }
++
+   async function handleCancelOrder() {
+-    if (!d) return
++    if (!d || d.orderNo !== orderNo) return
++    if (ordinaryDeferred && !deferredOutcome.begin()) return
+     setCancelling(true)
+     setCancelError(null)
+     try {
+       const res = await apiFetch(`/api/orders/${encodeURIComponent(d.orderNo)}/cancel`, { method: 'POST' })
+       if (res.ok) {
++        if (ordinaryDeferred) deferredOutcome.resolved()
+         setCancelConfirm(false)
+         setReloadKey((k) => k + 1)
+       } else {
+         const body = await res.json().catch(() => ({}))
+-        setCancelError(body.message ?? t('order.cancelFailed'))
++        if (ordinaryDeferred && body.mutationApplied !== false) {
++          deferredOutcome.markUnknown()
++          setCancelError(t('cloudDeferred.unknown'))
++        } else {
++          if (ordinaryDeferred) deferredOutcome.resolved()
++          setCancelError(body.message ?? t('order.cancelFailed'))
++        }
+       }
+     } catch {
+-      setCancelError(t('order.cancelFailed'))
++      if (ordinaryDeferred) deferredOutcome.markUnknown()
++      setCancelError(ordinaryDeferred ? t('cloudDeferred.unknown') : t('order.cancelFailed'))
+     } finally {
++      if (ordinaryDeferred) deferredOutcome.end()
+       setCancelling(false)
+     }
+   }
+@@ -310,6 +341,10 @@
+   }
+ 
+   async function handlePrint() {
++    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
++      setReprintError(t('cloudDeferred.unknown'))
++      return
++    }
+     if (
+       !d
+       || shareStatus !== 'idle'
+@@ -328,6 +363,9 @@
+     // changes. Never use the availability snapshot captured when it opened to
+     // decide whether the legacy browser path is permitted.
+     const availability = await readCurrentV3ReprintAvailability()
++    if (guardedDetail && deferredOutcome.blockedNow()) {
++      setReprintError(t('cloudDeferred.unknown')); completePrintAction(); return
++    }
+     if (!availability?.legacyAllowed) {
+       setReprintError('打印模式正在切换或状态不可确认，请稍后核对后重试。')
+       completePrintAction()
+@@ -345,11 +383,15 @@
+     }
+ 
+     if (cloudRelayState !== 'enabled') {
++      if (guardedDetail && deferredOutcome.blockedNow()) {
++        setReprintError(t('cloudDeferred.unknown')); completePrintAction(); return
++      }
+       void openExistingBrowserPrint(html, completePrintAction)
+       return
+     }
+ 
+     try {
++      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+       const intent = getOrCreateEshopTray02PrintIntent(relayIntentRef.current, d.orderNo)
+       relayIntentRef.current = intent
+       if (!intent.commandStream) {
+@@ -358,6 +400,7 @@
+       const submitPrint = isDesktopPosDeviceRuntime()
+         ? submitEshopTray02DeviceCloudPrint
+         : submitEshopTray02CloudPrint
++      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+       await submitPrint({
+         orderNo: d.orderNo,
+         requestId: intent.requestId,
+@@ -376,9 +419,14 @@
+   }
+ 
+   async function handleReprintAction() {
++    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
++      setReprintError(t('cloudDeferred.unknown'))
++      return
++    }
+     if (!d || shareStatus !== 'idle' || printInFlightRef.current) return
+     setReprintError(null)
+     const availability = await readCurrentV3ReprintAvailability()
++    if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+     if (availability?.enabled) {
+       setOperatorRecoveryRole(null)
+       setReprintChoice(null)
+@@ -397,6 +445,10 @@
+   }
+ 
+   async function handleV3Reprint() {
++    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
++      setReprintError(t('cloudDeferred.unknown'))
++      return
++    }
+     if (!d || !reprintChoice || printInFlightRef.current) return
+     const roles = reprintChoice === 'BOTH' ? ['FRONT', 'KITCHEN'] as const : [reprintChoice]
+     printInFlightRef.current = true
+@@ -404,6 +456,7 @@
+     setReprintError(null)
+     try {
+       const availability = await readCurrentV3ReprintAvailability()
++      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+       if (!availability?.enabled || !availability.roles || roles.some((role) => availability.roles?.[role]?.state === 'AMBIGUOUS')) {
+         throw new Error('V3_REPRINT_ROLE_NOT_RECOVERABLE')
+       }
+@@ -418,6 +471,7 @@
+         return
+       }
+       for (const role of roles) {
++        if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+         const intent = getOrCreateV3ReprintIntent(v3ReprintIntentRef.current[role], d.orderNo, role)
+         const recoveryProof = availability.roles[role]?.recoveryProof
+         refreshV3ReprintRecoveryProof(intent, recoveryProof)
+@@ -443,6 +497,7 @@
+           intent.commandStream = await renderTicketHtmlToEscPosRaw(html)
+         }
+         const submit = isDesktopPosDeviceRuntime() ? submitDeviceV3Reprint : submitAccountV3Reprint
++        if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
+         await submit({ intent })
+         v3ReprintIntentRef.current[role] = null
+       }
+@@ -464,7 +519,7 @@
+ 
+   const busy = shareStatus !== 'idle'
+   const printDisabled = busy || cloudRelayState === 'pending' || v3Reprint === null ||
+-    (!v3Reprint.enabled && !v3Reprint.legacyAllowed)
++    (!v3Reprint.enabled && !v3Reprint.legacyAllowed) || (guardedDetail && deferredOutcome.uncertain)
+   const bothReprintAllowed = Boolean(
+     v3Reprint?.roles?.KITCHEN
+     && v3Reprint.roles.FRONT.state === 'PRINTED'
+@@ -648,8 +703,8 @@
+                         <button
+                           type="button"
+                           style={sh.roleReprintBtn}
+-                          disabled={busy}
+-                          onClick={() => { setOperatorRecoveryRole(role); setReprintChoice(role); setReprintError(null) }}
++                          disabled={printDisabled}
++                          onClick={() => { if (guardedDetail && deferredOutcome.blockedNow()) return; setOperatorRecoveryRole(role); setReprintChoice(role); setReprintError(null) }}
+                         >
+                           {role === 'FRONT' ? '补打前台小票' : '补打厨房小票'}
+                         </button>
+@@ -662,17 +717,28 @@
+ 
+             {/* Checkout button — only for deferred unpaid orders */}
+             {isDeferred && (
+-              <button style={sh.checkoutBtn} onClick={() => setShowCheckout(true)}>
++              <button style={sh.checkoutBtn} disabled={deferredBlocked} onClick={() => {
++                if (d.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.blockedNow())) return
++                setShowCheckout(true)
++              }}>
+                 {t('sale.checkoutBtn')}
+               </button>
+             )}
+ 
+             {/* Cancel order button — only for deferred unpaid orders */}
+             {isDeferred && (
+-              <button style={sh.cancelOrderBtn} onClick={() => { setCancelError(null); setCancelConfirm(true) }}>
++              <button style={sh.cancelOrderBtn} disabled={deferredBlocked} onClick={() => {
++                if (d.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.blockedNow())) return
++                setCancelError(null); setCancelConfirm(true)
++              }}>
+                 {t('order.cancelOrder')}
+               </button>
+             )}
++
++            {guardedDetail && deferredOutcome.uncertain && <div>
++              <div role="alert" style={sh.confirmError}>{cancelError ?? t('cloudDeferred.unknown')}</div>
++              <button type="button" disabled={cancelling} onClick={() => void reconcileDeferredOutcome()}>{t('cloudDeferred.reconcile')}</button>
++            </div>}
+ 
+             {/* Share / Print action row */}
+             <div style={sh.actionRow}>
+@@ -715,7 +781,7 @@
+                 {reprintError && <div style={sh.confirmError}>{reprintError}</div>}
+                 <div style={sh.confirmBtns}>
+                   <button style={sh.confirmBackBtn} disabled={busy} onClick={() => { setReprintChoice(null); setOperatorRecoveryRole(null); setReprintError(null) }}>取消</button>
+-                  <button style={sh.confirmDoBtn} disabled={busy} onClick={() => void handleV3Reprint()}>
++                  <button style={sh.confirmDoBtn} disabled={printDisabled} onClick={() => void handleV3Reprint()}>
+                     {busy ? '提交中…' : '确认补打'}
+                   </button>
+                 </div>
+@@ -743,7 +809,7 @@
+               <button style={sh.confirmBackBtn} disabled={cancelling} onClick={() => setCancelConfirm(false)}>
+                 {t('order.cancelBack')}
+               </button>
+-              <button style={{ ...sh.confirmDoBtn, opacity: cancelling ? 0.6 : 1 }} disabled={cancelling} onClick={handleCancelOrder}>
++              <button style={{ ...sh.confirmDoBtn, opacity: cancelling ? 0.6 : 1 }} disabled={cancelling || deferredBlocked} onClick={handleCancelOrder}>
+                 {cancelling ? t('order.cancelling') : t('order.cancelConfirmBtn')}
+               </button>
+             </div>
+@@ -756,7 +822,7 @@
+           orderNo={d.orderNo}
+           totalAmount={d.totalAmount}
+           onSuccess={() => { setShowCheckout(false); setReloadKey((k) => k + 1) }}
+-          onClose={() => setShowCheckout(false)}
++          onClose={() => { setShowCheckout(false); if (ordinaryDeferred) deferredOutcome.blockedNow() }}
+         />
+       )}
+     </div>

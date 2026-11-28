@@ -1,0 +1,16 @@
+✔ record schema is exact and cannot become another task or a general allowance (1.724209ms)
+✔ absent new trusted-main record never activates the existing bootstrap alone (191.623625ms)
+✔ shared HTTP adapter preserves delegation, no-op, authorization and UNKNOWN boundaries (135.242667ms)
+✔ shared service refuses dining, H5, local, refund and other creator/store before money effects (31.881291ms)
+✔ legacy sheet mutation lock persists UNKNOWN and reconciles read-only (9.84175ms)
+✔ real settlement and confirm service report only a genuine pending transition and preserve replay effects (14.467917ms)
+✔ immutable preparation proof accepts only exact passive blobs on the actual bootstrap ancestry (454.120083ms)
+✔ batch blob hashing preserves raw binary bytes and fails closed on malformed Git output (0.461459ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 842.877625

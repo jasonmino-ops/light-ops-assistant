@@ -1,5 +1,7 @@
 'use client'
 
+import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
+
 import DiamondRecoveryAction from './components/DiamondRecoveryAction'
 import { isDiamondRecoveryHold } from '@/lib/diamond-recovery/case'
 
@@ -1436,7 +1438,7 @@ const s: Record<string, CSSProperties> = {
 
 export default function CashierPage() {
   const router = useRouter()
-  const { lang, setLang } = useLocale()
+  const { lang, setLang, t } = useLocale()
   const workMode = useWorkMode()
   const [storeCode,     setStoreCode]     = useState<string | null>(null)
   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
@@ -1468,6 +1470,7 @@ export default function CashierPage() {
   const h5ActionInFlight = useRef(false)
   const [serverPendingOrders, setServerPendingOrders] = useState<ServerPendingOrder[]>([])
   const [viewPendingOrder, setViewPendingOrder] = useState<ServerPendingOrder | null>(null)
+  const [viewPendingState, setViewPendingState] = useState('UNPAID')
   const [updatingId,    setUpdatingId]    = useState<string | null>(null)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEventLike | null>(null)
   const [isStandalone,  setIsStandalone]  = useState(false)
@@ -5025,7 +5028,7 @@ export default function CashierPage() {
                                   <span style={s.sideEventCount}>{order.itemCount} 件 · {heldLabel.time}</span>
                                 </div>
                                 <div style={s.sideEventActions}>
-                                  <button type="button" style={s.holdRestoreBtn} onClick={() => setViewPendingOrder(order)}>
+                                  <button type="button" style={s.holdRestoreBtn} onClick={() => { setViewPendingState('UNPAID'); setViewPendingOrder(order) }}>
                                     {d.serverPendingView}
                                   </button>
                                 </div>
@@ -5770,7 +5773,7 @@ export default function CashierPage() {
               display: 'inline-block', alignSelf: 'center', fontSize: 12, fontWeight: 800,
               color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 12px', marginBottom: 8,
             }}>
-              {d.recordPendingPayment}
+              {viewPendingState === 'PAID' || viewPendingState === 'CANCELLED' ? t(`cloudDeferred.${viewPendingState}`) : d.recordPendingPayment}
             </div>
             <div style={{ display: 'grid', gap: 8, margin: '10px 0 14px', textAlign: 'left', maxHeight: 320, overflowY: 'auto' }}>
               {viewPendingOrder.items.map((it, i) => (
@@ -5788,6 +5791,7 @@ export default function CashierPage() {
               <span>{lang === 'en' ? 'Total' : lang === 'km' ? 'សរុប' : '合计'}</span>
               <span style={{ fontWeight: 900, color: '#111827' }}>{money(viewPendingOrder.totalAmount)}</span>
             </div>
+            <CloudDeferredSalesPanel key={`${storeCode}:${viewPendingOrder.orderNo}`} storeCode={storeCode ?? undefined} orderNo={viewPendingOrder.orderNo} onSettled={state => setViewPendingState(state)} />
             <button type="button" style={{ ...s.secondaryBtn, marginTop: 14 }} onClick={() => setViewPendingOrder(null)}>
               {d.close}
             </button>

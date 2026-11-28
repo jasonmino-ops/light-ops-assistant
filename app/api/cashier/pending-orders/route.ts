@@ -49,6 +49,7 @@ export async function GET(req: NextRequest) {
       storeId: store.id,
       saleType: 'SALE',
       status: 'PENDING_PAYMENT',
+      diningBatchId: null, offlineOrderId: null, source: null,
       orderNo: { not: null },
     },
     orderBy: { createdAt: 'asc' },

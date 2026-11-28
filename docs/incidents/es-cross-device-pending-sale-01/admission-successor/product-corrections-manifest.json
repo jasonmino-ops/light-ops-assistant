@@ -1,0 +1,64 @@
+{
+  "status": "PASSIVE_PROPOSAL_NOT_APPROVED",
+  "sourceCandidate": "718a33074800c4c934509d3691b42cdee6fefbf8",
+  "sourceOverlay": "/private/tmp/es-cross-device-pending-sale-01-draft-validation",
+  "files": {
+    "lib/cloud-deferred-sale.ts": {
+      "beforeSha256": "b0c29758cc0cfda694d934f5c40d0d8d018d4337e8fbe0bc2e8554390d1aeb83",
+      "afterSha256": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce"
+    },
+    "lib/cloud-deferred-http.ts": {
+      "beforeSha256": "0e01984c906d5b431afff5ae0ee2dde8b8e8777c5da879532d4a6927544f3626",
+      "afterSha256": "215bc9ee2262320f423c7590827c176c5eb67a9820740f68d61c51d49206266a"
+    },
+    "app/components/CloudDeferredSalesPanel.tsx": {
+      "beforeSha256": "37a4c4964f6a802e0cdc8034421f9e3eadcc0e130649e6be3ccc22cda527d11a",
+      "afterSha256": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8"
+    },
+    "app/api/sales/route.ts": {
+      "beforeSha256": "b640ac3f5be7cb0e6a99c3e62ec046b8fb5d86950d0a9f1e7e9e448185f84413",
+      "afterSha256": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80"
+    },
+    "lib/i18n/zh.ts": {
+      "beforeSha256": "ee4b4055c97978bc0a85bfd56bce3bf003f0aa205db61149250f1bcc9a694fa8",
+      "afterSha256": "bc62f9e27b4023e35984efedeea64e6a09bdede66fe9e0087f5a6c0b8ac07527"
+    },
+    "lib/i18n/en.ts": {
+      "beforeSha256": "35c1a006c2177aadb9a96f56b2b72b783fb600c38fd683a54dafef3b2e7d9b02",
+      "afterSha256": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78"
+    },
+    "lib/i18n/km.ts": {
+      "beforeSha256": "dc157186effa748fd43d35366f0e33cd484670a51e1e906d1328b69b254f260a",
+      "afterSha256": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b"
+    },
+    "app/components/useCloudDeferredOutcomeLock.ts": {
+      "beforeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "afterSha256": "ed06af837492690d20027a2da2adb3c928b4dd5c01f09b93b722d14763607487"
+    },
+    "app/components/CheckoutSheet.tsx": {
+      "beforeSha256": "5fa13e1a42329113e5b4f88c0dc4298e1d94f83eb43a4c420c754a4b826d4d71",
+      "afterSha256": "9bfe38d6bc405ad0d4f528036ce1e46aa50196ed7c3ead340d3c7ef90be79012"
+    },
+    "app/components/KhqrSheet.tsx": {
+      "beforeSha256": "6667d112527e181d11cd8b8a8bd2d6a7d9a533dd97e5ca750cec25b4319c237b",
+      "afterSha256": "f43d5c5fb769bae2b7a968fa554ac22cd2162c4421c374296a1ceaa5375867fc"
+    },
+    "app/api/payments/[paymentId]/confirm/route.ts": {
+      "beforeSha256": "6f10880dd7c83aaf6b16f0fded0c5d6fbf0bbe1932702bab542458c437243a1a",
+      "afterSha256": "1c054260a47d231823faaa518fea5e72e6f3b681afc7896ada9a78f61e8778d8"
+    },
+    "app/api/payments/[paymentId]/cancel/route.ts": {
+      "beforeSha256": "88b09c87908bc133a7b867fdc8846b5b81928f1e45c1727129d19d1b2fa7e90b",
+      "afterSha256": "05bf730497e54e4c9d57f33c2bcc000bcec7cea72a93fbd6a5be38578b18dbe3"
+    },
+    "app/api/orders/[orderNo]/cancel/route.ts": {
+      "beforeSha256": "750e1da6bc1d5070fba4b70e1743f509a8a2c3dc2a412eec64e174b6f2213029",
+      "afterSha256": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6"
+    },
+    "app/components/OrderDetailSheet.tsx": {
+      "beforeSha256": "497aa48dc86bc2a18bfc0bcd72815045176ee1dc66c43db8eb012cdf2c94f79f",
+      "afterSha256": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8"
+    }
+  },
+  "patchSha256": "120c48d8fff4100c621fcf665f2d05c0dc38a5890d058048daee2e332aaa952e"
+}

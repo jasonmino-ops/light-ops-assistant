@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-11-28T12:27:14.421737Z",
+  "readOnlyTransaction": true,
+  "saleId": "cmx050wu1002508l5y304grfa",
+  "orderNo": "S-20261128-ST883DC00C-0363",
+  "tenantId": "cmvulpn2e000006jvsqrt3y2n",
+  "storeId": "cmvulpn8r000106jvpo58kye4",
+  "status": "PENDING_PAYMENT",
+  "updatedAt": "2026-11-28T08:17:47.833Z",
+  "sellingQuantity": 1,
+  "baseQuantity": 30,
+  "payments": [],
+  "cloudJobs": [],
+  "actualFundsReceived": "Founder confirmed",
+  "actualMethod": "NOT_YET_CONFIRMED",
+  "actualReceiptTime": "NOT_YET_CONFIRMED",
+  "physicalPaper": "UNKNOWN",
+  "mutationPerformed": false,
+  "lineAmount": 15,
+  "reportedCurrency": "USD",
+  "reportedCurrencySource": "Founder incident description; not an immutable database denomination snapshot"
+}

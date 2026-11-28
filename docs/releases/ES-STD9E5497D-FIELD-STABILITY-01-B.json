@@ -1,0 +1,79 @@
+{
+  "releaseId": "ES-STD9E5497D-FIELD-STABILITY-01-B",
+  "taskIds": [
+    "ES-STD9E5497D-FIELD-STABILITY-01-B"
+  ],
+  "releaseSha": "b7776e703a770ea78632d38ac652d0bad6e7379f",
+  "releaseTree": "9c8f840a84a765f11e0694a634cf3dc89d7a2cc0",
+  "baseProductionSha": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "sourceMainSha": "99ac06b0360fd77739b80558c1c32d4f4c677cb5",
+  "productionDeployment": "dpl_EraxN49WoWBSJfKKMJL3ecFPMfNk",
+  "control": "84eeaeae11a5000656ee4b14c8c98dd4aa4095cb",
+  "manifestSha256": "9d96feec9a01da32dae1d184fb075b5173a0c531c56b5472f079a332f6d3de69",
+  "includedSourceCommits": [
+    "0829858d04c0ea7a2528ab19fc74293a0d7df0ff"
+  ],
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "authorizationId": "ES-STD9E5497D-FIELD-STABILITY-01-B-CONTROL-02",
+    "approvedAt": "2026-11-28T17:58:18.641Z",
+    "includedSourceCommits": [
+      "0829858d04c0ea7a2528ab19fc74293a0d7df0ff"
+    ]
+  },
+  "expiresAt": "2026-11-28T19:00:00.000Z",
+  "frozenPayloadSha256": "8b6986a770e0d132447ff9aa77ff7f19f2bbcbf19fde42ee841ded99bf377abf",
+  "dispositionSha256": "1dd5922bbcf578e8b2bc744280a1c49d2daddc00472e570c119c446ba69532a1",
+  "rawIntegration": {
+    "status": "BLOCKED",
+    "expected": 22,
+    "executed": 22,
+    "pass": 19,
+    "fail": 3,
+    "skip": 0
+  },
+  "rawCORE": {
+    "status": "BLOCKED",
+    "expected": 104,
+    "executed": 104,
+    "pass": 100,
+    "fail": 4,
+    "skip": 0
+  },
+  "rawCORECandidate": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "rawIntegrationCandidate": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "rawProductCORECandidate": "746ead6adb1f01784d7353e73de45cdd79400efb",
+  "rawProductCORE": {
+    "status": "BLOCKED",
+    "expected": 105,
+    "executed": 105,
+    "pass": 102,
+    "fail": 3,
+    "skip": 0
+  },
+  "coverageSha256": "e9d94d59346dea2e3c9743f29c6a3da40146ec89e98846c7ee258b797b38d78d",
+  "authorizationReceiptSha256": "9c3c473107919ada633e5b71a85d31dc64511b4b444b70e48a622ae1fc89a4a3",
+  "controllerSha256": {
+    ".github/release-validator/print-device-takeover.json": "9d96feec9a01da32dae1d184fb075b5173a0c531c56b5472f079a332f6d3de69",
+    ".github/release-validator/print-device-takeover.mjs": "ebeb1eb70481430786e49f390f402f52f6dd0504245ea661376b892571dcb62b",
+    ".github/release-validator/print-device-takeover.test.mjs": "df77664f2ecee5151767a603dbe22638c37d6d35b2f77dd6dd7a70222e40532f",
+    ".github/workflows/selective-release-validator.yml": "c88981b369425c1ea4eb50e067706f64be878096229cca39105fc9b6a03510e3"
+  },
+  "controllerDigest": "a727460452099dfec414d01d3b72b8f92e4bf05f3034dcf6eda9f16c61adbafe",
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "currentFailureDispositionAuthorized": true,
+  "migrationAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false,
+  "migrationCount": 0,
+  "signatureLifetimeSeconds": 4500,
+  "acceptance": "ACCEPTED_WITH_EXACT_DINING_COVERAGE_AND_CURRENT_FAILURE_DISPOSITION",
+  "reviewReceiptSha256": "7067b7725fc4a65840e1fa6c270ec7c39439f12409da826a4cd11e72f09eb779",
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING"
+}

@@ -10,8 +10,10 @@ if (process.env.CLOUD_DEFER_LOCAL_TEST !== '1' || url.hostname !== '127.0.0.1' |
 
 test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and original print', async t => {
   const { prisma } = await import('../lib/prisma')
-  const { settleCloudDeferredSale: settle, confirmCloudDeferredSale: confirm,
+  const { settleCloudDeferredSale: settleReal, confirmCloudDeferredSale: confirm,
     cancelCloudDeferredSale: cancel, readCloudDeferredSale: read, recoverCloudDeferredFront: recover } = await import('../lib/cloud-deferred-sale')
+  const settle = (db: Parameters<typeof settleReal>[0], identity: Parameters<typeof settleReal>[1], orderNo: string, method: 'CASH' | 'KHQR') =>
+    settleReal(db, identity, orderNo, method, 'en', 'USD')
   const { canonicalV3OriginalPrintJobId } = await import('../lib/v3-print-operator-status')
   t.after(async () => prisma.$disconnect())
   const tenant = await prisma.tenant.create({ data: { name: 'DEFER isolated fixture' } })
@@ -29,13 +31,23 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
   const config = await prisma.merchantPaymentConfig.create({ data: {
     tenantId: tenant.id, storeId: store.id, khqrImageUrl: 'data:image/png;base64,fixture',
   } })
-  const make = async (overrides: object = {}) => {
+  const make = async (overrides: object = {}, proof = true) => {
     const orderNo = `S-TEST-${randomUUID()}`
-    return prisma.saleRecord.create({ data: { tenantId: tenant.id, storeId: store.id, operatorUserId: owner.id,
+    const row = await prisma.saleRecord.create({ data: { tenantId: tenant.id, storeId: store.id, operatorUserId: owner.id,
       orderNo, recordNo: orderNo, saleType: 'SALE', status: 'PENDING_PAYMENT', barcode: 'case',
       productNameSnapshot: 'NESCAFE case', unitPrice: 15, quantity: 30, lineAmount: 15,
       sellingQuantity: 1, sellingConversionFactor: 30, sellingUnitType: 'AUX', sellingUnitNameSnapshot: 'case',
       ...overrides } })
+    if (proof) await prisma.operationLog.create({ data: { tenantId: row.tenantId, storeId: row.storeId,
+      userId: row.operatorUserId, actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: row.orderNo!,
+      status: 'SUCCESS', saleRecordId: row.id, payloadSnapshot: { schemaVersion: 1, currencyCode: 'USD',
+        creatorUserId: row.operatorUserId, totalAmount: row.lineAmount.toString(), lineIds: [row.id], lineSnapshots: [{
+          id: row.id, productId: row.productId, barcode: row.barcode, productNameSnapshot: row.productNameSnapshot,
+          specSnapshot: row.specSnapshot, quantity: row.quantity.toString(), sellingUnitType: row.sellingUnitType,
+          sellingQuantity: row.sellingQuantity?.toString() ?? null, sellingUnitNameSnapshot: row.sellingUnitNameSnapshot,
+          sellingConversionFactor: row.sellingConversionFactor, unitPrice: row.unitPrice.toString(), lineAmount: row.lineAmount.toString(),
+        }] } } })
+    return row
   }
   const rejects = async (action: Promise<unknown>, code: string) => assert.rejects(action, (e: unknown) =>
     e instanceof Error && 'code' in e && e.code === code)
@@ -58,9 +70,52 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
     assert.deepEqual(payload.networkRequest.order.items[0], { name: 'NESCAFE case', spec: 'case', qty: 1, price: 15, lineAmount: 15 })
     assert.equal((await read(prisma, actor, cashOrder.orderNo!)).state, 'PAID')
   })
+  await t.test('original currency proof is mandatory and current/config/display drift never changes denomination', async () => {
+    const missing = await make({}, false)
+    await rejects(settle(prisma, actor, missing.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
+    assert.equal((await read(prisma, actor, missing.orderNo!)).currencyCode, null)
+    const changed = await make()
+    await prisma.store.update({ where: { id: store.id }, data: { currencyCode: 'KHR' } })
+    try {
+      assert.equal((await read(prisma, actor, changed.orderNo!)).currencyCode, 'USD')
+      await rejects(settle(prisma, actor, changed.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
+    } finally { await prisma.store.update({ where: { id: store.id }, data: { currencyCode: 'USD' } }) }
+    const mismatch = await make()
+    await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { currency: 'KHR' } })
+    try { await rejects(settle(prisma, actor, mismatch.orderNo!, 'KHQR'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED') }
+    finally { await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { currency: 'USD' } }) }
+    const display = await make()
+    await assert.rejects(settleReal(prisma, actor, display.orderNo!, 'CASH', 'en', 'KHR'))
+    const stale = await make()
+    await prisma.saleRecord.update({ where: { id: stale.id }, data: { productNameSnapshot: 'changed after original audit' } })
+    await rejects(settle(prisma, actor, stale.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
+    for (const row of [missing, changed, mismatch, display, stale]) {
+      assert.equal(await prisma.paymentIntent.count({ where: { orderNo: row.orderNo! } }), 0)
+      assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: row.id } })).status, 'PENDING_PAYMENT')
+      assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(row.orderNo!, 'FRONT') } }), 0)
+    }
+  })
   await t.test('different method cannot replace an existing intent', async () => {
     await rejects(settle(prisma, actor, cashOrder.orderNo!, 'KHQR'), 'PAYMENT_METHOD_CONFLICT')
     await rejects(cancel(prisma, actor, cashOrder.orderNo!), 'ALREADY_PAID')
+  })
+  await t.test('inconsistent cancellation is review-required and never a terminal reconciliation result', async () => {
+    const pendingRows = await make()
+    const pending = await settle(prisma, actor, pendingRows.orderNo!, 'KHQR')
+    await prisma.paymentIntent.update({ where: { id: pending.paymentIntentId }, data: { status: 'CANCELLED', cancelledAt: new Date() } })
+    const cancelledRows = await make()
+    await cancel(prisma, actor, cancelledRows.orderNo!)
+    const pendingIntent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
+      operatorUserId: owner.id, orderNo: cancelledRows.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING' } })
+    for (const row of [pendingRows, cancelledRows]) {
+      await rejects(read(prisma, actor, row.orderNo!), 'ORDER_STATE_REVIEW_REQUIRED')
+      await rejects(cancel(prisma, actor, row.orderNo!), 'ORDER_STATE_REVIEW_REQUIRED')
+      await rejects(settle(prisma, actor, row.orderNo!, 'CASH'), 'ORDER_STATE_REVIEW_REQUIRED')
+      assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(row.orderNo!, 'FRONT') } }), 0)
+    }
+    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: pendingRows.id } })).status, 'PENDING_PAYMENT')
+    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: cancelledRows.id } })).status, 'CANCELLED')
+    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: pendingIntent.id } })).status, 'PENDING')
   })
   await t.test('KHQR pending is resumable with same static image; confirm and replay create one FRONT', async () => {
     const order = await make()
@@ -118,7 +173,7 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
     const batch = await prisma.diningBatch.create({ data: { tenantId: tenant.id, storeId: store.id, mealId: meal.id,
       seq: 1, kind: 'ORDER', requestKey: randomUUID(), requestDigest: '0'.repeat(64), operatorUserId: owner.id } })
     const dining = await make({ diningBatchId: batch.id })
-    await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'NOT_CLOUD_DEFERRED')
+    await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'DINING_CHECKOUT_REQUIRED')
     const order = await make()
     await prisma.saleRecord.create({ data: { ...order, id: undefined, recordNo: randomUUID(), status: 'COMPLETED' } })
     await rejects(settle(prisma, actor, order.orderNo!, 'CASH'), 'DEFER_ORIGIN_UNPROVEN')
@@ -133,7 +188,8 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
     await assert.rejects(settle(broken, actor, order.orderNo!, 'CASH'), /INJECTED_PRINT_FAILURE/)
     assert.equal(await prisma.paymentIntent.count({ where: { orderNo: order.orderNo! } }), 0)
     assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: order.id } })).status, 'PENDING_PAYMENT')
-    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo } }), 0)
+    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo, actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED' } }), 0)
+    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo, actionType: 'CLOUD_DEFER_CREATED' } }), 1)
   })
   await t.test('lost successful response reconciles by GET; a paid replay never creates absent historical print', async () => {
     const order = await make()
@@ -179,10 +235,26 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
     assert.equal((await prisma.eshopTrayPrintJob.findUniqueOrThrow({ where: { id: original.id } })).effectBoundary, 'NOT_CROSSED')
   })
   await t.test('legacy KHQR confirmation retains DEFER proof and does not queue an expired original', async () => {
+    const unproven = await make()
+    const unprovenIntent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
+      operatorUserId: owner.id, orderNo: unproven.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING' } })
+    await rejects(confirm(prisma, actor, unproven.orderNo!, unprovenIntent.id), 'PAYMENT_CURRENCY_PROOF_REQUIRED')
+    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: unprovenIntent.id } })).status, 'PENDING')
     const order = await make()
-    const intent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
-      operatorUserId: owner.id, orderNo: order.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING',
-      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
+    // Synthetic historical fixture establishes its immutable audit at intent
+    // creation. It is never a procedure for inventing Production evidence.
+    const intent = await prisma.$transaction(async tx => {
+      const payment = await tx.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
+        operatorUserId: owner.id, orderNo: order.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING',
+        createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
+      await tx.operationLog.create({ data: { tenantId: tenant.id, storeId: store.id, userId: owner.id,
+        actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: order.orderNo!, status: 'SUCCESS',
+        saleRecordId: order.id, payloadSnapshot: { schemaVersion: 1, operation: 'CREATE_PAYMENT', paymentIntentId: payment.id,
+          amount: '15', currencyCode: 'USD', paymentMethod: 'KHQR', merchantConfigId: null, provider: null,
+          khqrPayloadSha256: null, khqrImageUrl: null, saleRecordIds: [order.id], creatorUserId: owner.id,
+          createdAt: payment.createdAt.toISOString() } } })
+      return payment
+    })
     const result = await confirm(prisma, actor, order.orderNo!, intent.id)
     assert.equal(result.print.reason, 'PRINT_ORIGIN_EXPIRED')
     assert.equal((await read(prisma, actor, order.orderNo!)).state, 'PAID')

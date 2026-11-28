@@ -11,6 +11,7 @@
  */
 
 import { useState } from 'react'
+import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
 import KhqrSheet from '@/app/components/KhqrSheet'
@@ -51,6 +52,18 @@ export default function CheckoutSheet({
   const [error, setError] = useState<string | null>(null)
   const [overrideConfirmOnly, setOverrideConfirmOnly] = useState(false)
   const khqrSupported = isKhqrSupportedCurrency(currencyCode)
+  const outcome = useCloudDeferredOutcomeLock(orderNo, !onOverridePay)
+
+  async function reconcileDeferred() {
+    setStatus('loading')
+    try {
+      const state = await outcome.reconcile()
+      if (state === 'PAID') onSuccess()
+      else if (state === 'CANCELLED') onClose()
+      else setError(t('cloudDeferred.unknown'))
+    } catch { setError(t('cloudDeferred.unknown')) }
+    finally { setStatus('idle') }
+  }
 
   async function handleOverridePay(method: 'CASH' | 'KHQR') {
     setError(null)
@@ -82,6 +95,7 @@ export default function CheckoutSheet({
   }
 
   async function handlePay(method: 'CASH' | 'KHQR') {
+    if (!outcome.begin()) return
     setError(null)
     setStatus('loading')
     try {
@@ -91,6 +105,7 @@ export default function CheckoutSheet({
       })
       const body = await res.json()
       if (res.ok) {
+        outcome.resolved()
         if (method === 'CASH') {
           onSuccess()
         } else {
@@ -100,17 +115,24 @@ export default function CheckoutSheet({
           setStep('khqr_pending')
           setStatus('idle')
         }
+      } else if (body.mutationApplied !== false) {
+        outcome.markUnknown()
+        setError(t('cloudDeferred.unknown'))
+        setStatus('idle')
       } else if (body.error === 'KHQR_NOT_CONFIGURED') {
+        outcome.resolved()
         setError(body.message ?? t('sale.khqrNotConfigured'))
         setStatus('idle')
       } else {
+        outcome.resolved()
         setError(body.message ?? body.error ?? t('common.networkError'))
         setStatus('idle')
       }
     } catch {
-      setError(t('common.networkError'))
+      outcome.markUnknown()
+      setError(t('cloudDeferred.unknown'))
       setStatus('idle')
-    }
+    } finally { outcome.end() }
   }
 
   const busy = status !== 'idle'
@@ -122,6 +144,7 @@ export default function CheckoutSheet({
         totalAmount={totalAmount}
         currencyCode={currencyCode}
         paymentIntentId={khqrId}
+        cloudDeferred={!onOverridePay}
         khqrPayload={khqrPayload}
         khqrImageUrl={khqrImageUrl}
         onSuccess={onSuccess}
@@ -143,7 +166,7 @@ export default function CheckoutSheet({
           <span style={cs.amtValue}>{formatMoney(totalAmount, currencyCode)}</span>
         </div>
 
-        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy}>
+        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy || outcome.uncertain}>
           <span style={cs.optIcon}>💵</span>
           <div style={cs.optText}>
             <div style={cs.optLabel}>{t('sale.paymentCash')}</div>
@@ -155,7 +178,7 @@ export default function CheckoutSheet({
           <button
             style={{ ...cs.option, ...((!onOverridePay && error) ? cs.optDisabled : {}) }}
             onClick={() => onOverridePay ? handleOverridePay('KHQR') : handlePay('KHQR')}
-            disabled={busy || (!onOverridePay && !!error)}
+            disabled={busy || outcome.uncertain || (!onOverridePay && !!error)}
           >
             <span style={cs.optIcon}>📱</span>
             <div style={cs.optText}>
@@ -165,6 +188,8 @@ export default function CheckoutSheet({
           </button>
         )}
 
+        {outcome.uncertain && <button type="button" disabled={busy} onClick={() => void reconcileDeferred()}>{t('cloudDeferred.reconcile')}</button>}
+        {outcome.uncertain && !error && <div role="alert" style={cs.errorMsg}>{t('cloudDeferred.unknown')}</div>}
         {error && <div style={cs.errorMsg}>{error}</div>}
       </div>
     </div>

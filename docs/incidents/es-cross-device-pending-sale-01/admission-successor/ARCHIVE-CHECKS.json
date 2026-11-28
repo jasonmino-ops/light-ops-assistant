@@ -1,0 +1,12 @@
+{
+  "status": "PASSIVE_ARCHIVE_CHECKED_NOT_PRODUCT_ADMISSION",
+  "stagedFilesCheckedBeforeDiagnostics": 74,
+  "allStagedModes": "100644",
+  "stagedBytesEqualWorkingFiles": true,
+  "archiveScope": "PASS_WITHOUT_EXCEPTION",
+  "rawWhitespaceExit": 2,
+  "rawWhitespaceExplanation": "Sealed unified-diff context blank-line prefixes and verbatim raw build progress CR/trailing spaces are retained as data. No source/prose whitespace findings after excluding only raw evidence and patch artifacts.",
+  "sourceProseWhitespaceExit": 0,
+  "runtimeOrFormalContractApplied": false,
+  "sourceManifestSha256": "ffdf27beeceff1b5615136dc37a79f5252f3b97f525ecc46e91a22ab60c53f70"
+}

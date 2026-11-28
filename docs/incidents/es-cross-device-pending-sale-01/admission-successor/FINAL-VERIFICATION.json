@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-CROSS-DEVICE-PENDING-SALE-01",
+  "status": "PASSIVE_PACKAGE_READY_FORMAL_ADMISSION_BLOCKED",
+  "sourceManifestSha256": "ffdf27beeceff1b5615136dc37a79f5252f3b97f525ecc46e91a22ab60c53f70",
+  "fullSourcePatchSha256": "6ecd33ddc3d46060c8956acc7a01e002c159cc0d1f745e035ccc23f82ddf6cbe",
+  "contractFixturePatchSha256": "406ca44714baf3af7546fe733ac0d5a9ba6ffe84d69d8bcfdf66968b2b491e8b",
+  "productPackManifestSha256": "1dbc7a8ff5e3aab90071af1a957f1d1dcb95896785daad7bf1e9e9301fbbdb7c",
+  "productPackPatchSha256": "120c48d8fff4100c621fcf665f2d05c0dc38a5890d058048daee2e332aaa952e",
+  "counts": {
+    "productInputs": 23,
+    "productCorrections": 14,
+    "contractInputs": 10,
+    "fixtureSuccessors": 2,
+    "uniqueSourceInputs": 33,
+    "changedTxtPayloads": 26,
+    "unchangedOriginalProductReferences": 7
+  },
+  "inputBinding": {
+    "pre": "DELIVERY-33-PRE-INPUTS.json",
+    "post": "DELIVERY-33-POST-INPUTS.json",
+    "all33Equal": true,
+    "headSha": "718a33074800c4c934509d3691b42cdee6fefbf8",
+    "trustedMainSha": "3fd1ceacde11788c0dd0bb71ec3011df479dbffd",
+    "headMeaning": "Source-preparation HEAD with an uncommitted passive overlay; not a formal product commit"
+  },
+  "checks": {
+    "nestedContract": {
+      "status": "PASS",
+      "tests": 8,
+      "passed": 8,
+      "exitCode": 0,
+      "log": "delivery-contract-harness.log"
+    },
+    "productSemanticVm": {
+      "status": "PASS",
+      "paymentWrapperNegatives": 26,
+      "orderCancelWrapperNegatives": 13,
+      "printDisabledBooleanCombinations": 120,
+      "exitCode": 0,
+      "log": "delivery-product-replay.log"
+    },
+    "legacyPaymentAssertions": {
+      "status": "PASS",
+      "exitCode": 0,
+      "log": "delivery-payment-legacy.log"
+    },
+    "unchangedCompatibilityTest": {
+      "status": "PASS",
+      "cases": 22,
+      "exitCode": 0,
+      "log": "delivery-compatibility.log"
+    },
+    "build": {
+      "status": "PASS",
+      "exitCode": 0,
+      "log": "delivery-build.log"
+    },
+    "browser": {
+      "status": "PASS",
+      "exitCode": 0,
+      "log": "delivery-browser.log",
+      "physicalPaper": "NOT_PERFORMED"
+    },
+    "rawCore": {
+      "status": "BLOCKED",
+      "exitCode": 1,
+      "counts": {
+        "expected": 105,
+        "collected": 105,
+        "executed": 105,
+        "passed": 101,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "newFailures": [
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "reason": "NOT_IN_ACTIVE_BASELINE"
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "reason": "NOT_IN_ACTIVE_BASELINE"
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "reason": "NOT_IN_ACTIVE_BASELINE"
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "reason": "NOT_IN_ACTIVE_BASELINE"
+        }
+      ],
+      "summary": "delivery-raw-core/core/summary.json",
+      "noFailureDisposition": true
+    },
+    "currentScope6": {
+      "status": "BLOCKED",
+      "exitCode": 1,
+      "log": "delivery-scope-BLOCKED.log",
+      "blockedPaths": [
+        "app/api/orders/[orderNo]/cancel/route.ts",
+        "app/api/sales/route.ts"
+      ],
+      "reason": "Current actual-main original5 exception cannot authorize new cancel content or new sales path"
+    },
+    "originalScope5": {
+      "status": "PASS_ORIGINAL_SEAL_ONLY",
+      "log": "original-seal-real-main-scope.log"
+    },
+    "focusedPostgres": {
+      "status": "PASS_REUSED_UNCHANGED_SERVICE_INPUTS",
+      "tests": 14,
+      "passed": 14,
+      "exitCode": 0,
+      "log": "proposed-postgres-final.log",
+      "filesSha256": {
+        "tests/cloud-deferred-sale-postgres.test.ts": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
+        "lib/cloud-deferred-sale.ts": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce",
+        "lib/order-settlement-lock.ts": "f05de40fd0ff488ef87d1d5f7996c4b8b81354416f8dcfebd06def34132089f3",
+        "lib/native-inventory/order-currency.ts": "5c907e9e8b04a8b88c3ac95dbe047f13bd38a67b705d79f8c35505ea9d8b2d01",
+        "lib/es-tray-relay/cashier-network-producer.ts": "4b1f62b782c9224c0abe51f6278a58404bc0289857ec2324f6629253dfd6c8ea",
+        "lib/v3-print-identity.ts": "848afc9a34a50e3183339934f83594bce2baabe7b7a8726f087e49a316a0e92e",
+        "lib/v3-print-job-adapter.ts": "d5eb71f5c770370380aeb8ef5a1b1d8765d4a80964be1981141edc04b51dc9c2",
+        "lib/v3-print-reprint.ts": "aeab2839831ddff140d7334cf04ae2dae54b1d8242d1f4e89f316fd789de8e13",
+        "lib/v3-print-execution-start.ts": "ab5c3b46e596059085e9a5c372bd68ccc617ea050731db17e6deabc02354e276",
+        "lib/v3-print-operator-status.ts": "1fac8ae7a6a2c0cce4a0777435b929f593df723ca65282c160708b302e1501ab",
+        "lib/khqr.ts": "41505274a7b93517f582c516cc44a7f69d9b5619b67b5f5466968d4759a8ccec",
+        "lib/currency.ts": "f5cc622cb1ddbd54002873293735b5f9bcbc54b77c020397382cb7a2403bbfad",
+        "lib/prisma.ts": "4a0426c1f95c122fda5a833d17a950a0e9a92079111643476ef63cff6076b3fe",
+        "prisma/schema.prisma": "485e160deb84909a3cebb8f94a6bb68c6d7e6bd61f79aa5cd57426a5a15e4634",
+        "package.json": "c9f14287ccded521ae991f59a4a264f02761d554f29119207036ef9627e9c5a6",
+        "package-lock.json": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33"
+      },
+      "reuseReason": "Final wrapper/frontend/contract changes are outside this service-level test dependency set; their real-source VM/build/browser checks are separate. No claim of wrapper or full native-inventory HTTP coverage."
+    },
+    "fullIntegration28": {
+      "status": "NOT_RUN",
+      "reason": "Requires its fully migrated isolated fixtures and actual future exact-record branch recognition; focused DEFER PG is not full aggregate admission"
+    },
+    "newRecordAuthorityPositive": {
+      "status": "NOT_RUN_PENDING_REAL_REGISTRATION",
+      "currentAbsentRecordRefusal": "PASS",
+      "passivePreparationCommitFixture": "PASS_WITHOUT_ORIGIN_REF_REWRITE"
+    }
+  },
+  "baselineComparison": {
+    "actualMain3fdControl": {
+      "counts": {
+        "expected": 105,
+        "collected": 105,
+        "executed": 105,
+        "passed": 102,
+        "failed": 3,
+        "knownFailures": 0,
+        "newFailures": 3,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "summaryOriginalPath": "/private/tmp/es-cross-device-main3fd-core-control/core/summary.json",
+      "summarySha256": "c1a07706cfc50ceb62eefc38774e6afff6aba714ef295acb24e637684f2dfd19",
+      "rawSha256": "1ad643f54fda2d3c0dc40686db06a53e4a2353dede77c28c6dfc1947c692038f"
+    },
+    "finalOverlayAdditionalFailure": "tests/dine-in-m1-contract.test.ts",
+    "original3": [
+      "tests/cashier-realtime-integration.test.ts",
+      "tests/es-tray-device-print-contract.test.ts",
+      "tests/v3-reprint-recovery.test.ts"
+    ]
+  },
+  "unchangedAuthorityPathsSha256": {
+    "scripts/governance/es-native-inventory-m1-successor.cjs": "b1ec49e3e9258e94310864779ae151254fc6e0a62a1b00a285b33d9f0a0071b7",
+    "scripts/governance/es-native-inventory-m1-main-successor.cjs": "61d53dd5b449dd5bf09bc4419e99768ea5b79b4900f681d85e4aef278daae36d",
+    "scripts/governance/es-native-inventory-m1-runtime-successor.cjs": "768215e5c3dfcbb442640082cc08b9c8bacc294b38265d0358076b3d5ae40205",
+    "scripts/governance/es-native-inventory-sales-rollout-successor.cjs": "4970d7ac2db84cbce9537ac631b7763290acf87fed10214dcaecb473bc3545ba",
+    "scripts/governance/es-native-inventory-diamond-phase1-freeze.cjs": "f2f65fe8cb8a5933d136b6ccd83b0f96ea7ef0cb5e6d209910105df8caa7d1b7",
+    "scripts/governance/es-shift-report-follow-front-print-01.cjs": "9d7e3689f7766a9b43998f1c4cb29746fbe85f4b14dadabd4a0dfa1d7cbb788c",
+    "scripts/governance/es-shift-report-direct-print-01.cjs": "6e7e874e3f0c8b4ede905c7b0f6d24e28d2e943e60e9646a4d021e06f5e839dc",
+    "scripts/governance/es-print-usb-baseline-01.cjs": "67e7dc7340f2b2082349918a0abe365763b67e2e2f0e5e5a65d588fdac15d6ac",
+    "scripts/governance/es-print-unified-integration-01.cjs": "7bedb11852616cc7a793de15e99c57d80a675e6c79a678ce5114018a95937d44",
+    "tests/support/unchanged-product-baseline.cjs": "491ef19e080a78a10f78bc54fe2372fff87e3d85bfe57f0fd16785ff370b7dbe",
+    "desktop/scripts/release-foundation.mjs": "2038a855509ea68ca8c519a26ceeb1ce6a53f1062f5be306abfa7dab54fec5ed",
+    "scripts/guards/check-change-scope.js": "5081a836751f7bdcc0272e28e099e3a31ed9960b7a9254cb65c5108a1d502283",
+    "docs/change-gates/gate-config.json": "0410ac1629d87ea99d4089ef38184617a657e866282c0cc5c5048ce607fabd9f",
+    "scripts/check-release-lineage.sh": "67395e76aae10314eb83dddaf360e51566d7d9a3d740f727430edb14209536da",
+    "prisma/schema.prisma": "485e160deb84909a3cebb8f94a6bb68c6d7e6bd61f79aa5cd57426a5a15e4634"
+  },
+  "evidenceSha256": {
+    "delivery-contract-harness.log": "82b64d2431b7aeaefeead5e1da8894e2267abb7983b1ba6ef575bc8781f43418",
+    "delivery-product-replay.log": "3d4b32b369b934f884b4b2a0ec71fb010fb5b04848a6850c9a1456d3d3fe7d1b",
+    "delivery-payment-legacy.log": "ef158c33b739d6c1dbc065985908259c54b07b2638e54e7093bd64667628bbe4",
+    "delivery-compatibility.log": "4e806b54899c07d6d93d681c4cfeb05c3f3a4a3543a504817a57ce726e1647b4",
+    "delivery-build.log": "3fae6e7adaa6dd63a1de29db9768cd46c58249cebed2368158f67f00c47aa485",
+    "delivery-browser.log": "3be6d27cb2a964ff43bb8c807726ff04c6b9caf67bc521806c3c63d212915818",
+    "delivery-browser-result.json": "00e6fb82be58a0ac8ffa323919ebd6a43bf981359e9a1a1a5e5cf9ffa32950a4",
+    "delivery-phone.png": "02b28f09cbe5c178ba3180c358c3cd288434146e2fa87c6b688506c7a72cecb2",
+    "delivery-desktop.png": "4472fc8257ac6503fbc7f48350a41504f5973b13ff147068c7043f09d8969387",
+    "delivery-scope-BLOCKED.log": "5eba0a32a17b697df47db95cdf31951517e7e0c48913ee02ba1d35d1b633a0dd",
+    "delivery-patch-apply.log": "2fe162950dcf3300281ce8a02b8416bfd166b47cba702f17bf236e51550a714e",
+    "delivery-remote-main.log": "3366dcff0d52f3123d62264cba74699da63d89787a811b3effcd29c675f32f9f",
+    "delivery-desktop-frozen-boundary.json": "6b9c4b188f723b240df0b2f8493fb2f0683fd12f7f883f5c15bdf38c54696bf1",
+    "delivery-raw-core/core/summary.json": "53dd2e0d1eaa2872fc13db6399956ba5f218be8331ded610aba7ecc03bc0b417",
+    "delivery-raw-core/core/root-core-suite.log": "75df96c132194cd03471d074ffc79c9eb14822508395a2d5c90c74be5a3d1c37",
+    "DELIVERY-33-PRE-INPUTS.json": "e4717a4aab1c2439c8229f868adac0ae9d616139b7e7cde8fbf0e83084825a23",
+    "DELIVERY-33-POST-INPUTS.json": "ecd62d8f4ea0a4720a82716081f3614c3ed946e07eb24165f24cf5ebf704a308",
+    "proposed-postgres-final.log": "221954dfe3b97bb920fc9bcf3e99d05456bc1946b70993738bdc21ed0ea0519f",
+    "original-seal-real-main-scope.log": "53dc8ae03d013d00a8e0cb9404ea247cb3315c28658c724af1afdf1a21f773e5",
+    "original-seal-real-main-core/core/summary.json": "b65050d809a003ab811dbfbce8e6e193f91484b23472102a62b861abaf68c661",
+    "original-seal-real-main-core/core/root-core-suite.log": "6c77e5c7d5d31e7eab1f8b338da4d84b6d7bb9af8c846f7ba21d54af3b59f20d",
+    "replay/validate-product-passive.mjs.txt": "5592f73ff261599d9e51767c55d910cf8a0dc10a36c5c84560e555a0439a15c3",
+    "README.md": "00e584cb22d40cc6fd4fc7159e7eb0a95010afe24ab45371fb068508abaf939b",
+    "METADATA-DERIVATIONS.md": "7f8e594aec34ce8a8f74608dac02a9e99a9e6e40bc25ac12bce718db985219b0"
+  },
+  "authority": {
+    "newFounderApproval": false,
+    "newTrustedMainContractRecord": false,
+    "formalCandidateCommit": false,
+    "businessMainMerge": false,
+    "deploy": false,
+    "productionDataWrite": false,
+    "schemaOrMigration": false,
+    "desktopRelease": false,
+    "fieldVerified": false,
+    "productAccepted": false,
+    "oldReaderEdits": false,
+    "testWaiver": false
+  },
+  "temporaryServices": {
+    "next3109": "STOPPED",
+    "postgres55479": "STOPPED"
+  },
+  "risk": {
+    "proposedImplementation": "L3_HIGH",
+    "officialWorktreeMutations": "NONE"
+  },
+  "obsidian": {
+    "synced": false,
+    "reason": "Passive proposal only; no business-development completion record is asserted"
+  }
+}

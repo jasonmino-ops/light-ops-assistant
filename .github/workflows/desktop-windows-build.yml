@@ -31,6 +31,80 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Classify exact RC6 registration
+        id: registration
+        working-directory: .
+        shell: python
+        run: |
+          # Only the reviewed two-commit push may validate the registration without packaging.
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          base = 'cf5b8e513f0d4fab9709338f0eb2dba93564ecab'
+          registration = '5ab2f2d044821aabb2edfdb0fa9382c95920c7ea'
+          workflow = '.github/workflows/desktop-windows-build.yml'
+          commit_headers_and_message_sha256 = '2488e618fb579871d689b32d702574a3b7f4a8e312cd5569a54de4d83431501c'
+          workflow_seal = '15f41559981cad24a503c2b0ff10a3c7ebe49196458647f01a63230987139a80'
+          marker = b'ci(desktop): validate exact STD9 A rebuild.2 registration'
+
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+
+          def profile():
+              if (os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF']) != (
+                  'jasonmino-ops/light-ops-assistant', 'refs/heads/main'
+              ):
+                  return 'ordinary'
+
+              event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+              head = os.environ['GITHUB_SHA']
+              parents = git('show', '-s', '--format=%P', head).decode().strip().split()
+              title = git('show', '-s', '--format=%s', head).strip()
+              claims_registration = registration in parents or head == registration or title == marker
+              if os.environ['GITHUB_EVENT_NAME'] != 'push':
+                  if claims_registration:
+                      raise SystemExit('The exact registration is push-only')
+                  return 'ordinary'
+              if head != event['after'] or git('rev-parse', 'HEAD').decode().strip() != head:
+                  raise SystemExit('Checkout does not match the main push')
+              if not claims_registration and event['before'] == base:
+                  # Also reject a repackaged registration, e.g. an extra product commit
+                  # after the control tip, even if its commit message is ordinary.
+                  changed = git('diff', '--no-renames', '--name-only', '-z', base, head).split(b'\0')
+                  approval = b'docs/desktop/es-print-device-takeover-rc6-foundation-approval.json'
+                  claims_registration = approval in changed and workflow.encode() in changed
+              if not claims_registration:
+                  return 'ordinary'
+
+              # The pinned parent binds all five blobs, including the real native Founder
+              # receipt. The tip may change only this regular workflow file.
+              if (event['before'] != base or event.get('forced') is not False or
+                  event.get('created') is not False or event.get('deleted') is not False or
+                  parents != [registration] or git('rev-parse', registration + '^').decode().strip() != base):
+                  raise SystemExit('Wrong registration push range')
+              if git('diff', '--no-renames', '--name-only', '-z', registration, head) != workflow.encode() + b'\0':
+                  raise SystemExit('Unexpected paths on the registration control commit')
+              if not git('ls-tree', head, '--', workflow).startswith(b'100644 blob '):
+                  raise SystemExit('Unexpected workflow file mode')
+              # Pin the tip including author, committer, timestamps and message. Hash
+              # workflow bytes with only the seal value zeroed to avoid a circular hash.
+              metadata = git('cat-file', 'commit', head).split(b'\n', 1)[1]
+              raw = git('show', head + ':' + workflow)
+              field = b"workflow_seal = '" + workflow_seal.encode() + b"'"
+              normalized = raw.replace(field, b"workflow_seal = '" + b'0' * 64 + b"'")
+              if (hashlib.sha256(metadata).hexdigest() != commit_headers_and_message_sha256 or
+                  raw.count(field) != 1 or hashlib.sha256(normalized).hexdigest() != workflow_seal):
+                  raise SystemExit('Registration control fingerprint mismatch')
+              return 'registration'
+
+          selected = profile()
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              print('profile=' + selected, file=output)
+          print('Desktop CI profile: ' + selected)
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -185,9 +259,11 @@ jobs:
           }
 
       - name: Build Windows installer (NSIS, unsigned)
+        if: steps.registration.outputs.profile == 'ordinary'
         run: npx electron-builder --win --x64 --publish never
 
       - name: Remove electron-builder diagnostic metadata
+        if: steps.registration.outputs.profile == 'ordinary'
         shell: pwsh
         run: |
           $diagnostic = ".\release\builder-debug.yml"
@@ -199,9 +275,11 @@ jobs:
           }
 
       - name: Verify packaged activation assets
+        if: steps.registration.outputs.profile == 'ordinary'
         run: node scripts/verify-activation-assets.mjs asar release/win-unpacked/resources/app.asar
 
       - name: Verify packaged Provider resource
+        if: steps.registration.outputs.profile == 'ordinary'
         shell: pwsh
         run: |
           $resourceEntry = ".\release\win-unpacked\resources\eshop-windows-provider\dist\index.js"
@@ -211,6 +289,7 @@ jobs:
           node scripts/verify-provider-packaging.mjs .\release\win-unpacked\resources\eshop-windows-provider
 
       - name: Generate release foundation manifests
+        if: steps.registration.outputs.profile == 'ordinary'
         shell: pwsh
         run: |
           Get-ChildItem .\release -File | Select-Object Name,Length | Format-Table -AutoSize
@@ -227,6 +306,7 @@ jobs:
           node scripts/release-foundation.mjs verify --release-dir release
 
       - name: Upload installer artifact
+        if: steps.registration.outputs.profile == 'ordinary'
         uses: actions/upload-artifact@v4
         with:
           name: eshop-desktop-windows-installer

@@ -1,3 +1,4 @@
+import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
 import { after, NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
@@ -18,7 +19,7 @@ export async function POST(
   { params }: { params: Promise<{ orderNo: string }> },
 ) {
   const ctx = await getContext(req)
-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
+  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT', mutationApplied: false }, { status: 401 })
 
   const { orderNo } = await params
 
@@ -30,7 +31,7 @@ export async function POST(
   })
 
   if (records.length === 0) {
-    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    return NextResponse.json({ error: 'NOT_FOUND', mutationApplied: false }, { status: 404 })
   }
 
   // A shared orderNo is not sufficient authority to cancel a dining meal.
@@ -38,9 +39,20 @@ export async function POST(
   // through the batch-aware whole-line void flow.
   if (records.some((record) => record.diningBatchId)) {
     return NextResponse.json(
-      { error: 'DINING_VOID_REQUIRED', message: '堂食菜品请从堂食页面整行退菜' },
+      { error: 'DINING_VOID_REQUIRED', mutationApplied: false, message: '堂食菜品请从堂食页面整行退菜' },
       { status: 409 },
     )
+  }
+
+  const cloudRows = await prisma.saleRecord.findMany({ where: { tenantId: ctx.tenantId, orderNo },
+    select: { source: true, offlineOrderId: true, diningBatchId: true } })
+  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: ctx.tenantId,
+    actionType: { in: ['CLOUD_DEFER_CREATED', 'CLOUD_DEFER_SETTLEMENT_STARTED'] },
+    targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS' } })
+  // Any ordinary-DEFER line or immutable origin proof requires whole-order
+  // validation; mixed origins must never enter legacy cancellation.
+  if (deferProof || cloudRows.some(row => row.source === null && row.offlineOrderId === null && row.diningBatchId === null)) {
+    return cloudDeferredRequest(req, { action: 'cancel', orderNo })
   }
 
   const storeId = records[0].storeId

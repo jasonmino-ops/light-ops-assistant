@@ -7,11 +7,11 @@ import { createRequire } from 'node:module'
 import { FROZEN_BOUNDARY_GROUPS, inspectFrozenBoundary } from './release-foundation.mjs'
 import { candidateEnvironment, CANDIDATE_BUILD } from '../../e-shop-tray/scripts/build-network-addon.mjs'
 
-export const TASK = 'ES-PRINT-DEVICE-TAKEOVER'
+export const TASK = 'ES-STD9E5497D-FIELD-STABILITY-01-A'
 export const VERSION = '0.3.0-rc.6'
-export const PRODUCT = '030286022c1b14018421396525d06888ede1ad8e'
-export const SOURCE_BASE = 'ab9ba5534ec7b90942e02a752f600ea83566f8dc'
-export const MAIN_BASE = 'fd339ee18025b587caec555e39f108c7c0560799'
+export const PRODUCT = 'e1a72d49d2dffee30840d501592440491f44576b'
+export const SOURCE_BASE = '3c0d8a8911bc6a18471c7a7bca29df6a4d831218'
+export const MAIN_BASE = 'cf5b8e513f0d4fab9709338f0eb2dba93564ecab'
 export const PROVIDER = '7785be145d5259991038d17839d322e2694e338c'
 export const ADDON_BUILD = 'b5883ae8e0acccd26e0d7b27f3ac2c7518b4d643'
 export const BRANCH = 'codex/es-print-device-takeover-rc6'
@@ -70,6 +70,8 @@ export const PRODUCT_PATHS = [
   "desktop/tests/print-start-origin.test.ts",
   "desktop/tests/rc1-foundation-policy.test.ts",
   "desktop/tests/single-installer-packaging.test.ts",
+  "desktop/tests/v3-claimed-execution.test.ts",
+  "desktop/tests/v3-print-job-client.test.ts",
   "desktop/tests/v3-print-settings.test.ts",
   "desktop/tests/v3-printing-runtime.test.ts",
   "desktop/tests/windows-installer-user-recovery.test.ts",
@@ -160,7 +162,7 @@ export function runRc6FoundationPolicy(root, options) {
   equal(keys, ['addon-installer', 'addon-manifest'], 'INPUT_ARGUMENTS_REQUIRED')
   if (keys.some(key => typeof options[key] !== 'string' || !options[key])) fail('INPUT_ARGUMENTS_REQUIRED')
   const record = trusted(root, RECORD), approval = trusted(root, APPROVAL), inputs = trusted(root, INPUTS)
-  const rebuild = { buildRevision: 'rebuild.1', parentInstallerSha256: '6553563e1f8571a19bd0be805a8e1e56c37a9e86a7e44033cf38c14354393fc5' }
+  const rebuild = { buildRevision: 'rebuild.2', parentInstallerSha256: '6553563e1f8571a19bd0be805a8e1e56c37a9e86a7e44033cf38c14354393fc5' }
   for (const doc of [record, inputs]) {
     equal({ buildRevision: doc.buildRevision, parentInstallerSha256: doc.parentInstallerSha256 }, rebuild, 'REBUILD_IDENTITY_MISMATCH')
   }

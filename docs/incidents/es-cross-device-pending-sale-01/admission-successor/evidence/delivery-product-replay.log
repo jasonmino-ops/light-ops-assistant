@@ -1,0 +1,22 @@
+[cloud-deferred-sale] outcome requires reconciliation
+HTTP synthetic behavior PASS: fresh201, validlegacy409, cloud200replay, currency forwarding, postcommit/no-op wakes, errors failclosed
+UNKNOWN hook synthetic behavior PASS: initialguard, singleflight, writeahead-begin-remount, getOK-setFAIL-blocksdispatch, persistedremount, readonlynonterminal remainslocked, terminalunlock, storagefailclosed, optout
+Original currency evidence synthetic behavior PASS: exact AUX persistedsnapshot, absent/duplicate/null/creator/amount/identity/quantity/unitfactor/price/name negatives, JSONB keyorder independence
+PI currency proof synthetic behavior PASS: immutablemerchant/QRsnapshot, currency/id/time/amount/config/payload/operator/absence/duplicate negatives; shared recoverUNKNOWN remainslocked on PAID
+Actual Panel synthetic behavior PASS: legacy→panel UNKNOWN shared lock, panel→legacy lock, writeahead-before-POST, pendingrequest-remount lock, getOK-setFAIL prevents POST across remount
+Cancellation consistency synthetic behavior PASS: both contradictory cancellation directions and paid/terminal mismatch reject; consistentcancelled/unpaid/pending/paid unchanged
+Actual payment wrapper synthetic behavior PASS: 26 mixedstate/source/bothorientations/allcompletedmixed/proofaltered/store/creator cases delegated WHOLE order, real shared validation rejects, zero legacy mutation; fullycompleted direct and pureexcluded legacy preserved
+Actual order cancel wrapper synthetic behavior PASS: 13 mixedsource/status/store/creator/proofaltered cases reject with zero legacy mutation/wake; dining guard retains earlyrefusal; pureexcluded H5/offline no-audit legacy branch preserved
+Actual OrderDetail synthetic behavior PASS: cancel writeahead/UNKNOWN/remount, shared crossentry and synchronous preopen marker, readonly nonterminal/terminal reconciliation, writefailure noPOST, stale prop/detail no wrongkey operation, H5 optout baseline, knownrollback clears lock
+Actual paid OrderDetail print safety PASS: recoverUNKNOWN with no server recovery job blocks manualV3/legacy handlers BEFORE key/intent creation, PAIDalone cannotunlock, samepage staleUI/storagefailure block, all3 actual handler guards exercised; marker-free manualV3 baseline stillgenerates/submits once
+Await-boundary OrderDetail safety PASS: marker during availability yields0key; duringrender retains1prior key,0keysAFTERmarker/0enqueues/0physicalfallback; marker-free Relay baseline stillallocates/submits once
+[v3-reprint] submission failed closed Error: EXPECTED_RENDER_FAILURE
+    at renderTicketHtmlToEscPosRaw (file:///private/tmp/es-cross-device-contract-proposal-pack/replay/validate-product-passive.mjs:154:574)
+    at async handleV3Reprint (/private/tmp/es-cross-device-contract-proposal/app/components/OrderDetailSheet.tsx:454:44)
+[es-tray-02] relay submission failed Error: EXPECTED_RENDER_FAILURE
+    at renderTicketHtmlToEscPosRaw (file:///private/tmp/es-cross-device-contract-proposal-pack/replay/validate-product-passive.mjs:154:574)
+    at async handlePrint (/private/tmp/es-cross-device-contract-proposal/app/components/OrderDetailSheet.tsx:339:40)
+Original print ordering/H5 compatibility PASS: BOTH allocates allrolekeys before front rendering, front submission precedes kitchen renderfailure, retry retains kitchen key; Relay allocates/refretains key before renderfailure and retry reusesit
+Guaranteed prewrite refusal recovery PASS: all3 wrappers401 before any DBread expose mutationApplied:false; actual OrderDetail401 clearswriteahead once, existing500case stayslocked/no repeatfunds
+Guaranteed404 prewrite refusals PASS: payment/order absence preserves error/status, false marker only before transaction, zero writes
+Original printDisabled guard ordering compatibility PASS: 120 boolean combinations equivalent with UNKNOWN appended to unchanged original guards

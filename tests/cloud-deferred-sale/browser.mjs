@@ -26,9 +26,9 @@ try {
  const mirror=await db.query('SELECT status,"orderNo","paymentMethod" FROM "PosSession" WHERE "storeId"=$1',[fixture.storeId])
  assert.equal(mirror.rows[0].status,'COMPLETED');assert.equal(mirror.rows[0].orderNo,first);assert.equal(mirror.rows[0].paymentMethod,'CASH')
  results.push('phone UI creates AUX DEFER; immediate checkout reaches shared payment; original FRONT queued; customer-display mirror completed')
- const repeated=await phone.request.post(base+'/api/orders/'+encodeURIComponent(first)+'/checkout',{data:{paymentMethod:'CASH'}})
- assert.equal(repeated.status(),200);assert.equal((await repeated.json()).replayed,true)
- const next=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
+ const repeated=await phone.request.post(base+'/api/orders/'+encodeURIComponent(first)+'/checkout',{data:{paymentMethod:'CASH',displayedCurrency:'USD'}})
+ assert.equal(repeated.status(),409);assert.equal((await repeated.json()).error,'ALREADY_CHECKED_OUT')
+ const next=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'08992696529823',quantity:1}]}})
  assert.equal(next.status(),201);const second=(await next.json()).orderNo
  const desktop=await browser.newContext({viewport:{width:1440,height:1000}})
  await desktop.addCookies([{name:'auth-session',value:fixture.cookie,url:base}])
@@ -53,7 +53,7 @@ try {
 
  const evil=await phone.request.post(base+'/api/cloud-deferred-sales',{headers:{origin:'https://untrusted.example'},data:{action:'checkout',orderNo:first,paymentMethod:'CASH'}})
  assert.equal(evil.status(),403);results.push('cross-origin mutation denied')
- const thirdResponse=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
+ const thirdResponse=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'08992696529823',quantity:1}]}})
  assert.equal(thirdResponse.status(),201);const third=(await thirdResponse.json()).orderNo
  await page.goto(base+'/sale');await page.getByRole('button',{name:'待收款挂单',exact:true}).click()
  await page.locator('section input').fill(third);await page.getByRole('button',{name:'核对原单状态',exact:true}).click()

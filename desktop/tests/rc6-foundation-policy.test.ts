@@ -8,8 +8,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 // Local Git/byte fixtures only. Synthetic approval never touches real refs.
 const actual = resolve(__dirname, '../..')
 const branch = 'codex/es-print-device-takeover-rc6'
-const base = 'ab9ba5534ec7b90942e02a752f600ea83566f8dc'
-const mainBase = 'fd339ee18025b587caec555e39f108c7c0560799'
+const base = '3c0d8a8911bc6a18471c7a7bca29df6a4d831218'
+const mainBase = 'cf5b8e513f0d4fab9709338f0eb2dba93564ecab'
 const prefix = 'docs/desktop/es-print-device-takeover-rc6-foundation'
 const recordPath = `${prefix}.json`, approvalPath = `${prefix}-approval.json`, inputsPath = `${prefix}-build-inputs.json`
 const code = [
@@ -123,13 +123,21 @@ describe('exact RC6 internal Foundation successor (synthetic trusted activation)
     const a = read(approvalPath); a.formalApproval.candidateCommit = '686a51be51bbcaee10abdba256f415d5fd4008e5'
     write(approvalPath, a); signFixture(); reject(run(), /RC6_LINEAGE_MISMATCH/)
   })
-  it('rejects the prior active RC6 registration for rebuild.1', () => {
+  it('rejects the prior active RC6 registration for rebuild.2', () => {
     git('update-ref', 'refs/remotes/origin/main', mainBase)
     reject(run(), /RC6_TRUSTED_RECORD_MISMATCH/)
   })
   it('rejects the original RC6 signing candidate for this runtime source', () => {
     const a = read(approvalPath); a.formalApproval.candidateCommit = '3746d5cdf2770bfcef06dc9d4636252bf1e58fbb'
     write(approvalPath, a); signFixture(); reject(run(), /RC6_LINEAGE_MISMATCH/)
+  })
+  it('rejects the rebuild.1 signing candidate on the A source', () => {
+    const a = read(approvalPath); a.formalApproval.candidateCommit = '5a71de8e3901c637e6353e2cbecce76c9d6c1eb0'
+    write(approvalPath, a); signFixture(); reject(run(), /RC6_LINEAGE_MISMATCH/)
+  })
+  it.each([recordPath, inputsPath])('rejects a prior rebuild revision in %s', file => {
+    const m = read(file); m.buildRevision = 'rebuild.1'; write(file, m); signFixture()
+    reject(run(), /RC6_REBUILD_IDENTITY_MISMATCH/)
   })
   it.each([recordPath, inputsPath])('rejects a substituted parent installer in %s', file => {
     const m = read(file); m.parentInstallerSha256 = 'f'.repeat(64); write(file, m); signFixture()

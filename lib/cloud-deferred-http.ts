@@ -69,7 +69,8 @@ export async function cloudDeferredRequest(req: NextRequest, fixed?: { orderNo: 
     const action = fixed?.action ?? body.action
     const lang = body.lang === 'en' || body.lang === 'km' ? body.lang : 'zh'
     let result
-    if (action === 'checkout') result = await settleCloudDeferredSale(prisma, actor, orderNo, body.paymentMethod, lang)
+    if (action === 'checkout') result = await settleCloudDeferredSale(prisma, actor, orderNo,
+      fixed && body.paymentMethod === undefined ? 'CASH' : body.paymentMethod, lang, body.displayedCurrency, Boolean(fixed))
     else if (action === 'confirm') {
       const paymentId = fixed?.paymentId ?? body.paymentId
       if (typeof paymentId !== 'string') throw new DeferredSaleError('INVALID_PAYMENT', 400)
@@ -84,10 +85,18 @@ export async function cloudDeferredRequest(req: NextRequest, fixed?: { orderNo: 
       if (body.confirmation !== 'OPERATOR_CONFIRMED') throw new DeferredSaleError('OPERATOR_CONFIRMATION_REQUIRED', 400)
       result = await recoverCloudDeferredFront(prisma, actor, orderNo)
     } else throw new DeferredSaleError('INVALID_ACTION', 400)
-    after(() => notifyCashierGateway({ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }))
-    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
+    const { pendingTransition, ...response } = { pendingTransition: false, ...result }
+    // Wake the pending list only after a real committed line transition.
+    // KHQR intent creation/replay and print recovery do not change that list.
+    if (pendingTransition) after(() => notifyCashierGateway({ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }))
+    if (fixed?.action === 'checkout' && 'replayed' in response && response.replayed && 'paymentIntentId' in response) {
+      return NextResponse.json({ error: 'ALREADY_CHECKED_OUT', mutationApplied: false, paymentIntentId: response.paymentIntentId,
+        status: response.status }, { status: 409, headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    return NextResponse.json(response, { status: fixed?.action === 'checkout' ? 201 : 200,
+      headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
-    if (error instanceof DeferredSaleError || error instanceof V3ReprintError) return NextResponse.json({ error: error.code }, { status: error.status })
+    if (error instanceof DeferredSaleError || error instanceof V3ReprintError) return NextResponse.json({ error: error.code, mutationApplied: false }, { status: error.status })
     console.error('[cloud-deferred-sale] outcome requires reconciliation')
     return NextResponse.json({ error: 'OUTCOME_UNKNOWN', reconcileRequired: true }, { status: 500 })
   }
