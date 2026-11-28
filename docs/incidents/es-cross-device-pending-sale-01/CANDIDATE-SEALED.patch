@@ -1,0 +1,1661 @@
+diff --git a/lib/cloud-deferred-sale.ts b/lib/cloud-deferred-sale.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/cloud-deferred-sale.ts
+@@ -0,0 +1,328 @@
++import { Prisma, type PaymentIntent, type SaleRecord } from '@prisma/client'
++import { lockOrderSettlement } from './order-settlement-lock'
++import type { MerchantKhqrConfig } from './merchant-config'
++import { generateKhqrPayload } from './khqr'
++import { isKhqrSupportedCurrency } from './currency'
++import { recordInventoryOrderCurrency } from './native-inventory/order-currency'
++import { enqueueCashierNetworkJobs } from './es-tray-relay/cashier-network-producer'
++import { canonicalV3OriginalPrintJobId } from './v3-print-operator-status'
++import { isPrintOriginAfterStart, readPrintExecutionStart } from './v3-print-execution-start'
++import { createHash } from 'node:crypto'
++import { parseV3PrintIntent } from './v3-print-job-adapter'
++import { enqueueV3ManualReprintWithDb } from './v3-print-reprint'
++import { V3_PRINT_INTENT_TTL_MS } from './v3-print-identity'
++
++function sealedRawDigest(intent: NonNullable<ReturnType<typeof parseV3PrintIntent>>) {
++  if (intent.payloadKind !== 'RAW_BYTES') return null
++  // jsonb does not preserve insertion order. Reconstruct the existing
++  // producer's canonical envelope order before checking its request digest.
++  return createHash('sha256').update(JSON.stringify({ schemaVersion: intent.schemaVersion,
++    printJobId: intent.printJobId, source: intent.source, role: intent.role, payloadKind: intent.payloadKind,
++    orderNo: intent.orderNo, rendererVersion: intent.rendererVersion, payloadBase64: intent.payloadBase64,
++    byteLength: intent.byteLength, payloadHash: intent.payloadHash })).digest('hex')
++}
++
++/** Inert until the separately sealed HTTP/UI wiring is formally admitted. */
++export type DeferredActor = {
++  tenantId: string; storeId: string; userId: string; role: 'OWNER' | 'STAFF'
++}
++export class DeferredSaleError extends Error {
++  constructor(public readonly code: string, public readonly status = 409) { super(code) }
++}
++type Tx = Prisma.TransactionClient
++type Database = { $transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> }
++export type DeferredPrintState = {
++  state: 'NOT_PAID' | 'QUEUED' | 'PRINTED' | 'NOT_CROSSED' | 'UNKNOWN' | 'REVIEW_REQUIRED'
++  jobId: string | null; reason?: string
++}
++
++export async function validateDeferredActor(tx: Tx, actor: DeferredActor) {
++  const store = await tx.store.findFirst({
++    where: { id: actor.storeId, tenantId: actor.tenantId, status: 'ACTIVE', tenant: { status: 'ACTIVE' } },
++    select: { code: true, name: true, currencyCode: true },
++  })
++  const membership = await tx.userStoreRole.findFirst({ where: {
++    tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId, status: 'ACTIVE',
++    user: { tenantId: actor.tenantId, status: 'ACTIVE' },
++    ...(actor.role === 'OWNER' ? { role: 'OWNER' as const } : {}),
++  } })
++  if (!store || !membership) throw new DeferredSaleError('NOT_FOUND', 404)
++  return store
++}
++
++async function loadOrder(tx: Tx, actor: DeferredActor, orderNo: string) {
++  if (!/^[A-Za-z0-9._:-]{1,128}$/.test(orderNo)) throw new DeferredSaleError('NOT_FOUND', 404)
++  const store = await validateDeferredActor(tx, actor)
++  const rows = await tx.saleRecord.findMany({
++    where: { tenantId: actor.tenantId, orderNo }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
++  })
++  // Full-order checks, never a subset that could settle part of an order.
++  if (!rows.length || rows.some(r => r.storeId !== actor.storeId ||
++    (actor.role === 'STAFF' && r.operatorUserId !== actor.userId))) throw new DeferredSaleError('NOT_FOUND', 404)
++  if (rows.some(r => r.saleType !== 'SALE' || r.diningBatchId !== null || r.offlineOrderId !== null ||
++    r.source !== null || r.remark?.startsWith('电脑收银台'))) throw new DeferredSaleError('NOT_CLOUD_DEFERRED')
++  if (await tx.customerOrder.findFirst({ where: { tenantId: actor.tenantId, orderNo }, select: { id: true } })) {
++    throw new DeferredSaleError('NOT_CLOUD_DEFERRED')
++  }
++  const payment = await tx.paymentIntent.findUnique({ where: { orderNo } })
++  if (payment && (payment.tenantId !== actor.tenantId || payment.storeId !== actor.storeId)) {
++    throw new DeferredSaleError('ORDER_SCOPE_MISMATCH')
++  }
++  const total = rows.reduce((sum, row) => sum.add(row.lineAmount), new Prisma.Decimal(0))
++  if (total.lte(0) || (payment && !payment.amount.equals(total))) throw new DeferredSaleError('ORDER_AMOUNT_MISMATCH')
++  const proof = await tx.cashierSaleIdempotency.findFirst({ where: {
++    tenantId: actor.tenantId, storeId: actor.storeId, operation: 'TELEGRAM_DEFER', status: 'SUCCEEDED',
++    resultSnapshot: { path: ['orderNo'], equals: orderNo },
++  }, select: { id: true } })
++  const settlement = await tx.operationLog.findFirst({ where: {
++    tenantId: actor.tenantId, storeId: actor.storeId, actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED',
++    targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++  }, select: { id: true } })
++  if (!proof && !settlement && !rows.every(r => r.status === 'PENDING_PAYMENT')) {
++    throw new DeferredSaleError('DEFER_ORIGIN_UNPROVEN')
++  }
++  return { rows, store, payment, total }
++}
++
++function requireConsistentState(rows: SaleRecord[], payment: PaymentIntent | null) {
++  const state = rows[0].status
++  if (rows.some(r => r.status !== state)) throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
++  if (payment?.status === 'PAID') {
++    if (state !== 'COMPLETED' || !payment.paidAt) throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
++    return 'PAID' as const
++  }
++  if (state === 'CANCELLED' || payment?.status === 'CANCELLED') return 'CANCELLED' as const
++  if (state !== 'PENDING_PAYMENT') throw new DeferredSaleError('ORDER_STATE_REVIEW_REQUIRED')
++  if (!payment) return 'UNPAID' as const
++  if (payment.status === 'PENDING' && payment.paymentMethod === 'KHQR') return 'PAYMENT_PENDING' as const
++  throw new DeferredSaleError('PAYMENT_REVIEW_REQUIRED')
++}
++
++export async function readDeferredPrint(tx: Tx, actor: DeferredActor, orderNo: string): Promise<DeferredPrintState> {
++  const job = await tx.eshopTrayPrintJob.findUnique({ where: { tenantId_storeId_idempotencyKey: {
++    tenantId: actor.tenantId, storeId: actor.storeId, idempotencyKey: canonicalV3OriginalPrintJobId(orderNo, 'FRONT'),
++  } } })
++  if (!job) return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'ORIGINAL_ABSENT' }
++  const recoveries = await tx.eshopTrayPrintJob.findMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++    schemaVersion: 3, AND: [{ payload: { path: ['orderNo'], equals: orderNo } }, { payload: { path: ['role'], equals: 'FRONT' } }],
++    idempotencyKey: { not: job.idempotencyKey } } })
++  if (recoveries.length) {
++    if (recoveries.some(r => r.status === 'SUCCEEDED' && r.completedAt && r.resultCode && r.resultStatus === 'CROSSED' && r.effectBoundary === 'CROSSED')) {
++      return { state: 'PRINTED', jobId: job.id }
++    }
++    if (recoveries.every(r => r.status === 'FAILED' && r.completedAt && r.resultCode &&
++      r.resultStatus === 'FAILED_NOT_CROSSED' && r.effectBoundary === 'NOT_CROSSED')) {
++      return { state: 'REVIEW_REQUIRED', jobId: job.id, reason: 'RECOVERY_FAILED_NOT_CROSSED' }
++    }
++    return { state: 'UNKNOWN', jobId: job.id, reason: 'RECOVERY_ALREADY_REQUESTED' }
++  }
++  if (job.schemaVersion !== 3) return { state: 'REVIEW_REQUIRED', jobId: job.id, reason: 'ORIGINAL_NOT_V3' }
++  if (job.completedAt && job.resultCode && job.status === 'SUCCEEDED' &&
++    job.resultStatus === 'CROSSED' && job.effectBoundary === 'CROSSED') return { state: 'PRINTED', jobId: job.id }
++  if (job.completedAt && job.resultCode && job.status === 'FAILED' &&
++    job.resultStatus === 'FAILED_NOT_CROSSED' && job.effectBoundary === 'NOT_CROSSED') {
++    const sealed = parseV3PrintIntent(job.payload)
++    if (!sealed || sealed.payloadKind !== 'RAW_BYTES' || sealed.role !== 'FRONT' || sealed.orderNo !== orderNo ||
++      sealed.printJobId !== job.idempotencyKey || sealedRawDigest(sealed) !== job.requestHash) {
++      return { state: 'REVIEW_REQUIRED', jobId: job.id, reason: 'SEALED_PRINT_BYTES_REQUIRED' }
++    }
++    return { state: 'NOT_CROSSED', jobId: job.id }
++  }
++  if (job.status === 'PENDING' && !job.completedAt && !job.claimTokenHash && !job.effectBoundary && job.expiresAt > new Date()) {
++    return { state: 'QUEUED', jobId: job.id }
++  }
++  return { state: 'UNKNOWN', jobId: job.id }
++}
++
++async function firstFront(tx: Tx, actor: DeferredActor, order: Awaited<ReturnType<typeof loadOrder>>,
++  payment: PaymentIntent, lang: 'zh' | 'en' | 'km', fresh: boolean): Promise<DeferredPrintState> {
++  const prior = await readDeferredPrint(tx, actor, payment.orderNo)
++  if (prior.jobId) return prior
++  // Historical absence is not evidence of no physical effect. Automatic
++  // first production is restricted to this transaction's new paid transition.
++  if (!fresh) return { ...prior, reason: 'HISTORICAL_PRINT_EVIDENCE_REQUIRED' }
++  if (payment.createdAt.getTime() + V3_PRINT_INTENT_TTL_MS <= Date.now()) {
++    return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'PRINT_ORIGIN_EXPIRED' }
++  }
++  const control = await tx.v3PrintControlPlane.findUnique({ where: { storeId: actor.storeId }, select: { tenantId: true, mode: true } })
++  if (control?.tenantId !== actor.tenantId || control.mode !== 'V3_ACTIVE') {
++    return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'V3_NOT_ACTIVE' }
++  }
++  const start = await readPrintExecutionStart(tx, actor)
++  const id = canonicalV3OriginalPrintJobId(payment.orderNo, 'FRONT')
++  if (start && !await isPrintOriginAfterStart(tx, actor, start, { orderNo: payment.orderNo, role: 'FRONT', printJobId: id })) {
++    return { state: 'REVIEW_REQUIRED', jobId: null, reason: 'PRINT_ORIGIN_BEFORE_START' }
++  }
++  const owner = await tx.user.findUniqueOrThrow({ where: { id: order.rows[0].operatorUserId }, select: { displayName: true } })
++  const result = await enqueueCashierNetworkJobs(tx, actor, {
++    storeCode: order.store.code, storeName: order.store.name, orderNo: payment.orderNo,
++    // A DEFER receipt belongs to its committed payment event. Do not mint a
++    // fresh timestamp for a historical replay or copy current catalog prices.
++    createdAt: payment.createdAt.toISOString(), cashierName: owner.displayName || 'POS',
++    paymentMethod: payment.paymentMethod as 'CASH' | 'KHQR', currencyCode: order.store.currencyCode,
++    totalAmount: order.total.toNumber(), lang,
++    items: order.rows.map(r => ({ name: r.productNameSnapshot,
++      spec: [r.specSnapshot, r.sellingUnitNameSnapshot].filter(Boolean).join(' / ') || null,
++      qty: (r.sellingQuantity ?? r.quantity).toNumber(), price: r.unitPrice.toNumber(), lineAmount: r.lineAmount.toNumber() })),
++  }, 'FRONT_ONLY', [])
++  return { state: 'QUEUED', jobId: result.jobs[0].jobId }
++}
++
++export async function readCloudDeferredSale(db: Database, actor: DeferredActor, orderNo: string) {
++  return db.$transaction(async tx => {
++    await lockOrderSettlement(tx, actor.tenantId, orderNo)
++    const order = await loadOrder(tx, actor, orderNo)
++    const state = requireConsistentState(order.rows, order.payment)
++    return { orderNo, state, totalAmount: order.total.toNumber(),
++      currencyCode: order.store.currencyCode, createdAt: order.rows[0].createdAt.toISOString(),
++      items: order.rows.map(r => ({ name: r.productNameSnapshot, quantity: (r.sellingQuantity ?? r.quantity).toNumber(),
++        unitName: r.sellingUnitNameSnapshot, unitPrice: r.unitPrice.toNumber(), lineAmount: r.lineAmount.toNumber() })),
++      paymentIntentId: order.payment?.id ?? null, paymentMethod: order.payment?.paymentMethod ?? null,
++      print: state === 'PAID' ? await readDeferredPrint(tx, actor, orderNo) : { state: 'NOT_PAID' as const, jobId: null } }
++  })
++}
++
++/** Explicit, single-order recovery of the first physical output. Missing
++ * originals and opaque/unproven bytes are never converted into permission. */
++export async function recoverCloudDeferredFront(db: Database, actor: DeferredActor, orderNo: string) {
++  return db.$transaction(async tx => {
++    await lockOrderSettlement(tx, actor.tenantId, orderNo)
++    const order = await loadOrder(tx, actor, orderNo)
++    if (requireConsistentState(order.rows, order.payment) !== 'PAID') throw new DeferredSaleError('PAYMENT_REQUIRED')
++    const originalId = canonicalV3OriginalPrintJobId(orderNo, 'FRONT')
++    const original = await tx.eshopTrayPrintJob.findUnique({ where: { tenantId_storeId_idempotencyKey: {
++      tenantId: actor.tenantId, storeId: actor.storeId, idempotencyKey: originalId,
++    } } })
++    if (!original || original.schemaVersion !== 3 || original.status !== 'FAILED' || !original.completedAt ||
++      !original.resultCode || original.resultStatus !== 'FAILED_NOT_CROSSED' || original.effectBoundary !== 'NOT_CROSSED') {
++      throw new DeferredSaleError('FIRST_PRINT_EVIDENCE_REQUIRED')
++    }
++    const intent = parseV3PrintIntent(original.payload)
++    if (!intent || sealedRawDigest(intent) !== original.requestHash ||
++      intent.role !== 'FRONT' || intent.printJobId !== originalId ||
++      intent.payloadKind !== 'RAW_BYTES' || intent.orderNo !== orderNo) throw new DeferredSaleError('SEALED_PRINT_BYTES_REQUIRED')
++    const digest = createHash('sha256').update(JSON.stringify([actor.tenantId, actor.storeId, orderNo, original.id, original.requestHash])).digest('hex')
++    const uuid = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`
++    const requestId = `v3-reprint:front:${uuid}`
++    const others = await tx.eshopTrayPrintJob.findMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++      schemaVersion: 3, payload: { path: ['orderNo'], equals: orderNo }, idempotencyKey: { not: originalId } },
++      select: { id: true, idempotencyKey: true, payload: true } })
++    if (others.some(job => job.idempotencyKey !== requestId)) throw new DeferredSaleError('PRINT_HISTORY_REVIEW_REQUIRED')
++    const previous = others.find(job => job.idempotencyKey === requestId)
++    if (previous) {
++      const sealed = parseV3PrintIntent(previous.payload)
++      const audit = await tx.operationLog.findFirst({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++        actionType: 'V3_PRINT_MANUAL_REPRINT_REQUESTED', targetId: orderNo, requestId, status: 'SUCCESS' } })
++      if (!audit || !sealed || sealed.payloadKind !== 'RAW_BYTES' || sealed.orderNo !== orderNo ||
++        sealed.payloadHash !== intent.payloadHash || sealed.payloadBase64 !== intent.payloadBase64) {
++        throw new DeferredSaleError('PRINT_HISTORY_REVIEW_REQUIRED')
++      }
++      return { created: false, jobId: previous.id, requestId, orderNo, role: 'FRONT' as const }
++    }
++    // Pass through the SAME transaction/lock; never nest a global-client
++    // transaction while holding a two-connection-pool order lock.
++    const nested = { $transaction: <T,>(fn: (inner: Tx) => Promise<T>) => fn(tx) }
++    return enqueueV3ManualReprintWithDb(nested as unknown as Parameters<typeof enqueueV3ManualReprintWithDb>[0],
++      actor, { kind: 'ACCOUNT', userId: actor.userId, role: actor.role }, {
++        schemaVersion: 3, requestId, orderNo, role: 'FRONT', confirmation: 'OPERATOR_CONFIRMED', rendererVersion: 'reprint-raw-v1',
++        commandStream: { encoding: 'base64', byteLength: intent.byteLength, sha256: intent.payloadHash, data: intent.payloadBase64 },
++      })
++  })
++}
++
++export async function settleCloudDeferredSale(db: Database, actor: DeferredActor, orderNo: string,
++  method: 'CASH' | 'KHQR', lang: 'zh' | 'en' | 'km' = 'zh') {
++  if (method !== 'CASH' && method !== 'KHQR') throw new DeferredSaleError('INVALID_PAYMENT_METHOD', 400)
++  return db.$transaction(async tx => {
++    await lockOrderSettlement(tx, actor.tenantId, orderNo)
++    const order = await loadOrder(tx, actor, orderNo)
++    const state = requireConsistentState(order.rows, order.payment)
++    if (state === 'CANCELLED') throw new DeferredSaleError('ORDER_CANCELLED')
++    let payment = order.payment
++    const replayed = payment !== null
++    if (payment && payment.paymentMethod !== method) throw new DeferredSaleError('PAYMENT_METHOD_CONFLICT')
++    let config: MerchantKhqrConfig | null = null
++    if (!payment) {
++      if (method === 'KHQR') {
++        if (!isKhqrSupportedCurrency(order.store.currencyCode)) throw new DeferredSaleError('KHQR_UNSUPPORTED_CURRENCY', 422)
++        // Use the locked transaction connection: a global-client lookup can
++        // deadlock a two-connection pool while the other caller waits on us.
++        config = await tx.merchantPaymentConfig.findFirst({ where: {
++          tenantId: actor.tenantId, storeId: actor.storeId, khqrEnabled: true, isActive: true,
++        } }) ?? await tx.merchantPaymentConfig.findFirst({ where: {
++          tenantId: actor.tenantId, storeId: null, khqrEnabled: true, isActive: true, isDefault: true,
++        } })
++        if (!config) throw new DeferredSaleError('KHQR_NOT_CONFIGURED', 422)
++      }
++      await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
++        actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++        saleRecordId: order.rows[0].id, payloadSnapshot: { amount: order.total.toString(), method,
++          saleRecordIds: order.rows.map(r => r.id), creatorUserId: order.rows[0].operatorUserId } } })
++      await recordInventoryOrderCurrency(tx, { tenantId: actor.tenantId, storeId: actor.storeId,
++        kind: 'POS_PAYMENT', currencyCode: config?.currency ?? order.store.currencyCode })
++      payment = await tx.paymentIntent.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId,
++        operatorUserId: actor.userId, orderNo, paymentMethod: method, amount: order.total,
++        status: method === 'CASH' ? 'PAID' : 'PENDING', paidAt: method === 'CASH' ? new Date() : null,
++        khqrPayload: config ? generateKhqrPayload({ amount: order.total.toNumber(), orderNo, config }) : null,
++        provider: config?.provider ?? null, merchantConfigId: config?.id ?? null } })
++      if (method === 'CASH') {
++        const changed = await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++          orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'COMPLETED' } })
++        if (changed.count !== order.rows.length) throw new DeferredSaleError('ORDER_STATE_CHANGED')
++      }
++    }
++    if (!config && payment.merchantConfigId) config = await tx.merchantPaymentConfig.findUnique({ where: { id: payment.merchantConfigId } })
++    const print = payment.status === 'PAID'
++      ? await firstFront(tx, actor, order, payment, lang, !replayed)
++      : { state: 'NOT_PAID' as const, jobId: null }
++    return { orderNo, totalAmount: order.total.toNumber(), paymentIntentId: payment.id,
++      status: payment.status, paymentMethod: payment.paymentMethod, replayed,
++      khqrPayload: payment.khqrPayload, khqrImageUrl: config?.khqrImageUrl ?? null, print }
++  })
++}
++
++/** Only the bounded DEFER branch uses this; ordinary KHQR/H5 stay unchanged. */
++export async function confirmCloudDeferredSale(db: Database, actor: DeferredActor, orderNo: string,
++  paymentId: string, lang: 'zh' | 'en' | 'km' = 'zh') {
++  return db.$transaction(async tx => {
++    await lockOrderSettlement(tx, actor.tenantId, orderNo)
++    const order = await loadOrder(tx, actor, orderNo)
++    const payment = order.payment
++    if (!payment || payment.id !== paymentId || payment.paymentMethod !== 'KHQR') throw new DeferredSaleError('NOT_FOUND', 404)
++    const state = requireConsistentState(order.rows, payment)
++    if (state === 'CANCELLED') throw new DeferredSaleError('ORDER_CANCELLED')
++    if (state !== 'PAID' && state !== 'PAYMENT_PENDING') throw new DeferredSaleError('PAYMENT_REVIEW_REQUIRED')
++    const replayed = state === 'PAID'
++    if (!replayed) await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
++      actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
++      saleRecordId: order.rows[0].id, payloadSnapshot: { operation: 'CONFIRM', paymentIntentId: paymentId,
++        amount: order.total.toString(), currencyCode: order.store.currencyCode, saleRecordIds: order.rows.map(r => r.id) } } })
++    const paid = replayed ? payment : await tx.paymentIntent.update({ where: { id: paymentId }, data: { status: 'PAID', paidAt: new Date() } })
++    if (!replayed) {
++      const changed = await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++        orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'COMPLETED' } })
++      if (changed.count !== order.rows.length) throw new DeferredSaleError('ORDER_STATE_CHANGED')
++    }
++    return { orderNo, paymentIntentId: paymentId, status: 'PAID' as const, paidAt: paid.paidAt, replayed,
++      print: await firstFront(tx, actor, order, paid, lang, !replayed) }
++  })
++}
++
++export async function cancelCloudDeferredSale(db: Database, actor: DeferredActor, orderNo: string) {
++  return db.$transaction(async tx => {
++    await lockOrderSettlement(tx, actor.tenantId, orderNo)
++    const order = await loadOrder(tx, actor, orderNo)
++    const state = requireConsistentState(order.rows, order.payment)
++    if (state === 'PAID') throw new DeferredSaleError('ALREADY_PAID')
++    if (state === 'CANCELLED') return { orderNo, status: 'CANCELLED' as const, replayed: true }
++    await tx.saleRecord.updateMany({ where: { tenantId: actor.tenantId, storeId: actor.storeId,
++      orderNo, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } })
++    if (order.payment) await tx.paymentIntent.updateMany({ where: { id: order.payment.id, status: 'PENDING' },
++      data: { status: 'CANCELLED', cancelledAt: new Date() } })
++    // Proves a legacy DEFER origin even after its no-PI rows become CANCELLED.
++    await tx.operationLog.create({ data: { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId,
++      actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: orderNo,
++      status: 'SUCCESS', message: 'Cancelled without payment', payloadSnapshot: { operation: 'CANCEL' } } })
++    return { orderNo, status: 'CANCELLED' as const, replayed: false }
++  })
++}
+diff --git a/lib/cloud-deferred-http.ts b/lib/cloud-deferred-http.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/cloud-deferred-http.ts
+@@ -0,0 +1,94 @@
++import { after, type NextRequest, NextResponse } from 'next/server'
++import { prisma } from './prisma'
++import { getContext } from './context'
++import { authorizeDesktopPosRequest } from './desktop-pos-auth'
++import { notifyCashierGateway } from './cashier-realtime-notify'
++import { cancelCloudDeferredSale, confirmCloudDeferredSale, DeferredSaleError,
++  readCloudDeferredSale, recoverCloudDeferredFront, settleCloudDeferredSale, validateDeferredActor, type DeferredActor } from './cloud-deferred-sale'
++import { V3ReprintError } from './v3-print-reprint'
++import type { Prisma } from '@prisma/client'
++
++export async function deferredActor(req: NextRequest): Promise<DeferredActor> {
++  const code = req.nextUrl.searchParams.get('storeCode')?.trim()
++  if (code) {
++    const store = await prisma.store.findUnique({ where: { code }, select: { id: true, tenantId: true, status: true } })
++    if (!store || store.status !== 'ACTIVE') throw new DeferredSaleError('NOT_FOUND', 404)
++    const auth = await authorizeDesktopPosRequest(req, { tenantId: store.tenantId, storeId: store.id, storeCode: code }, { allowStoreCodeFallback: false })
++    if (!auth) throw new DeferredSaleError('POS_DEVICE_UNAUTHORIZED', 401)
++    return { tenantId: auth.tenantId, storeId: auth.storeId, userId: auth.operatorUserId, role: auth.role }
++  }
++  const ctx = await getContext(req)
++  if (!ctx) throw new DeferredSaleError('MISSING_CONTEXT', 401)
++  return ctx
++}
++
++export async function cloudDeferredRequest(req: NextRequest, fixed?: { orderNo: string; action: 'checkout' | 'confirm' | 'cancel'; paymentId?: string }) {
++  try {
++    const actor = await deferredActor(req)
++    if (req.method === 'GET') {
++      const orderNo = req.nextUrl.searchParams.get('orderNo')
++      if (orderNo) return NextResponse.json(await readCloudDeferredSale(prisma, actor, orderNo), { headers: { 'Cache-Control': 'private, no-store' } })
++      const raw = Number(req.nextUrl.searchParams.get('page') ?? '1')
++      await prisma.$transaction(tx => validateDeferredActor(tx, actor))
++      const page = Number.isSafeInteger(raw) && raw > 0 ? Math.min(raw, 10000) : 1
++      const where: Prisma.SaleRecordWhereInput = {
++        tenantId: actor.tenantId, storeId: actor.storeId, saleType: 'SALE', status: 'PENDING_PAYMENT',
++        orderNo: { not: null }, diningBatchId: null, offlineOrderId: null, source: null,
++        ...(actor.role === 'STAFF' ? { operatorUserId: actor.userId } : {}),
++      }
++      // Page complete orders, not individual sale rows (multi-line totals).
++      const groups = await prisma.saleRecord.groupBy({ by: ['orderNo'], where,
++        _max: { createdAt: true }, orderBy: [{ _max: { createdAt: 'desc' } }, { orderNo: 'desc' }], skip: (page - 1) * 20, take: 21 })
++      const items = []
++      for (const group of groups.slice(0, 20)) {
++        if (!group.orderNo) continue
++        try { items.push(await readCloudDeferredSale(prisma, actor, group.orderNo)) }
++        catch (error) { if (!(error instanceof DeferredSaleError)) throw error }
++      }
++      return NextResponse.json({ items, page, hasMore: groups.length > 20 }, { headers: { 'Cache-Control': 'private, no-store' } })
++    }
++    const origin = req.headers.get('origin')
++    if (origin) {
++      let sameOrigin = false
++      try {
++        // Next's internal URL can use localhost while the incoming Host is
++        // 127.0.0.1 (or an actual public alias). Bind to the incoming host,
++        // never to a client-supplied storeCode or forwarded host override.
++        const expected = new URL(`${req.nextUrl.protocol}//${req.headers.get('host') ?? req.nextUrl.host}`)
++        const actual = new URL(origin)
++        sameOrigin = actual.origin === origin && actual.origin === expected.origin
++      } catch { /* malformed origins fail closed */ }
++      if (!sameOrigin) throw new DeferredSaleError('FORBIDDEN', 403)
++    }
++    const rawBody = await req.text()
++    const body = rawBody ? (() => { try { return JSON.parse(rawBody) } catch { return null } })()
++      : fixed && fixed.action !== 'checkout' ? {} : null
++    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new DeferredSaleError('INVALID_BODY', 400)
++    const orderNo = fixed?.orderNo ?? body.orderNo
++    if (typeof orderNo !== 'string') throw new DeferredSaleError('INVALID_ORDER', 400)
++    const action = fixed?.action ?? body.action
++    const lang = body.lang === 'en' || body.lang === 'km' ? body.lang : 'zh'
++    let result
++    if (action === 'checkout') result = await settleCloudDeferredSale(prisma, actor, orderNo, body.paymentMethod, lang)
++    else if (action === 'confirm') {
++      const paymentId = fixed?.paymentId ?? body.paymentId
++      if (typeof paymentId !== 'string') throw new DeferredSaleError('INVALID_PAYMENT', 400)
++      result = await confirmCloudDeferredSale(prisma, actor, orderNo, paymentId, lang)
++    } else if (action === 'cancel') result = await cancelCloudDeferredSale(prisma, actor, orderNo)
++    else if (action === 'recover') {
++      // The existing reprint audit records ACCOUNT identity. Device-only
++      // callers must use their existing device recovery, never impersonate it.
++      const ctx = await getContext(req)
++      if (!ctx || ctx.tenantId !== actor.tenantId || ctx.userId !== actor.userId ||
++        req.headers.get('x-pos-operator-source') === 'DEVICE') throw new DeferredSaleError('ACCOUNT_REQUIRED', 403)
++      if (body.confirmation !== 'OPERATOR_CONFIRMED') throw new DeferredSaleError('OPERATOR_CONFIRMATION_REQUIRED', 400)
++      result = await recoverCloudDeferredFront(prisma, actor, orderNo)
++    } else throw new DeferredSaleError('INVALID_ACTION', 400)
++    after(() => notifyCashierGateway({ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }))
++    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
++  } catch (error) {
++    if (error instanceof DeferredSaleError || error instanceof V3ReprintError) return NextResponse.json({ error: error.code }, { status: error.status })
++    console.error('[cloud-deferred-sale] outcome requires reconciliation')
++    return NextResponse.json({ error: 'OUTCOME_UNKNOWN', reconcileRequired: true }, { status: 500 })
++  }
++}
+diff --git a/app/components/CloudDeferredSalesPanel.tsx b/app/components/CloudDeferredSalesPanel.tsx
+new file mode 100644
+--- /dev/null
++++ b/app/components/CloudDeferredSalesPanel.tsx
+@@ -0,0 +1,154 @@
++'use client'
++
++import { useCallback, useEffect, useRef, useState } from 'react'
++import QRCode from 'react-qr-code'
++import { apiFetch } from '@/lib/api'
++import { posDeviceHeaders } from '@/lib/desktop-pos-client'
++import { formatMoney } from '@/lib/currency'
++import { useLocale } from './LangProvider'
++
++type Order = { orderNo: string; state: string; totalAmount: number; currencyCode: string; createdAt: string
++  paymentIntentId: string | null; paymentMethod: string | null
++  items: Array<{ name: string; quantity: number; unitName: string | null; lineAmount: number }>
++  print: { state: string; jobId: string | null; reason?: string } }
++
++/** A small, independent cloud-order panel. It never restores a cart or
++ * submits /api/sales; all mutations retain the original order identity. */
++export default function CloudDeferredSalesPanel({ storeCode, orderNo, onSettled }: {
++  storeCode?: string; orderNo?: string; onSettled?: (state: string, method: string | null) => void
++}) {
++  const { t, lang } = useLocale()
++  const [open, setOpen] = useState(Boolean(orderNo))
++  const [items, setItems] = useState<Order[]>([])
++  const [selected, setSelected] = useState<Order | null>(null)
++  const [page, setPage] = useState(1)
++  const [more, setMore] = useState(false)
++  const [busy, setBusy] = useState(false)
++  const [uncertain, setUncertain] = useState(false)
++  const [error, setError] = useState<string | null>(null)
++  const [qr, setQr] = useState<{ payload: string | null; image: string | null } | null>(null)
++  const [lookup, setLookup] = useState('')
++  const inFlight = useRef(false)
++  const settlementListener = useRef(onSettled)
++  settlementListener.current = onSettled
++  const unknownAction = useRef<string | null>(null)
++  const scope = storeCode ?? 'account'
++  const unknownKey = useCallback((id: string) => `cloud-defer:unknown:${scope}:${id}`, [scope])
++  const markUnknown = useCallback((id: string, action: string) => {
++    setUncertain(true)
++    unknownAction.current = action
++    try { sessionStorage.setItem(unknownKey(id), action) } catch { /* fail closed in memory */ }
++  }, [unknownKey])
++  const request = useCallback((query: URLSearchParams, init?: RequestInit) => {
++    if (storeCode) query.set('storeCode', storeCode)
++    return apiFetch(`/api/cloud-deferred-sales?${query}`, { ...init,
++      cache: 'no-store', headers: { ...init?.headers, ...(storeCode ? posDeviceHeaders(storeCode) : {}) } })
++  }, [storeCode])
++  const read = useCallback(async (id: string) => {
++    const response = await request(new URLSearchParams({ orderNo: id }))
++    const value = await response.json()
++    if (!response.ok) throw new Error(value.error ?? 'READ_FAILED')
++    setSelected(value as Order)
++    settlementListener.current?.(value.state, value.paymentMethod)
++    let remembered = unknownAction.current
++    try {
++      remembered = sessionStorage.getItem(unknownKey(id)) ?? remembered
++    } catch { /* preserve in-memory uncertainty */ }
++    const terminal = remembered === 'recover'
++      ? value.print?.state === 'PRINTED' || value.print?.reason === 'RECOVERY_FAILED_NOT_CROSSED'
++      : value.state === 'PAID' || value.state === 'CANCELLED'
++    if (terminal) {
++      unknownAction.current = null
++      try { sessionStorage.removeItem(unknownKey(id)) } catch { /* terminal state is authoritative */ }
++    }
++    setUncertain(previous => terminal ? false : previous || Boolean(remembered))
++    setQr(null)
++    return value as Order
++  }, [request, unknownKey])
++  const load = useCallback(async (next: number) => {
++    const response = await request(new URLSearchParams({ page: String(next) }))
++    const value = await response.json()
++    if (!response.ok) throw new Error(value.error ?? 'READ_FAILED')
++    setItems(previous => next === 1 ? value.items : [...previous, ...value.items])
++    setPage(next); setMore(value.hasMore)
++  }, [request])
++  useEffect(() => {
++    if (!open) return
++    setError(null)
++    const promise = orderNo ? read(orderNo) : load(1)
++    void promise.catch(() => setError(t('cloudDeferred.readFailed')))
++    // Locale provider recreates t on parent updates; depend on language,
++    // not its changing function identity, to avoid duplicate fetches.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [open, orderNo, read, load, lang])
++  async function reconcile() {
++    if (inFlight.current || !selected) return
++    setError(null); setBusy(true)
++    try { await read(selected.orderNo) } catch { setError(t('cloudDeferred.readFailed')) } finally { setBusy(false) }
++  }
++  async function mutate(action: string, method?: 'CASH' | 'KHQR') {
++    if (!selected || inFlight.current || uncertain) return
++    if ((method === 'CASH' || action === 'confirm' || action === 'recover' || action === 'cancel') &&
++      !window.confirm(t(action === 'cancel' ? 'cloudDeferred.cancelConfirm' : action === 'recover'
++        ? 'cloudDeferred.recoverConfirm' : 'cloudDeferred.moneyConfirm'))) return
++    inFlight.current = true; setBusy(true); setError(null)
++    try {
++      const response = await request(new URLSearchParams(), { method: 'POST', body: JSON.stringify({
++        action, orderNo: selected.orderNo, paymentMethod: method, paymentId: selected.paymentIntentId,
++        confirmation: action === 'recover' ? 'OPERATOR_CONFIRMED' : undefined, lang,
++      }) })
++      const value = await response.json()
++      if (!response.ok) {
++        if (response.status >= 500 || value.reconcileRequired) { markUnknown(selected.orderNo, action); setError(t('cloudDeferred.unknown')); return }
++        setError(t('cloudDeferred.readFailed')); return
++      }
++      if (value.status === 'PENDING') {
++        setQr({ payload: value.khqrPayload, image: value.khqrImageUrl })
++        setSelected({ ...selected, state: 'PAYMENT_PENDING', paymentIntentId: value.paymentIntentId, paymentMethod: 'KHQR' })
++      } else {
++        await read(selected.orderNo)
++      }
++    } catch { markUnknown(selected.orderNo, action); setError(t('cloudDeferred.unknown')) }
++    finally { inFlight.current = false; setBusy(false) }
++  }
++  return <section style={{ margin: '12px 0', padding: 12, border: '1px solid var(--border, #ddd)', borderRadius: 10, color: 'var(--text)', background: 'var(--card)' }}>
++    {!orderNo && <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>{t('cloudDeferred.title')}</button>}
++    {open && <div>
++      {!selected && <div style={{ marginTop: 8 }}>
++        <input aria-label={t('sale.orderNo')} placeholder={t('sale.orderNo')} value={lookup}
++          onChange={event => setLookup(event.target.value)} />
++        <button type="button" disabled={!lookup.trim() || busy} onClick={() => {
++          void read(lookup.trim()).catch(() => setError(t('cloudDeferred.readFailed')))
++        }}>{t('cloudDeferred.reconcile')}</button>
++      </div>}
++      {!selected && items.map(item => <button key={item.orderNo} type="button" disabled={busy}
++        style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 8 }}
++        onClick={() => { void read(item.orderNo).catch(() => setError(t('cloudDeferred.readFailed'))) }}>
++        {item.orderNo} · {formatMoney(item.totalAmount, item.currencyCode)}
++      </button>)}
++      {!selected && !items.length && <p>{t('cloudDeferred.empty')}</p>}
++      {!selected && more && <button type="button" onClick={() => { void load(page + 1).catch(() => setError(t('cloudDeferred.readFailed'))) }}>{t('records.loadMore')}</button>}
++      {selected && <div>
++        <p style={{ overflowWrap: 'anywhere' }}>{selected.orderNo}</p>
++        {selected.items.map((item, index) => <div key={index}>{item.name} × {item.quantity}{item.unitName ?? ''}</div>)}
++        <p><strong>{formatMoney(selected.totalAmount, selected.currencyCode)}</strong> · {t(`cloudDeferred.${selected.state}`)}</p>
++        {qr && (qr.image ? <img alt="KHQR" src={qr.image} style={{ maxWidth: 220 }} /> : qr.payload ? <QRCode value={qr.payload} size={200} /> : null)}
++        {selected.state === 'UNPAID' && <>
++          <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'CASH')}>{t('sale.paymentCash')}</button>{' '}
++          <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'KHQR')}>KHQR</button>
++        </>}
++        {selected.state === 'PAYMENT_PENDING' && <>
++          {!qr && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('checkout', 'KHQR')}>{t('cloudDeferred.resumeQr')}</button>}
++          {qr && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('confirm')}>{t('sale.khqrConfirmBtn')}</button>}
++        </>}
++        {['UNPAID', 'PAYMENT_PENDING'].includes(selected.state) && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('cancel')}>{t('order.cancelOrder')}</button>}
++        {selected.state === 'PAID' && <p>{t(`cloudDeferred.print${selected.print.state}`)}</p>}
++        {selected.state === 'PAID' && selected.print.state === 'NOT_CROSSED' && <button type="button" disabled={busy || uncertain} onClick={() => void mutate('recover')}>{t('cloudDeferred.recover')}</button>}
++        <button type="button" disabled={busy} onClick={() => void reconcile()}>{t('cloudDeferred.reconcile')}</button>
++        {!orderNo && <button type="button" disabled={busy || uncertain} onClick={() => { setSelected(null); setQr(null); void load(1).catch(() => setError(t('cloudDeferred.readFailed'))) }}>{t('common.back')}</button>}
++      </div>}
++      {error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
++      {uncertain && !error && <p role="alert" style={{ color: 'var(--red)' }}>{t('cloudDeferred.unknown')}</p>}
++    </div>}
++  </section>
++}
+diff --git a/tests/cloud-deferred-sale-postgres.test.ts b/tests/cloud-deferred-sale-postgres.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/cloud-deferred-sale-postgres.test.ts
+@@ -0,0 +1,192 @@
++import assert from 'node:assert/strict'
++import { createHash, randomUUID } from 'node:crypto'
++import { test } from 'node:test'
++
++// Fail before importing any application database client. Never accept a
++// remotely supplied URL or dotenv production credential for this fixture.
++const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid/invalid')
++if (process.env.CLOUD_DEFER_LOCAL_TEST !== '1' || url.hostname !== '127.0.0.1' ||
++  url.pathname !== '/cross_device_defer_test' || url.port !== '55479' || url.search) throw new Error('DISPOSABLE_LOOPBACK_DATABASE_REQUIRED')
++
++test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and original print', async t => {
++  const { prisma } = await import('../lib/prisma')
++  const { settleCloudDeferredSale: settle, confirmCloudDeferredSale: confirm,
++    cancelCloudDeferredSale: cancel, readCloudDeferredSale: read, recoverCloudDeferredFront: recover } = await import('../lib/cloud-deferred-sale')
++  const { canonicalV3OriginalPrintJobId } = await import('../lib/v3-print-operator-status')
++  t.after(async () => prisma.$disconnect())
++  const tenant = await prisma.tenant.create({ data: { name: 'DEFER isolated fixture' } })
++  const store = await prisma.store.create({ data: { tenantId: tenant.id, code: randomUUID(), name: 'DEFER test' } })
++  const peer = await prisma.store.create({ data: { tenantId: tenant.id, code: randomUUID(), name: 'Other store' } })
++  const owner = await prisma.user.create({ data: { tenantId: tenant.id, role: 'OWNER', username: randomUUID(), displayName: 'Owner' } })
++  const staff = await prisma.user.create({ data: { tenantId: tenant.id, role: 'STAFF', username: randomUUID(), displayName: 'Staff' } })
++  await prisma.userStoreRole.createMany({ data: [
++    { tenantId: tenant.id, storeId: store.id, userId: owner.id, role: 'OWNER' },
++    { tenantId: tenant.id, storeId: peer.id, userId: owner.id, role: 'OWNER' },
++    { tenantId: tenant.id, storeId: store.id, userId: staff.id, role: 'STAFF' },
++  ] })
++  const actor = { tenantId: tenant.id, storeId: store.id, userId: owner.id, role: 'OWNER' as const }
++  await prisma.v3PrintControlPlane.create({ data: { tenantId: tenant.id, storeId: store.id, mode: 'V3_ACTIVE' } })
++  const config = await prisma.merchantPaymentConfig.create({ data: {
++    tenantId: tenant.id, storeId: store.id, khqrImageUrl: 'data:image/png;base64,fixture',
++  } })
++  const make = async (overrides: object = {}) => {
++    const orderNo = `S-TEST-${randomUUID()}`
++    return prisma.saleRecord.create({ data: { tenantId: tenant.id, storeId: store.id, operatorUserId: owner.id,
++      orderNo, recordNo: orderNo, saleType: 'SALE', status: 'PENDING_PAYMENT', barcode: 'case',
++      productNameSnapshot: 'NESCAFE case', unitPrice: 15, quantity: 30, lineAmount: 15,
++      sellingQuantity: 1, sellingConversionFactor: 30, sellingUnitType: 'AUX', sellingUnitNameSnapshot: 'case',
++      ...overrides } })
++  }
++  const rejects = async (action: Promise<unknown>, code: string) => assert.rejects(action, (e: unknown) =>
++    e instanceof Error && 'code' in e && e.code === code)
++  let cashOrder: Awaited<ReturnType<typeof make>>
++  await t.test('eight concurrent phone/desktop-equivalent callers yield one PI, sale transition and FRONT', async () => {
++    cashOrder = await make()
++    const calls = await Promise.all(Array.from({ length: 8 }, () => settle(prisma, actor, cashOrder.orderNo!, 'CASH')))
++    assert.equal(new Set(calls.map(x => x.paymentIntentId)).size, 1)
++    assert.equal(calls.filter(x => !x.replayed).length, 1)
++    assert.ok(calls.every(x => x.status === 'PAID'))
++    assert.equal(await prisma.paymentIntent.count({ where: { orderNo: cashOrder.orderNo! } }), 1)
++    assert.equal(await prisma.saleRecord.count({ where: { orderNo: cashOrder.orderNo } }), 1)
++    const jobs = await prisma.eshopTrayPrintJob.findMany({ where: { storeId: store.id } })
++    assert.equal(jobs.length, 1)
++    assert.equal(jobs[0].idempotencyKey, canonicalV3OriginalPrintJobId(cashOrder.orderNo!, 'FRONT'))
++    assert.equal(jobs[0].schemaVersion, 3)
++    const payload = jobs[0].payload as any
++    assert.equal(payload.networkRequest.mode, 'FRONT_ONLY')
++    assert.equal(payload.role, 'FRONT')
++    assert.deepEqual(payload.networkRequest.order.items[0], { name: 'NESCAFE case', spec: 'case', qty: 1, price: 15, lineAmount: 15 })
++    assert.equal((await read(prisma, actor, cashOrder.orderNo!)).state, 'PAID')
++  })
++  await t.test('different method cannot replace an existing intent', async () => {
++    await rejects(settle(prisma, actor, cashOrder.orderNo!, 'KHQR'), 'PAYMENT_METHOD_CONFLICT')
++    await rejects(cancel(prisma, actor, cashOrder.orderNo!), 'ALREADY_PAID')
++  })
++  await t.test('KHQR pending is resumable with same static image; confirm and replay create one FRONT', async () => {
++    const order = await make()
++    const first = await settle(prisma, actor, order.orderNo!, 'KHQR')
++    assert.equal(first.status, 'PENDING')
++    assert.equal(first.print.state, 'NOT_PAID')
++    const resumed = await settle(prisma, actor, order.orderNo!, 'KHQR')
++    assert.equal(resumed.paymentIntentId, first.paymentIntentId)
++    assert.equal(resumed.khqrImageUrl, config.khqrImageUrl)
++    const completed = await Promise.all(Array.from({ length: 4 }, () => confirm(prisma, actor, order.orderNo!, first.paymentIntentId)))
++    assert.equal(completed.filter(x => !x.replayed).length, 1)
++    assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(order.orderNo!, 'FRONT') } }), 1)
++  })
++  await t.test('checkout versus cancel has exactly one consistent winner', async () => {
++    const order = await make()
++    await Promise.allSettled([settle(prisma, actor, order.orderNo!, 'CASH'), cancel(prisma, actor, order.orderNo!)])
++    const result = await read(prisma, actor, order.orderNo!)
++    assert.ok(['PAID', 'CANCELLED'].includes(result.state))
++    const payment = await prisma.paymentIntent.findUnique({ where: { orderNo: order.orderNo! } })
++    assert.equal(payment?.status ?? 'CANCELLED', result.state)
++  })
++  await t.test('CASH versus KHQR and KHQR confirm versus cancel are serialized', async () => {
++    const order = await make()
++    await Promise.allSettled([settle(prisma, actor, order.orderNo!, 'CASH'), settle(prisma, actor, order.orderNo!, 'KHQR')])
++    assert.equal(await prisma.paymentIntent.count({ where: { orderNo: order.orderNo! } }), 1)
++    const second = await make()
++    const pending = await settle(prisma, actor, second.orderNo!, 'KHQR')
++    await Promise.allSettled([confirm(prisma, actor, second.orderNo!, pending.paymentIntentId), cancel(prisma, actor, second.orderNo!)])
++    const state = await read(prisma, actor, second.orderNo!)
++    assert.ok(['PAID', 'CANCELLED'].includes(state.state))
++    const payment = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: pending.paymentIntentId } })
++    assert.equal(payment.status, state.state)
++    assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(second.orderNo!, 'FRONT') } }), state.state === 'PAID' ? 1 : 0)
++  })
++  await t.test('STAFF cannot see/settle another creator; cross-store and cross-tenant denied', async () => {
++    const order = await make()
++    await rejects(settle(prisma, { ...actor, userId: staff.id, role: 'STAFF' }, order.orderNo!, 'CASH'), 'NOT_FOUND')
++    await rejects(settle(prisma, { ...actor, storeId: peer.id }, order.orderNo!, 'CASH'), 'NOT_FOUND')
++    await rejects(settle(prisma, { ...actor, tenantId: randomUUID() }, order.orderNo!, 'CASH'), 'NOT_FOUND')
++    const own = await make({ operatorUserId: staff.id })
++    assert.equal((await settle(prisma, { ...actor, userId: staff.id, role: 'STAFF' }, own.orderNo!, 'CASH')).status, 'PAID')
++  })
++  await t.test('offline, refund, H5 and mixed-state orders fail closed', async () => {
++    for (const fields of [{ offlineOrderId: randomUUID() }, { source: 'CASHIER_OFFLINE' }, { saleType: 'REFUND' }]) {
++      const row = await make(fields)
++      await rejects(settle(prisma, actor, row.orderNo!, 'CASH'), 'NOT_CLOUD_DEFERRED')
++    }
++    const h5 = await make()
++    await prisma.customerOrder.create({ data: { tenantId: tenant.id, storeId: store.id, storeCode: store.code,
++      orderNo: h5.orderNo!, itemsJson: '[]', totalAmount: 15 } })
++    await rejects(settle(prisma, actor, h5.orderNo!, 'CASH'), 'NOT_CLOUD_DEFERRED')
++    const table = await prisma.diningTable.create({ data: { tenantId: tenant.id, storeId: store.id, name: randomUUID() } })
++    const meal = await prisma.diningMeal.create({ data: { tenantId: tenant.id, storeId: store.id, tableId: table.id,
++      guestCount: 1, openedByUserId: owner.id, openRequestKey: randomUUID(), openRequestDigest: '0'.repeat(64) } })
++    const batch = await prisma.diningBatch.create({ data: { tenantId: tenant.id, storeId: store.id, mealId: meal.id,
++      seq: 1, kind: 'ORDER', requestKey: randomUUID(), requestDigest: '0'.repeat(64), operatorUserId: owner.id } })
++    const dining = await make({ diningBatchId: batch.id })
++    await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'NOT_CLOUD_DEFERRED')
++    const order = await make()
++    await prisma.saleRecord.create({ data: { ...order, id: undefined, recordNo: randomUUID(), status: 'COMPLETED' } })
++    await rejects(settle(prisma, actor, order.orderNo!, 'CASH'), 'DEFER_ORIGIN_UNPROVEN')
++  })
++  await t.test('print insertion failure rolls back PI, ledger transition and audit together', async () => {
++    const order = await make()
++    const broken = { $transaction: <T,>(fn: (tx: any) => Promise<T>) => prisma.$transaction(tx => fn(new Proxy(tx, {
++      get(target, key) { if (key === 'eshopTrayPrintJob') return new Proxy(target.eshopTrayPrintJob, {
++        get(model, method) { if (method === 'create') return async () => { throw new Error('INJECTED_PRINT_FAILURE') }; return Reflect.get(model, method) },
++      }); return Reflect.get(target, key) },
++    }))) }
++    await assert.rejects(settle(broken, actor, order.orderNo!, 'CASH'), /INJECTED_PRINT_FAILURE/)
++    assert.equal(await prisma.paymentIntent.count({ where: { orderNo: order.orderNo! } }), 0)
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: order.id } })).status, 'PENDING_PAYMENT')
++    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo } }), 0)
++  })
++  await t.test('lost successful response reconciles by GET; a paid replay never creates absent historical print', async () => {
++    const order = await make()
++    await prisma.v3PrintControlPlane.update({ where: { storeId: store.id }, data: { mode: 'V2_ACTIVE' } })
++    const paid = await settle(prisma, actor, order.orderNo!, 'CASH')
++    assert.equal(paid.print.reason, 'V3_NOT_ACTIVE')
++    await prisma.v3PrintControlPlane.update({ where: { storeId: store.id }, data: { mode: 'V3_ACTIVE' } })
++    const reconciled = await read(prisma, actor, order.orderNo!)
++    assert.equal(reconciled.state, 'PAID')
++    const replay = await settle(prisma, actor, order.orderNo!, 'CASH')
++    assert.equal(replay.print.reason, 'HISTORICAL_PRINT_EVIDENCE_REQUIRED')
++    assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(order.orderNo!, 'FRONT') } }), 0)
++    await rejects(recover(prisma, actor, order.orderNo!), 'FIRST_PRINT_EVIDENCE_REQUIRED')
++  })
++  await t.test('historical recovery requires known NOT_CROSSED and sealed original bytes, deduped across callers', async () => {
++    const order = await make()
++    const paid = await settle(prisma, actor, order.orderNo!, 'CASH')
++    assert.equal(paid.print.state, 'QUEUED')
++    await rejects(recover(prisma, actor, order.orderNo!), 'FIRST_PRINT_EVIDENCE_REQUIRED')
++    const original = await prisma.eshopTrayPrintJob.findUniqueOrThrow({ where: { id: paid.print.jobId! } })
++    const bytes = Buffer.from([27, 64, 10])
++    const payload = { schemaVersion: 3, printJobId: original.idempotencyKey, source: 'CLOUD_H5', role: 'FRONT',
++      payloadKind: 'RAW_BYTES', orderNo: order.orderNo!, rendererVersion: 'fixture-only', payloadBase64: bytes.toString('base64'),
++      byteLength: bytes.length, payloadHash: createHash('sha256').update(bytes).digest('hex') }
++    await prisma.eshopTrayPrintJob.update({ where: { id: original.id }, data: { status: 'FAILED', completedAt: new Date(),
++      resultStatus: 'CROSSING_UNKNOWN', resultCode: 'V3:fixture:1:1:CROSSING_UNKNOWN', effectBoundary: 'CROSSING_UNKNOWN' } })
++    await rejects(recover(prisma, actor, order.orderNo!), 'FIRST_PRINT_EVIDENCE_REQUIRED')
++    await prisma.eshopTrayPrintJob.update({ where: { id: original.id }, data: {
++      resultStatus: 'FAILED_NOT_CROSSED', resultCode: 'V3:fixture:1:1:FAILED_NOT_CROSSED', effectBoundary: 'NOT_CROSSED' } })
++    assert.equal((await read(prisma, actor, order.orderNo!)).print.reason, 'SEALED_PRINT_BYTES_REQUIRED')
++    await rejects(recover(prisma, actor, order.orderNo!), 'SEALED_PRINT_BYTES_REQUIRED')
++    await prisma.eshopTrayPrintJob.update({ where: { id: original.id }, data: { payload,
++      requestHash: createHash('sha256').update(JSON.stringify(payload)).digest('hex'),
++      resultStatus: 'FAILED_NOT_CROSSED', resultCode: 'V3:fixture:1:1:FAILED_NOT_CROSSED', effectBoundary: 'NOT_CROSSED' } })
++    await prisma.eshopTrayPrintJob.update({ where: { id: original.id }, data: { requestHash: '0'.repeat(64) } })
++    await rejects(recover(prisma, actor, order.orderNo!), 'SEALED_PRINT_BYTES_REQUIRED')
++    await prisma.eshopTrayPrintJob.update({ where: { id: original.id }, data: {
++      requestHash: createHash('sha256').update(JSON.stringify(payload)).digest('hex') } })
++    const results = await Promise.all(Array.from({ length: 4 }, () => recover(prisma, actor, order.orderNo!)))
++    assert.equal(results.filter(r => r.created).length, 1)
++    assert.equal(new Set(results.map(r => r.jobId)).size, 1)
++    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo!, actionType: 'V3_PRINT_MANUAL_REPRINT_REQUESTED' } }), 1)
++    assert.equal((await prisma.eshopTrayPrintJob.findUniqueOrThrow({ where: { id: original.id } })).effectBoundary, 'NOT_CROSSED')
++  })
++  await t.test('legacy KHQR confirmation retains DEFER proof and does not queue an expired original', async () => {
++    const order = await make()
++    const intent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
++      operatorUserId: owner.id, orderNo: order.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING',
++      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
++    const result = await confirm(prisma, actor, order.orderNo!, intent.id)
++    assert.equal(result.print.reason, 'PRINT_ORIGIN_EXPIRED')
++    assert.equal((await read(prisma, actor, order.orderNo!)).state, 'PAID')
++    assert.equal((await confirm(prisma, actor, order.orderNo!, intent.id)).replayed, true)
++    assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(order.orderNo!, 'FRONT') } }), 0)
++  })
++})
+diff --git a/tests/cloud-deferred-sale/browser.mjs b/tests/cloud-deferred-sale/browser.mjs
+new file mode 100644
+--- /dev/null
++++ b/tests/cloud-deferred-sale/browser.mjs
+@@ -0,0 +1,75 @@
++import assert from 'node:assert/strict'
++import fs from 'node:fs'
++import { chromium, devices } from '@playwright/test'
++import pg from 'pg'
++const base = 'http://127.0.0.1:3109'
++if (process.env.CLOUD_DEFER_LOCAL_TEST !== '1' || process.env.DATABASE_URL !== 'postgresql://jason@127.0.0.1:55479/cross_device_defer_test') throw new Error('DISPOSABLE_LOOPBACK_REQUIRED')
++const fixture = JSON.parse(fs.readFileSync('/private/tmp/es-cross-device-browser-fixture.json', 'utf8'))
++const browser = await chromium.launch({headless:true})
++const results=[]
++const db=new pg.Client({connectionString:process.env.DATABASE_URL});await db.connect()
++try {
++ const phone=await browser.newContext({...devices['iPhone 13']})
++ await phone.addCookies([{name:'auth-session',value:fixture.cookie,url:base}])
++ const page=await phone.newPage();page.setDefaultTimeout(12000);page.on('dialog',d=>d.accept())
++ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',async r=>{if(r.url().includes('/api/cloud-deferred-sales')){const b=await r.json().catch(()=>({}));console.log('cloud API',r.request().method(),r.status(),b.error??b.state??b.status??'list')}})
++ await page.goto(base+'/sale');console.log('phone opened');await page.getByRole('button',{name:'手动输入商品码 / 条码 ▼',exact:true}).click()
++ await page.getByPlaceholder('商品条码 / 名称').fill('08992696529823')
++ await page.getByPlaceholder('商品条码 / 名称').press('Enter')
++ const draftMirror=page.waitForResponse(r=>r.url().endsWith('/api/pos/session/update')&&r.request().method()==='POST');await page.getByRole('button',{name:'+ 加入本单',exact:true}).click();assert.equal((await draftMirror).status(),200)
++ const createdResponse=page.waitForResponse(r=>r.url().endsWith('/api/sales')&&r.request().method()==='POST');await page.getByRole('button',{name:'先挂单',exact:true}).click();const cr=await createdResponse;assert.equal(cr.status(),201);const first=(await cr.json()).orderNo;console.log('phone DEFER created')
++ await page.getByRole('button',{name:'立即结账',exact:true}).click();console.log('immediate panel opened')
++ const immediate=page.locator('section').filter({hasText:first}).last()
++ const completedMirror=page.waitForResponse(r=>r.url().endsWith('/api/pos/session/complete')&&r.request().method()==='POST');await immediate.getByRole('button',{name:'现金收款',exact:true}).click();assert.equal((await completedMirror).status(),200);await page.screenshot({path:'/private/tmp/es-cross-device-phone-debug.png',fullPage:true});console.log('phone action text',await immediate.innerText())
++ await page.getByText('前台小票已入队，请核对实体出纸',{exact:true}).waitFor()
++ assert.equal(await page.getByText('已挂单',{exact:true}).count(),0);await page.screenshot({path:'/private/tmp/es-cross-device-phone.png',fullPage:true})
++ const mirror=await db.query('SELECT status,"orderNo","paymentMethod" FROM "PosSession" WHERE "storeId"=$1',[fixture.storeId])
++ assert.equal(mirror.rows[0].status,'COMPLETED');assert.equal(mirror.rows[0].orderNo,first);assert.equal(mirror.rows[0].paymentMethod,'CASH')
++ results.push('phone UI creates AUX DEFER; immediate checkout reaches shared payment; original FRONT queued; customer-display mirror completed')
++ const repeated=await phone.request.post(base+'/api/orders/'+encodeURIComponent(first)+'/checkout',{data:{paymentMethod:'CASH'}})
++ assert.equal(repeated.status(),200);assert.equal((await repeated.json()).replayed,true)
++ const next=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
++ assert.equal(next.status(),201);const second=(await next.json()).orderNo
++ const desktop=await browser.newContext({viewport:{width:1440,height:1000}})
++ await desktop.addCookies([{name:'auth-session',value:fixture.cookie,url:base}])
++ await desktop.addInitScript(code=>sessionStorage.setItem('cashier:desktopOperatorSelection:'+code,'ACCOUNT'),fixture.storeCode)
++ const pc=await desktop.newPage();pc.setDefaultTimeout(12000);pc.on('dialog',d=>d.accept());pc.on('pageerror',e=>errors.push(e.message))
++ await pc.goto(base+'/desktop/pos?mode=pos&storeCode='+encodeURIComponent(fixture.storeCode));console.log('desktop opened')
++ const short='#'+second.split('-').at(-1)
++ const label=pc.getByText(short,{exact:true}).first();await label.waitFor({timeout:15000})
++ await label.locator('..').locator('..').getByRole('button').click()
++ const panel=pc.locator('section').filter({hasText:second}).last()
++ await panel.getByRole('button',{name:'现金收款',exact:true}).click()
++ await pc.getByText('前台小票已入队，请核对实体出纸',{exact:true}).waitFor()
++ assert.equal(await pc.getByText('待收款',{exact:true}).count(),0);await pc.screenshot({path:'/private/tmp/es-cross-device-desktop.png',fullPage:true})
++ results.push('desktop original hold detail uses same settlement and FRONT; no cart restoration')
++ for(const orderNo of [first,second]){
++  const rows=await db.query('SELECT s.status,s.quantity,s."sellingQuantity",p.status AS payment,p.amount FROM "SaleRecord" s JOIN "PaymentIntent" p ON p."orderNo"=s."orderNo" WHERE s."orderNo"=$1',[orderNo])
++  assert.equal(rows.rows.length,1);assert.equal(rows.rows[0].status,'COMPLETED');assert.equal(rows.rows[0].payment,'PAID');assert.equal(Number(rows.rows[0].quantity),30);assert.equal(Number(rows.rows[0].sellingQuantity),1);assert.equal(Number(rows.rows[0].amount),15)
++  const jobs=await db.query('SELECT count(*)::int AS n FROM "EshopTrayPrintJob" WHERE "storeId"=$1 AND payload::text LIKE $2',[fixture.storeId,'%'+orderNo+'%']);assert.equal(jobs.rows[0].n,1)
++ }
++ const forged=await browser.newContext();const denial=await forged.request.get(base+'/api/cloud-deferred-sales?storeCode='+fixture.storeCode,{headers:{'x-tenant-id':fixture.tenantId,'x-user-id':fixture.userId,'x-store-id':fixture.storeId,'x-role':'OWNER'}})
++ assert.equal(denial.status(),401);results.push('production-mode dev-header forgery denied')
++
++ const evil=await phone.request.post(base+'/api/cloud-deferred-sales',{headers:{origin:'https://untrusted.example'},data:{action:'checkout',orderNo:first,paymentMethod:'CASH'}})
++ assert.equal(evil.status(),403);results.push('cross-origin mutation denied')
++ const thirdResponse=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
++ assert.equal(thirdResponse.status(),201);const third=(await thirdResponse.json()).orderNo
++ await page.goto(base+'/sale');await page.getByRole('button',{name:'待收款挂单',exact:true}).click()
++ await page.locator('section input').fill(third);await page.getByRole('button',{name:'核对原单状态',exact:true}).click()
++ await page.route('**/api/cloud-deferred-sales?*',async route=>{if(route.request().method()==='POST')await route.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'OUTCOME_UNKNOWN',reconcileRequired:true})});else await route.continue()})
++ await page.getByRole('button',{name:'现金收款',exact:true}).click()
++ await page.getByText('结果尚未确认，请先核对原订单，勿重复收款或提交',{exact:true}).waitFor()
++ await page.getByRole('button',{name:'核对原单状态',exact:true}).click()
++ assert.equal(await page.getByRole('button',{name:'现金收款',exact:true}).isDisabled(),true)
++ await page.unroute('**/api/cloud-deferred-sales?*');await page.reload()
++ await page.getByRole('button',{name:'待收款挂单',exact:true}).click();await page.locator('section input').fill(third)
++ await page.getByRole('button',{name:'核对原单状态',exact:true}).click();await page.getByText('结果尚未确认，请先核对原订单，勿重复收款或提交',{exact:true}).waitFor()
++ assert.equal(await page.getByRole('button',{name:'现金收款',exact:true}).isDisabled(),true)
++ const unknown=await db.query('SELECT count(*)::int AS n FROM "PaymentIntent" WHERE "orderNo"=$1',[third]);assert.equal(unknown.rows[0].n,0)
++ results.push('UNKNOWN nonterminal reconciliation and same-session remount preserve write lock')
++
++ assert.deepEqual(errors,[])
++ fs.writeFileSync('/private/tmp/es-cross-device-browser-result.json',JSON.stringify({status:'PASS',results,physicalPrint:'NOT_PERFORMED',production:'NOT_ACCESSED'},null,2))
++ console.log(JSON.stringify({status:'PASS',results}))
++} finally {await browser.close();await db.end()}
+diff --git a/tests/cloud-deferred-sale/seed.ts b/tests/cloud-deferred-sale/seed.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/cloud-deferred-sale/seed.ts
+@@ -0,0 +1,17 @@
++import { writeFileSync } from 'node:fs'
++import { randomUUID } from 'node:crypto'
++if (process.env.CLOUD_DEFER_LOCAL_TEST !== '1' || process.env.DATABASE_URL !== 'postgresql://jason@127.0.0.1:55479/cross_device_defer_test') throw new Error('DISPOSABLE_LOOPBACK_REQUIRED')
++async function main() {
++const { prisma } = await import('../../lib/prisma')
++const { signSession } = await import('../../lib/session')
++const tenant=await prisma.tenant.create({data:{name:'Browser isolated DEFER'}})
++const store=await prisma.store.create({data:{tenantId:tenant.id,name:'LOCAL DEFER FIXTURE',code:'LOCAL-'+randomUUID(),checkoutMode:'DEFERRED_PAYMENT',businessType:'RETAIL'}})
++const owner=await prisma.user.create({data:{tenantId:tenant.id,username:randomUUID(),displayName:'Local Owner',role:'OWNER'}})
++await prisma.userStoreRole.create({data:{tenantId:tenant.id,storeId:store.id,userId:owner.id,role:'OWNER'}})
++await prisma.product.create({data:{tenantId:tenant.id,barcode:'8992696529816',name:'LOCAL NESCAFE',sellPrice:0.75,mainUnitName:'罐',auxEnabled:true,auxBarcode:'08992696529823',auxUnitName:'箱',auxConversionFactor:30,auxSellPrice:15}})
++await prisma.v3PrintControlPlane.create({data:{tenantId:tenant.id,storeId:store.id,mode:'V3_ACTIVE'}})
++const cookie=signSession({tenantId:tenant.id,storeId:store.id,userId:owner.id,role:'OWNER'})
++writeFileSync('/private/tmp/es-cross-device-browser-fixture.json',JSON.stringify({tenantId:tenant.id,storeId:store.id,storeCode:store.code,userId:owner.id,cookie}))
++await prisma.$disconnect(); console.log('Disposable local browser fixture created')
++}
++void main()
+diff --git a/app/api/cashier/pending-orders/route.ts b/app/api/cashier/pending-orders/route.ts
+--- a/app/api/cashier/pending-orders/route.ts
++++ b/app/api/cashier/pending-orders/route.ts
+@@ -49,6 +49,7 @@
+       storeId: store.id,
+       saleType: 'SALE',
+       status: 'PENDING_PAYMENT',
++      diningBatchId: null, offlineOrderId: null, source: null,
+       orderNo: { not: null },
+     },
+     orderBy: { createdAt: 'asc' },
+diff --git a/app/api/cloud-deferred-sales/route.ts b/app/api/cloud-deferred-sales/route.ts
+new file mode 100644
+--- /dev/null
++++ b/app/api/cloud-deferred-sales/route.ts
+@@ -0,0 +1,5 @@
++import type { NextRequest } from 'next/server'
++import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
++export const dynamic = 'force-dynamic'
++export const GET = (req: NextRequest) => cloudDeferredRequest(req)
++export const POST = (req: NextRequest) => cloudDeferredRequest(req)
+diff --git a/app/api/orders/[orderNo]/cancel/route.ts b/app/api/orders/[orderNo]/cancel/route.ts
+--- a/app/api/orders/[orderNo]/cancel/route.ts
++++ b/app/api/orders/[orderNo]/cancel/route.ts
+@@ -1,3 +1,4 @@
++import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
+ import { after, NextRequest, NextResponse } from 'next/server'
+ import { prisma } from '@/lib/prisma'
+ import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
+@@ -41,6 +42,12 @@
+       { error: 'DINING_VOID_REQUIRED', message: '堂食菜品请从堂食页面整行退菜' },
+       { status: 409 },
+     )
++  }
++
++  const cloudRows = await prisma.saleRecord.findMany({ where: { tenantId: ctx.tenantId, orderNo },
++    select: { source: true, offlineOrderId: true, diningBatchId: true } })
++  if (cloudRows.length && cloudRows.every(row => row.source === null && row.offlineOrderId === null && row.diningBatchId === null)) {
++    return cloudDeferredRequest(req, { action: 'cancel', orderNo })
+   }
+ 
+   const storeId = records[0].storeId
+diff --git a/app/api/orders/[orderNo]/checkout/route.ts b/app/api/orders/[orderNo]/checkout/route.ts
+--- a/app/api/orders/[orderNo]/checkout/route.ts
++++ b/app/api/orders/[orderNo]/checkout/route.ts
+@@ -1,191 +1,8 @@
+-import { after, NextRequest, NextResponse } from 'next/server'
+-import { Prisma } from '@prisma/client'
+-import { prisma } from '@/lib/prisma'
+-import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
+-import { inventoryDisplayedCurrency, recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'
+-import { getContext } from '@/lib/context'
+-import { generateKhqrPayload } from '@/lib/khqr'
+-import { findKhqrConfig, type MerchantKhqrConfig } from '@/lib/merchant-config'
+-import { isKhqrSupportedCurrency } from '@/lib/currency'
+-import { notifyCashierGateway } from '@/lib/cashier-realtime-notify'
++import { NextRequest } from 'next/server'
++import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
+ 
+-/**
+- * POST /api/orders/:orderNo/checkout
+- *
+- * 将 PENDING_PAYMENT（挂单）订单转入收款流程：
+- *  - CASH  → 创建 PaymentIntent(PAID)，SaleRecord → COMPLETED，即时完成
+- *  - KHQR  → 创建 PaymentIntent(PENDING)，SaleRecord 保持 PENDING_PAYMENT 直到
+- *            /api/payments/:id/confirm 调用后才更新为 COMPLETED
+- *
+- * 适用：DEFERRED_PAYMENT 门店，店员先挂单、后结账场景。
+- */
+-export async function POST(
+-  req: NextRequest,
+-  { params }: { params: Promise<{ orderNo: string }> },
+-) {
+-  const ctx = await getContext(req)
+-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
+-
++/** Ordinary cloud DEFER only: no cart reconstruction or second sales write. */
++export async function POST(req: NextRequest, { params }: { params: Promise<{ orderNo: string }> }) {
+   const { orderNo } = await params
+-
+-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+-  let body: any
+-  try {
+-    body = await req.json()
+-  } catch {
+-    return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 })
+-  }
+-
+-  const { paymentMethod = 'CASH' } = body as { paymentMethod?: 'CASH' | 'KHQR' }
+-
+-  if (paymentMethod !== 'CASH' && paymentMethod !== 'KHQR') {
+-    return NextResponse.json(
+-      { error: 'VALIDATION_ERROR', message: 'paymentMethod must be CASH or KHQR' },
+-      { status: 400 },
+-    )
+-  }
+-
+-  const tenantScope = { tenantId: ctx.tenantId, ...(ctx.role === 'STAFF' ? { storeId: ctx.storeId } : {}) }
+-  // Verify PENDING_PAYMENT records exist for this order
+-  const records = await prisma.saleRecord.findMany({
+-    where: { orderNo, ...tenantScope, status: 'PENDING_PAYMENT' },
+-  })
+-
+-  if (records.length === 0) {
+-    return NextResponse.json(
+-      { error: 'NOT_FOUND', message: 'No pending payment records found for this order' },
+-      { status: 404 },
+-    )
+-  }
+-
+-  // Dining bills share SaleRecord but must settle through the dining meal
+-  // state machine. The legacy order checkout must never create a second
+-  // PaymentIntent or bypass batch/void/print invariants.
+-  if (records.some((record) => record.diningBatchId)) {
+-    return NextResponse.json(
+-      { error: 'DINING_CHECKOUT_REQUIRED', message: '堂食账单请从堂食页面整桌结账' },
+-      { status: 409 },
+-    )
+-  }
+-
+-  const storeId = records[0].storeId
+-  if (records.some((record) => record.storeId !== storeId)) return NextResponse.json({ error: 'INVALID_ORDER_SCOPE' }, { status: 409 })
+-  const scope = { orderNo, tenantId: ctx.tenantId, storeId }
+-  const paymentScope = { orderNo, tenantId: ctx.tenantId }
+-  const totalAmount = records.reduce((sum, r) => sum + r.lineAmount.toNumber(), 0)
+-
+-  // Prepare KHQR outside the transaction. A locked replay of an existing
+-  // intent takes precedence even if the store can no longer create one.
+-  let khqrConfig: MerchantKhqrConfig | null = null
+-  let khqrUnavailable: { status: number; error: string; message?: string } | null = null
+-  if (paymentMethod === 'KHQR') {
+-    const store = await prisma.store.findFirst({
+-      where: { id: storeId, tenantId: ctx.tenantId, status: 'ACTIVE' },
+-      select: { currencyCode: true },
+-    })
+-    if (!store) {
+-      khqrUnavailable = { status: 404, error: 'STORE_NOT_FOUND' }
+-    } else if (!isKhqrSupportedCurrency(store.currencyCode)) {
+-      khqrUnavailable = { status: 422, error: 'KHQR_UNSUPPORTED_CURRENCY', message: '当前门店货币不支持 KHQR，请使用现金收款' }
+-    } else {
+-      khqrConfig = await findKhqrConfig(ctx.tenantId, storeId)
+-      if (!khqrConfig) {
+-        khqrUnavailable = { status: 422, error: 'KHQR_NOT_CONFIGURED', message: '当前门店未配置 KHQR 收款，请联系老板' }
+-      }
+-    }
+-  }
+-
+-  try {
+-    const result = await prisma.$transaction(async (tx) => {
+-      await lockOrderSettlement(tx, ctx.tenantId, orderNo)
+-      if (await orderRecordStore(tx, scope) !== storeId) return { kind: 'CHANGED' as const }
+-      const prior = await tx.paymentIntent.findFirst({ where: paymentScope })
+-      if (prior) return { kind: 'REPLAY' as const, intent: prior }
+-      if (khqrUnavailable) return { kind: 'KHQR_UNAVAILABLE' as const, failure: khqrUnavailable }
+-      const pending = await tx.saleRecord.count({ where: { ...scope, status: 'PENDING_PAYMENT' } })
+-      if (pending !== records.length) return { kind: 'CHANGED' as const }
+-
+-      const khqrPayload =
+-        paymentMethod === 'KHQR' && khqrConfig
+-          ? generateKhqrPayload({ amount: totalAmount, orderNo, config: khqrConfig })
+-          : null
+-
+-      const store = await tx.store.findFirstOrThrow({
+-        where: { id: storeId, tenantId: ctx.tenantId },
+-        select: { currencyCode: true },
+-      })
+-      await recordInventoryOrderCurrency(tx, {
+-        tenantId: ctx.tenantId, storeId, kind: 'POS_PAYMENT',
+-        currencyCode: khqrConfig?.currency ?? inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+-      })
+-      const intent = await tx.paymentIntent.create({
+-        data: {
+-          tenantId: ctx.tenantId,
+-          storeId,
+-          operatorUserId: ctx.userId,
+-          orderNo,
+-          paymentMethod: paymentMethod as 'CASH' | 'KHQR',
+-          status: paymentMethod === 'CASH' ? 'PAID' : 'PENDING',
+-          amount: totalAmount,
+-          khqrPayload,
+-          provider: khqrConfig?.provider ?? null,
+-          merchantConfigId: khqrConfig?.id ?? null,
+-          paidAt: paymentMethod === 'CASH' ? new Date() : null,
+-        },
+-      })
+-
+-      // CASH: immediately mark records as COMPLETED
+-      if (paymentMethod === 'CASH') {
+-        await tx.saleRecord.updateMany({
+-          where: { ...scope, status: 'PENDING_PAYMENT' },
+-          data: { status: 'COMPLETED' },
+-        })
+-      }
+-      // KHQR: records remain PENDING_PAYMENT until /api/payments/:id/confirm
+-
+-      return { kind: 'CHECKED_OUT' as const, intent }
+-    })
+-    if (result.kind === 'CHANGED') return NextResponse.json({ error: 'ORDER_STATE_CHANGED' }, { status: 409 })
+-    if (result.kind === 'KHQR_UNAVAILABLE') {
+-      const { status, ...failure } = result.failure
+-      return NextResponse.json(failure, { status })
+-    }
+-    const pi = result.intent
+-    if (result.kind === 'REPLAY') {
+-      return NextResponse.json({ error: 'ALREADY_CHECKED_OUT', paymentIntentId: pi.id, status: pi.status }, { status: 409 })
+-    }
+-
+-    if (paymentMethod === 'CASH') {
+-      after(() => notifyCashierGateway({
+-        tenantId: records[0].tenantId,
+-        storeId: records[0].storeId,
+-        type: 'pending_orders_changed',
+-      }))
+-    }
+-
+-    return NextResponse.json(
+-      {
+-        orderNo,
+-        totalAmount,
+-        paymentMethod,
+-        paymentIntentId: pi.id,
+-        khqrPayload: pi.khqrPayload,
+-        khqrImageUrl: khqrConfig?.khqrImageUrl ?? null,
+-        status: pi.status,
+-      },
+-      { status: 201 },
+-    )
+-  } catch (err) {
+-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+-      const committed = await prisma.paymentIntent.findFirst({ where: paymentScope })
+-      if (committed && (ctx.role === 'OWNER' || committed.storeId === storeId)) {
+-        return NextResponse.json(
+-          { error: 'ALREADY_CHECKED_OUT', paymentIntentId: committed.id, status: committed.status },
+-          { status: 409 },
+-        )
+-      }
+-    }
+-    console.error('[POST /api/orders/checkout]', err)
+-    return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
+-  }
++  return cloudDeferredRequest(req, { action: 'checkout', orderNo })
+ }
+diff --git a/app/api/payments/[paymentId]/cancel/route.ts b/app/api/payments/[paymentId]/cancel/route.ts
+--- a/app/api/payments/[paymentId]/cancel/route.ts
++++ b/app/api/payments/[paymentId]/cancel/route.ts
+@@ -1,3 +1,4 @@
++import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
+ import { after, NextRequest, NextResponse } from 'next/server'
+ import { prisma } from '@/lib/prisma'
+ import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
+@@ -24,6 +25,15 @@
+ 
+   if (!pi) {
+     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
++  }
++
++  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, storeId: pi.storeId, orderNo: pi.orderNo },
++    select: { status: true, source: true, diningBatchId: true, offlineOrderId: true } })
++  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId, storeId: pi.storeId,
++    actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
++  if (deferRows.length && deferRows.every(row => row.source === null && row.diningBatchId === null && row.offlineOrderId === null)
++    && (deferRows.every(row => row.status === 'PENDING_PAYMENT') || deferProof)) {
++    return cloudDeferredRequest(req, { action: 'cancel', orderNo: pi.orderNo, paymentId })
+   }
+ 
+   const result = await prisma.$transaction(async (tx) => {
+diff --git a/app/api/payments/[paymentId]/confirm/route.ts b/app/api/payments/[paymentId]/confirm/route.ts
+--- a/app/api/payments/[paymentId]/confirm/route.ts
++++ b/app/api/payments/[paymentId]/confirm/route.ts
+@@ -1,3 +1,4 @@
++import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
+ import { after, NextRequest, NextResponse } from 'next/server'
+ import { prisma } from '@/lib/prisma'
+ import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
+@@ -23,6 +24,15 @@
+ 
+   if (!pi) {
+     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
++  }
++
++  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, storeId: pi.storeId, orderNo: pi.orderNo },
++    select: { status: true, source: true, diningBatchId: true, offlineOrderId: true } })
++  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId, storeId: pi.storeId,
++    actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
++  if (deferRows.length && deferRows.every(row => row.source === null && row.diningBatchId === null && row.offlineOrderId === null)
++    && (deferRows.every(row => row.status === 'PENDING_PAYMENT') || deferProof)) {
++    return cloudDeferredRequest(req, { action: 'confirm', orderNo: pi.orderNo, paymentId })
+   }
+ 
+   const result = await prisma.$transaction(async (tx) => {
+diff --git a/app/cashier/page.tsx b/app/cashier/page.tsx
+--- a/app/cashier/page.tsx
++++ b/app/cashier/page.tsx
+@@ -1,4 +1,6 @@
+ 'use client'
++
++import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
+ 
+ import DiamondRecoveryAction from './components/DiamondRecoveryAction'
+ import { isDiamondRecoveryHold } from '@/lib/diamond-recovery/case'
+@@ -1436,7 +1438,7 @@
+ 
+ export default function CashierPage() {
+   const router = useRouter()
+-  const { lang, setLang } = useLocale()
++  const { lang, setLang, t } = useLocale()
+   const workMode = useWorkMode()
+   const [storeCode,     setStoreCode]     = useState<string | null>(null)
+   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
+@@ -1468,6 +1470,7 @@
+   const h5ActionInFlight = useRef(false)
+   const [serverPendingOrders, setServerPendingOrders] = useState<ServerPendingOrder[]>([])
+   const [viewPendingOrder, setViewPendingOrder] = useState<ServerPendingOrder | null>(null)
++  const [viewPendingState, setViewPendingState] = useState('UNPAID')
+   const [updatingId,    setUpdatingId]    = useState<string | null>(null)
+   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEventLike | null>(null)
+   const [isStandalone,  setIsStandalone]  = useState(false)
+@@ -5025,7 +5028,7 @@
+                                   <span style={s.sideEventCount}>{order.itemCount} 件 · {heldLabel.time}</span>
+                                 </div>
+                                 <div style={s.sideEventActions}>
+-                                  <button type="button" style={s.holdRestoreBtn} onClick={() => setViewPendingOrder(order)}>
++                                  <button type="button" style={s.holdRestoreBtn} onClick={() => { setViewPendingState('UNPAID'); setViewPendingOrder(order) }}>
+                                     {d.serverPendingView}
+                                   </button>
+                                 </div>
+@@ -5770,7 +5773,7 @@
+               display: 'inline-block', alignSelf: 'center', fontSize: 12, fontWeight: 800,
+               color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 12px', marginBottom: 8,
+             }}>
+-              {d.recordPendingPayment}
++              {viewPendingState === 'PAID' || viewPendingState === 'CANCELLED' ? t(`cloudDeferred.${viewPendingState}`) : d.recordPendingPayment}
+             </div>
+             <div style={{ display: 'grid', gap: 8, margin: '10px 0 14px', textAlign: 'left', maxHeight: 320, overflowY: 'auto' }}>
+               {viewPendingOrder.items.map((it, i) => (
+@@ -5788,6 +5791,7 @@
+               <span>{lang === 'en' ? 'Total' : lang === 'km' ? 'សរុប' : '合计'}</span>
+               <span style={{ fontWeight: 900, color: '#111827' }}>{money(viewPendingOrder.totalAmount)}</span>
+             </div>
++            <CloudDeferredSalesPanel key={`${storeCode}:${viewPendingOrder.orderNo}`} storeCode={storeCode ?? undefined} orderNo={viewPendingOrder.orderNo} onSettled={state => setViewPendingState(state)} />
+             <button type="button" style={{ ...s.secondaryBtn, marginTop: 14 }} onClick={() => setViewPendingOrder(null)}>
+               {d.close}
+             </button>
+diff --git a/app/sale/page.tsx b/app/sale/page.tsx
+--- a/app/sale/page.tsx
++++ b/app/sale/page.tsx
+@@ -1,4 +1,6 @@
+ 'use client'
++
++import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
+ 
+ import { useState, useEffect, useRef, KeyboardEvent, useCallback } from 'react'
+ import { apiFetch } from '@/lib/api'
+@@ -245,6 +247,9 @@
+   const [khqrUnavailable, setKhqrUnavailable] = useState(false)
+   const [checkoutMode, setCheckoutMode] = useState<'DIRECT_PAYMENT' | 'DEFERRED_PAYMENT'>('DIRECT_PAYMENT')
+   const [deferredOrder, setDeferredOrder] = useState<DeferredOrder | null>(null)
++  const [deferredCheckoutOpen, setDeferredCheckoutOpen] = useState(false)
++  const [deferredState, setDeferredState] = useState('UNPAID')
++  const [deferredMethod, setDeferredMethod] = useState<'CASH' | 'KHQR' | null>(null)
+   // AI 拍照识别弹层（Phase 2B：真实 API 只返回候选，店员必须手动确认加入本单）
+   const [photoModalOpen, setPhotoModalOpen] = useState(false)
+   const [photoStatus, setPhotoStatus] = useState<'idle' | 'loading'>('idle')
+@@ -642,6 +647,18 @@
+   const posMirrorSigRef = useRef<string>('')
+ 
+   useEffect(() => {
++    if (deferredOrder && deferredState === 'PAID' && deferredMethod) {
++      posMirrorSigRef.current = '__terminal__'
++      postPosMirror('complete', { orderNo: deferredOrder.orderNo, totalAmount: deferredOrder.totalAmount, paymentMethod: deferredMethod })
++      return
++    }
++    if (deferredOrder && deferredState === 'CANCELLED') {
++      if (posMirrorSigRef.current !== '__terminal__') {
++        posMirrorSigRef.current = '__terminal__'
++        postPosMirror('cancel', {})
++      }
++      return
++    }
+     if (success) {
+       // 销售完成 → 终态
+       posMirrorSigRef.current = '__terminal__'
+@@ -715,7 +732,7 @@
+       })
+     }, 400)
+     return () => clearTimeout(t)
+-  }, [cart, payStep, pendingPayment, deferredOrder, success])
++  }, [cart, payStep, pendingPayment, deferredOrder, deferredState, deferredMethod, success])
+ 
+   // mock 候选：取当前 allProducts 前 3 个；置信度硬编码三档（仅 UI 真实感，不参与决策）
+   const photoMockCandidates: Array<Product & { confidence: number }> = allProducts
+@@ -1098,7 +1115,7 @@
+   // ── 收款方式选择 + 提交 ────────────────────────────────────────────────────
+ 
+   function openPayModal() {
+-    if (cart.length === 0) return
++    if (cart.length === 0 && !deferredOrder) return
+     setCartDrawerOpen(false)
+     setSubmitError(null)
+     setModalError(null)
+@@ -1245,6 +1262,9 @@
+   }
+ 
+   function handleClear() {
++    setDeferredCheckoutOpen(false)
++    setDeferredState('UNPAID')
++    setDeferredMethod(null)
+     setBarcodeInput('')
+     setQty(1)
+     setProduct(null)
+@@ -1694,6 +1714,8 @@
+           </div>
+         </div>
+ 
++        <CloudDeferredSalesPanel />
++
+         {restorePrompt && !success && payStep !== 'khqr_pending' && (
+           <div style={s.restoreCard}>
+             <div style={s.restoreTitle}>{t('sale.restoreTitle')}</div>
+@@ -1746,8 +1768,8 @@
+         {deferredOrder && !success && payStep !== 'khqr_pending' && (
+           <div style={s.successCard}>
+             <div style={s.successIconWrap}>⏳</div>
+-            <div style={s.successTitle}>{t('sale.deferredSuccess')}</div>
+-            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12, textAlign: 'center' }}>{t('sale.deferredHint')}</div>
++            <div style={s.successTitle}>{deferredState === 'PAID' ? t('sale.saleSuccess') : deferredState === 'CANCELLED' ? t('order.saleStatusCancelled') : t('sale.deferredSuccess')}</div>
++            {!['PAID', 'CANCELLED'].includes(deferredState) && <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12, textAlign: 'center' }}>{t('sale.deferredHint')}</div>}
+             <div style={s.successGrid}>
+               <InfoRow label={t('sale.orderNo')} value={deferredOrder.orderNo} mono />
+               <InfoRow label={t('sale.totalAmount')} value={money(deferredOrder.totalAmount)} bold />
+@@ -1755,7 +1777,8 @@
+               <InfoRow label={t('sale.time')} value={new Date(deferredOrder.createdAt).toLocaleTimeString('zh-CN')} />
+             </div>
+             {submitError && <div style={{ ...s.errorMsg, marginBottom: 8 }}>{submitError}</div>}
+-            <button style={s.submitBtn} onClick={openPayModal}>{t('sale.checkoutNow')}</button>
++            {!['PAID', 'CANCELLED'].includes(deferredState) && <button style={s.submitBtn} onClick={() => setDeferredCheckoutOpen(true)}>{t('sale.checkoutNow')}</button>}
++            {deferredCheckoutOpen && <CloudDeferredSalesPanel key={deferredOrder.orderNo} orderNo={deferredOrder.orderNo} onSettled={(state, method) => { setDeferredState(state); setDeferredMethod(method === 'CASH' || method === 'KHQR' ? method : null) }} />}
+             <button style={{ ...s.nextBtn, marginTop: 8 }} onClick={handleClear}>{t('sale.nextOrder')}</button>
+           </div>
+         )}
+diff --git a/lib/i18n/en.ts b/lib/i18n/en.ts
+--- a/lib/i18n/en.ts
++++ b/lib/i18n/en.ts
+@@ -1339,6 +1339,28 @@
+     addressPhoto: 'Location photo',
+     addressPhotoAlt: 'Location photo',
+   },
++  cloudDeferred: {
++    "title": "Pending payment holds",
++    "empty": "No eligible cloud holds",
++    "readFailed": "Could not read orders. Check the signed-in store and refresh.",
++    "unknown": "Outcome unknown. Reconcile the original order before collecting or submitting again.",
++    "moneyConfirm": "Confirm this payment was actually received and was not collected on another device.",
++    "cancelConfirm": "Cancel this unpaid original order?",
++    "recoverConfirm": "Recover only a proven not-printed FRONT receipt. Confirm no paper was produced.",
++    "recover": "Recover unprinted receipt",
++    "reconcile": "Check original order",
++    "resumeQr": "Resume original KHQR",
++    "UNPAID": "Unpaid",
++    "PAYMENT_PENDING": "KHQR pending",
++    "PAID": "Paid",
++    "CANCELLED": "Cancelled",
++    "printNOT_PAID": "Unpaid: no paid receipt",
++    "printQUEUED": "FRONT receipt queued. Check physical output.",
++    "printPRINTED": "Output reported. Check the physical receipt.",
++    "printNOT_CROSSED": "Original print definitely did not cross the effect boundary.",
++    "printUNKNOWN": "Print outcome unknown. Do not print again.",
++    "printREVIEW_REQUIRED": "Printing needs evidence review or restored availability."
++},
+ } as const
+ 
+ export default en
+diff --git a/lib/i18n/km.ts b/lib/i18n/km.ts
+--- a/lib/i18n/km.ts
++++ b/lib/i18n/km.ts
+@@ -1336,6 +1336,28 @@
+     addressPhoto: 'រូបថតទីតាំង/ផ្ទះ',
+     addressPhotoAlt: 'រូបថតទីតាំង',
+   },
++  cloudDeferred: {
++    "title": "ការលក់ផ្អាករង់ចាំទូទាត់",
++    "empty": "មិនមានការលក់ផ្អាកដែលអាចទូទាត់បានទេ",
++    "readFailed": "មិនអាចអានបាន។ សូមពិនិត្យហាងដែលបានចូល ហើយផ្ទុកឡើងវិញ។",
++    "unknown": "លទ្ធផលមិនទាន់ច្បាស់។ សូមពិនិត្យការបញ្ជាទិញដើម មុនទទួលប្រាក់ ឬបញ្ជូនម្តងទៀត។",
++    "moneyConfirm": "សូមបញ្ជាក់ថាបានទទួលប្រាក់ពិតប្រាកដ ហើយមិនបានទទួលម្តងទៀតលើឧបករណ៍ផ្សេងទេ។",
++    "cancelConfirm": "បោះបង់ការបញ្ជាទិញដើមដែលមិនទាន់បង់ប្រាក់នេះឬ?",
++    "recoverConfirm": "បោះពុម្ពស្តារតែវិក្កយបត្រមុខដែលមានភស្តុតាងថាមិនបានចេញក្រដាស។ សូមពិនិត្យថាមិនទាន់ចេញក្រដាស។",
++    "recover": "ស្តារវិក្កយបត្រដែលមិនទាន់បោះពុម្ព",
++    "reconcile": "ពិនិត្យស្ថានភាពដើម",
++    "resumeQr": "បន្ត KHQR ដើម",
++    "UNPAID": "រង់ចាំទូទាត់",
++    "PAYMENT_PENDING": "កំពុងទូទាត់ KHQR",
++    "PAID": "បានទូទាត់",
++    "CANCELLED": "បានបោះបង់",
++    "printNOT_PAID": "មិនទាន់ទូទាត់ មិនបោះពុម្ពបង្កាន់ដៃបង់ប្រាក់",
++    "printQUEUED": "វិក្កយបត្រមុខចូលជួរ។ សូមពិនិត្យក្រដាសពិត។",
++    "printPRINTED": "ប្រព័ន្ធបានរាយការណ៍ថាបោះពុម្ព។ សូមពិនិត្យក្រដាសពិត។",
++    "printNOT_CROSSED": "មានភស្តុតាងថាការបោះពុម្ពដើមមិនទាន់ចេញក្រដាស។",
++    "printUNKNOWN": "លទ្ធផលបោះពុម្ពមិនច្បាស់។ កុំបោះពុម្ពម្តងទៀត។",
++    "printREVIEW_REQUIRED": "ត្រូវពិនិត្យភស្តុតាង ឬស្តារប្រព័ន្ធបោះពុម្ព។"
++},
+ } as const
+ 
+ export default km
+diff --git a/lib/i18n/zh.ts b/lib/i18n/zh.ts
+--- a/lib/i18n/zh.ts
++++ b/lib/i18n/zh.ts
+@@ -1339,6 +1339,28 @@
+     addressPhoto: '门牌/位置照片',
+     addressPhotoAlt: '门牌照片',
+   },
++  cloudDeferred: {
++    "title": "待收款挂单",
++    "empty": "暂无可操作的云端挂单",
++    "readFailed": "读取失败，请核对登录门店后刷新",
++    "unknown": "结果尚未确认，请先核对原订单，勿重复收款或提交",
++    "moneyConfirm": "请确认已实际收到这笔款项，且未在其他设备重复收款。",
++    "cancelConfirm": "确认取消这笔未付款原单？",
++    "recoverConfirm": "仅恢复有未出票证据的前台小票，请先确认现场未出纸。",
++    "recover": "恢复未出票小票",
++    "reconcile": "核对原单状态",
++    "resumeQr": "继续原 KHQR 收款",
++    "UNPAID": "待收款",
++    "PAYMENT_PENDING": "KHQR 收款中",
++    "PAID": "已收款",
++    "CANCELLED": "已取消",
++    "printNOT_PAID": "尚未收款，不打印付款凭证",
++    "printQUEUED": "前台小票已入队，请核对实体出纸",
++    "printPRINTED": "系统已记录出票，请核对实体小票",
++    "printNOT_CROSSED": "原打印任务确认未跨越出票边界",
++    "printUNKNOWN": "打印结果待确认，请勿重复打印",
++    "printREVIEW_REQUIRED": "打印证据不足或当前链路不可用，需要核对"
++},
+ } as const
+ 
+ export default zh
+diff --git a/scripts/test/manifests/root-integration-tests.json b/scripts/test/manifests/root-integration-tests.json
+--- a/scripts/test/manifests/root-integration-tests.json
++++ b/scripts/test/manifests/root-integration-tests.json
+@@ -1,34 +1,203 @@
+ {
+   "schemaVersion": 1,
+   "lane": "INTEGRATION",
+-  "expectedCount": 27,
++  "expectedCount": 28,
+   "tests": [
+-    {"file": "tests/native-inventory-control.test.ts", "lane": "INTEGRATION", "reason": "Runs complete isolated Prisma migrations, non-owner runtime SQL, signed HTTP and Chromium mobile/desktop sales-control checks with synthetic data.", "dependencyType": "POSTGRESQL", "evidence": "tests/native-inventory-control/run.py"},
+-    { "file": "tests/cashier-large-cart-query.test.cjs", "lane": "INTEGRATION", "reason": "Includes checkout transactions against a disposable loopback PostgreSQL cluster with the Production-based cashier source fixture.", "dependencyType": "POSTGRESQL", "evidence": "tests/cashier-large-cart-query.test.cjs:115-147" },
+-    { "file": "tests/v3-legacy-seven-clean-start.test.ts", "lane": "INTEGRATION", "reason": "Tests the seven-ticket quarantine and new Owner cutoff in a disposable private PostgreSQL schema with two Ops actors and independent connections.", "dependencyType": "POSTGRESQL", "evidence": "tests/v3-legacy-seven-clean-start.test.ts" },
+-    { "file": "tests/dine-in-m1-db.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* that carries the ES-DINE-IN-01 migration; exercises real routes and commands on independent connections.", "dependencyType": "POSTGRESQL", "evidence": "tests/dine-in-m1-db.test.ts:1-62" },
+-    { "file": "tests/customer-order-renderer-host.test.ts", "lane": "INTEGRATION", "reason": "Starts disposable Unix socket and loopback health servers with an injected renderer; no database, device, native Chromium or external service.", "dependencyType": "LOCAL_RUNTIME", "evidence": "tests/customer-order-renderer-host.test.ts:1" },
+-    { "file": "tests/cashier-network-print-v01.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated PostgreSQL test database and test secret.", "dependencyType": "POSTGRESQL", "evidence": "tests/cashier-network-print-v01.test.ts:20-24" },
+-    { "file": "tests/customer-order-fulfillment-db.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated disposable PostgreSQL database initialized with the candidate migration; no shared or Production database is accepted.", "dependencyType": "POSTGRESQL", "evidence": "tests/customer-order-fulfillment-db.test.ts:1-88" },
+-    { "file": "tests/dashboard-print-settings-mobile.test.ts", "lane": "INTEGRATION", "reason": "Launches Chromium against a local dashboard UI service.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/dashboard-print-settings-mobile.test.ts:2-4" },
+-    { "file": "tests/desktop-activation-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real desktop activation test database and test secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-activation-runtime.test.ts:10-17" },
+-    { "file": "tests/desktop-pos-session-bridge.test.ts", "lane": "INTEGRATION", "reason": "Requires the real Desktop activation/POS session test database and test secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-pos-session-bridge.test.ts:9-18" },
+-    { "file": "tests/desktop-pos-web-auth-compat.test.ts", "lane": "INTEGRATION", "reason": "Mixes repository source assertions with a required local runtime URL and Chromium launch.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/desktop-pos-web-auth-compat.test.ts:7-8,166-170" },
+-    { "file": "tests/desktop-pos-write-fallback-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real cashier security test database.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-pos-write-fallback-runtime.test.ts:12-16" },
+-    { "file": "tests/es-tray-desktop-launch-route.test.ts", "lane": "INTEGRATION", "reason": "File-level test mixes static checks with a required local runtime URL and Chromium launch; future file-split candidate.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/es-tray-desktop-launch-route.test.ts:15-16,219-223" },
+-    { "file": "tests/es-tray-device-print-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real ES Tray device test database and runtime secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/es-tray-device-print-runtime.test.ts:22-26" },
+-    { "file": "tests/es-tray-relay-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real ES Tray relay test database and relay secret.", "dependencyType": "POSTGRESQL", "evidence": "tests/es-tray-relay-runtime.test.ts:25-29" },
+-    { "file": "tests/native-inventory-browser.test.ts", "lane": "INTEGRATION", "reason": "Runs Chromium desktop and mobile against a loopback Next.js server and disposable native inventory PostgreSQL database.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/native-inventory-browser.test.ts:1-20" },
+-    { "file": "tests/native-inventory-currency-http.test.ts", "lane": "INTEGRATION", "reason": "Requires isolated PostgreSQL and a loopback Next.js runtime to verify real POS/H5 currency, settlement, cancellation and refund races.", "dependencyType": "LOCAL_RUNTIME", "evidence": "tests/native-inventory-currency-http.test.ts:1-20" },
+-    { "file": "tests/native-inventory-electron.test.ts", "lane": "INTEGRATION", "reason": "Requires a compiled Electron executable, a loopback Next.js runtime and isolated PostgreSQL to verify activation and personnel pairing.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/native-inventory-electron.test.ts:1-25" },
+-    { "file": "tests/native-inventory-postgres.test.ts", "lane": "INTEGRATION", "reason": "Requires a disposable loopback PostgreSQL database with the native inventory migration. Exercises real route handlers, permission checks and ledger transactions.", "dependencyType": "POSTGRESQL", "evidence": "tests/native-inventory-postgres.test.ts:1-21" },
+-    { "file": "tests/native-inventory-runtime-http.test.ts", "lane": "INTEGRATION", "reason": "Requires isolated PostgreSQL roles and a loopback Next.js runtime for catalog, V3 and dining ACL regression.", "dependencyType": "LOCAL_RUNTIME", "evidence": "tests/native-inventory-runtime-http.test.ts:9-16" },
+-    { "file": "tests/native-inventory-sales-rollout.test.ts", "lane": "INTEGRATION", "reason": "Requires disposable PostgreSQL and loopback Next.js runtimes to test manual inventory and the automatic sales activation, pause, and replay boundaries.", "dependencyType": "LOCAL_RUNTIME", "evidence": "tests/native-inventory-sales-rollout.test.ts:1-16" },
+-    { "file": "tests/network-print-jobs-api.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly local light_ops_test PostgreSQL database and AUTH_SECRET.", "dependencyType": "POSTGRESQL", "evidence": "tests/network-print-jobs-api.test.ts:9-16" },
+-    { "file": "tests/product-bulk-import-integration.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated local PostgreSQL database; Storage and Anthropic HTTP contracts are deterministic in-process fakes.", "dependencyType": "POSTGRESQL", "evidence": "tests/product-bulk-import-integration.test.ts:23-28" },
+-    { "file": "tests/product-sales-browser.test.ts", "lane": "INTEGRATION", "reason": "Launches Chromium against a local built application.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/product-sales-browser.test.ts:9-12" },
+-    { "file": "tests/product-sales-image-browser.test.ts", "lane": "INTEGRATION", "reason": "Runs real Chromium and html2canvas against a local built application.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/product-sales-image-browser.test.ts:11-14" },
+-    { "file": "tests/sales-transaction-timeout-integration.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated localhost PostgreSQL database and installs temporary per-test triggers for transaction timing and rollback evidence.", "dependencyType": "POSTGRESQL", "evidence": "tests/sales-transaction-timeout-integration.test.ts:5-12" },
+-    { "file": "tests/v2-relay-endtoend-snapshot.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated localhost light_ops_test PostgreSQL database (V2_INVARIANCE_TEST_DATABASE=1) and COMPUTER_CLIENT_TOKEN_SECRET; captures v2 end-to-end behavior snapshots for V2-INVARIANCE-02 I-1.", "dependencyType": "POSTGRESQL", "evidence": "tests/v2-relay-endtoend-snapshot.test.ts:69-97" }
++    {
++      "file": "tests/native-inventory-control.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Runs complete isolated Prisma migrations, non-owner runtime SQL, signed HTTP and Chromium mobile/desktop sales-control checks with synthetic data.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/native-inventory-control/run.py"
++    },
++    {
++      "file": "tests/cashier-large-cart-query.test.cjs",
++      "lane": "INTEGRATION",
++      "reason": "Includes checkout transactions against a disposable loopback PostgreSQL cluster with the Production-based cashier source fixture.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/cashier-large-cart-query.test.cjs:115-147"
++    },
++    {
++      "file": "tests/v3-legacy-seven-clean-start.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Tests the seven-ticket quarantine and new Owner cutoff in a disposable private PostgreSQL schema with two Ops actors and independent connections.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/v3-legacy-seven-clean-start.test.ts"
++    },
++    {
++      "file": "tests/dine-in-m1-db.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* that carries the ES-DINE-IN-01 migration; exercises real routes and commands on independent connections.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/dine-in-m1-db.test.ts:1-62"
++    },
++    {
++      "file": "tests/customer-order-renderer-host.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Starts disposable Unix socket and loopback health servers with an injected renderer; no database, device, native Chromium or external service.",
++      "dependencyType": "LOCAL_RUNTIME",
++      "evidence": "tests/customer-order-renderer-host.test.ts:1"
++    },
++    {
++      "file": "tests/cashier-network-print-v01.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly isolated PostgreSQL test database and test secret.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/cashier-network-print-v01.test.ts:20-24"
++    },
++    {
++      "file": "tests/customer-order-fulfillment-db.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly isolated disposable PostgreSQL database initialized with the candidate migration; no shared or Production database is accepted.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/customer-order-fulfillment-db.test.ts:1-88"
++    },
++    {
++      "file": "tests/dashboard-print-settings-mobile.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Launches Chromium against a local dashboard UI service.",
++      "dependencyType": "LOCAL_UI_BROWSER",
++      "evidence": "tests/dashboard-print-settings-mobile.test.ts:2-4"
++    },
++    {
++      "file": "tests/desktop-activation-runtime.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires the real desktop activation test database and test secrets.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/desktop-activation-runtime.test.ts:10-17"
++    },
++    {
++      "file": "tests/desktop-pos-session-bridge.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires the real Desktop activation/POS session test database and test secrets.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/desktop-pos-session-bridge.test.ts:9-18"
++    },
++    {
++      "file": "tests/desktop-pos-web-auth-compat.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Mixes repository source assertions with a required local runtime URL and Chromium launch.",
++      "dependencyType": "LOCAL_RUNTIME_BROWSER",
++      "evidence": "tests/desktop-pos-web-auth-compat.test.ts:7-8,166-170"
++    },
++    {
++      "file": "tests/desktop-pos-write-fallback-runtime.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires the real cashier security test database.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/desktop-pos-write-fallback-runtime.test.ts:12-16"
++    },
++    {
++      "file": "tests/es-tray-desktop-launch-route.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "File-level test mixes static checks with a required local runtime URL and Chromium launch; future file-split candidate.",
++      "dependencyType": "LOCAL_RUNTIME_BROWSER",
++      "evidence": "tests/es-tray-desktop-launch-route.test.ts:15-16,219-223"
++    },
++    {
++      "file": "tests/es-tray-device-print-runtime.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires the real ES Tray device test database and runtime secrets.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/es-tray-device-print-runtime.test.ts:22-26"
++    },
++    {
++      "file": "tests/es-tray-relay-runtime.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires the real ES Tray relay test database and relay secret.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/es-tray-relay-runtime.test.ts:25-29"
++    },
++    {
++      "file": "tests/native-inventory-browser.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Runs Chromium desktop and mobile against a loopback Next.js server and disposable native inventory PostgreSQL database.",
++      "dependencyType": "LOCAL_RUNTIME_BROWSER",
++      "evidence": "tests/native-inventory-browser.test.ts:1-20"
++    },
++    {
++      "file": "tests/native-inventory-currency-http.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires isolated PostgreSQL and a loopback Next.js runtime to verify real POS/H5 currency, settlement, cancellation and refund races.",
++      "dependencyType": "LOCAL_RUNTIME",
++      "evidence": "tests/native-inventory-currency-http.test.ts:1-20"
++    },
++    {
++      "file": "tests/native-inventory-electron.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires a compiled Electron executable, a loopback Next.js runtime and isolated PostgreSQL to verify activation and personnel pairing.",
++      "dependencyType": "LOCAL_RUNTIME_BROWSER",
++      "evidence": "tests/native-inventory-electron.test.ts:1-25"
++    },
++    {
++      "file": "tests/native-inventory-postgres.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires a disposable loopback PostgreSQL database with the native inventory migration. Exercises real route handlers, permission checks and ledger transactions.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/native-inventory-postgres.test.ts:1-21"
++    },
++    {
++      "file": "tests/native-inventory-runtime-http.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires isolated PostgreSQL roles and a loopback Next.js runtime for catalog, V3 and dining ACL regression.",
++      "dependencyType": "LOCAL_RUNTIME",
++      "evidence": "tests/native-inventory-runtime-http.test.ts:9-16"
++    },
++    {
++      "file": "tests/native-inventory-sales-rollout.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires disposable PostgreSQL and loopback Next.js runtimes to test manual inventory and the automatic sales activation, pause, and replay boundaries.",
++      "dependencyType": "LOCAL_RUNTIME",
++      "evidence": "tests/native-inventory-sales-rollout.test.ts:1-16"
++    },
++    {
++      "file": "tests/network-print-jobs-api.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly local light_ops_test PostgreSQL database and AUTH_SECRET.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/network-print-jobs-api.test.ts:9-16"
++    },
++    {
++      "file": "tests/product-bulk-import-integration.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly isolated local PostgreSQL database; Storage and Anthropic HTTP contracts are deterministic in-process fakes.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/product-bulk-import-integration.test.ts:23-28"
++    },
++    {
++      "file": "tests/product-sales-browser.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Launches Chromium against a local built application.",
++      "dependencyType": "LOCAL_UI_BROWSER",
++      "evidence": "tests/product-sales-browser.test.ts:9-12"
++    },
++    {
++      "file": "tests/product-sales-image-browser.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Runs real Chromium and html2canvas against a local built application.",
++      "dependencyType": "LOCAL_UI_BROWSER",
++      "evidence": "tests/product-sales-image-browser.test.ts:11-14"
++    },
++    {
++      "file": "tests/sales-transaction-timeout-integration.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly isolated localhost PostgreSQL database and installs temporary per-test triggers for transaction timing and rollback evidence.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/sales-transaction-timeout-integration.test.ts:5-12"
++    },
++    {
++      "file": "tests/v2-relay-endtoend-snapshot.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Requires an explicitly isolated localhost light_ops_test PostgreSQL database (V2_INVARIANCE_TEST_DATABASE=1) and COMPUTER_CLIENT_TOKEN_SECRET; captures v2 end-to-end behavior snapshots for V2-INVARIANCE-02 I-1.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/v2-relay-endtoend-snapshot.test.ts:69-97"
++    },
++    {
++      "file": "tests/cloud-deferred-sale-postgres.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Ordinary cloud DEFER concurrent settlement, original FRONT, isolation, rollback and historical evidence checks on a guarded disposable loopback database.",
++      "dependencyType": "POSTGRESQL",
++      "evidence": "tests/cloud-deferred-sale-postgres.test.ts"
++    }
+   ]
+ }

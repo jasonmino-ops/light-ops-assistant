@@ -1,0 +1,22 @@
+phone opened
+phone DEFER created
+immediate panel opened
+cloud API GET 200 UNPAID
+cloud API POST 200 PAID
+cloud API GET 200 PAID
+phone action text S-20261128-LOCAL-47a697b2-3fbe-4852-b120-9e4a4c577399-0001
+
+LOCAL NESCAFE × 1箱
+
+$15.00 · 已收款
+
+前台小票已入队，请核对实体出纸
+
+核对原单状态
+desktop opened
+cloud API GET 200 list
+cloud API GET 200 UNPAID
+cloud API POST 500 OUTCOME_UNKNOWN
+cloud API GET 200 list
+cloud API GET 200 UNPAID
+{"status":"PASS","results":["phone UI creates AUX DEFER; immediate checkout reaches shared payment; original FRONT queued; customer-display mirror completed","desktop original hold detail uses same settlement and FRONT; no cart restoration","production-mode dev-header forgery denied","cross-origin mutation denied","UNKNOWN nonterminal reconciliation and same-session remount preserve write lock"]}

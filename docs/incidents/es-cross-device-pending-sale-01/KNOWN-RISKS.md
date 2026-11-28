@@ -1,0 +1,7 @@
+# Risks / remaining conditions
+
+High risk / L3. This is a source draft, not feature acceptance. Missing trusted exact-path activation, frozen successor, lawful test catalog registration/disposition, formal signatures, exact Production projection, full admitted-tree regressions and real FIELD keep admission OPEN/BLOCKED. Main-based evidence does not validate release projection. Existing source hashes/frozen baseline failures cannot be broadly waived by this task.
+
+Historical recovery is intentionally limited to paid canonical sealed RAW original with known no-crossing evidence and no conflicting history. Missing original, NETWORK without bytes, ambiguous outcome and pre-start/expired original admission require review; there is no automatic historical catchup or bypass. Queue success is not paper. Local PG schema fixture proves transactional transitions/unique jobs, not production inventory triggers or actual shift/report reconciliation.
+
+Founder reports Diamond #0363 actual money already received but not entered. Do not collect again. Actual method/time/paper pending; latest RO18:04 local still pending, no PI/jobs. Existing formal records entry can register original payment once method and real facts are checked; agent has not performed it. Record actual receipt time separately from later system paidAt and avoid claiming new cash was received in the current shift. No direct production state edits.

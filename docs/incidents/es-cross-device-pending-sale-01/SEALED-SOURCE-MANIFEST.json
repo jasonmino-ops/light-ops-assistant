@@ -1,0 +1,95 @@
+{
+  "taskId": "ES-CROSS-DEVICE-PENDING-SALE-01",
+  "status": "SEALED_DRAFT_NOT_ACTIVE",
+  "baseOriginMainSha": "239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5",
+  "productionSha": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "formalException": null,
+  "newUnwiredSources": [
+    {
+      "path": "lib/cloud-deferred-sale.ts",
+      "sha256": "b0c29758cc0cfda694d934f5c40d0d8d018d4337e8fbe0bc2e8554390d1aeb83"
+    },
+    {
+      "path": "lib/cloud-deferred-http.ts",
+      "sha256": "0e01984c906d5b431afff5ae0ee2dde8b8e8777c5da879532d4a6927544f3626"
+    },
+    {
+      "path": "app/components/CloudDeferredSalesPanel.tsx",
+      "sha256": "37a4c4964f6a802e0cdc8034421f9e3eadcc0e130649e6be3ccc22cda527d11a"
+    },
+    {
+      "path": "tests/cloud-deferred-sale-postgres.test.ts",
+      "sha256": "8415b91bd98d6912813053d8f8da342e2e884fe01e363f0d09ba0abffacfd447"
+    },
+    {
+      "path": "tests/cloud-deferred-sale/browser.mjs",
+      "sha256": "4962886c3dc81b29495db216e96e80d9632f89667678ced44b99dd6502383433"
+    },
+    {
+      "path": "tests/cloud-deferred-sale/seed.ts",
+      "sha256": "622bc8caaaeda6f47bea7eb1a98f7885ef92f065623a74b0674a4c01a0c994de"
+    }
+  ],
+  "targets": [
+    {
+      "path": "app/api/cashier/pending-orders/route.ts",
+      "baselineSha256": "6c8a3d75e73448c13add20dff953809f1cdb89d645f947b0d4653c2ea6ab5d70",
+      "proposedSha256": "42514a39aef01bb0dac3393a853f13c9a9bc5c0b559f48e528fee6dda6d82ebd"
+    },
+    {
+      "path": "app/api/cloud-deferred-sales/route.ts",
+      "baselineSha256": null,
+      "proposedSha256": "3721f89012bd44262f0507e1ecfc1dc4c9dd9c1ea1a2a1617b15e6f2e7daa403"
+    },
+    {
+      "path": "app/api/orders/[orderNo]/cancel/route.ts",
+      "baselineSha256": "61f10160c34b5b480b277e9eb99ec4b26a6704612eca32de5093d83dc91131d2",
+      "proposedSha256": "750e1da6bc1d5070fba4b70e1743f509a8a2c3dc2a412eec64e174b6f2213029"
+    },
+    {
+      "path": "app/api/orders/[orderNo]/checkout/route.ts",
+      "baselineSha256": "01e5d9fdc6ddfd7f5328ca7065eadfcc11c77760dd6846cd85087d60d4898f30",
+      "proposedSha256": "1fde2f7187d7b91fa9d75f8cdd64473a6fe5c937147d6bc7c97261ba19a03ef0"
+    },
+    {
+      "path": "app/api/payments/[paymentId]/cancel/route.ts",
+      "baselineSha256": "9d2eaf96f9b85d862846d573d38485784eb84d337dcacd4fe6bb42b1c3f6e251",
+      "proposedSha256": "88b09c87908bc133a7b867fdc8846b5b81928f1e45c1727129d19d1b2fa7e90b"
+    },
+    {
+      "path": "app/api/payments/[paymentId]/confirm/route.ts",
+      "baselineSha256": "c86d8c5bd0f999893dbc4f9ad6a16bf44d4516d05c7994ea8ba17e20287387a8",
+      "proposedSha256": "6f10880dd7c83aaf6b16f0fded0c5d6fbf0bbe1932702bab542458c437243a1a"
+    },
+    {
+      "path": "app/cashier/page.tsx",
+      "baselineSha256": "d7dccb90d9d9804458920cc7c9eba60ec7c3121df105adf63b9d35e634d79a1e",
+      "proposedSha256": "6e041dd785b90a466d33175518fc238866edab79a9f8fc93ad710e8c0d117936"
+    },
+    {
+      "path": "app/sale/page.tsx",
+      "baselineSha256": "f47af18b44e4042a3ab919fbbe6e14dabd4e4dc00c774aebabc24e225745d120",
+      "proposedSha256": "e18b57b37ed31412ac8b0b632479273b14f00916f5f2fe1f51fb6beb66721c37"
+    },
+    {
+      "path": "lib/i18n/en.ts",
+      "baselineSha256": "ce2eb744498348c4f0a5aec43d3e2f9ef3acb2d766a2c1570c1ba562f7ca58f5",
+      "proposedSha256": "35c1a006c2177aadb9a96f56b2b72b783fb600c38fd683a54dafef3b2e7d9b02"
+    },
+    {
+      "path": "lib/i18n/km.ts",
+      "baselineSha256": "3537e7fd9f09acecb5d39c55bbc1492f760ca63145fc89860728974e778efefb",
+      "proposedSha256": "dc157186effa748fd43d35366f0e33cd484670a51e1e906d1328b69b254f260a"
+    },
+    {
+      "path": "lib/i18n/zh.ts",
+      "baselineSha256": "bfb7d6bf2d4250bfcc1f95733fb5ddf353f60d794c7fdba06031bd28ca7db329",
+      "proposedSha256": "ee4b4055c97978bc0a85bfd56bce3bf003f0aa205db61149250f1bcc9a694fa8"
+    },
+    {
+      "path": "scripts/test/manifests/root-integration-tests.json",
+      "baselineSha256": "2f4d467a0853524301ad1535543710235e8935f625398f4737018ca1f43e9011",
+      "proposedSha256": "cb3a16322772333e7f92e04f080b07d3a8da80b193fc6d844a40110c74fa41fc"
+    }
+  ]
+}

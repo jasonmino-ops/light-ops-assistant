@@ -1,0 +1,41 @@
+SUITE_START	root-top-level	lane=AGGREGATE	expected=132	head=239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5
+SUITE_SUMMARY	root-top-level	expected=132	collected=0	executed=0	pass=0	fail=0	known=0	new=0	recovered=0	known_environment_blocked=0	environment_failures=0	unassigned=1	duplicate=0	environment=BLOCKED	overall=BLOCKED
+
+ROOT-TOP-LEVEL SUMMARY
+FULL SUITE STATUS: BLOCKED
+Expected: 132
+Collected: 0
+Executed: 0
+Passed: 0
+Failed: 0
+Known Failures: 0
+New Failures: 0
+Recovered Failures: 0
+Known but Environment Blocked: 0
+Skipped / Not Collected: 0 / 132
+Environment Failures: 0
+TEST ENVIRONMENT HEALTH: BLOCKED
+OVERALL STATUS: BLOCKED
+EXIT CODE: 2
+Known Failures:
+- NONE
+New Failures:
+- NONE
+Recovered Failures:
+- NONE
+Known but Environment Blocked:
+- NONE
+Skipped:
+- NONE
+Uncollected:
+- NONE
+Unexpected Collected:
+- tests/cloud-deferred-sale-postgres.test.ts
+Blocking Reasons:
+- MANIFEST/ADDED_UNASSIGNED_TEST: filesystem tests absent from both manifests: tests/cloud-deferred-sale-postgres.test.ts
+- ENVIRONMENT/CORE_LANE_NOT_EXECUTED: CORE lane was not executed
+- ENVIRONMENT/INTEGRATION_LANE_NOT_EXECUTED: INTEGRATION lane was not executed
+EXPECTED DURABLE EVIDENCE PATH: /private/tmp/es-cross-device-pending-sale-01-baseline/docs/change-gates/evidence/ES-ENGINEERING-EVIDENCE-02B/239594acaf9a/20261128T104132Z-239594acaf9a
+EVIDENCE STATUS: NOT_DURABLE
+RUNTIME EVIDENCE: /private/tmp/es-cross-device-core-admission
+CHECKSUMS: /private/tmp/es-cross-device-core-admission/checksums.json

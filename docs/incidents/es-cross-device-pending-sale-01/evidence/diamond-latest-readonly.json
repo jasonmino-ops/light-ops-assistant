@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-11-28T11:04:19.690238Z",
+  "readOnly": true,
+  "saleId": "cmx050wu1002508l5y304grfa",
+  "orderNo": "S-20261128-ST883DC00C-0363",
+  "status": "PENDING_PAYMENT",
+  "updatedAt": "2026-11-28T08:17:47.833Z",
+  "amountUSD": 15,
+  "sellingQuantity": 1,
+  "baseQuantity": 30,
+  "payments": [],
+  "cloudJobs": [],
+  "humanReport": "Funds already received, not booked; actual method/time/prior paper pending"
+}

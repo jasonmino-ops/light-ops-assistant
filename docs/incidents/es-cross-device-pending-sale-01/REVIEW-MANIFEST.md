@@ -1,0 +1,5 @@
+# Review manifest
+
+Task ES-CROSS-DEVICE-PENDING-SALE-01 / L3. SOURCE DRAFT ONLY. Baseline main239594ac, Production65a23a78. See Readiness, exact SHA-256 manifest and sealed patch. Actual new modules are unmounted/unwired; protected application sources and frozen test manifests remain baseline. Disposable overlay build/browser execution is draft evidence, never formal admission. No database schema/migration/core/Local First/provider file changed.
+
+Review target is original-order shared settlement and bounded first FRONT/recovery. Initial independent review found provenance, TTL, UNKNOWN, history entry and opaque bytes defects, corrected with focused tests. Final callback/display/mirror and guarded fresh browser fixture are included in manifest13d298728b4afc1b9b06b0234a47a52c4b735bb5209065c0420f9f0f5e27a8c5 and patch3567c2eee3e63bb6f7887c8e21af5a6c079594ec6e0c3161a1f051485d166a48. Independent report retained separately. Formal ES-ENG-001 CLAUDE REVIEW and Founder signatures/activation remain separate and pending. No release authority is inferred.
