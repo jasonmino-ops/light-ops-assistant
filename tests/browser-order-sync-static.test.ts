@@ -1,3 +1,4 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 /**
  * EP-BR-ORDER-SYNC-01 静态测试（无需数据库）。
  *
@@ -89,7 +90,18 @@ function main() {
   assert.doesNotMatch(cashierPage, /serverPendingRestore/,
     'pending hold action must not be a settlement/restore-to-checkout action')
 
-  console.log('browser order-sync (view-only) static tests passed')
+  const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
+  if (crossDevice) {
+    const panel = stripComments(read('app/components/CloudDeferredSalesPanel.tsx'))
+    assert.match(cashierPage, /CloudDeferredSalesPanel/)
+    assert.match(panel, /api\/cloud-deferred-sales/)
+    assert.doesNotMatch(panel, /api\/sales|setCart|restoreCart|checkout\/route/)
+    assert.match(panel, /orderNo: selected\.orderNo/)
+    assert.match(panel, /if \(!selected \|\| inFlight\.current \|\| uncertain\) return/)
+    assert.match(panel, /posDeviceHeaders\(storeCode\)/)
+    assert.match(panel, /markUnknown\(selected\.orderNo, action\)/)
+  }
+  console.log('browser order-sync static tests passed')
 }
 
 main()

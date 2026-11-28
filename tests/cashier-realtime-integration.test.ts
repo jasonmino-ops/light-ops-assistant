@@ -1,3 +1,4 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
 import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
@@ -14,13 +15,15 @@ const root = process.cwd()
 const { readUsbFrontSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-usb-baseline-01.cjs')
 const { readUnifiedPrintSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-unified-integration-01.cjs')
 const { readNativeInventoryM1Successor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
+const { assertCloudDeferredAdapterContract } = createRequire(resolve(root, 'package.json'))('./tests/support/cross-device-pending-sale-contract.cjs')
 const { assertNativeInventoryPaymentContract } = createRequire(resolve(root, 'package.json'))('./tests/support/native-inventory-payment-contract.cjs')
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 
 async function main() {
   const nativeInventoryM1 = readNativeInventoryM1Successor(root)
   const unchangedProduct = readUnchangedProductBaseline(root)
-  const currentPaymentContract = nativeInventoryM1 || unchangedProduct
+  const crossDevice = readCrossDevicePendingSaleSuccessor(root)
+  const currentPaymentContract = crossDevice || nativeInventoryM1 || unchangedProduct
   const cashier = read('app/cashier/page.tsx')
   const ticket = read('app/api/cashier-realtime/ticket/route.ts')
   const notify = read('lib/cashier-realtime-notify.ts')
@@ -162,6 +165,10 @@ async function main() {
     ['app/api/payments/[paymentId]/cancel/route.ts', 'pending_orders_changed', 'await prisma.$transaction'],
   ] as const
   for (const [path, wakeType, successMarker] of routeCases) {
+    if (crossDevice && path === 'app/api/orders/[orderNo]/checkout/route.ts') {
+      await assertCloudDeferredAdapterContract(root)
+      continue
+    }
     const source = read(path)
     assert.equal((source.match(/after\(\(\) => notifyCashierGateway\(\{/g) ?? []).length, 1, `${path}: one notify`)
     assert.match(source, new RegExp(`type: '${wakeType}'`))
@@ -177,11 +184,11 @@ async function main() {
   const salesRoute = read('app/api/sales/route.ts')
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') > salesRoute.indexOf('async function handleDeferredSale'))
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') < salesRoute.indexOf('async function handleRefund'))
-  assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
+  if (!crossDevice) assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
 
   // Payment wakes are conditional on a real pending-list transition, not merely a PaymentIntent mutation.
   if (currentPaymentContract) {
-    await assertNativeInventoryPaymentContract(root)
+    await assertNativeInventoryPaymentContract(root, { crossDevice: Boolean(crossDevice) })
   } else {
     const paymentConfirmRoute = read('app/api/payments/[paymentId]/confirm/route.ts')
     assert.match(paymentConfirmRoute, /const \[updated, pendingTransition\] = await prisma\.\$transaction/)
@@ -482,7 +489,10 @@ async function main() {
   const catalogueBranch = 'codex/es-product-count-limit-01'
   const registrationBranch = `${catalogueBranch}-registration`
   const currentBranch = gitPaths('branch', '--show-current')[0]
-  if (unchangedProduct) {
+  if (crossDevice) {
+    assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', crossDevice.taskId, '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
+  } else if (unchangedProduct) {
     // The fixed merged product is unchanged. Historical task-specific branch
     // checks remain below for changed products; current scope is still checked
     // by the real Guard, without applying another task's exception.
