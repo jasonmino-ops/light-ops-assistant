@@ -1,4 +1,4 @@
-import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -15,7 +15,6 @@ if (process.env.NATIVE_INVENTORY_TEST_DATABASE !== '1' || !['127.0.0.1', 'localh
 
 test('native inventory pins order and settlement currency across real concurrent POS and H5 requests', async (t) => {
   t.after(() => prisma.$disconnect())
-  const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
   const tenant = await prisma.tenant.create({ data: { name: 'Native inventory currency HTTP' } })
   const store = await prisma.store.create({ data: {
     tenantId: tenant.id, code: randomUUID(), name: 'Currency fixture', currencyCode: 'USD', checkoutMode: 'DEFERRED_PAYMENT',
@@ -27,6 +26,7 @@ test('native inventory pins order and settlement currency across real concurrent
     tenantId: tenant.id, name: 'Currency item', barcode: randomUUID(), sellPrice: 12, mainUnitName: 'piece',
   } })
   await prisma.nativeInventoryStore.create({ data: { ...scope, enabledAt: new Date(), currencyCode: 'USD' } })
+  await activateIsolatedNativePilot(prisma, scope)
   const item = await prisma.nativeInventoryItem.create({ data: {
     ...scope, productId: product.id, productTenantId: tenant.id, productName: product.name, baseUnitName: 'piece', onHand: 20, averageUnitCost: 4,
   } })
@@ -118,7 +118,7 @@ test('native inventory pins order and settlement currency across real concurrent
   assert.equal(deferred.status, 201, JSON.stringify(deferred.data))
   await setCurrency('USD')
   let settlement: Array<{ status: number; data: any }>
-  if (crossDevice) {
+  {
     const denied = await Promise.all(Array.from({ length: 2 }, () =>
       call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'USD' })))
     for (const result of denied) assert.deepEqual([result.status, result.data.error], [409, 'ORIGINAL_CURRENCY_REVIEW_REQUIRED'])
@@ -132,9 +132,6 @@ test('native inventory pins order and settlement currency across real concurrent
     settlement = await Promise.all(Array.from({ length: 2 }, () =>
       call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'XAF' })))
     await setCurrency('USD')
-  } else {
-    settlement = await Promise.all(Array.from({ length: 2 }, () =>
-      call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'USD' })))
   }
   assert.equal(settlement.filter(({ status }) => status === 201).length, 1)
   assert.ok(settlement.every(({ status }) => [201, 404, 409].includes(status)), JSON.stringify(settlement))
@@ -216,7 +213,7 @@ test('native inventory pins order and settlement currency across real concurrent
   for (const action of ['/confirm', '/cancel']) {
     assert.equal((await call('POST', paymentPath + action, {}, unrelatedStaff)).status, 404)
   }
-  if (crossDevice) {
+  {
     for (const method of ['CASH', 'KHQR']) {
       const denial = await call('POST', legacyOrderPath + '/checkout', { paymentMethod: method, displayedCurrency: 'USD' }, scopedStaff)
       assert.equal(denial.status, 404)
@@ -260,39 +257,6 @@ test('native inventory pins order and settlement currency across real concurrent
     const terminal = await prisma.saleRecord.findUniqueOrThrow({ where: { id: race.sale.id } })
     assert.equal(terminal.status, confirmed.status === 200 ? 'COMPLETED' : 'CANCELLED')
     assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: race.sale.id } }), confirmed.status === 200 ? 1 : 0)
-  } else {
-    const existingCheckout = await call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'CASH' }, scopedStaff)
-    assert.deepEqual([existingCheckout.status, existingCheckout.data.paymentIntentId], [409, legacyIntent.id])
-    const khqrReplay = () => call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'KHQR' }, scopedStaff)
-    const withoutConfig = await khqrReplay()
-    assert.deepEqual([withoutConfig.status, withoutConfig.data.paymentIntentId], [409, legacyIntent.id])
-    await setCurrency('XAF')
-    const afterCurrencyChange = await khqrReplay()
-    assert.deepEqual([afterCurrencyChange.status, afterCurrencyChange.data.paymentIntentId], [409, legacyIntent.id])
-    await setCurrency('USD')
-    const legacyConfirmation = await call('POST', paymentPath + '/confirm', {}, scopedStaff)
-    assert.equal(legacyConfirmation.status, 200, JSON.stringify(legacyConfirmation.data))
-    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: legacy.id } })).status, 'COMPLETED')
-    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: legacy.id } }), 1)
-    assert.equal((await call('POST', paymentPath + '/confirm', {}, unrelatedStaff)).status, 404)
-
-    const toCancel = await legacyPending()
-    const cancelledLegacy = await call('POST', '/api/orders/' + encodeURIComponent(toCancel.sale.orderNo!) + '/cancel', {}, scopedStaff)
-    assert.equal(cancelledLegacy.status, 200, JSON.stringify(cancelledLegacy.data))
-    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: toCancel.intent.id } })).status, 'CANCELLED')
-    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: toCancel.sale.id } }), 0)
-
-    const paymentRace = await legacyPending()
-    const payPath = '/api/payments/' + paymentRace.intent.id
-    const [confirmed, paymentCancelled] = await Promise.all([
-      call('POST', payPath + '/confirm', {}, scopedStaff), call('POST', payPath + '/cancel', {}, scopedStaff),
-    ])
-    assert.deepEqual([confirmed.status, paymentCancelled.status].sort(), [200, 422])
-    const raceResult = await prisma.saleRecord.findUniqueOrThrow({ where: { id: paymentRace.sale.id } })
-    assert.equal(raceResult.status, confirmed.status === 200 ? 'COMPLETED' : 'CANCELLED')
-    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: paymentRace.sale.id } }),
-      confirmed.status === 200 ? 1 : 0)
-
   }
 
   const refundCookie = 'auth-session=' + signSession({ tenantId: tenant.id, storeId: otherStore.id, userId: user.id, role: 'OWNER' })

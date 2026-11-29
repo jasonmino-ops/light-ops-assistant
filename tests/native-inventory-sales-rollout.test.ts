@@ -257,6 +257,20 @@ test('manual inventory, automatic journal cutoff, and retry identities survive a
       commitActivation()
       await activation
       await addLine()
+      // These two fixture rows are created NOW in this transaction, not
+      // retrospectively repaired history. Bind the actual complete priced
+      // insert to USD while retaining the activation cutoff between lines.
+      const lines = await tx.saleRecord.findMany({ where: { ...scope, orderNo: splitOrderNo }, orderBy: { id: 'asc' } })
+      await tx.operationLog.create({ data: { ...scope, userId: owner.id, actionType: 'CLOUD_DEFER_CREATED',
+        targetType: 'SaleOrder', targetId: splitOrderNo, status: 'SUCCESS', saleRecordId: lines[0].id,
+        payloadSnapshot: { schemaVersion: 1, currencyCode: 'USD', creatorUserId: owner.id,
+          totalAmount: lines.reduce((sum, row) => sum + row.lineAmount.toNumber(), 0).toString(),
+          lineIds: lines.map(row => row.id), lineSnapshots: lines.map(row => ({
+            id: row.id, productId: row.productId, barcode: row.barcode, productNameSnapshot: row.productNameSnapshot,
+            specSnapshot: row.specSnapshot, quantity: row.quantity.toString(), sellingUnitType: row.sellingUnitType,
+            sellingQuantity: row.sellingQuantity?.toString() ?? null, sellingUnitNameSnapshot: row.sellingUnitNameSnapshot,
+            sellingConversionFactor: row.sellingConversionFactor, unitPrice: row.unitPrice.toString(), lineAmount: row.lineAmount.toString(),
+          })) } } })
     }, { timeout: 5000 })
   } finally {
     commitActivation()

@@ -292,6 +292,9 @@ async function handleDeferredSale(
     select: { id: true, tenantId: true, code: true, businessType: true, currencyCode: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 400 })
+  if (!inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode)) {
+    return NextResponse.json({ error: 'CURRENCY_MISMATCH', mutationApplied: false }, { status: 422 })
+  }
 
   let saleLines
   try {

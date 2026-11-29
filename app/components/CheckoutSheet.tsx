@@ -10,12 +10,12 @@
  *   onClose()    — 关闭弹层（不结账）
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
 import KhqrSheet from '@/app/components/KhqrSheet'
-import { formatMoney, isKhqrSupportedCurrency } from '@/lib/currency'
+import { formatMoney, isKhqrSupportedCurrency, isSupportedCurrencyCode } from '@/lib/currency'
 
 type Step = 'selecting' | 'khqr_pending'
 type Status = 'idle' | 'loading'
@@ -51,7 +51,33 @@ export default function CheckoutSheet({
   const [khqrImageUrl, setKhqrImageUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [overrideConfirmOnly, setOverrideConfirmOnly] = useState(false)
-  const khqrSupported = isKhqrSupportedCurrency(currencyCode)
+  // Older order-detail callers have no currency prop. Resolve only a trusted
+  // original-order proof; never infer denomination from the current store.
+  const needsOriginalCurrency = !onOverridePay && !currencyCode
+  const [originalCurrency, setOriginalCurrency] = useState<{
+    orderNo: string; totalAmount: number; code: string | null
+  } | null>(null)
+  const original = originalCurrency?.orderNo === orderNo && originalCurrency.totalAmount === totalAmount
+    ? originalCurrency : null
+  const paymentCurrency = currencyCode ?? original?.code
+  const currencyReady = !needsOriginalCurrency || Boolean(original?.code)
+  useEffect(() => {
+    if (!needsOriginalCurrency) return
+    let current = true
+    setOriginalCurrency(null)
+    void apiFetch(`/api/cloud-deferred-sales?${new URLSearchParams({ orderNo })}`, {
+      method: 'GET', cache: 'no-store',
+    }).then(async response => {
+      const body = await response.json()
+      const code = response.ok && body.orderNo === orderNo && body.state === 'UNPAID' &&
+        typeof body.totalAmount === 'number' && Number.isFinite(body.totalAmount) && Number.isFinite(totalAmount) &&
+        body.totalAmount.toFixed(2) === totalAmount.toFixed(2) && body.currencyReview === false && isSupportedCurrencyCode(body.currencyCode)
+        ? body.currencyCode as string : null
+      if (current) setOriginalCurrency({ orderNo, totalAmount, code })
+    }).catch(() => { if (current) setOriginalCurrency({ orderNo, totalAmount, code: null }) })
+    return () => { current = false }
+  }, [orderNo, totalAmount, needsOriginalCurrency])
+  const khqrSupported = currencyReady && isKhqrSupportedCurrency(paymentCurrency)
   const outcome = useCloudDeferredOutcomeLock(orderNo, !onOverridePay)
 
   async function reconcileDeferred() {
@@ -95,13 +121,13 @@ export default function CheckoutSheet({
   }
 
   async function handlePay(method: 'CASH' | 'KHQR') {
-    if (!outcome.begin()) return
+    if (!currencyReady || !outcome.begin()) return
     setError(null)
     setStatus('loading')
     try {
       const res = await apiFetch(`/api/orders/${encodeURIComponent(orderNo)}/checkout`, {
         method: 'POST',
-        body: JSON.stringify({ paymentMethod: method, displayedCurrency: currencyCode }),
+        body: JSON.stringify({ paymentMethod: method, displayedCurrency: paymentCurrency }),
       })
       const body = await res.json()
       if (res.ok) {
@@ -142,7 +168,7 @@ export default function CheckoutSheet({
       <KhqrSheet
         orderNo={orderNo}
         totalAmount={totalAmount}
-        currencyCode={currencyCode}
+        currencyCode={paymentCurrency}
         paymentIntentId={khqrId}
         cloudDeferred={!onOverridePay}
         khqrPayload={khqrPayload}
@@ -163,10 +189,10 @@ export default function CheckoutSheet({
         <div style={cs.title}>{t('sale.paymentTitle')}</div>
         <div style={cs.amtRow}>
           <span style={cs.amtLabel}>{t('sale.total')}</span>
-          <span style={cs.amtValue}>{formatMoney(totalAmount, currencyCode)}</span>
+          <span style={cs.amtValue}>{currencyReady ? formatMoney(totalAmount, paymentCurrency) : String(totalAmount)}</span>
         </div>
 
-        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy || outcome.uncertain}>
+        <button style={cs.option} onClick={() => onOverridePay ? handleOverridePay('CASH') : handlePay('CASH')} disabled={busy || outcome.uncertain || !currencyReady}>
           <span style={cs.optIcon}>💵</span>
           <div style={cs.optText}>
             <div style={cs.optLabel}>{t('sale.paymentCash')}</div>
@@ -178,7 +204,7 @@ export default function CheckoutSheet({
           <button
             style={{ ...cs.option, ...((!onOverridePay && error) ? cs.optDisabled : {}) }}
             onClick={() => onOverridePay ? handleOverridePay('KHQR') : handlePay('KHQR')}
-            disabled={busy || outcome.uncertain || (!onOverridePay && !!error)}
+            disabled={busy || outcome.uncertain || !currencyReady || (!onOverridePay && !!error)}
           >
             <span style={cs.optIcon}>📱</span>
             <div style={cs.optText}>
@@ -190,6 +216,7 @@ export default function CheckoutSheet({
 
         {outcome.uncertain && <button type="button" disabled={busy} onClick={() => void reconcileDeferred()}>{t('cloudDeferred.reconcile')}</button>}
         {outcome.uncertain && !error && <div role="alert" style={cs.errorMsg}>{t('cloudDeferred.unknown')}</div>}
+        {needsOriginalCurrency && !currencyReady && <div role="alert" style={cs.errorMsg}>{t(original ? 'cloudDeferred.currencyReview' : 'common.loading')}</div>}
         {error && <div style={cs.errorMsg}>{error}</div>}
       </div>
     </div>

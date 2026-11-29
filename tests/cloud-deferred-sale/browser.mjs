@@ -69,6 +69,43 @@ try {
  const unknown=await db.query('SELECT count(*)::int AS n FROM "PaymentIntent" WHERE "orderNo"=$1',[third]);assert.equal(unknown.rows[0].n,0)
  results.push('UNKNOWN nonterminal reconciliation and same-session remount preserve write lock')
 
+ // Exercise the actual Records -> OrderDetail -> legacy CheckoutSheet entry.
+ const detailCreated=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'08992696529823',quantity:1}]}})
+ assert.equal(detailCreated.status(),201);const fourth=(await detailCreated.json()).orderNo
+ await page.goto(base+'/records');await page.getByText(fourth,{exact:true}).click()
+ const proofPattern='**/api/cloud-deferred-sales?*orderNo='+encodeURIComponent(fourth)+'*'
+ await page.route(proofPattern,async route=>{
+  const original=await route.fetch();const body=await original.json()
+  await route.fulfill({response:original,json:{...body,currencyCode:null,currencyReview:true}})
+ })
+ await page.getByText('订单详情',{exact:true}).locator('..').locator('..').getByRole('button',{name:'结账',exact:true}).click()
+ await page.getByRole('alert').filter({hasText:'原单币种证据缺失'}).waitFor()
+ assert.equal(await page.getByText('选择收款方式',{exact:true}).locator('..').getByRole('button',{name:/现金收款/}).isDisabled(),true)
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM "PaymentIntent" WHERE "orderNo"=$1',[fourth])).rows[0].n,0)
+ await page.unroute(proofPattern);await page.goto(base+'/records');await page.getByText(fourth,{exact:true}).click()
+ const originalProof=page.waitForResponse(r=>r.request().method()==='GET'&&r.url().includes('/api/cloud-deferred-sales?orderNo='+encodeURIComponent(fourth)))
+ await page.getByText('订单详情',{exact:true}).locator('..').locator('..').getByRole('button',{name:'结账',exact:true}).click();const proof=await originalProof
+ assert.equal((await proof.json()).currencyCode,'USD')
+ const detailCheckout=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/orders/'+encodeURIComponent(fourth)+'/checkout'))
+ await page.getByText('选择收款方式',{exact:true}).locator('..').getByRole('button',{name:/现金收款/}).click();const detailPaid=await detailCheckout
+ assert.deepEqual(detailPaid.request().postDataJSON(),{paymentMethod:'CASH',displayedCurrency:'USD'});assert.equal(detailPaid.status(),201)
+ const detailState=await db.query('SELECT s.status,p.status AS payment FROM "SaleRecord" s JOIN "PaymentIntent" p ON p."orderNo"=s."orderNo" WHERE s."orderNo"=$1',[fourth])
+ assert.deepEqual(detailState.rows,[{status:'COMPLETED',payment:'PAID'}])
+ const detailJobs=await db.query('SELECT count(*)::int AS n FROM "EshopTrayPrintJob" WHERE "storeId"=$1 AND payload::text LIKE $2',[fixture.storeId,'%'+fourth+'%']);assert.equal(detailJobs.rows[0].n,1)
+ results.push('actual Records/detail legacy checkout resolves original currency via GET, refuses missing proof without PI, and settles original order with one FRONT')
+ // The legacy detail sums JS numbers; preserve valid 0.10 + 0.20 originals.
+ for(const [suffix,price] of [['10',0.1],['20',0.2]]) await db.query('INSERT INTO "Product" (id,"tenantId",barcode,name,"sellPrice","updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[fixture.tenantId+'-cent-'+suffix,fixture.tenantId,'LOCAL-CENT-'+suffix,'Local cent '+suffix,price])
+ const decimalCreated=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'LOCAL-CENT-10',quantity:1},{barcode:'LOCAL-CENT-20',quantity:1}]}})
+ assert.equal(decimalCreated.status(),201);const fifth=(await decimalCreated.json()).orderNo
+ const legacyDecimal=await phone.request.get(base+'/api/orders/'+encodeURIComponent(fifth));assert.equal((await legacyDecimal.json()).totalAmount,0.1+0.2)
+ await page.goto(base+'/records');await page.getByText(fifth,{exact:true}).click()
+ await page.getByText('订单详情',{exact:true}).locator('..').locator('..').getByRole('button',{name:'结账',exact:true}).click()
+ const decimalCheckout=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/orders/'+encodeURIComponent(fifth)+'/checkout'))
+ await page.getByText('选择收款方式',{exact:true}).locator('..').getByRole('button',{name:/现金收款/}).click();assert.equal((await decimalCheckout).status(),201)
+ const decimalState=await db.query('SELECT s.status,p.status AS payment,p.amount FROM "SaleRecord" s JOIN "PaymentIntent" p ON p."orderNo"=s."orderNo" WHERE s."orderNo"=$1',[fifth]);assert.equal(decimalState.rows.length,2);assert.ok(decimalState.rows.every(r=>r.status==='COMPLETED'&&r.payment==='PAID'&&Number(r.amount)===0.3))
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM "PaymentIntent" WHERE "orderNo"=$1',[fifth])).rows[0].n,1)
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM "EshopTrayPrintJob" WHERE "storeId"=$1 AND payload::text LIKE $2',[fixture.storeId,'%'+fifth+'%'])).rows[0].n,1)
+ results.push('actual legacy detail 0.10+0.20 floating-point sum retains trusted USD0.30, one original payment and FRONT')
  assert.deepEqual(errors,[])
  fs.writeFileSync('/private/tmp/es-cross-device-browser-result.json',JSON.stringify({status:'PASS',results,physicalPrint:'NOT_PERFORMED',production:'NOT_ACCESSED'},null,2))
  console.log(JSON.stringify({status:'PASS',results}))
