@@ -14,8 +14,8 @@
   "expiresAt": "2026-11-29T16:07:08Z",
   "migrationCount": 0,
   "fieldVerified": false,
-  "productionSha": "PENDING",
-  "deploymentId": "PENDING",
+  "productionSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "deploymentId": "dpl_849ENxujP48UurdcnVCCEXfGtP72",
   "controllerSha256": {
     ".github/release-validator/category-sort-normal.json": "07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed",
     ".github/release-validator/category-sort-normal.mjs": "a3f94e36fc012b7c66ac612145e0a113c2a92e74fef51b3877b7f20855d6eedc",
@@ -63,9 +63,16 @@
   "pilotOrFeedMutationAuthorized": false,
   "defaultSelectiveValidatorChanged": false,
   "riskLevel": "L2_FOUNDER_DIRECTED",
-  "status": "RELEASE_READY_FIELD_PENDING",
+  "status": "DEPLOYED_READY_FIELD_PENDING",
   "rollback": {
     "sha": "fec001110ca400285251818a05a53cf6430567f7",
     "deploymentId": "dpl_9bYd6D9R7avVXBW7HjpEeS45B9oM"
+  },
+  "postDeployment": {
+    "readyState": "READY",
+    "deployedSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+    "lineage": "STRICT_PASS",
+    "smoke": "PASS_READ_ONLY",
+    "fieldVerified": false
   }
 }
