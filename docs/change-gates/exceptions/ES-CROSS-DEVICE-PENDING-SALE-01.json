@@ -4,7 +4,7 @@
   "featureBranch": "codex/es-cross-device-pending-sale-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
   "baseOriginMainSha": "239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5",
   "authorizedPaths": [
@@ -58,5 +58,7 @@
     "automatic historical printing",
     "test waivers or generalized reader exceptions"
   ],
-  "approvedAt": "2026-11-29T05:43:18Z"
+  "approvedAt": "2026-11-29T05:43:18Z",
+  "closedAt": "2026-11-29T07:52:46.288532+00:00",
+  "featureMergeCommitSha": "48e0172bbe577d8131edcb4ff7c7da4b623c0143"
 }
