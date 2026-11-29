@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
 import {
+  CATEGORY_ORDER_BY,
   nextCategorySortOrder,
   parseReorderInput,
   reorderCategorySiblings,
@@ -35,7 +36,7 @@ async function listCategories(tenantId: string) {
   return prisma.productCategory.findMany({
     where: { tenantId },
     select: { id: true, name: true, parentId: true, sortOrder: true },
-    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    orderBy: CATEGORY_ORDER_BY,
   })
 }
 

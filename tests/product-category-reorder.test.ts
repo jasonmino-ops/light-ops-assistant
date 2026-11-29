@@ -23,6 +23,8 @@ type Row = { id: string; tenantId: string; parentId: string | null; sortOrder: n
 function fakeDb(rows: Row[]) {
   const updates: Array<{ where: { id: string; tenantId: string; parentId: string | null; sortOrder: number }; data: { sortOrder: number } }> = []
   let transactions = 0
+  const locks: Array<{ sql: string; values: unknown[]; beforeReads: boolean }> = []
+  let reads = 0
   const siblings = (source: Row[], tenantId: string, parentId: string | null) =>
     source
       .filter((r) => r.tenantId === tenantId && r.parentId === parentId)
@@ -39,8 +41,14 @@ function fakeDb(rows: Row[]) {
       transactions += 1
       const staged = rows.map((r) => ({ ...r }))
       const tx: CategoryOrderTx = {
+        async $queryRaw<T>(query: TemplateStringsArray, ...values: unknown[]) {
+          locks.push({ sql: query.join('?'), values, beforeReads: reads === 0 })
+          return [] as unknown as T
+        },
         productCategory: {
-          async findMany({ where }) {
+          async findMany({ where, orderBy }) {
+            reads += 1
+            assert.deepEqual(orderBy, [{ sortOrder: 'asc' }, { name: 'asc' }, { id: 'asc' }], 'id tiebreak')
             return siblings(staged, where.tenantId, where.parentId).map((r) => ({ id: r.id, sortOrder: r.sortOrder }))
           },
           async updateMany(args) {
@@ -53,12 +61,13 @@ function fakeDb(rows: Row[]) {
           },
         },
       }
+      reads = 0
       const result = await fn(tx)
       staged.forEach((r, i) => { rows[i].sortOrder = r.sortOrder })
       return result
     },
   }
-  return { db, updates, transactionCount: () => transactions, siblings: (t: string, p: string | null) => siblings(rows, t, p).map((r) => r.id) }
+  return { db, updates, locks, transactionCount: () => transactions, siblings: (t: string, p: string | null) => siblings(rows, t, p).map((r) => r.id) }
 }
 
 async function main() {
@@ -95,6 +104,10 @@ async function main() {
     { ok: true, count: 3 },
   )
   assert.equal(ok.transactionCount(), 1, 'all writes in one transaction')
+  assert.equal(ok.locks.length, 1, 'group locked once')
+  assert.ok(ok.locks[0].beforeReads, 'lock taken before the group is read')
+  assert.match(ok.locks[0].sql, /FROM "ProductCategory"\s+WHERE "tenantId" = \? AND "parentId" IS NOT DISTINCT FROM \?\s+ORDER BY "id"\s+FOR UPDATE/)
+  assert.deepEqual(ok.locks[0].values, ['t1', null], 'lock scoped to tenant and parent')
   assert.deepEqual(ok.siblings('t1', null), ['c', 'a', 'b'])
   assert.deepEqual(ok.updates.map((u) => u.where.id), ['a', 'b', 'c'], 'rows locked in id order (no deadlock between concurrent saves)')
   assert.ok(ok.updates.every((u) => u.where.tenantId === 't1' && u.where.parentId === null && u.where.sortOrder === 0),
@@ -122,6 +135,7 @@ async function main() {
     ...race.db,
     async $transaction(fn) {
       return race.db.$transaction(async (tx) => fn({
+        $queryRaw: tx.$queryRaw,
         productCategory: {
           findMany: async (args) => {
             const read = await tx.productCategory.findMany(args)
@@ -156,6 +170,7 @@ async function main() {
     ...add.db,
     async $transaction(fn) {
       return add.db.$transaction(async (tx) => fn({
+        $queryRaw: tx.$queryRaw,
         productCategory: {
           findMany: async (args) => {
             reads += 1
@@ -229,7 +244,7 @@ async function main() {
   assert.ok(put.includes('reorderCategorySiblings(categoryOrderDb, ctx.tenantId'), 'PUT uses the session tenant')
   assert.ok(put.includes('status: 409'), 'stale order returns 409')
   assert.ok(route.includes('nextCategorySortOrder(categoryOrderDb, ctx.tenantId, parentId)'), 'POST appends to end')
-  assert.ok(route.includes("orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }]"), 'GET order unchanged')
+  assert.ok(route.includes('orderBy: CATEGORY_ORDER_BY'), 'GET uses the shared order (sortOrder, name, id)')
 
   const page = fs.readFileSync('app/products/page.tsx', 'utf8')
   assert.ok(page.includes("method: 'PUT'"), 'page saves via PUT')

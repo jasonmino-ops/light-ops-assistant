@@ -8,13 +8,21 @@ export const CATEGORY_REORDER_MAX_ITEMS = 500
 
 type SiblingWhere = { tenantId: string; parentId: string | null }
 
+/** Display order used by every reader; id makes equal (sortOrder, name) deterministic. */
+export const CATEGORY_ORDER_BY: [{ sortOrder: 'asc' }, { name: 'asc' }, { id: 'asc' }] = [
+  { sortOrder: 'asc' },
+  { name: 'asc' },
+  { id: 'asc' },
+]
+
 /** Interactive-transaction client used by the reorder write. */
 export type CategoryOrderTx = {
+  $queryRaw<T = unknown>(query: TemplateStringsArray, ...values: unknown[]): Promise<T>
   productCategory: {
     findMany(args: {
       where: SiblingWhere
       select: { id: true; sortOrder: true }
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }]
+      orderBy: typeof CATEGORY_ORDER_BY
     }): Promise<Array<{ id: string; sortOrder: number }>>
     updateMany(args: {
       where: { id: string; tenantId: string; parentId: string | null; sortOrder: number }
@@ -30,7 +38,7 @@ export type CategoryOrderDb = {
       _max: { sortOrder: true }
     }): Promise<{ _max: { sortOrder: number | null } }>
   }
-  $transaction<T>(fn: (tx: CategoryOrderTx) => Promise<T>, options?: { timeout?: number }): Promise<T>
+  $transaction<T>(fn: (tx: CategoryOrderTx) => Promise<T>, options?: { maxWait?: number; timeout?: number }): Promise<T>
 }
 
 /**
@@ -90,14 +98,15 @@ class StaleCategoryOrder extends Error {}
  * or all children of one parent) for a tenant, inside one interactive
  * transaction:
  *
- * 1. The group's current order (sortOrder, name — same as every reader) must
+ * 0. The group's rows are locked first (SELECT … ORDER BY id FOR UPDATE), so
+ *    concurrent saves of the same group run one after another; the later one
+ *    reads the committed result of the earlier one and fails step 1.
+ * 1. The group's current order (sortOrder, name, id — same as GET) must
  *    equal `expectedIds`, the order the owner started from. A save made by
  *    another session since then, or any add/delete/move/rename that changes
  *    the group, is reported as STALE_ORDER instead of being overwritten.
  * 2. Each row is updated only while it still holds the sortOrder read in
- *    step 1 (compare-and-swap). Two concurrent saves from the same baseline
- *    serialize on the row locks; the later one matches 0 rows, throws and
- *    rolls back entirely, so no save is silently lost.
+ *    step 1 (compare-and-swap, a second guard independent of step 0).
  * 3. Rows are updated in id order so concurrent saves take row locks in the
  *    same order and cannot deadlock each other.
  * 4. The group is read again before commit; a category added to or removed
@@ -111,10 +120,15 @@ export async function reorderCategorySiblings(
   const where = { tenantId, parentId: input.parentId }
   try {
     const count = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id" FROM "ProductCategory"
+        WHERE "tenantId" = ${tenantId} AND "parentId" IS NOT DISTINCT FROM ${input.parentId}
+        ORDER BY "id"
+        FOR UPDATE`
       const siblings = await tx.productCategory.findMany({
         where,
         select: { id: true, sortOrder: true },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy: CATEGORY_ORDER_BY,
       })
       if (siblings.map((row) => row.id).join('\n') !== input.expectedIds.join('\n')) {
         throw new StaleCategoryOrder()
@@ -132,13 +146,13 @@ export async function reorderCategorySiblings(
       const after = await tx.productCategory.findMany({
         where,
         select: { id: true, sortOrder: true },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy: CATEGORY_ORDER_BY,
       })
       if (after.map((row) => row.id).join('\n') !== input.orderedIds.join('\n')) {
         throw new StaleCategoryOrder()
       }
       return lockOrder.length
-    }, { timeout: 15_000 })
+    }, { maxWait: 5_000, timeout: 15_000 })
     return { ok: true, count }
   } catch (error) {
     if (error instanceof StaleCategoryOrder) {
