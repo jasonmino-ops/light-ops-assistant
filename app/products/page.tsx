@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/currency'
 import { matchesProductSearch } from '@/lib/product-search'
 import ProductBulkImportPanel from './ProductBulkImportPanel'
 import CategorySortList, { changedCategoryGroups } from './CategorySortList'
+import { categoriesInTreeOrder, hasReorderableCategoryGroup } from '@/lib/product-category-order'
 import Link from 'next/link'
 import { useManagementReturnHref } from '@/app/components/useManagementReturnHref'
 import InventoryEntry from '@/app/components/InventoryEntry'
@@ -2592,7 +2593,7 @@ export default function ProductsPage() {
 
           {catOpen && !catSortDraft && (
             <div style={s.importBody}>
-              {categories.length > 1 && (
+              {hasReorderableCategoryGroup(categories) && (
                 <div style={s.catSortBar}>
                   <button type="button" style={s.catTextBtn} onClick={startCategorySort}>
                     ⇅ {t('products.catSortBtn')}
@@ -2694,7 +2695,7 @@ export default function ProductsPage() {
                       onChange={(e) => onListCategoryChange(e.target.value)}
                     >
                       <option value="">{t('products.allCategories')}</option>
-                      {categories.map((c) => (
+                      {categoriesInTreeOrder(categories).map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.parentId ? '└ ' : ''}{c.name}
                         </option>

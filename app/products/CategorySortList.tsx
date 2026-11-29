@@ -1,11 +1,15 @@
 'use client'
 
-// OWNER category display-order editor (ES-PRODUCT-CATEGORY-REORDER-01).
-// Drag the ≡ handle (pointer events; touch-action none so Telegram/mobile
-// scrolling is not hijacked) or tap ↑ ↓. Ordering stays within one sibling
-// group: top-level categories among themselves, children within their parent.
+// OWNER category display-order editor (ES-PRODUCT-CATEGORY-SORT-01).
+// Drag the ≡ handle or tap ↑ ↓. Ordering stays within one sibling group:
+// top-level categories among themselves, children within their parent.
+//
+// Drag tracking listens on window (not element pointer capture): reordering
+// the list moves the dragged row's DOM node, which would release capture in
+// Blink/WebKit and strand the gesture. touch-action none on the handle keeps
+// Telegram/mobile from turning the drag into a page scroll.
 
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useRef, useState } from 'react'
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
 import {
   categoryGroup,
@@ -17,14 +21,13 @@ import {
 export { changedCategoryGroups } from '@/lib/product-category-order'
 
 const AUTO_SCROLL_EDGE = 56
-const AUTO_SCROLL_SPEED = 12
+const AUTO_SCROLL_SPEED = 10
 
 type HandleProps = {
   onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void
-  onPointerMove: (e: ReactPointerEvent<HTMLElement>) => void
-  onPointerUp: (e: ReactPointerEvent<HTMLElement>) => void
-  onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => void
 }
+
+type DragState = { id: string; y: number; raf: number; stop: () => void }
 
 function SortableGroup({
   items,
@@ -44,45 +47,79 @@ function SortableGroup({
 }) {
   const refs = useRef(new Map<string, HTMLDivElement>())
   const [dragId, setDragId] = useState<string | null>(null)
+  // Latest props for window listeners registered at pointerdown.
+  const live = useRef({ items, onMove, disabled })
+  live.current = { items, onMove, disabled }
+  const drag = useRef<DragState | null>(null)
 
-  function endDrag(e: ReactPointerEvent<HTMLElement>) {
-    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
-    setDragId(null)
+  useEffect(() => () => drag.current?.stop(), [])
+
+  function reorderAt(id: string, y: number) {
+    const { items: current, onMove: move, disabled: off } = live.current
+    if (off) return
+    const from = current.findIndex((c) => c.id === id)
+    if (from < 0) return
+    // New index = number of other rows whose midpoint is above the pointer.
+    // Stable with rows of different heights (a parent with children).
+    let to = 0
+    current.forEach((c, index) => {
+      if (index === from) return
+      const el = refs.current.get(c.id)
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top + rect.height / 2 < y) to += 1
+    })
+    if (to !== from) move(from, to)
   }
 
-  function handlePropsFor(id: string): HandleProps {
-    return {
-      onPointerDown: (e) => {
-        if (disabled) return
-        e.preventDefault()
-        e.currentTarget.setPointerCapture?.(e.pointerId)
-        setDragId(id)
-      },
-      onPointerMove: (e) => {
-        if (dragId !== id) return
-        e.preventDefault()
-        const y = e.clientY
-        const from = items.findIndex((c) => c.id === id)
-        if (from < 0) return
-        // New index = number of other rows whose midpoint is above the pointer.
-        // Stable with rows of different heights (a parent with children).
-        let to = 0
-        items.forEach((c, index) => {
-          if (index === from) return
-          const el = refs.current.get(c.id)
-          if (!el) return
-          const rect = el.getBoundingClientRect()
-          if (rect.top + rect.height / 2 < y) to += 1
-        })
-        if (to !== from) onMove(from, to)
-        if (typeof window !== 'undefined') {
-          if (y < AUTO_SCROLL_EDGE) window.scrollBy(0, -AUTO_SCROLL_SPEED)
-          else if (y > window.innerHeight - AUTO_SCROLL_EDGE) window.scrollBy(0, AUTO_SCROLL_SPEED)
-        }
-      },
-      onPointerUp: endDrag,
-      onPointerCancel: endDrag,
+  function startDrag(e: ReactPointerEvent<HTMLElement>, id: string) {
+    if (live.current.disabled || drag.current) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    e.preventDefault()
+    const pointerId = e.pointerId
+
+    const onPointerMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId || !drag.current) return
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+        stop()
+        return
+      }
+      ev.preventDefault()
+      drag.current.y = ev.clientY
+      reorderAt(id, ev.clientY)
     }
+    const onPointerEnd = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) stop()
+    }
+    // Keep scrolling while the finger rests near a screen edge.
+    const tick = () => {
+      const state = drag.current
+      if (!state) return
+      if (state.y < AUTO_SCROLL_EDGE) {
+        window.scrollBy(0, -AUTO_SCROLL_SPEED)
+        reorderAt(id, state.y)
+      } else if (state.y > window.innerHeight - AUTO_SCROLL_EDGE) {
+        window.scrollBy(0, AUTO_SCROLL_SPEED)
+        reorderAt(id, state.y)
+      }
+      state.raf = window.requestAnimationFrame(tick)
+    }
+    function stop() {
+      const state = drag.current
+      if (!state) return
+      drag.current = null
+      window.cancelAnimationFrame(state.raf)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerEnd)
+      window.removeEventListener('pointercancel', onPointerEnd)
+      setDragId(null)
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false })
+    window.addEventListener('pointerup', onPointerEnd)
+    window.addEventListener('pointercancel', onPointerEnd)
+    drag.current = { id, y: e.clientY, raf: window.requestAnimationFrame(tick), stop }
+    setDragId(id)
   }
 
   return (
@@ -100,7 +137,7 @@ function SortableGroup({
             index,
             count: items.length,
             dragging: dragId === item.id,
-            handleProps: handlePropsFor(item.id),
+            handleProps: { onPointerDown: (e) => startDrag(e, item.id) },
           })}
         </div>
       ))}
@@ -137,8 +174,7 @@ export default function CategorySortList({
     return (
       <div style={{ ...st.row, ...(level === 2 ? st.rowL2 : st.rowL1), ...(ctx.dragging ? st.rowDragging : null) }}>
         <span
-          role="button"
-          aria-label={t('products.catSortDrag')}
+          aria-hidden="true"
           title={t('products.catSortDrag')}
           style={{ ...st.handle, opacity: disabled ? 0.4 : 1 }}
           {...ctx.handleProps}
@@ -149,7 +185,7 @@ export default function CategorySortList({
         <span style={st.arrows}>
           <button
             type="button"
-            aria-label={t('products.catSortUp')}
+            aria-label={`${t('products.catSortUp')}: ${item.name}`}
             style={{ ...st.arrowBtn, opacity: disabled || ctx.index === 0 ? 0.35 : 1 }}
             disabled={disabled || ctx.index === 0}
             onClick={() => shift(ctx.index, ctx.index - 1)}
@@ -158,7 +194,7 @@ export default function CategorySortList({
           </button>
           <button
             type="button"
-            aria-label={t('products.catSortDown')}
+            aria-label={`${t('products.catSortDown')}: ${item.name}`}
             style={{ ...st.arrowBtn, opacity: disabled || ctx.index === ctx.count - 1 ? 0.35 : 1 }}
             disabled={disabled || ctx.index === ctx.count - 1}
             onClick={() => shift(ctx.index, ctx.index + 1)}

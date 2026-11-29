@@ -100,6 +100,8 @@ class StaleCategoryOrder extends Error {}
  *    rolls back entirely, so no save is silently lost.
  * 3. Rows are updated in id order so concurrent saves take row locks in the
  *    same order and cannot deadlock each other.
+ * 4. The group is read again before commit; a category added to or removed
+ *    from the group meanwhile rolls the write back as STALE_ORDER.
  */
 export async function reorderCategorySiblings(
   db: CategoryOrderDb,
@@ -126,6 +128,14 @@ export async function reorderCategorySiblings(
           data: { sortOrder: target.get(id)! },
         })
         if (result.count !== 1) throw new StaleCategoryOrder()
+      }
+      const after = await tx.productCategory.findMany({
+        where,
+        select: { id: true, sortOrder: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      })
+      if (after.map((row) => row.id).join('\n') !== input.orderedIds.join('\n')) {
+        throw new StaleCategoryOrder()
       }
       return lockOrder.length
     }, { timeout: 15_000 })
@@ -209,4 +219,22 @@ export function changedCategoryGroups(
     }
   }
   return changed
+}
+
+/** Parents each followed by their children (orphans last), in display order. */
+export function categoriesInTreeOrder<T extends SortableCategory>(list: T[]): T[] {
+  const roots = categoryGroup(list, '') as T[]
+  const rootIds = new Set(roots.map((c) => c.id))
+  const result: T[] = []
+  for (const root of roots) {
+    result.push(root, ...(categoryGroup(list, root.id) as T[]))
+  }
+  return result.concat(list.filter((c) => c.parentId && !rootIds.has(c.parentId)))
+}
+
+/** True when at least one sibling group has two or more categories. */
+export function hasReorderableCategoryGroup(list: SortableCategory[]): boolean {
+  const counts = new Map<string, number>()
+  for (const c of list) counts.set(categoryGroupKey(c), (counts.get(categoryGroupKey(c)) ?? 0) + 1)
+  return [...counts.values()].some((n) => n > 1)
 }

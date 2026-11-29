@@ -1037,7 +1037,7 @@ const en = {
     catDeleteError: 'Failed to delete. Please try again.',
     catDeleteConfirm: 'Delete category "{name}"?',
     catSortBtn: 'Reorder',
-    catSortHint: 'Hold ≡ and drag up or down, or tap ↑ ↓. The customer menu and cashier use this order.',
+    catSortHint: 'Hold ≡ and drag up or down, or tap ↑ ↓, then tap Save order.',
     catSortSave: 'Save order',
     catSortCancel: 'Cancel',
     catSortError: 'Failed to save the order. Please try again.',

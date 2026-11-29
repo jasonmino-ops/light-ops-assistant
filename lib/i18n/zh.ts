@@ -1037,7 +1037,7 @@ const zh = {
     catDeleteError: '删除失败，请重试',
     catDeleteConfirm: '确认删除分类「{name}」？',
     catSortBtn: '调整顺序',
-    catSortHint: '按住左边 ≡ 上下拖动，或点 ↑ ↓ 调整。顾客点单页和收银台会按这个顺序显示。',
+    catSortHint: '按住左边 ≡ 上下拖动，或点 ↑ ↓ 调整，点「保存顺序」后生效。',
     catSortSave: '保存顺序',
     catSortCancel: '取消',
     catSortError: '保存顺序失败，请重试',

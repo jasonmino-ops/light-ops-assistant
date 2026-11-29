@@ -1,4 +1,4 @@
-// ES-PRODUCT-CATEGORY-REORDER-01: OWNER category display order.
+// ES-PRODUCT-CATEGORY-SORT-01 (first commit labelled REORDER-01): OWNER category display order.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
@@ -6,6 +6,8 @@ import {
   changedCategoryGroups,
   moveCategoryInGroup,
   categoryGroup,
+  categoriesInTreeOrder,
+  hasReorderableCategoryGroup,
   nextCategorySortOrder,
   parseReorderInput,
   reorderCategorySiblings,
@@ -142,6 +144,33 @@ async function main() {
   assert.equal(raceResult.ok, false, 'concurrent save detected')
   assert.deepEqual(raceRows.map((r) => [r.id, r.sortOrder]), [['p', 10], ['q', 20], ['r', 0]], 'concurrent winner kept, nothing partially applied')
 
+  // A category added to the group while our write runs (committed before our
+  // re-read) rolls the reorder back instead of leaving it tied mid-list.
+  const addRows: Row[] = [
+    { id: 'm', tenantId: 't1', parentId: null, sortOrder: 0, name: 'M' },
+    { id: 'n', tenantId: 't1', parentId: null, sortOrder: 0, name: 'N' },
+  ]
+  const add = fakeDb(addRows)
+  let reads = 0
+  const addingDb: CategoryOrderDb = {
+    ...add.db,
+    async $transaction(fn) {
+      return add.db.$transaction(async (tx) => fn({
+        productCategory: {
+          findMany: async (args) => {
+            reads += 1
+            const read = await tx.productCategory.findMany(args)
+            return reads === 2 ? [...read, { id: 'o', sortOrder: 10 }] : read
+          },
+          updateMany: (args) => tx.productCategory.updateMany(args),
+        },
+      }))
+    },
+  }
+  const addResult = await reorderCategorySiblings(addingDb, 't1', { parentId: null, orderedIds: ['n', 'm'], expectedIds: ['m', 'n'] })
+  assert.equal(addResult.ok, false, 'concurrent add detected on re-read')
+  assert.deepEqual(addRows.map((r) => r.sortOrder), [0, 0], 'rolled back')
+
   const stale = fakeDb(rows)
   const current = ['c', 'a', 'b']
   assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: ['a', 'b'], expectedIds: ['a', 'b'] })).ok, false, 'missing sibling is stale')
@@ -174,6 +203,18 @@ async function main() {
   assert.deepEqual(categoryGroup(moved, 'p').map((c) => c.sortOrder), [0, 0], 'other group not renumbered')
   assert.equal(moveCategoryInGroup(draft, '', 0, 9), draft, 'out-of-range move is a no-op')
   assert.deepEqual(changedCategoryGroups(draft, draft), [], 'no change, no request')
+  const tree = categoriesInTreeOrder([
+    { id: 'k1', name: 'k1', parentId: 'k', sortOrder: 0 },
+    { id: 'j', name: 'j', parentId: null, sortOrder: 10 },
+    { id: 'k', name: 'k', parentId: null, sortOrder: 0 },
+    { id: 'j1', name: 'j1', parentId: 'j', sortOrder: 10 },
+    { id: 'j0', name: 'j0', parentId: 'j', sortOrder: 0 },
+    { id: 'z1', name: 'z1', parentId: 'gone', sortOrder: 0 },
+  ]).map((c) => c.id)
+  assert.deepEqual(tree, ['k', 'k1', 'j', 'j0', 'j1', 'z1'], 'filter select lists children under their own parent')
+  assert.equal(hasReorderableCategoryGroup([{ id: 'r', name: 'r', parentId: null, sortOrder: 0 }, { id: 'c', name: 'c', parentId: 'r', sortOrder: 0 }]), false,
+    'one root + one child: nothing to reorder')
+  assert.equal(hasReorderableCategoryGroup(draft), true)
   assert.deepEqual(changedCategoryGroups(draft, moved), [{ parentId: null, orderedIds: ['r', 'p', 'q'], expectedIds: ['p', 'q', 'r'] }])
   const childMoved = moveCategoryInGroup(moved, 'p', 1, 0)
   assert.deepEqual(changedCategoryGroups(draft, childMoved), [
@@ -198,7 +239,14 @@ async function main() {
 
   const list = fs.readFileSync('app/products/CategorySortList.tsx', 'utf8')
   assert.ok(list.includes("touchAction: 'none'"), 'drag handle blocks touch scrolling')
-  assert.ok(list.includes('setPointerCapture'), 'drag keeps pointer capture')
+  assert.ok(!list.includes('setPointerCapture'), 'no element pointer capture (DOM reorder would release it)')
+  assert.ok(list.includes("window.addEventListener('pointermove'"), 'drag tracked on window')
+  assert.ok(list.includes("window.removeEventListener('pointercancel'"), 'listeners removed on end')
+  assert.ok(list.includes('ev.buttons === 0'), 'released mouse ends the drag')
+  assert.ok(list.includes('requestAnimationFrame(tick)'), 'edge auto-scroll keeps running while held')
+  assert.ok(list.includes('if (off) return'), 'no reordering while saving')
+  assert.ok(page.includes('categoriesInTreeOrder(categories).map'), 'product filter select grouped by parent')
+  assert.ok(page.includes('hasReorderableCategoryGroup(categories)'), 'reorder entry only when something can move')
   assert.ok(list.includes("t('products.catSortUp')") && list.includes("t('products.catSortDown')"), 'arrow fallback present')
 
   for (const locale of ['zh', 'en', 'km']) {
