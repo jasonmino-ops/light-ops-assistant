@@ -1,0 +1,17 @@
+{
+  "verdict": "PASS",
+  "reviewer": "/root/normal_release_controller_review",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "candidate": "fec001110ca400285251818a05a53cf6430567f7",
+  "manifestSha256": "dc8ccada8e83ea19520830b3872033e1f5a445da3f64eff7c3c2b26c4a937f7c",
+  "controllerSha256": {
+    ".github/release-validator/cross-device-normal.json": "dc8ccada8e83ea19520830b3872033e1f5a445da3f64eff7c3c2b26c4a937f7c",
+    ".github/release-validator/cross-device-normal.mjs": "74bc7d1877e2fc3fe76867e0afdb414f289c8ea6accc6735f7d772ffb072fe5a",
+    ".github/release-validator/cross-device-normal.test.mjs": "8d64795ad4eb990877bd83f265cb5b44f3876e246406e009e4b4ecd4755438c3",
+    ".github/workflows/selective-release-validator.yml": "cd922280e4d69052e794be875c5a98c22ae07f64446c5a5fa2498f52332348d5"
+  },
+  "evidence": "Actual fresh-context read-only reviewer /root/normal_release_controller_review PASS. Exact four-file successor independently reviewed;12/12 tests and unchanged NORMAL validator PASS. Exact R orderedparents[b7776e70,A735613c2], treeA. Existing protectedApp5590705/public-keyfingerprint/installation178077967/single-repositorymetadata-read+statuses-write/rulesetidentity+timestamps/requiredAppcontext/singlePOST/originalresponse-IDreadback/expiry/nonreplay preserved. Only workflow controller and step label substitute; protected environment, permissions, concurrency and pinnedcheckout unchanged. Exact four registration files, fullcontrollerhashes, finiteagentoperationalwindow distinctfromFounderpersonaldecision, actualmainCORE105 and originalP28inputreuse distinguished; no historicalfailurewaiver, migration orFIELDsuccess. Actualtrustedmainadoption, liveplatformchecks, Appissuance andProductiondelivery remain executor gates.",
+  "evidenceSha256": "168b8f850edbf61fc858480f1a703c4bfa5d672caa6c9e4666c41e85d7e83510"
+}

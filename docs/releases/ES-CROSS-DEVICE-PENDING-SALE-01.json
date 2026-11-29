@@ -1,0 +1,66 @@
+{
+  "releaseId": "ES-CROSS-DEVICE-PENDING-SALE-01",
+  "taskIds": [
+    "ES-CROSS-DEVICE-PENDING-SALE-01"
+  ],
+  "releaseMode": "NORMAL",
+  "releaseSha": "fec001110ca400285251818a05a53cf6430567f7",
+  "releaseTree": "341a250a43423831c74c18d36b61b924797edfc2",
+  "sourceMainSha": "735613c26d52cb3b4f7c6e6f80f2df76a9272fb9",
+  "baseProductionSha": "b7776e703a770ea78632d38ac652d0bad6e7379f",
+  "productCandidateSha": "be93d30f758f42f8c832d0f3b45df143a80b28c8",
+  "control": "08e76baa0c970479bec137f1fef4ba5c4f786f0f",
+  "manifestSha256": "dc8ccada8e83ea19520830b3872033e1f5a445da3f64eff7c3c2b26c4a937f7c",
+  "expiresAt": "2026-11-29T09:12:11Z",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "controllerSha256": {
+    ".github/release-validator/cross-device-normal.json": "dc8ccada8e83ea19520830b3872033e1f5a445da3f64eff7c3c2b26c4a937f7c",
+    ".github/release-validator/cross-device-normal.mjs": "74bc7d1877e2fc3fe76867e0afdb414f289c8ea6accc6735f7d772ffb072fe5a",
+    ".github/release-validator/cross-device-normal.test.mjs": "8d64795ad4eb990877bd83f265cb5b44f3876e246406e009e4b4ecd4755438c3",
+    ".github/workflows/selective-release-validator.yml": "cd922280e4d69052e794be875c5a98c22ae07f64446c5a5fa2498f52332348d5"
+  },
+  "controllerDigest": "4f4a66f06964f542d533f1fb5db885dbdb6bea0c22dce34a841868a86c6f33b9",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "acceptedProduct": "be93d30f758f42f8c832d0f3b45df143a80b28c8",
+    "authority": "CURRENT_CHAT_RELEASE_APPROVED",
+    "timestampMeaning": "AGENT_OPERATIONAL_WINDOW_NOT_FOUNDER_SIGNATURE",
+    "recordedAt": "2026-11-29T07:57:11Z"
+  },
+  "signatureLifetimeSeconds": 4500,
+  "authorizationReceiptSha256": "f674e494a202836504ca72dba12a01f33766c3c989a36e082e6a25ac2ee26870",
+  "reviewReceiptSha256": "47991b3390e261c15907f30cf9409f71c6db8819882dd95aed0ba6c9a0da1ec7",
+  "validationEvidenceSha256": "7918cb13885dc23f6c76ee832ca25e1002f997ddabb1297ec01c1015a4c53ca3",
+  "core": {
+    "expected": 105,
+    "executed": 105,
+    "passed": 105,
+    "failed": 0,
+    "skipped": 0
+  },
+  "integration": {
+    "expected": 28,
+    "executed": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "mode": "REUSED_EXACT_PRODUCT_TREE_INPUTS"
+  },
+  "cloudCI": {
+    "status": "PASS",
+    "headSha": "fec001110ca400285251818a05a53cf6430567f7",
+    "runId": 46240090602
+  },
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "migrationAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false
+}

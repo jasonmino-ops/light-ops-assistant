@@ -10,6 +10,8 @@ import { publicUrl } from '@/lib/public-url'
 import { formatMoney } from '@/lib/currency'
 import { matchesProductSearch } from '@/lib/product-search'
 import ProductBulkImportPanel from './ProductBulkImportPanel'
+import CategorySortList, { changedCategoryGroups } from './CategorySortList'
+import { categoriesInTreeOrder, hasReorderableCategoryGroup } from '@/lib/product-category-order'
 import Link from 'next/link'
 import { useManagementReturnHref } from '@/app/components/useManagementReturnHref'
 import InventoryEntry from '@/app/components/InventoryEntry'
@@ -385,6 +387,8 @@ export default function ProductsPage() {
   const [editingCatParentId, setEditingCatParentId] = useState('')
   const [catEditing, setCatEditing] = useState(false)
   const [catDeletingId, setCatDeletingId] = useState('')
+  const [catSortDraft, setCatSortDraft] = useState<Category[] | null>(null)
+  const [catSortSaving, setCatSortSaving] = useState(false)
 
   // Product list + delete
   const [listOpen, setListOpen] = useState(false)
@@ -498,11 +502,66 @@ export default function ProductsPage() {
     }
   }
 
+  // Same order as GET /api/categories, the cashier and the H5 menu. Stable
+  // sort: ties keep the server's order; new categories are appended last.
   function sortCategories(list: Category[]) {
-    return [...list].sort((a, b) => {
-      if ((a.parentId || '') !== (b.parentId || '')) return (a.parentId || '').localeCompare(b.parentId || '')
-      return a.name.localeCompare(b.name)
-    })
+    return [...list].sort((a, b) => a.sortOrder - b.sortOrder)
+  }
+
+  async function startCategorySort() {
+    cancelEditCategory()
+    // Start from the server's current order: it is the baseline (expectedIds)
+    // the save is checked against, so another owner's change is not overwritten.
+    let baseline = categories
+    try {
+      const res = await apiFetch('/api/categories', undefined, OWNER_CTX)
+      if (res.ok) {
+        baseline = (await res.json()) as Category[]
+        setCategories(baseline)
+      }
+    } catch {}
+    setCatSortDraft(baseline.map((c) => ({ ...c })))
+  }
+
+  function cancelCategorySort() {
+    setCatSortDraft(null)
+    setCatError(null)
+  }
+
+  async function saveCategorySort() {
+    if (!catSortDraft) return
+    const changed = changedCategoryGroups(categories, catSortDraft)
+    if (changed.length === 0) {
+      cancelCategorySort()
+      return
+    }
+    setCatSortSaving(true)
+    setCatError(null)
+    try {
+      let latest: Category[] | null = null
+      for (const group of changed) {
+        const res = await apiFetch(
+          '/api/categories',
+          { method: 'PUT', body: JSON.stringify(group) },
+          OWNER_CTX,
+        )
+        const body = await res.json().catch(() => ({}))
+        if (Array.isArray(body.categories)) latest = body.categories as Category[]
+        if (!res.ok) {
+          if (latest) setCategories(sortCategories(latest))
+          // A stale screen is reset to the server order; other errors keep the draft.
+          if (res.status === 409) setCatSortDraft(null)
+          setCatError(body.error === 'STALE_ORDER' ? t('products.catSortStale') : t('products.catSortError'))
+          return
+        }
+      }
+      if (latest) setCategories(sortCategories(latest))
+      setCatSortDraft(null)
+    } catch {
+      setCatError(t('products.catSortError'))
+    } finally {
+      setCatSortSaving(false)
+    }
   }
 
   function startEditCategory(cat: Category) {
@@ -2500,13 +2559,47 @@ export default function ProductsPage() {
         {/* ── 分类管理 ── */}
         {canManageProducts && (
         <div style={{ ...s.importSection, order: 8 }}>
-          <button style={s.importToggle} onClick={() => { setCatOpen((v) => !v); setCatError(null) }}>
+          <button style={s.importToggle} onClick={() => { setCatOpen((v) => !v); setCatError(null); setCatSortDraft(null) }}>
             <span style={s.importToggleText}>{t('products.categories')}</span>
             <span style={s.importToggleArrow}>{catOpen ? '▲' : '▼'}</span>
           </button>
 
-          {catOpen && (
+          {catOpen && catSortDraft && (
             <div style={s.importBody}>
+              {/* 调整分类顺序 */}
+              <div style={s.catSortHint}>{t('products.catSortHint')}</div>
+              <CategorySortList draft={catSortDraft} disabled={catSortSaving} onChange={setCatSortDraft} />
+              <div style={s.catSortActions}>
+                <button
+                  type="button"
+                  style={{ ...s.catMiniBtn, flex: 1, opacity: catSortSaving ? 0.5 : 1 }}
+                  disabled={catSortSaving}
+                  onClick={saveCategorySort}
+                >
+                  {catSortSaving ? '…' : t('products.catSortSave')}
+                </button>
+                <button
+                  type="button"
+                  style={{ ...s.catGhostBtn, flex: 1 }}
+                  disabled={catSortSaving}
+                  onClick={cancelCategorySort}
+                >
+                  {t('products.catSortCancel')}
+                </button>
+              </div>
+              {catError && <div style={s.importErrorMsg}>{catError}</div>}
+            </div>
+          )}
+
+          {catOpen && !catSortDraft && (
+            <div style={s.importBody}>
+              {hasReorderableCategoryGroup(categories) && (
+                <div style={s.catSortBar}>
+                  <button type="button" style={s.catTextBtn} onClick={startCategorySort}>
+                    ⇅ {t('products.catSortBtn')}
+                  </button>
+                </div>
+              )}
               {/* 分类列表 */}
               {categories.length > 0 && (
                 <div style={s.catList}>
@@ -2602,7 +2695,7 @@ export default function ProductsPage() {
                       onChange={(e) => onListCategoryChange(e.target.value)}
                     >
                       <option value="">{t('products.allCategories')}</option>
-                      {categories.map((c) => (
+                      {categoriesInTreeOrder(categories).map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.parentId ? '└ ' : ''}{c.name}
                         </option>
@@ -4522,6 +4615,22 @@ const s: Record<string, React.CSSProperties> = {
     flex: 1,
   },
   // ── Category management ──
+  catSortBar: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    marginBottom: 6,
+  },
+  catSortHint: {
+    fontSize: 12,
+    color: 'var(--muted)',
+    lineHeight: 1.5,
+    marginBottom: 8,
+  },
+  catSortActions: {
+    display: 'flex',
+    gap: 8,
+    marginTop: 10,
+  },
   catList: {
     borderBottom: '1px solid var(--border)',
     paddingBottom: 10,

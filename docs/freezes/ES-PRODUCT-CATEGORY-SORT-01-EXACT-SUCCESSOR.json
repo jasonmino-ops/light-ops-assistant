@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-PRODUCT-CATEGORY-SORT-01",
+  "status": "EXACT_TEST_INPUT_SUCCESSOR_FIELD_PENDING",
+  "product": "3d7d01c94f7749dea3635063d867597b00e1fbba",
+  "productTree": "cfb47bda96c9f0a9b0a26213a9747b964e594888",
+  "base": "30328936db948742d7513235b53b4530c758284d",
+  "production": "fec001110ca400285251818a05a53cf6430567f7",
+  "productPathsSha256": {
+    "app/api/categories/route.ts": "204727ade999c8e84da198c69b0f7d230a5326adeb9392698289fd9e36a18772",
+    "app/products/CategorySortList.tsx": "75a608f4ca2acf82caba950fb2704589f0a748321f7658d717b17c73847678ec",
+    "app/products/page.tsx": "4c3b1bff24884ac95cdde34ef998d5b4bfb69d5adbbb5f4b0bd53798888ae9c0",
+    "lib/i18n/en.ts": "a98e140fc64c418e1424d6805d3f2c573699d17c3434cf7442796b82f83a2b26",
+    "lib/i18n/km.ts": "c145db62d5b67297a6ce7f69bb7cd4adf83969ecefdc58d1b8ed9e01de9b70c7",
+    "lib/i18n/zh.ts": "5cc21cfae6a3f4c0d5b823991fe3f8139cb9a402b24da2e5ed880093307ee916",
+    "lib/product-category-order.ts": "234595aefb6bae431f8abbb7e6b2853806674e7d49178f51110422b8c6e529ca",
+    "scripts/test/manifests/root-core-tests.json": "8c605e3bddd7e80640b3c1257f846db09619c02f1f933046d91f6f175e363631",
+    "tests/product-category-reorder.test.ts": "a759eee65b2ba8dae95a8a8646b4159e08ed9b1d57752fd236a0885d17b4c1a6"
+  },
+  "governancePathsSha256": {
+    "scripts/governance/es-product-category-sort-01-successor.cjs": "a2de1479f088d89d82cea45a5ad9154e83625e3d035427483b5079a475f594c4",
+    "scripts/governance/es-product-category-sort-01-successor.test.cjs": "00647305df859e4bb0521dff56c7f0fa351900b8b7bd21d25ff53faed9f4806c",
+    "scripts/governance/es-cross-device-pending-sale-01-main.cjs": "b30660ff3d7694c23e77b26f43bc72bd2731fa8ba9ff027977c717130dd7073c",
+    "docs/releases/evidence/ES-PRODUCT-CATEGORY-SORT-01/frozen-successor-authorization.md": "e734a24544857903050f1cf9cb61b562791442872f8f9c1eaa79ff2ffdfa242b",
+    "docs/releases/evidence/ES-PRODUCT-CATEGORY-SORT-01/frozen-successor-review.json": "8b7ac0b7ff0ad8f784de767e76b162b8664fede299cfeffdaabe8298336fa744"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-PRODUCT-CATEGORY-SORT-01/frozen-successor-authorization.md"
+  },
+  "review": {
+    "verdict": "PASS",
+    "readOnly": true,
+    "freshContext": true,
+    "path": "docs/releases/evidence/ES-PRODUCT-CATEGORY-SORT-01/frozen-successor-review.json"
+  },
+  "businessRuntimeChange": false,
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "releaseAuthority": false
+}

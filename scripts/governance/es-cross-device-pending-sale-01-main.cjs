@@ -66,6 +66,7 @@ function validReleaseReconciliation({ tip, base, release, parents, tree }) {
 function readAcceptedMainSuccessor(root) {
   if (['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_NAMESPACE','GIT_GRAFT_FILE'].some(k => process.env[k])) return null
   try {
+    if (existsSync(resolve(root, 'docs/freezes/ES-PRODUCT-CATEGORY-SORT-01-EXACT-SUCCESSOR.json'))) return require('./es-product-category-sort-01-successor.cjs').readCategorySortSuccessor(root)
     if (resolve(root,SELF) !== __filename) return null
     const env = { PATH:process.env.PATH, GIT_CONFIG_GLOBAL:'/dev/null', GIT_CONFIG_NOSYSTEM:'1', GIT_NO_LAZY_FETCH:'1',
       GIT_NO_REPLACE_OBJECTS:'1', GIT_OPTIONAL_LOCKS:'0', GIT_TERMINAL_PROMPT:'0' }
