@@ -5,7 +5,7 @@ const { test } = require('node:test')
 const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS } = require('./es-cross-device-pending-sale-01.cjs')
+const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation } = require('./es-cross-device-pending-sale-01.cjs')
 const { assertCloudDeferredAdapterContract, assertCloudDeferredServiceExclusions, assertCloudDeferredOutcomeLock, assertCloudDeferredServiceTransitions } = require('../../tests/support/cross-device-pending-sale-contract.cjs')
 const root = resolve(__dirname, '../..')
 const original = JSON.parse(readFileSync(resolve(root, 'docs/incidents/es-cross-device-pending-sale-01/SEALED-SOURCE-MANIFEST.json')))
@@ -144,4 +144,32 @@ test('inherited runtime baseline is pinned to the exact reviewed commit and comp
     candidate.approvedGovernanceAdvanceSha256[path] = ADMITTED_BASELINE_INPUTS[path].hash
     if (path !== 'docs/change-gates/exceptions/ES-LOCAL-FIRST-TRANSACTION-01-M1-F.json') assert.equal(validateContractRecord(candidate, original, bootstrap), false, 'baseline input cannot become documentary authority')
   }
+})
+
+
+test('exact reconciliation shape and accepted predecessor are pinned, without claiming trusted-main adoption', () => {
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], { cwd: root, maxBuffer: 256 * 1024 * 1024 }).toString().trim()
+  const proof = {
+    text: git,
+    parents: ref => git('rev-list', '--parents', '-1', ref).split(' ').slice(1),
+    paths: (from, to) => git('diff', '--name-only', from, to).split('\n').filter(Boolean),
+  }
+  assert.equal(ACCEPTED_PREDECESSOR, 'eb093decba549b53464cfd253b7e7d205ce2084f')
+  assert.equal(verifyPinnedReconciliation(proof), true, 'object-shape proof only; not actual main adoption')
+  assert.equal(verifyPinnedReconciliation({ ...proof, parents: () => [EXACT_PRODUCTION, PREDECESSOR_MAIN] }), false)
+  assert.equal(verifyPinnedReconciliation({ ...proof, paths: () => ['lib/unapproved.ts'] }), false)
+  assert.equal(verifyPinnedReconciliation({ ...proof, text: (...args) => args[0] === 'rev-list' ? EXACT_PRODUCTION + '\n' + 'a'.repeat(40) : git(...args) }), false)
+  assert.equal(verifyPinnedReconciliation({ ...proof, text: (...args) => args[1] === `${RECONCILIATION}^{tree}` ? 'a'.repeat(40) : git(...args) }), false)
+  assert.equal(verifyPinnedReconciliation({ ...proof, text: (...args) => {
+    if (args.some(arg => arg.includes(ACCEPTED_PREDECESSOR))) throw new Error('product object unavailable in pure main clone')
+    return git(...args)
+  } }), true, 'main reconciliation proof cannot depend on a product-only object')
+  const readerSource = readFileSync(resolve(root, 'scripts/governance/es-cross-device-pending-sale-01.cjs'), 'utf8')
+  assert.match(readerSource, /const ACCEPTED_PREDECESSOR_TREE = '6727ed0c4b7e9652295d590da501edf69d121942'/)
+  assert.ok(readerSource.indexOf("git('merge-base', '--is-ancestor', ACCEPTED_PREDECESSOR, head)") < readerSource.indexOf("if (text('rev-parse', `${ACCEPTED_PREDECESSOR}^{tree}`) !== ACCEPTED_PREDECESSOR_TREE) return null"))
+  const mainBefore = git('rev-parse', 'refs/remotes/origin/main')
+  const current = readCrossDevicePendingSaleSuccessor(root)
+  if (current) { assert.equal(current.status, 'EXACT_TEST_INPUT_SUCCESSOR_ONLY'); assert.equal(current.releaseAuthority, false); assert.equal(current.productAccepted, false) }
+  // Actual draft NULL is recorded separately; future genuine admission is valid.
+  assert.equal(git('rev-parse', 'refs/remotes/origin/main'), mainBefore, 'no ref fabrication')
 })

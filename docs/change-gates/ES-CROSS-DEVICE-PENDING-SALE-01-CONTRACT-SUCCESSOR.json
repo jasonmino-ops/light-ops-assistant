@@ -91,33 +91,33 @@
   "approvalSource": {
     "kind": "FOUNDER_EXACT_CONTRACT_AND_PRODUCT_SUCCESSOR",
     "taskId": "ES-CROSS-DEVICE-PENDING-SALE-01",
-    "statement": "Founder 正式裁决：CONDITIONAL APPROVAL。批准本次报告所列26项精确差异、33项完整身份绑定、六路径 Scope 后继、窄范围冻结合同及测试识别后继。授权绑定：Trusted main：3fd1ceacde11788c0dd0bb71ec3011df479dbffd；准备提交：d576d763e48fd4f578adfe46fd1e13c28a4c5d13；Manifest SHA-256：ffdf27beeceff1b5615136dc37a79f5252f3b97f525ecc46e91a22ab60c53f70；Full Patch SHA-256：6ecd33ddc3d46060c8956acc7a01e002c159cc0d1f745e035ccc23f82ddf6cbe。授权有效期至柬埔寨当地时间2026-12-05 23:59。13路径 main 登记包经独立验证确认不夹带业务代码、不增加现有 main 测试失败、不降低安全断言、不提前激活未合并业务合同、不触发生产部署后，允许自主合入可信 main，无需再次申请。不扩大业务范围，不增加治理机制，不豁免测试，不擅自变更 seal。不授权业务代码合并 main、生产部署、migration 或生产数据直接修改。\n\n后继批准记录于 2026-11-28T19:43:55Z（记录时间，非伪造消息时间）：Founder 正式批准：1. 批准 SHA-256 为 d6ceada080314520b923def7e5553eaa56b1ece8ed10186440eae57163adbb6d 的两文件精确后继补丁，恢复 PR #64 的治理身份识别，不得扩大范围或降低安全断言。2. 批准在一次性、完全隔离的本地 PostgreSQL 测试库执行仓库已有迁移及完整28项集成测试，严禁连接或修改生产数据库。3. 此前26项业务差异、33项身份绑定及13路径登记包的条件授权继续有效。在满足既定准入条件后，自主完成治理登记、正式业务接线、完整测试、独立审查及候选提交，不再重复请求已有授权。不授权业务代码合并 main、生产部署、生产数据修改或正式发布。\n\n本次三文件与固定基线批准，记录时间2026-11-28T20:07:28Z（非伪造消息时间）：Founder 裁决：APPROVED。批准本轮三文件精确后继及固定基线继承。授权绑定：Trusted main：c331047e；Production：b7776e70；Patch SHA-256：f571ac2752d03a98757094b20aec5d9c149440b115d062ff71a915e966415520。严格绑定 identity.json 中的精确路径及新旧哈希。此前所有有效授权继续沿用，不重复申请。采用临时独占主线集成窗口。先核验其他并行任务及待合并 PR，协调暂缓非本任务的 main 合并与 Production 发布。其他任务可以继续在各自分支开发。不得擅自修改仓库权限、关闭其他任务或取消其工作。目标：三文件后继、保留11项堂食测试、治理登记正式准入及合并、业务接线、完整CORE/INTEGRATION28/Build/Scope/Lineage及业务回归、独立审查及正式候选commit。23项未变化的业务及fixture输入保持不变。不增加新功能，不扩展治理框架，不重复生成审批材料。不授权业务代码合并main、Production部署、生产迁移及生产数据修改。不得降低测试标准、删除其他任务测试、伪造后继或血缘。Diamond原单不得重复收款或重建。",
-    "recordedAt": "2026-11-28T14:42:40Z"
+    "statement": "Founder AUTONOMOUS ENGINEERING CLOSEOUT authorizes Codex to deterministically bind and register the seven-path minimal draft and independent five-file source-only schema/history debt disposition under existing contracts, without per-file reapproval. No OWNER retrospective policy; no V3 execution-core change; no business main merge, Production deploy/migration/data/history write. Current precise derived hashes are recorded below; original approvals/seals remain unchanged.",
+    "recordedAt": "2026-11-29T05:43:18.929196+00:00"
   },
   "review": {
     "kind": "INDEPENDENT_READ_ONLY",
     "result": "PASS",
-    "reviewer": "/root/final_registration_review",
+    "reviewer": "/root/closeout_registration_exact_review",
     "evidencePath": "docs/freezes/ES-CROSS-DEVICE-PENDING-SALE-01-CONTRACT-REVIEW.md",
-    "evidenceSha256": "b81268495fc6f26fcffcaa6175d32ba6fb535bf814ae56d05cc606abaa13bd99"
+    "evidenceSha256": "f2419af1d04b01b60b690a5483a9b39c1e6e6a1acb5d17cabca438373bec7c60"
   },
   "contractPathsSha256": {
-    "scripts/governance/es-cross-device-pending-sale-01.cjs": "46dfda31d3293fe7d085290e6ba813788942ad9887763601f0dcb6ac43da7b73",
-    "scripts/governance/es-cross-device-pending-sale-01.test.cjs": "fdc130d111d146101f20622cc79e6ea6153540b25c444ae3b008d5d8ade5576f",
-    "tests/browser-order-sync-static.test.ts": "f69ed9f0de0f85c74a496da71ec317677306bb03f71bddef3e34a860791d32ea",
+    "scripts/governance/es-cross-device-pending-sale-01.cjs": "35dfd93fdbe15f283ada37999a6de75ff419e6003ee3523a4b4bc939d7476c49",
+    "scripts/governance/es-cross-device-pending-sale-01.test.cjs": "d11952fe28cc02cf6961f72fdffb4c9a8883e2c0ab77c256ea6983fff30cb129",
     "tests/cashier-realtime-integration.test.ts": "9e4397a8696d438e0d79616ddab13daa18507e9f937085b1a9acdb47c6449177",
-    "tests/dine-in-m1-contract.test.ts": "c3be4c98fe5794e2f26a2b5c813a2cc87d7494670f690123dad261c4566a904f",
     "tests/es-tray-device-print-contract.test.ts": "ebd5e0c4f5d0f975fdf1448fafb4433eac77318a4c0b0ba962dfdf0b2f64c43e",
-    "tests/native-inventory-currency-http.test.ts": "458e8b924a08dc331448e6d64ac9f218fc1dce6921f180d2fe7a6e6a8e4cd495",
-    "tests/support/cross-device-pending-sale-contract.cjs": "954508ddd0ec3b5af50d7b1f1498c798e20dbd326cbd402b2f3f7c5a527989f3",
+    "tests/v3-reprint-recovery.test.ts": "4fac1a2e039b5059253b35156ffdc4be08adb29de0060be01de9ed4791564970",
+    "tests/browser-order-sync-static.test.ts": "f69ed9f0de0f85c74a496da71ec317677306bb03f71bddef3e34a860791d32ea",
+    "tests/dine-in-m1-contract.test.ts": "c3be4c98fe5794e2f26a2b5c813a2cc87d7494670f690123dad261c4566a904f",
+    "tests/support/native-inventory-pilot-fixture.ts": "54c081bf22e7c7891b2943458285142d4bb18a06520b6a42a38ffc6df8da4d96",
     "tests/support/native-inventory-payment-contract.cjs": "5c6a92ea8133cd20113674d90229aefc2d9033a9441d139f6548a5f924ba580c",
-    "tests/v3-reprint-recovery.test.ts": "4fac1a2e039b5059253b35156ffdc4be08adb29de0060be01de9ed4791564970"
+    "tests/support/cross-device-pending-sale-contract.cjs": "954508ddd0ec3b5af50d7b1f1498c798e20dbd326cbd402b2f3f7c5a527989f3"
   },
   "productCorrectionsSha256": {
     "lib/cloud-deferred-sale.ts": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce",
     "lib/cloud-deferred-http.ts": "215bc9ee2262320f423c7590827c176c5eb67a9820740f68d61c51d49206266a",
     "app/components/CloudDeferredSalesPanel.tsx": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8",
-    "app/api/sales/route.ts": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80",
+    "app/api/sales/route.ts": "582e8152b7194e583be526515e77886594a81db028d5596834a637430d92f5d5",
     "lib/i18n/zh.ts": "bc62f9e27b4023e35984efedeea64e6a09bdede66fe9e0087f5a6c0b8ac07527",
     "lib/i18n/en.ts": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78",
     "lib/i18n/km.ts": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b",
@@ -129,12 +129,22 @@
     "app/api/orders/[orderNo]/cancel/route.ts": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
     "app/components/OrderDetailSheet.tsx": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8",
     "tests/cloud-deferred-sale-postgres.test.ts": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
-    "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346"
+    "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346",
+    "prisma/schema.prisma": "41a795c2c0757fe56baf630dfc511fec1a651ffe99921dda4c6f4ee85c2f406b",
+    "prisma/migrations/20260531000000_customer_order_campaign/migration.sql": "01d249b304fdb2db962b6131a88e742079bf1c70d1466cf37dca62228c328722",
+    "prisma/migrations/20260531000001_creator_commission/migration.sql": "63a3ad9a77ee691de3a2bc9695bc7d790adbb7e07c1ebb55f44f40d3c4e8aa47",
+    "prisma/migrations/20260531000002_creator_dashboard_token/migration.sql": "b8513187edbcf69f0d114bae7b0241545acd2d0aaf94b3f016adb64e1c45d417",
+    "prisma/migrations/20260531000003_creator_preferred_lang/migration.sql": "453e5669efc59ed2b792df5002634676cb73f957ff66414281f9532234c39998",
+    "tests/dine-in-m1-db.test.ts": "1f140011fe53649771561b154ca317e781f7818972b8c48b1faf46e3ee55dae5",
+    "tests/native-inventory-browser.test.ts": "91983a71e6ede63973f427dde28d76ef874ab84dbe944c60ba34f36627ef5466",
+    "tests/native-inventory-currency-http.test.ts": "e32a2764d56c722f6c9f400ec68801b45afc5a776afff3b7b276b6e92fad07e4",
+    "tests/native-inventory-postgres.test.ts": "48f7a93591f2c2e86faa3a66226ed0df540a7040e58cd174bf315e8e9c05c4d8",
+    "tests/native-inventory-sales-rollout.test.ts": "31a6978797524af7ec179576c5812425165936e9b00f1502c91826ce577a02e2"
   },
   "approvedGovernanceAdvanceSha256": {
     "docs/change-gates/exceptions/ES-LOCAL-FIRST-TRANSACTION-01-M1-F.json": "feef51deb632d53db79cc24fc1ca3b4bb56fea9deff6fde73a87ec3341b7eb9f"
   },
-  "scopeSuccessorSha256": "2f9c224fef461d0aba6977e6de9d12e4cda5ebf2970407633488784ce702a9fd",
+  "scopeSuccessorSha256": "54f1d0a6bcd0a77d2a689c8877529f026b9c36e219ddaf44a37bba92773a03c9",
   "deadlineExclusive": "2026-12-05T17:00:00Z",
   "prohibitedActions": [
     "MAIN_MERGE",
