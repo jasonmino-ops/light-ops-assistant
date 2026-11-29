@@ -99,11 +99,11 @@
     "result": "PASS",
     "reviewer": "/root/closeout_registration_exact_review",
     "evidencePath": "docs/freezes/ES-CROSS-DEVICE-PENDING-SALE-01-CONTRACT-REVIEW.md",
-    "evidenceSha256": "f2419af1d04b01b60b690a5483a9b39c1e6e6a1acb5d17cabca438373bec7c60"
+    "evidenceSha256": "643d1fdc97e390d0b368fa944f0f56d9ceca5854c0ca9abca7becc389b26e6e2"
   },
   "contractPathsSha256": {
-    "scripts/governance/es-cross-device-pending-sale-01.cjs": "35dfd93fdbe15f283ada37999a6de75ff419e6003ee3523a4b4bc939d7476c49",
-    "scripts/governance/es-cross-device-pending-sale-01.test.cjs": "d11952fe28cc02cf6961f72fdffb4c9a8883e2c0ab77c256ea6983fff30cb129",
+    "scripts/governance/es-cross-device-pending-sale-01.cjs": "10de7664001d3a2737488123d7c541350411d038c5f65f13ae442359102aa12e",
+    "scripts/governance/es-cross-device-pending-sale-01.test.cjs": "e93434808dad13ac32b910b2028ad4e887fa3370b258f3dfa49caa5b7c3301b4",
     "tests/cashier-realtime-integration.test.ts": "9e4397a8696d438e0d79616ddab13daa18507e9f937085b1a9acdb47c6449177",
     "tests/es-tray-device-print-contract.test.ts": "ebd5e0c4f5d0f975fdf1448fafb4433eac77318a4c0b0ba962dfdf0b2f64c43e",
     "tests/v3-reprint-recovery.test.ts": "4fac1a2e039b5059253b35156ffdc4be08adb29de0060be01de9ed4791564970",
@@ -144,7 +144,7 @@
   "approvedGovernanceAdvanceSha256": {
     "docs/change-gates/exceptions/ES-LOCAL-FIRST-TRANSACTION-01-M1-F.json": "feef51deb632d53db79cc24fc1ca3b4bb56fea9deff6fde73a87ec3341b7eb9f"
   },
-  "scopeSuccessorSha256": "54f1d0a6bcd0a77d2a689c8877529f026b9c36e219ddaf44a37bba92773a03c9",
+  "scopeSuccessorSha256": "f9a99f8521bf1dff1371f5e890b86f7a4e2262936281735aec168922d0e6edf7",
   "deadlineExclusive": "2026-12-05T17:00:00Z",
   "prohibitedActions": [
     "MAIN_MERGE",
