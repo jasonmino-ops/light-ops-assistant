@@ -57,6 +57,12 @@ function validRegistrationEnvelope({ tip, base, allowed, parents, paths, tree })
   }
   return envelope
 }
+// A normal release must later rejoin main without changing its tree, so the
+// newly deployed real release is again a STRICT ancestor. This admits only
+// the exact release already bound by the one four-document registration.
+function validReleaseReconciliation({ tip, base, release, parents, tree }) {
+  return parents(tip).join(' ') === base+' '+release && tree(tip) === tree(base)
+}
 function readAcceptedMainSuccessor(root) {
   if (['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_NAMESPACE','GIT_GRAFT_FILE'].some(k => process.env[k])) return null
   try {
@@ -81,11 +87,20 @@ function readAcceptedMainSuccessor(root) {
     const events = text('log','--first-parent','--format=%H',BASE_MAIN+'..'+trusted,'--',RECORD).split('\n').filter(Boolean)
     if (events.length !== 1) return null
     const admission = events[0], ap = parents(admission)
-    // Either a real FF of the single governance child of accepted P, or its
-    // exact GitHub two-parent merge from the still-pinned old trusted main.
+    // The first prepared governance child is immutable. One reviewed follow-up
+    // may complete normal-release ancestry handling; no arbitrary intermediate
+    // history or business delta is admitted.
+    const prepared='63ad70318139c111486560877c189978ad2af54a'
+    const preparedTree='bd75be84a38e6fed99d9340f6df5a265763c0de3'
+    const proposalLineage = tip => {
+      if (parents(tip).join(' ') === PRODUCT) return true
+      return parents(tip).join(' ') === prepared && parents(prepared).join(' ') === PRODUCT &&
+        tree(prepared) === preparedTree && same(paths(PRODUCT,prepared),GOVERNANCE) &&
+        paths(prepared,tip).every(p => [SELF, 'scripts/governance/es-cross-device-pending-sale-01-main.test.cjs', RECORD, REVIEW].includes(p))
+    }
     let proposal
-    if (ap.length === 1 && ap[0] === PRODUCT) proposal = admission
-    else if (ap.length === 2 && ap[0] === BASE_MAIN && parents(ap[1]).join(' ') === PRODUCT && tree(ap[1]) === tree(admission)) proposal = ap[1]
+    if (ap.length===1 && proposalLineage(admission)) proposal=admission
+    else if (ap.length===2 && ap[0]===BASE_MAIN && proposalLineage(ap[1]) && tree(ap[1])===tree(admission)) proposal=ap[1]
     else return null
     if (!same(paths(PRODUCT,proposal),GOVERNANCE) || !same(paths(PRODUCT,admission),GOVERNANCE)) return null
     const recordBytes = blob(admission,RECORD), record = JSON.parse(recordBytes)
@@ -103,7 +118,7 @@ function readAcceptedMainSuccessor(root) {
     const state = validScope(oldScope,scope,admission,Number(text('show','-s','--format=%ct',admission))*1000)
     if (!state) return null
     const later = text('rev-list','--first-parent','--reverse',admission+'..'+trusted).split('\n').filter(Boolean)
-    let cursor=admission, closure=null, registration=null, approvedMain=trusted
+    let cursor=admission, closure=null, registration=null, approvedMain=trusted, registeredRelease=null, reconciliation=null
     for (const commit of later) {
       const changed=paths(cursor,commit)
       if (same(changed,[SCOPE]) && !closure && !registration) {
@@ -119,7 +134,10 @@ function readAcceptedMainSuccessor(root) {
           parents(release.releaseSha).join(' ') !== PRODUCTION+' '+cursor || tree(release.releaseSha) !== tree(cursor) ||
           release.founderAuthorization?.approvedBy !== 'Founder' || release.founderAuthorization?.status !== 'APPROVED' ||
           release.migrationCount !== 0 || release.fieldVerified !== false) return null
-        registration=commit; approvedMain=cursor
+        registration=commit; approvedMain=cursor; registeredRelease=release.releaseSha
+      } else if (changed.length===0 && registration && !reconciliation &&
+        validReleaseReconciliation({tip:commit,base:cursor,release:registeredRelease,parents,tree})) {
+        reconciliation=commit
       } else return null
       cursor=commit
     }
@@ -163,4 +181,4 @@ function readAcceptedMainSuccessor(root) {
       status:'EXACT_ACCEPTED_MAIN_OR_NORMAL_RELEASE_TEST_SUCCESSOR',releaseAuthority:false,productAccepted:true,fieldVerified:false}
   } catch {return null}
 }
-module.exports={readAcceptedMainSuccessor,validRecord,validScope,validRegistrationEnvelope,TASK,PRODUCT,PRODUCT_TREE,BASE_MAIN,PRODUCTION,RECORD,SCOPE,SELF,RECEIPT,REVIEW,GOVERNANCE,RELEASE_DOCS}
+module.exports={readAcceptedMainSuccessor,validRecord,validScope,validRegistrationEnvelope,validReleaseReconciliation,TASK,PRODUCT,PRODUCT_TREE,BASE_MAIN,PRODUCTION,RECORD,SCOPE,SELF,RECEIPT,REVIEW,GOVERNANCE,RELEASE_DOCS}

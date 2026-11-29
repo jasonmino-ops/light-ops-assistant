@@ -51,3 +51,12 @@ test('no trusted registration or foreign Git identity cannot activate local draf
  const found=execFileSync('git',['ls-tree','origin/main','--',m.RECORD],{cwd:root,encoding:'utf8'}).trim()
  if(!found)assert.equal(m.readAcceptedMainSuccessor(root),null)
 })
+
+test('post-release STRICT reconciliation is only the exact registered release and identical main tree',()=>{
+ const proof={tip:'reconciled',base:'registered-main',release:'registered-release',parents:()=>['registered-main','registered-release'],tree:()=> 'same'}
+ assert.equal(m.validReleaseReconciliation(proof),true)
+ assert.equal(m.validReleaseReconciliation({...proof,parents:()=>['registered-release','registered-main']}),false)
+ assert.equal(m.validReleaseReconciliation({...proof,parents:()=>['registered-main','other']}),false)
+ assert.equal(m.validReleaseReconciliation({...proof,parents:()=>['registered-main','registered-release','extra']}),false)
+ assert.equal(m.validReleaseReconciliation({...proof,tree:x=>x}),false)
+})
