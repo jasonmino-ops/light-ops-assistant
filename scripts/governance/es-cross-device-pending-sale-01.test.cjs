@@ -5,7 +5,7 @@ const { test } = require('node:test')
 const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation } = require('./es-cross-device-pending-sale-01.cjs')
+const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge } = require('./es-cross-device-pending-sale-01.cjs')
 const { assertCloudDeferredAdapterContract, assertCloudDeferredServiceExclusions, assertCloudDeferredOutcomeLock, assertCloudDeferredServiceTransitions } = require('../../tests/support/cross-device-pending-sale-contract.cjs')
 const root = resolve(__dirname, '../..')
 const original = JSON.parse(readFileSync(resolve(root, 'docs/incidents/es-cross-device-pending-sale-01/SEALED-SOURCE-MANIFEST.json')))
@@ -172,4 +172,35 @@ test('exact reconciliation shape and accepted predecessor are pinned, without cl
   if (current) { assert.equal(current.status, 'EXACT_TEST_INPUT_SUCCESSOR_ONLY'); assert.equal(current.releaseAuthority, false); assert.equal(current.productAccepted, false) }
   // Actual draft NULL is recorded separately; future genuine admission is valid.
   assert.equal(git('rev-parse', 'refs/remotes/origin/main'), mainBefore, 'no ref fabrication')
+})
+
+
+test('Scope approval metadata correction preserves every source binding and safety policy', () => {
+  const before = fixture(), oldScope = { taskId: TASK, authorizedPaths: ['exact'], approvedBy: 'Founder' }
+  const after = structuredClone(before); after.scopeSuccessorSha256 = 'b'.repeat(64)
+  after.contractPathsSha256['scripts/governance/es-cross-device-pending-sale-01.cjs'] = 'b'.repeat(64)
+  after.contractPathsSha256['scripts/governance/es-cross-device-pending-sale-01.test.cjs'] = 'b'.repeat(64)
+  after.review.evidenceSha256 = 'b'.repeat(64)
+  const scope = { ...oldScope, approvedAt: '2026-11-29T05:43:18Z' }
+  assert.equal(verifyScopeMetadataCorrection(before, after, oldScope, scope), true)
+  for (const mutate of [r => { r.productCorrectionsSha256.extra = 'b'.repeat(64) }, r => { r.prohibitedActions.pop() },
+    r => { r.approvalSource.statement = 'changed' }, r => { r.contractPathsSha256[CONTRACT[2]] = 'b'.repeat(64) },
+    r => { r.review.reviewer = 'self' }]) {
+    const bad = structuredClone(after); mutate(bad)
+    assert.equal(verifyScopeMetadataCorrection(before, bad, oldScope, scope), false)
+  }
+  assert.equal(verifyScopeMetadataCorrection(before, after, oldScope, { ...scope, approvedAt: '2026-11-30T00:00:00Z' }), false)
+  assert.equal(verifyScopeMetadataCorrection(before, after, oldScope, { ...scope, authorizedPaths: ['*'] }), false)
+})
+
+
+test('initial feature governance inheritance proves exact parents, six paths and bytes', () => {
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], { cwd: root })
+  const prove = { parents: ref => git('rev-list', '--parents', '-n', '1', ref).toString().trim().split(' ').slice(1),
+    paths: (base, tip) => git('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z', base, tip).toString().split('\0').filter(Boolean),
+    blob: (ref, path) => git('show', `${ref}:${path}`) }
+  assert.equal(verifyInitialFeatureGovernanceMerge(prove), true)
+  assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, parents: () => [ACCEPTED_PREDECESSOR, '0'.repeat(40)] }), false)
+  assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, paths: (...args) => [...prove.paths(...args), 'lib/unauthorized.ts'] }), false)
+  assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, blob: (ref, path) => ref.startsWith('13ed7a') ? Buffer.from('tampered') : prove.blob(ref, path) }), false)
 })

@@ -189,6 +189,28 @@ function verifyPreparationArtifacts({ git, text, blob, paths, preparation }) {
   } catch { return null }
 }
 
+// The already-existing feature merge inherited only the exact initial Gov6.
+// Pin both parents and compare every inherited blob; arbitrary history is refused.
+function verifyInitialFeatureGovernanceMerge({ parents, paths, blob }) {
+  const tip = '13ed7a994f002995303a61aaa16f2015f69e7049', initial = 'cf0f094cf835c05fce8d31b90e368a699d33acd0'
+  const allowed = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
+    'tests/support/native-inventory-pilot-fixture.ts', RECORD, SCOPE, `docs/freezes/${TASK}-CONTRACT-REVIEW.md`]
+  return parents(tip).join(' ') === `${ACCEPTED_PREDECESSOR} ${initial}` &&
+    same(paths(ACCEPTED_PREDECESSOR, tip), allowed) && allowed.every(path => blob(tip, path).equals(blob(initial, path)))
+}
+
+// Exactly one correction of the initial registration: add the missing Scope
+// approval receipt timestamp. All source bindings and safety policy are preserved.
+function verifyScopeMetadataCorrection(beforeRecord, afterRecord, beforeScope, afterScope) {
+  const expectedScope = { ...beforeScope, approvedAt: '2026-11-29T05:43:18Z' }
+  const expectedRecord = { ...beforeRecord, scopeSuccessorSha256: afterRecord.scopeSuccessorSha256,
+    contractPathsSha256: { ...beforeRecord.contractPathsSha256,
+      [VERIFIER]: afterRecord.contractPathsSha256[VERIFIER],
+      ['scripts/governance/es-cross-device-pending-sale-01.test.cjs']: afterRecord.contractPathsSha256['scripts/governance/es-cross-device-pending-sale-01.test.cjs'] },
+    review: { ...beforeRecord.review, evidenceSha256: afterRecord.review.evidenceSha256 } }
+  return isDeepStrictEqual(afterScope, expectedScope) && isDeepStrictEqual(afterRecord, expectedRecord)
+}
+
 // Pure record contract; this is not a grant and does not establish trusted Git.
 function validateContractRecord(record, original, bootstrap) {
   const keys = ['schemaVersion', 'taskId', 'status', 'approvedBy', 'bootstrapCommitSha', 'sourceCandidateSha',
@@ -286,20 +308,31 @@ function readCrossDevicePendingSaleSuccessor(root) {
     if (!preparation) return null
     git('merge-base', '--is-ancestor', preparation.commitSha, head)
     const registrations = text('log', '--first-parent', '--format=%H', `${RECONCILIATION}..${trusted}`, '--', RECORD).split('\n').filter(Boolean)
-    if (registrations.length !== 1) return null
+    if (registrations.length !== 2 || registrations[1] !== 'cf0f094cf835c05fce8d31b90e368a699d33acd0') return null
+    const initialRegistration = registrations[1]
+    const initialRecordBytes = blob(initialRegistration, RECORD)
+    if (sha(initialRecordBytes) !== 'ab6eccf9ca0a8051e70210f25f3cf4854905ff2183077d933da679492e8fb21d') return null
+    const initialRecord = JSON.parse(initialRecordBytes)
     const registration = registrations[0]
     git('merge-base', '--is-ancestor', registration, head)
-    const registrationParents = parents(registration)
-    const registrationPaths = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
+    const initialPaths = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
       'tests/support/native-inventory-pilot-fixture.ts', RECORD, SCOPE, record.review.evidencePath]
-    const registrationEnvelope = new Set([registration])
-    if (![1, 2].includes(registrationParents.length) || registrationParents[0] !== RECONCILIATION || !same(paths(registrationParents[0], registration), registrationPaths)) return null
-    if (registrationParents.length === 2) {
-      const proposal = registrationParents[1]
-      if (parents(proposal).join(' ') !== registrationParents[0] || paths(proposal, registration).length ||
-        !same(paths(registrationParents[0], proposal), registrationPaths)) return null
-      registrationEnvelope.add(proposal)
+    const registrationPaths = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs', RECORD, SCOPE, record.review.evidencePath]
+    const registrationEnvelope = new Set()
+    for (const [tip, base, allowed] of [[initialRegistration, RECONCILIATION, initialPaths], [registration, initialRegistration, registrationPaths]]) {
+      const ps = parents(tip)
+      if (![1, 2].includes(ps.length) || ps[0] !== base || !same(paths(base, tip), allowed)) return null
+      registrationEnvelope.add(tip)
+      if (ps.length === 2) {
+        const proposal = ps[1]
+        if (parents(proposal).join(' ') !== base || paths(proposal, tip).length || !same(paths(base, proposal), allowed)) return null
+        registrationEnvelope.add(proposal)
+      }
     }
+    if (sha(blob(initialRegistration, SCOPE)) !== initialRecord.scopeSuccessorSha256 ||
+      sha(blob(initialRegistration, initialRecord.review.evidencePath)) !== initialRecord.review.evidenceSha256) return null
+    for (const [path, hash] of Object.entries(initialRecord.contractPathsSha256)) if (sha(blob(initialRegistration, path)) !== hash) return null
+    if (!verifyScopeMetadataCorrection(initialRecord, record, JSON.parse(blob(initialRegistration, SCOPE)), JSON.parse(blob(registration, SCOPE)))) return null
     if (sha(blob(registration, SCOPE)) !== record.scopeSuccessorSha256) return null
     const scope = JSON.parse(blob(registration, SCOPE))
     const previousScope = JSON.parse(blob(BOOTSTRAP, SCOPE))
@@ -365,10 +398,12 @@ function readCrossDevicePendingSaleSuccessor(root) {
       if (!stat.isFile() || Boolean(stat.mode & 0o111) !== (wanted.mode === '100755') || sha(readFileSync(resolve(root, path))) !== wanted.hash) return null
     }
     if (split(git('ls-files', '--others', '-z', '--', ':(top,exclude,literal)node_modules', ':(top,exclude,literal).next', ':(top,exclude,literal).task-state')).some(path => !expected.has(path))) return null
+    if (!verifyInitialFeatureGovernanceMerge({ parents, paths, blob })) return null
     const approvedDelta = new Set([...paths(SOURCE, registration), ...Object.keys(approvedProduct), ...Object.keys(observedAdvance), ...Object.keys(preparation.pathsSha256)])
     for (const item of text('rev-list', '--parents', `${SOURCE}..${head}`).split('\n').filter(Boolean)) {
       const [commit, first] = item.split(' ')
       if (acceptedHistory.has(commit) || commit === RECONCILIATION || commit === EXACT_PRODUCTION) continue // Exact reviewed inherited baseline, pinned above; not future main drift.
+      if (registrationEnvelope.has(commit) || commit === '13ed7a994f002995303a61aaa16f2015f69e7049') continue // exact historical governance envelopes proven above
       if (preparation.envelope.has(commit)) continue // already proven passive-only, exact immutable preparation history
       if (!first) return null
       for (const path of paths(first, commit)) {
@@ -395,4 +430,4 @@ function readCrossDevicePendingSaleSuccessor(root) {
   } catch { return null }
 }
 
-module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation }
+module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge }
