@@ -597,8 +597,8 @@ test('dining reads: rapid A-B-A navigation does not reuse or apply the first vis
   assert.equal(f.state.meal, null)
   f.requests[2].resolve(mealRead(3))
   await finishReads()
-  assert.equal((f.state.meal as { mealId: string; version: number }).mealId, 'meal-a')
-  assert.equal((f.state.meal as { version: number }).version, 3)
+  assert.equal((f.state.meal as unknown as { mealId: string; version: number }).mealId, 'meal-a')
+  assert.equal((f.state.meal as unknown as { version: number }).version, 3)
 })
 
 test('dining reads: stale versions, mismatched meal IDs and unmounted replies are not usable as fresh checks', async () => {
@@ -642,7 +642,7 @@ test('dining reads: scope/header changes cannot apply or reuse old meal/catalog 
   assert.equal(f.catalogs.length, 2)
   f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['current-identity'], categories: [] }) })
   await next
-  assert.equal((f.state.catalog as { products: string[] }).products[0], 'current-identity')
+  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'current-identity')
 })
 
 test('dining reads: catalog single-flight, existing memory reuse, failures retry and store changes isolate results', async () => {
@@ -668,7 +668,7 @@ test('dining reads: catalog single-flight, existing memory reuse, failures retry
   await current
   await f.env.loadCatalog()
   assert.equal(f.catalogs.length, 3, 'same-scope loaded memory is reused')
-  assert.equal((f.state.catalog as { products: string[] }).products[0], 'store-b')
+  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'store-b')
 })
 
 test('dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses', async () => {
@@ -718,7 +718,7 @@ test('dining reads: old tables completion queues a refresh for the current store
   assert.equal(f.requests[1].code, 'store-b')
   f.requests[1].resolve({ kind: 'ok', data: { tables: ['current-store'], recoverable: null } })
   await finishReads()
-  assert.equal((f.state.tables as string[])[0], 'current-store')
+  assert.equal((f.state.tables as unknown as string[])[0], 'current-store')
 })
 
 test('dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization', async () => {

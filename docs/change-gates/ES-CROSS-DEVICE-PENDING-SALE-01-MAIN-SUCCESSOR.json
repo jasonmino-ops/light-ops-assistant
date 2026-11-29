@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-CROSS-DEVICE-PENDING-SALE-01",
+  "status": "SOURCE_ACCEPTED_RELEASE_APPROVED_FIELD_PENDING",
+  "productCandidate": "be93d30f758f42f8c832d0f3b45df143a80b28c8",
+  "productTree": "3536547f78dcab9034a6996d363ed790f6bb5dcc",
+  "baseMain": "acb391712e8b0f11dadef560e463534db0d0b521",
+  "production": "b7776e703a770ea78632d38ac652d0bad6e7379f",
+  "governancePathsSha256": {
+    "scripts/governance/es-cross-device-pending-sale-01-main.cjs": "718c15290a1ef091b1176f8dc804f0b5132d18005f2d6a8c5373f6910135d9e4",
+    "scripts/governance/es-cross-device-pending-sale-01-main.test.cjs": "dfa7bcc88a4ed5b17b91ebb02a0785c3b05c784d0d5ce32c7145276edae3679d",
+    "scripts/governance/es-cross-device-pending-sale-01.cjs": "82bb10d1ad8b568797b5e616bf6ffbad1946776aa8e2c04d5ccb100eb9f3de5d",
+    "tests/cashier-realtime-integration.test.ts": "8e8a84ce2c8004665e2760b7fe09f8cea3bfc60a45a70cf77a26f4e9a424bb5b",
+    "tests/dine-in-m1-contract.test.ts": "a84ab9c49d8b2360bc06e863ba5b5def2acb520f7351c1b9519f9600e46cec0c",
+    "docs/releases/evidence/ES-CROSS-DEVICE-PENDING-SALE-01/founder-release.md": "6a5c8d1e0c4127a1f73bf6b8f0ae60383adeb3479d1fa000fce554ae1f10ae47",
+    "docs/freezes/ES-CROSS-DEVICE-PENDING-SALE-01-MAIN-REVIEW.md": "5601e7bf1bca16f3774a0ed1c54b42681a2178ffe4b50a7d82922bdee0da209d"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "RELEASE_APPROVED",
+    "acceptedProduct": "be93d30f758f42f8c832d0f3b45df143a80b28c8",
+    "receiptPath": "docs/releases/evidence/ES-CROSS-DEVICE-PENDING-SALE-01/founder-release.md",
+    "timestampMeaning": "AGENT_RECEIPT_RECORDING_NOT_FOUNDER_SIGNATURE_TIME",
+    "recordedAt": "2026-11-29T07:36:35.901349+00:00"
+  },
+  "review": {
+    "result": "PASS",
+    "readOnly": true,
+    "freshContext": true,
+    "path": "docs/freezes/ES-CROSS-DEVICE-PENDING-SALE-01-MAIN-REVIEW.md",
+    "reviewer": "/root/main_release_successor_review"
+  },
+  "migrationCount": 0,
+  "businessRuntimeChange": false,
+  "fieldVerified": false
+}

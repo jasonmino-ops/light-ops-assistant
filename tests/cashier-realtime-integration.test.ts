@@ -491,7 +491,11 @@ async function main() {
   const currentBranch = gitPaths('branch', '--show-current')[0]
   if (crossDevice) {
     assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
+    if ('mainline' in crossDevice && crossDevice.mainline) {
+      if (changed.length) execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
+    } else {
     execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', crossDevice.taskId, '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
+    }
   } else if (unchangedProduct) {
     // The fixed merged product is unchanged. Historical task-specific branch
     // checks remain below for changed products; current scope is still checked
