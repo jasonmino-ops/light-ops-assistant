@@ -1,0 +1,261 @@
+// One exact NORMAL successor of the existing protected release App. No generic signer.
+import assert from 'node:assert/strict'
+import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, appendFileSync, mkdtempSync, existsSync, rmSync, realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+const repo='jasonmino-ops/light-ops-assistant',origin='https://github.com/'+repo+'.git'
+const controlRef='refs/heads/codex/release-validator-control'
+const appId=5590705,installationId=178077967,creatorId=351820557
+const context='eshop/selective-release-validator',prefix='Category sort normal '
+const manifestPath='.github/release-validator/category-sort-normal.json'
+const manifestSha='07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed'
+const sha=b=>createHash('sha256').update(b).digest('hex')
+const rawManifest=readFileSync(new URL('./category-sort-normal.json',import.meta.url))
+assert.equal(sha(rawManifest),manifestSha)
+export const manifest=JSON.parse(rawManifest)
+export const controlPaths=[manifestPath,'.github/release-validator/category-sort-normal.mjs',
+  '.github/release-validator/category-sort-normal.test.mjs','.github/workflows/selective-release-validator.yml'].sort()
+const admissionPath='docs/releases/ES-PRODUCT-CATEGORY-SORT-01.json'
+const dir='docs/releases/evidence/ES-PRODUCT-CATEGORY-SORT-01/'
+const receiptPath=dir+'release-authorization.md',reviewPath=dir+'controller-review.json',evidencePath=dir+'validation-evidence.json'
+export const registrationPaths=[admissionPath,receiptPath,reviewPath,evidencePath].sort()
+const cleanEnv={PATH:process.env.PATH,HOME:process.env.HOME,LC_ALL:'C',GIT_NO_REPLACE_OBJECTS:'1',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'}
+const bytes=(...a)=>execFileSync('git',['--no-replace-objects','-c','core.fsmonitor=false',...a],{env:cleanEnv,timeout:30000,maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe']})
+const git=(...a)=>bytes(...a).toString().trim()
+const paths=(a,b)=>bytes('diff','--no-renames','--name-only','-z',a,b).toString().split('\0').filter(Boolean).sort()
+const blob=(ref,p)=>{assert(/^100644 blob /.test(git('ls-tree',ref,'--',p)),'Regular non-executable file required: '+p);return bytes('show',ref+':'+p)}
+export const controllerDigest=hashes=>sha(Buffer.from(JSON.stringify(controlPaths.map(p=>[p,hashes[p]]))))
+export function candidateShape({candidate,tree,parents}) {
+  assert.equal(candidate,manifest.candidate);assert.equal(tree,manifest.tree)
+  assert.deepEqual(parents,[manifest.base,manifest.sourceMainSha])
+}
+export function verifyAuthorization(record,receipt,review,control,now=Date.now()) {
+  for(const [k,v] of Object.entries({releaseId:manifest.releaseId,releaseMode:'NORMAL',releaseSha:manifest.candidate,
+    releaseTree:manifest.tree,sourceMainSha:manifest.sourceMainSha,baseProductionSha:manifest.base,
+    productCandidateSha:manifest.product,control,manifestSha256:manifestSha,expiresAt:manifest.deadlineExclusive,
+    migrationCount:0,fieldVerified:false,productionSha:'PENDING',deploymentId:'PENDING'}))assert.deepEqual(record[k],v,k)
+  assert.match(control,/^[a-f0-9]{40}$/)
+  assert.deepEqual(record.taskIds,[manifest.taskId]);assert.deepEqual(record.controllerSha256 && Object.keys(record.controllerSha256).sort(),controlPaths)
+  for(const digest of Object.values(record.controllerSha256))assert.match(digest,/^[a-f0-9]{64}$/)
+  assert.equal(record.controllerDigest,controllerDigest(record.controllerSha256))
+  assert.deepEqual(record.founderAuthorization,{approvedBy:'Founder',status:'APPROVED',acceptedProduct:manifest.product,
+    authority:'CURRENT_CHAT_RELEASE_APPROVED',timestampMeaning:'AGENT_OPERATIONAL_WINDOW_NOT_FOUNDER_SIGNATURE',recordedAt:manifest.authorizationWindowStart})
+  const start=Date.parse(manifest.authorizationWindowStart),end=Date.parse(manifest.deadlineExclusive)
+  assert(Number.isFinite(start)&&start<=now&&now<end&&end-start===4500000,'Finite operational window expired')
+  assert.equal(record.signatureLifetimeSeconds,4500);assert.equal(manifest.signatureLifetimeSeconds,4500)
+  assert.equal(record.authorizationReceiptSha256,sha(Buffer.from(receipt)))
+  for(const term of ['RELEASE APPROVED','FIELD PENDING','AGENT_OPERATIONAL_WINDOW_NOT_FOUNDER_SIGNATURE',manifest.product,manifest.candidate,
+    manifest.sourceMainSha,manifest.base,control,manifestSha,record.controllerDigest,manifest.authorizationWindowStart,manifest.deadlineExclusive])assert(receipt.includes(term),'Receipt binding: '+term)
+  for(const key of ['issuerInstallationAuthorized','statusPublicationAuthorized','releaseExecutionAuthorized','releaseExecutionRequiresUnexpiredAppStatus'])assert.equal(record[key],true)
+  for(const key of ['migrationAuthorized','terminalMutationAuthorized','pilotOrFeedMutationAuthorized','defaultSelectiveValidatorChanged'])assert.equal(record[key],false)
+  assert.deepEqual(record.core,{mode:'REUSED_BASELINE_PLUS_TARGETED_RELEASE',baselineExecuted:105,targetedExpected:22,targetedExecuted:22,targetedPassed:22,coverage:106,failed:0,skipped:0})
+  assert.deepEqual(record.integration,{expected:28,originalExecuted:28,newlyExecuted:0,reused:28,failed:0,skipped:0,mode:'REUSED_UNAFFECTED_DEPENDENCY_SCOPE'})
+  assert.equal(record.validationEvidenceSha256,manifest.evidenceBundleSha256)
+  assert.equal(review.verdict,'PASS');assert.equal(review.readOnly,true);assert.equal(review.freshContext,true);assert.equal(review.notFounderOrAppSigner,true)
+  assert.equal(review.candidate,manifest.candidate);assert.equal(review.manifestSha256,manifestSha)
+  assert.deepEqual(review.controllerSha256,record.controllerSha256)
+  assert(review.evidence.length>100);assert.equal(review.evidenceSha256,sha(Buffer.from(review.evidence)))
+  assert.equal(record.reviewReceiptSha256,sha(Buffer.from(JSON.stringify(review,null,2)+'\n')))
+}
+export function verifyEvidence(raw) {
+  assert.equal(sha(raw),manifest.evidenceBundleSha256)
+  const e=JSON.parse(raw)
+  assert.equal(e.status,'PASS_TARGETED_RELEASE_AND_UNAFFECTED_EVIDENCE_REUSE')
+  assert.equal(e.product,manifest.product);assert.equal(e.productTree,manifest.productTree)
+  assert.equal(e.main,manifest.sourceMainSha);assert.equal(e.candidate,manifest.candidate)
+  assert.deepEqual(Object.keys(e.files).sort(),Object.keys(manifest.evidenceHashes).sort())
+  for(const [name,digest] of Object.entries(manifest.evidenceHashes)) {
+    assert.equal(e.files[name].sha256,digest);assert.equal(sha(Buffer.from(e.files[name].base64,'base64')),digest)
+  }
+  const data=p=>JSON.parse(Buffer.from(e.files[p].base64,'base64'))
+  const core=data('main-core-summary.json')
+  assert.equal(core.metadata.headSha,manifest.baselineEvidenceHead)
+  for(const [k,v] of Object.entries({expected:105,collected:105,executed:105,passed:105,failed:0,skipped:0,uncollected:0,environmentFailures:0}))assert.equal(core.counts[k],v)
+  assert.equal(core.metadata.rawLogSha256,e.files['main-core-raw.log'].sha256)
+  assert.equal(core.metadata.manifestSha256,sha(blob(manifest.baselineEvidenceHead,'scripts/test/manifests/root-core-tests.json')))
+  const current=JSON.parse(blob(manifest.product,'scripts/test/manifests/root-core-tests.json')).tests.map(x=>x.file).sort()
+  assert.deepEqual(current,[...core.files.collected,'tests/product-category-reorder.test.ts'].sort())
+  for(const p of core.files.collected)assert.equal(sha(blob(manifest.baselineEvidenceHead,p)),sha(blob(manifest.product,p)))
+  const targeted=data('targeted-summary.json')
+  assert.equal(targeted.status,'PASS');assert.equal(targeted.sourceMainSha,manifest.sourceMainSha)
+  assert.deepEqual(targeted.counts,{expected:22,executed:22,passed:22,failed:0,skipped:0})
+  assert.equal(new Set(targeted.results.map(r=>r.file)).size,22)
+  for(const r of targeted.results){assert.equal(r.status,'PASS');assert.equal(r.exitCode,0);assert(current.includes(r.file));assert.equal(r.sourceSha256,sha(blob(manifest.sourceMainSha,r.file)));assert.equal(r.rawLogSha256,e.files['targeted/'+r.file.split('/').pop()+'.log'].sha256)}
+  const consumers=['tests/cashier-realtime-integration.test.ts','tests/es-tray-device-print-contract.test.ts','tests/v3-reprint-recovery.test.ts','tests/browser-order-sync-static.test.ts','tests/dine-in-m1-contract.test.ts']
+  for(const p of consumers)assert(targeted.results.some(r=>r.file===p))
+  const originalFailures=data('before-successor-summary.json')
+  assert.equal(originalFailures.status,'FAIL');assert.equal(originalFailures.counts.failed,3)
+  assert.equal(e.failureDisposition.status,'RESOLVED_BY_EXACT_SUCCESSOR');assert.equal(e.failureDisposition.admissionSha,manifest.sourceMainSha)
+  assert.deepEqual(e.failureDisposition.originalFailingFiles.sort(),originalFailures.results.filter(r=>r.status==='FAIL').map(r=>r.file).sort())
+  for(const r of originalFailures.results.filter(r=>r.status==='FAIL'))assert.equal(r.rawLogSha256,e.files['before-successor/'+r.file.split('/').pop()+'.log'].sha256)
+  const reader=data('reader-proof.json');assert.equal(reader.admissionSha,manifest.sourceMainSha);assert.equal(reader.releaseAuthority,false);assert.equal(reader.fieldVerified,false)
+  const reuse=data('reuse-identity.json');assert.equal(reuse.status,'PASS');assert.equal(reuse.product,manifest.product)
+  assert.equal(reuse.mode,'REUSED_UNAFFECTED_DEPENDENCY_SCOPE');assert.equal(reuse.reusedIntegration,28)
+  assert.equal(reuse.i18n.length,3);for(const language of reuse.i18n){assert.equal(language.oldLookupProjection,'IDENTICAL');assert.equal(language.addedKeys.length,9);assert(language.addedKeys.every(k=>k.startsWith('catSort')))}
+  const integration=data('integration-summary.json');assert.equal(integration.status,'PASS')
+  assert.deepEqual(integration.counts,{expected:28,executed:28,passed:28,failed:0,skipped:0,uncollected:0})
+  assert.deepEqual(integration.results.map(r=>r.file).sort(),JSON.parse(blob(manifest.product,'scripts/test/manifests/root-integration-tests.json')).tests.map(r=>r.file).sort())
+  for(const r of integration.results){assert.equal(r.exitCode,0);assert.equal(r.status,'PASS');assert.equal(r.skipCount,0);assert.equal(r.sourceSha256,sha(blob(manifest.product,r.file)));assert.equal(r.rawLogSha256,e.files['integration/'+r.file.split('/').pop()+'.log'].sha256)}
+}
+
+export function verifySource() {
+  assert.equal(git('replace','-l'),'');assert.equal(git('rev-parse','--is-shallow-repository'),'false')
+  candidateShape({candidate:manifest.candidate,tree:git('rev-parse',manifest.candidate+'^{tree}'),parents:git('show','-s','--format=%P',manifest.candidate).split(' ')})
+  git('merge-base','--is-ancestor',manifest.product,manifest.sourceMainSha)
+  assert.equal(git('rev-parse',manifest.product+'^{tree}'),manifest.productTree)
+  assert.equal(git('rev-parse',manifest.sourceMainSha+'^{tree}'),manifest.tree)
+  assert.deepEqual(paths(manifest.product,manifest.sourceMainSha),manifest.governanceOverlay)
+  for(const [p,digest] of Object.entries(manifest.trustedEngineering)){assert.equal(sha(bytes('show',manifest.sourceMainSha+':'+p)),digest);assert.equal(git('ls-tree',manifest.sourceMainSha,'--',p).split(' ')[0],manifest.trustedModes[p])}
+}
+function readRefs() {
+  const refs=['refs/heads/main','refs/heads/release',manifest.productRef,controlRef]
+  const live=new Map(git('ls-remote','--heads',origin,...refs).split('\n').map(line=>line.split('\t').reverse()))
+  for(const ref of refs){assert.match(live.get(ref)||'',/^[a-f0-9]{40}$/);assert.equal(git('rev-parse','refs/remotes/origin/'+ref.slice(11)),live.get(ref),'Stale actual remote ref')}
+  return live
+}
+export function verifyRegistration(main) {
+  const ps=git('show','-s','--format=%P',main).split(' ')
+  assert.equal(ps[0],manifest.sourceMainSha);assert([1,2].includes(ps.length))
+  assert.deepEqual(paths(manifest.sourceMainSha,main),registrationPaths)
+  if(ps.length===2){assert.equal(git('show','-s','--format=%P',ps[1]),manifest.sourceMainSha);assert.equal(git('rev-parse',ps[1]+'^{tree}'),git('rev-parse',main+'^{tree}'))}
+  for(const p of registrationPaths)blob(main,p)
+  for(const [p,digest] of Object.entries(manifest.trustedEngineering)){assert.equal(sha(bytes('show',main+':'+p)),digest);assert.equal(git('ls-tree',main,'--',p).split(' ')[0],manifest.trustedModes[p])}
+}
+function validated(expectedDigest) {
+  assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(process.env.GITHUB_EVENT_NAME,'push');assert.equal(process.env.GITHUB_RUN_ATTEMPT,'1','Never replay uncertain signing POST')
+  assert.equal(process.env.GITHUB_REPOSITORY,repo);assert.equal(process.env.GITHUB_REF,controlRef)
+  const control=process.env.GITHUB_SHA;assert.equal(git('rev-parse','HEAD'),control);assert.equal(git('remote','get-url','origin'),origin)
+  assert.equal(git('status','--porcelain=v1','--untracked-files=all'),'')
+  assert.equal(git('show','-s','--format=%P',control),manifest.previousControl);assert.deepEqual(paths(manifest.previousControl,control),controlPaths)
+  const refs=readRefs(),main=refs.get('refs/heads/main')
+  assert.equal(refs.get(controlRef),control);assert.equal(refs.get('refs/heads/release'),manifest.base);assert.equal(refs.get(manifest.productRef),manifest.candidate)
+  verifyRegistration(main);verifySource();verifyEvidence(blob(main,evidencePath))
+  const raw=blob(main,admissionPath),digest=sha(raw),record=JSON.parse(raw),reviewBytes=blob(main,reviewPath)
+  if(expectedDigest!==undefined)assert.equal(digest,expectedDigest)
+  for(const p of controlPaths)assert.equal(sha(blob(control,p)),record.controllerSha256[p])
+  verifyAuthorization(record,blob(main,receiptPath).toString(),JSON.parse(reviewBytes),control)
+  return {main,digest,record,candidate:manifest.candidate}
+}
+function defaultNormal(record,main) {
+  const dir=realpathSync(mkdtempSync(resolve(tmpdir(),'category-sort-normal-'))),trusted=resolve(dir,'main')
+  try {
+    git('worktree','add','--detach',trusted,main)
+    const output=execFileSync('/bin/bash',[resolve(trusted,'scripts/check-selective-release.sh'),'--mode','normal',
+      '--release-base',manifest.base,'--approved-main',manifest.sourceMainSha,'--result',manifest.candidate],{cwd:trusted,env:cleanEnv,timeout:60000,encoding:'utf8'})
+    assert(output.includes('NORMAL_RELEASE_TREE_EQUALITY: PASS'));return output
+  }finally{if(existsSync(trusted))git('worktree','remove','--force',trusted);rmSync(dir,{recursive:true,force:true})}
+}
+function preflight() {
+  const {main,digest,record}=validated();console.log(defaultNormal(record,main).trim())
+  console.log('EXACT NORMAL PRODUCT, TARGETED22 PASS, CORE105 HISTORICAL AND UNAFFECTED INTEGRATION28 REUSE: PASS; FIELD PENDING')
+  appendFileSync(process.env.GITHUB_OUTPUT,'main='+main+'\ndigest='+digest+'\n')
+}
+async function request(path,credential,method='GET',payload) {
+  const res=await fetch('https://api.github.com'+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
+    headers:{Authorization:'Bearer '+credential,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},
+    body:payload===undefined?undefined:JSON.stringify(payload)})
+  assert(res.ok,method+' failed with '+res.status)
+  return res.status===204?null:res.json()
+}
+export function contextEntries(page) {
+  assert(Array.isArray(page)&&page.length<100,'Status history may span multiple pages')
+  return page.filter(x=>x.context===context)
+}
+export async function readIssuedStatus({id,candidate,digest,issuedAt,expiresAt,target,readStatuses,
+  wait=ms=>new Promise(r=>setTimeout(r,ms)),now=Date.now,log=console.log}) {
+  assert(Number.isSafeInteger(id)&&id>0)
+  assert.equal(candidate,manifest.candidate)
+  log(JSON.stringify({event:'status-post-receipt',candidate,recordSha256:digest,statusId:id,issuedAt,expiresAt}))
+  for(const delay of [0,500,1500,3000]) {
+    if(delay) await wait(delay)
+    assert(now()<Date.parse(expiresAt),'Status expired before readback')
+    const entries=contextEntries(await readStatuses())
+    assert(now()<Date.parse(expiresAt),'Status expired during readback')
+    if(!entries.length) continue
+    assert.equal(entries.length,1,'Duplicate signing status')
+    const [entry]=entries
+    assert.equal(entry.id,id,'Readback must be the original POST ID')
+    assert.equal(entry.state,'success')
+    assert.equal(entry.creator?.id,creatorId)
+    assert.equal(entry.creator?.login,'e-shop-release-validator[bot]')
+    assert.equal(entry.description,prefix+digest)
+    assert.equal(entry.target_url,target)
+    const created=Date.parse(entry.created_at)
+    assert(created>=Date.parse(issuedAt)&&created<Date.parse(expiresAt)&&now()<Date.parse(expiresAt))
+    return
+  }
+  throw new Error('Original POST returned an ID but remains absent from readback; do not republish')
+}
+
+// No POST retries. A missing/uncertain response or readback is HOLD, never permission to republish.
+export async function issueOnce({candidate,digest,issuedAt,expiresAt,target,readStatuses,revalidate,postStatus,
+  now=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms)),log=console.log}) {
+  assert.equal(candidate,manifest.candidate);assert.match(digest,/^[0-9a-f]{64}$/)
+  const fresh=()=>assert(Date.parse(issuedAt)>=Date.parse(manifest.authorizationWindowStart)&&Date.parse(issuedAt)<=now()&&now()<Date.parse(expiresAt)&&
+    Date.parse(expiresAt)<=Date.parse(manifest.deadlineExclusive)&&
+    Date.parse(expiresAt)-Date.parse(issuedAt)<=manifest.signatureLifetimeSeconds*1000,'Expired or excessive status lifetime')
+  fresh();assert.equal(contextEntries(await readStatuses()).length,0,'Existing status requires reconciliation; never duplicate POST')
+  await revalidate();fresh()
+  const sent=await postStatus({state:'success',context,description:prefix+digest,target_url:target})
+  await readIssuedStatus({id:sent.id,candidate,digest,issuedAt,expiresAt,target,readStatuses,now,wait,log})
+  return sent.id
+}
+async function publish() {
+  assert.match(process.env.ADMISSION_DIGEST||'',/^[0-9a-f]{64}$/)
+  const {main,digest,record,candidate}=validated(process.env.ADMISSION_DIGEST)
+  assert.equal(process.env.ADMISSION_MAIN,main)
+  const pem=Buffer.from(process.env.ESHOP_RELEASE_VALIDATOR_PEM||''); delete process.env.ESHOP_RELEASE_VALIDATOR_PEM
+  assert(pem.length>0,'Protected App key unavailable')
+  let key
+  try { key=createPrivateKey(pem) } finally { pem.fill(0) }
+  assert.equal(sha(createPublicKey(key).export({type:'spki',format:'der'})),
+    Buffer.from('yhwqkPtVSKmkg3q61U0dLzyUnqhtANv7C32L5q6t01c=','base64').toString('hex'),'Wrong admitted App key')
+  const now=Math.floor(Date.now()/1000),enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url')
+  const claims=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iat:now-60,exp:now+300,iss:String(appId)})
+  const jwt=claims+'.'+sign('RSA-SHA256',Buffer.from(claims),key).toString('base64url')
+  const installPath='/app/installations/'+installationId,app=await request(installPath,jwt)
+  assert(app.app_id===appId&&app.id===installationId&&app.account?.login==='jasonmino-ops'&&app.suspended_at===null&&
+    app.repository_selection==='selected'&&Object.keys(app.permissions||{}).length===2&&app.permissions.metadata==='read'&&app.permissions.statuses==='write','Installation scope changed')
+  const {token}=await request(installPath+'/access_tokens',jwt,'POST')
+  try {
+    const repos=await request('/installation/repositories?per_page=2',token)
+    assert(repos.total_count===1&&repos.repositories?.length===1&&repos.repositories[0].full_name===repo)
+    const root='/repos/'+repo,info=await request(root+'/commits/'+candidate,token)
+    assert.equal(info.sha,candidate); assert.equal(info.commit?.tree?.sha,manifest.tree)
+    assert.deepEqual(info.parents?.map(p=>p.sha),[manifest.base,manifest.sourceMainSha])
+    for(const [id,ref,timestamp,actors] of [
+      [26426184,'refs/heads/release','2026-11-03T07:59:36.789Z',[]],
+      [27201182,controlRef,'2026-11-13T12:53:32.928Z',[{actor_id:5,actor_type:'RepositoryRole',bypass_mode:'always'}]],
+    ]) {
+      const policy=await request(root+'/rulesets/'+id,token)
+      assert.equal(policy.id,id); assert.equal(policy.enforcement,'active')
+      assert.equal(new Date(policy.updated_at).toISOString(),timestamp)
+      assert.deepEqual(policy.conditions?.ref_name?.include,[ref]); assert.equal(policy.conditions?.ref_name?.exclude?.length,0)
+      if(policy.bypass_actors!==undefined) assert.deepEqual(policy.bypass_actors,actors)
+    }
+    const rules=await request(root+'/rules/branches/release',token)
+    assert(rules.some(r=>r.ruleset_id===26426184&&r.parameters?.required_status_checks?.some(c=>c.context===context&&c.integration_id===appId)))
+    const controlRules=await request(root+'/rules/branches/codex%2Frelease-validator-control',token)
+    assert(['creation','update','deletion','non_fast_forward'].every(type=>controlRules.some(r=>r.ruleset_id===27201182&&r.type===type)))
+    const statusPath=root+'/commits/'+candidate+'/statuses?per_page=100'
+    const checked=validated(digest); assert.equal(checked.main,main); assert.equal(checked.candidate,candidate)
+    defaultNormal(checked.record,main)
+    const issuedAt=new Date(Math.floor(Date.now()/1000)*1000).toISOString()
+    const expiresAt=new Date(Math.min(Date.parse(issuedAt)+record.signatureLifetimeSeconds*1000,Date.parse(record.expiresAt))).toISOString()
+    const target='https://github.com/'+repo+'/actions/runs/'+process.env.GITHUB_RUN_ID+'#record='+digest+'&expires='+encodeURIComponent(expiresAt)
+    await issueOnce({candidate,digest,issuedAt,expiresAt,target,
+      readStatuses:()=>request(statusPath+'&page=1',token),
+      revalidate:()=>{const final=validated(digest);assert.equal(final.main,main)},
+      postStatus:body=>request(root+'/statuses/'+candidate,token,'POST',body)})
+    console.log(JSON.stringify({candidate,appId,status:'success',recordSha256:digest,issuedAt,expiresAt}))
+  } finally { await request('/installation/token',token,'DELETE') }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  try {
+    assert(process.argv.length===3&&['preflight','publish'].includes(process.argv[2]))
+    if(process.argv[2]==='preflight') preflight(); else await publish()
+  } catch(error) { console.error('BLOCKED:',error instanceof Error&&!error.cmd?error.message:'Trusted command failed');process.exitCode=1 }
+}

@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify exact accepted product and NORMAL release registration
+      - name: Verify exact category product, resolved frozen regression and NORMAL registration
         id: pos
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,11 +27,11 @@ jobs:
             "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
             *) echo 'Unexpected checkout origin'; exit 1 ;;
           esac
-          node .github/release-validator/cross-device-normal.mjs preflight
+          node .github/release-validator/category-sort-normal.mjs preflight
       - name: Publish once and verify the original App response ID
         env:
           ADMISSION_MAIN: ${{ steps.pos.outputs.main }}
           ADMISSION_DIGEST: ${{ steps.pos.outputs.digest }}
           GH_TOKEN: ${{ github.token }}
           ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
-        run: node .github/release-validator/cross-device-normal.mjs publish
+        run: node .github/release-validator/category-sort-normal.mjs publish
