@@ -5,7 +5,6 @@ import { computeDesktopSubscriptionAccess, isDesktopSubscriptionAllowed } from '
 import { getPosAuthHeaders, verifyPosDeviceRequest, verifyPosDeviceToken } from '@/lib/desktop-pos-auth'
 import { prisma } from '@/lib/prisma'
 import { InventoryError } from './input'
-import { nativeInventoryAvailable } from './rollout'
 
 export const INVENTORY_CLAIM_HEADER = 'x-inventory-operator'
 const claimPattern = /^[a-f0-9]{64}$/
@@ -46,7 +45,6 @@ export async function inventoryDesktopDevice(req: NextRequest) {
 type DesktopDevice = Awaited<ReturnType<typeof inventoryDesktopDevice>>
 
 export async function inventoryEnabledForDevice(device: DesktopDevice) {
-  if (!nativeInventoryAvailable(device.storeId)) return false
   const { tenantId, storeId } = device
   const inventory = await prisma.nativeInventoryStore.findUnique({
     where: { tenantId_storeId: { tenantId, storeId } }, select: { enabledAt: true },
@@ -72,7 +70,6 @@ export async function beginDesktopOperatorPairing(device: DesktopDevice) {
 }
 
 export async function desktopOperatorClaim(req: NextRequest, device: DesktopDevice) {
-  if (!nativeInventoryAvailable(device.storeId)) throw new InventoryError('NATIVE_INVENTORY_DISABLED', 403)
   const claim = req.headers.get(INVENTORY_CLAIM_HEADER) ?? ''
   if (!claimPattern.test(claim)) throw new InventoryError('DESKTOP_OPERATOR_REQUIRED', 403)
   const [grant] = await prisma.$queryRaw<{ operator_id: string | null }[]>`
@@ -86,7 +83,6 @@ export async function desktopOperatorClaim(req: NextRequest, device: DesktopDevi
 }
 
 export async function endDesktopOperatorPairing(req: NextRequest, device: DesktopDevice) {
-  if (!nativeInventoryAvailable(device.storeId)) throw new InventoryError('NATIVE_INVENTORY_DISABLED', 403)
   const claim = req.headers.get(INVENTORY_CLAIM_HEADER) ?? ''
   if (!claimPattern.test(claim)) return
   await prisma.$executeRaw`

@@ -1,0 +1,23 @@
+▶ cloud DEFER real PostgreSQL settlement, concurrency, isolation and original print
+  ✔ eight concurrent phone/desktop-equivalent callers yield one PI, sale transition and FRONT (71.008541ms)
+  ✔ different method cannot replace an existing intent (5.339ms)
+  ✔ KHQR pending is resumable with same static image; confirm and replay create one FRONT (28.613584ms)
+  ✔ checkout versus cancel has exactly one consistent winner (15.81575ms)
+  ✔ CASH versus KHQR and KHQR confirm versus cancel are serialized (25.328833ms)
+  ✔ STAFF cannot see/settle another creator; cross-store and cross-tenant denied (10.911125ms)
+  ✔ offline, refund, H5 and mixed-state orders fail closed (27.649416ms)
+  ✔ print insertion failure rolls back PI, ledger transition and audit together (7.314625ms)
+  ✔ lost successful response reconciles by GET; a paid replay never creates absent historical print (13.145416ms)
+(node:40059) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✔ historical recovery requires known NOT_CROSSED and sealed original bytes, deduped across callers (40.261875ms)
+  ✔ legacy KHQR confirmation retains DEFER proof and does not queue an expired original (12.594042ms)
+✔ cloud DEFER real PostgreSQL settlement, concurrency, isolation and original print (456.251667ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10677.539625

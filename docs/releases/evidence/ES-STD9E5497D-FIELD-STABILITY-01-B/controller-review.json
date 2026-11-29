@@ -1,0 +1,20 @@
+{
+  "verdict": "PASS",
+  "reviewer": "review_successor02",
+  "candidate": "b7776e703a770ea78632d38ac652d0bad6e7379f",
+  "tree": "9c8f840a84a765f11e0694a634cf3dc89d7a2cc0",
+  "control": "84eeaeae11a5000656ee4b14c8c98dd4aa4095cb",
+  "controlTree": "34b7daee1b6546579da61aedfdd3cf2c8eb48f90",
+  "manifestSha256": "9d96feec9a01da32dae1d184fb075b5173a0c531c56b5472f079a332f6d3de69",
+  "controllerSha256": {
+    ".github/release-validator/print-device-takeover.json": "9d96feec9a01da32dae1d184fb075b5173a0c531c56b5472f079a332f6d3de69",
+    ".github/release-validator/print-device-takeover.mjs": "ebeb1eb70481430786e49f390f402f52f6dd0504245ea661376b892571dcb62b",
+    ".github/release-validator/print-device-takeover.test.mjs": "df77664f2ecee5151767a603dbe22638c37d6d35b2f77dd6dd7a70222e40532f",
+    ".github/workflows/selective-release-validator.yml": "c88981b369425c1ea4eb50e067706f64be878096229cca39105fc9b6a03510e3"
+  },
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "evidence": "最终独立技术审查 PASS（限本地准备）。精确 84eeaeae11a5000656ee4b14c8c98dd4aa4095cb、直接父 6bb804ba5918e06bc24576525c27de6f92a24ec6、tree 34b7daee1b6546579da61aedfdd3cf2c8eb48f90；manifest 9d96feec9a01da32dae1d184fb075b5173a0c531c56b5472f079a332f6d3de69、controllerDigest a727460452099dfec414d01d3b72b8f92e4bf05f3034dcf6eda9f16c61adbafe。四文件 +44/−23，独立使用真实登记证据回放控制器 19/19、失败0、跳过0，86.9秒。真实旧签认输入被拒绝。Blocking Issues 无；Non-Blocking Issues 无发现；Boundary Violations 无。架构与证据边界：保持 attempt 1、精确五 ref、原验证器、App 身份、单次 POST 原 ID 核验。只能 Gate 后证明真实 Founder 时间、三文件登记直接子提交、远端五 ref/不可变证据一致、受保护运行 attempt 1 和签发原 ID，之后才有 release FF / Production 证据。历史 RAW 仍 BLOCKED。Reviewer Declaration：接收目标、基线、候选工作树及最终 SHA 的独立上下文；实际读取完整 diff / Git 对象和旧登记，独立运行只读测试；未修改文件、提交、推送、读取凭据、签发或部署。可提交本人签认。",
+  "evidenceSha256": "f4048257ec814a51877482798ccb38d9d4d87751dbfbb13cb79be51147134759"
+}

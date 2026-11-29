@@ -1,15 +1,29 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
+import { readShiftReportSuccessor } from '../scripts/governance/es-shift-report-follow-front-print-01.cjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createCashierRealtimeWakeCoalescer } from '../lib/cashier-realtime-client'
 import { notifyCashierGateway } from '../lib/cashier-realtime-notify'
 
 const root = process.cwd()
+const { readUsbFrontSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-usb-baseline-01.cjs')
+const { readUnifiedPrintSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-unified-integration-01.cjs')
+const { readNativeInventoryM1Successor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
+const { assertCloudDeferredAdapterContract } = createRequire(resolve(root, 'package.json'))('./tests/support/cross-device-pending-sale-contract.cjs')
+const { assertNativeInventoryPaymentContract } = createRequire(resolve(root, 'package.json'))('./tests/support/native-inventory-payment-contract.cjs')
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 
 async function main() {
+  const nativeInventoryM1 = readNativeInventoryM1Successor(root)
+  const unchangedProduct = readUnchangedProductBaseline(root)
+  const crossDevice = readCrossDevicePendingSaleSuccessor(root)
+  const currentPaymentContract = crossDevice || nativeInventoryM1 || unchangedProduct
   const cashier = read('app/cashier/page.tsx')
   const ticket = read('app/api/cashier-realtime/ticket/route.ts')
   const notify = read('lib/cashier-realtime-notify.ts')
@@ -147,14 +161,21 @@ async function main() {
     ['app/api/sales/route.ts', 'pending_orders_changed', 'const result = await prisma.$transaction'],
     ['app/api/orders/[orderNo]/checkout/route.ts', 'pending_orders_changed', 'const pi = await prisma.$transaction'],
     ['app/api/orders/[orderNo]/cancel/route.ts', 'pending_orders_changed', 'await prisma.$transaction'],
-    ['app/api/payments/[paymentId]/confirm/route.ts', 'pending_orders_changed', 'const [updated, pendingTransition] = await prisma.$transaction'],
+    ['app/api/payments/[paymentId]/confirm/route.ts', 'pending_orders_changed', currentPaymentContract ? 'const result = await prisma.$transaction' : 'const [updated, pendingTransition] = await prisma.$transaction'],
     ['app/api/payments/[paymentId]/cancel/route.ts', 'pending_orders_changed', 'await prisma.$transaction'],
   ] as const
   for (const [path, wakeType, successMarker] of routeCases) {
+    if (crossDevice && path === 'app/api/orders/[orderNo]/checkout/route.ts') {
+      await assertCloudDeferredAdapterContract(root)
+      continue
+    }
     const source = read(path)
     assert.equal((source.match(/after\(\(\) => notifyCashierGateway\(\{/g) ?? []).length, 1, `${path}: one notify`)
     assert.match(source, new RegExp(`type: '${wakeType}'`))
-    assert.ok(source.indexOf('after(() => notifyCashierGateway') > source.indexOf(successMarker), `${path}: notify after success`)
+    const effectiveMarker = currentPaymentContract && path === 'app/api/orders/[orderNo]/checkout/route.ts'
+      ? 'const result = await prisma.$transaction' : successMarker
+    assert.ok(source.indexOf(effectiveMarker) !== -1 &&
+      source.indexOf('after(() => notifyCashierGateway') > source.indexOf(effectiveMarker), `${path}: notify after success`)
     assert.doesNotMatch(source, /await\s+notifyCashierGateway/, `${path}: business response must not await Cloudflare`)
     const wakeBlock = source.slice(source.indexOf('after(() => notifyCashierGateway'), source.indexOf('}))', source.indexOf('after(() => notifyCashierGateway')) + 3)
     assert.doesNotMatch(wakeBlock, /\btx\b|orderNo|paymentId|customer|items|price/i, `${path}: wake-only payload`)
@@ -163,23 +184,27 @@ async function main() {
   const salesRoute = read('app/api/sales/route.ts')
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') > salesRoute.indexOf('async function handleDeferredSale'))
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') < salesRoute.indexOf('async function handleRefund'))
-  assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
+  if (!crossDevice) assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
 
   // Payment wakes are conditional on a real pending-list transition, not merely a PaymentIntent mutation.
-  const paymentConfirmRoute = read('app/api/payments/[paymentId]/confirm/route.ts')
-  assert.match(paymentConfirmRoute, /const \[updated, pendingTransition\] = await prisma\.\$transaction/)
-  assert.match(paymentConfirmRoute, /if \(pendingTransition\.count > 0\) \{[\s\S]*pending_orders_changed[\s\S]*\}/)
-  assert.ok(
-    paymentConfirmRoute.indexOf('if (pendingTransition.count > 0)') < paymentConfirmRoute.indexOf('after(() => notifyCashierGateway'),
-    'direct-retail confirm no-op must not wake pending orders',
-  )
-  const paymentCancelRoute = read('app/api/payments/[paymentId]/cancel/route.ts')
-  assert.match(paymentCancelRoute, /prisma\.saleRecord\.count\([\s\S]*status: 'PENDING_PAYMENT'/)
-  assert.match(paymentCancelRoute, /if \(pendingRecordCount > 0\) \{[\s\S]*pending_orders_changed[\s\S]*\}/)
-  assert.ok(
-    paymentCancelRoute.indexOf('if (pendingRecordCount > 0)') < paymentCancelRoute.indexOf('after(() => notifyCashierGateway'),
-    'non-pending cancel must not wake pending orders',
-  )
+  if (currentPaymentContract) {
+    await assertNativeInventoryPaymentContract(root, { crossDevice: Boolean(crossDevice) })
+  } else {
+    const paymentConfirmRoute = read('app/api/payments/[paymentId]/confirm/route.ts')
+    assert.match(paymentConfirmRoute, /const \[updated, pendingTransition\] = await prisma\.\$transaction/)
+    assert.match(paymentConfirmRoute, /if \(pendingTransition\.count > 0\) \{[\s\S]*pending_orders_changed[\s\S]*\}/)
+    assert.ok(
+      paymentConfirmRoute.indexOf('if (pendingTransition.count > 0)') < paymentConfirmRoute.indexOf('after(() => notifyCashierGateway'),
+      'direct-retail confirm no-op must not wake pending orders',
+    )
+    const paymentCancelRoute = read('app/api/payments/[paymentId]/cancel/route.ts')
+    assert.match(paymentCancelRoute, /prisma\.saleRecord\.count\([\s\S]*status: 'PENDING_PAYMENT'/)
+    assert.match(paymentCancelRoute, /if \(pendingRecordCount > 0\) \{[\s\S]*pending_orders_changed[\s\S]*\}/)
+    assert.ok(
+      paymentCancelRoute.indexOf('if (pendingRecordCount > 0)') < paymentCancelRoute.indexOf('after(() => notifyCashierGateway'),
+      'non-pending cancel must not wake pending orders',
+    )
+  }
 
   // Candidate boundary: check the complete candidate (tracked and untracked
   // files), rather than relying on a post-commit empty diff or ignoring new
@@ -279,11 +304,11 @@ async function main() {
     'packages/h5-renderer/runtime/h5-render-sandbox.socket',
     'packages/h5-renderer/runtime/apparmor.profile',
   ])
-  const assertBoundary = (paths: string[], allowed: ReadonlySet<string>) => {
+  const assertBoundary = (paths: string[], allowed: ReadonlySet<string>, sealedScanner?: string) => {
     assert.deepEqual(paths.filter(path => !allowed.has(path)), [])
     assert.equal(paths.includes('app/api/cashier/orders/route.ts'), false)
     assert.equal(paths.includes('app/api/cashier/pending-orders/route.ts'), false)
-    assert.equal(paths.some(path => path === 'app/sale/page.tsx' || path.includes('customer-display') || path.includes('pos/session/update')), false)
+    assert.equal(paths.some(path => (path === 'app/sale/page.tsx' && path !== sealedScanner) || path.includes('customer-display') || path.includes('pos/session/update')), false)
     assert.equal(paths.some(path => (path.startsWith('prisma/') || path.includes('migration') || path.includes('print')) && !allowed.has(path)), false)
   }
 
@@ -464,7 +489,21 @@ async function main() {
   const catalogueBranch = 'codex/es-product-count-limit-01'
   const registrationBranch = `${catalogueBranch}-registration`
   const currentBranch = gitPaths('branch', '--show-current')[0]
-  if (currentBranch === registrationBranch || currentBranch === catalogueBranch) {
+  if (crossDevice) {
+    assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
+    if ('mainline' in crossDevice && crossDevice.mainline) {
+      if (changed.length) execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
+    } else {
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', crossDevice.taskId, '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
+    }
+  } else if (unchangedProduct) {
+    // The fixed merged product is unchanged. Historical task-specific branch
+    // checks remain below for changed products; current scope is still checked
+    // by the real Guard, without applying another task's exception.
+    if (changed.length) execFileSync(process.execPath, [
+      'scripts/guards/check-change-scope.js', '--files', changed.join(','),
+    ], { cwd: root, stdio: 'inherit' })
+  } else if (currentBranch === registrationBranch || currentBranch === catalogueBranch) {
     const catalogueTest = 'tests/cashier-realtime-integration.test.ts'
     const paths = [
       'app/api/cashier/store/route.ts',
@@ -810,10 +849,25 @@ async function main() {
           `Cashier timeout ${ref || 'index'} SHA-256 mismatch: ${path}`)
       }
     }
+  } else if (nativeInventoryM1 && (!nativeInventoryM1.closedBaseline || nativeInventoryM1.mainline)) {
+    if (nativeInventoryM1.mainline) {
+      assert.deepEqual(changed, [], 'the verified main checkout must have no unapproved local delta')
+      const productPaths = gitPaths('diff', '--no-renames', '--name-only',
+        'd385e97540416c849ad1ff872be4ce3d658702b5', nativeInventoryM1.productCommitSha)
+      assert.deepEqual([...productPaths].sort(), [...nativeInventoryM1.corePaths].sort())
+      assertBoundary(productPaths, nativeInventoryM1.corePaths, nativeInventoryM1.scannerPath)
+    } else {
+      assert.deepEqual([...changed].sort(), [...nativeInventoryM1.corePaths].sort())
+      assertBoundary(changed, nativeInventoryM1.corePaths, nativeInventoryM1.scannerPath)
+    }
   } else {
     // ES-CASHIER-COST-01 exclusions and the existing H5/Dine-in approved set
     // retain their prior semantics. Closed historical grants are not reopened.
-    assertBoundary(changed, approved)
+    const usb = readUsbFrontSuccessor(root)
+    const unified = usb ? null : readUnifiedPrintSuccessor(root)
+    const exactPaths = unified?.corePaths(changed, changed.filter(path => !approved.has(path)))
+    const shiftPaths = usb || exactPaths ? null : (readDirectShiftSuccessor(root) ?? readShiftReportSuccessor(root))?.corePaths
+    assertBoundary(changed, usb?.productPaths ?? exactPaths ?? shiftPaths ?? approved)
   }
 
   console.log('cashier realtime Stage 1F integration and regression checks passed')

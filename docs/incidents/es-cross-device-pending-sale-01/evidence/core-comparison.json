@@ -1,0 +1,46 @@
+{
+  "scope": "PREPARATION TREE versus clean trusted main, not full protected overlay",
+  "control": {
+    "expected": 105,
+    "collected": 105,
+    "executed": 105,
+    "passed": 102,
+    "failed": 3,
+    "knownFailures": 0,
+    "newFailures": 3,
+    "recoveredFailures": 1,
+    "knownEnvironmentBlocked": 0,
+    "skipped": 0,
+    "uncollected": 0,
+    "environmentFailures": 0
+  },
+  "draft": {
+    "expected": 105,
+    "collected": 105,
+    "executed": 105,
+    "passed": 102,
+    "failed": 3,
+    "knownFailures": 0,
+    "newFailures": 3,
+    "recoveredFailures": 1,
+    "knownEnvironmentBlocked": 0,
+    "skipped": 0,
+    "uncollected": 0,
+    "environmentFailures": 0
+  },
+  "controlFailed": [
+    "tests/cashier-realtime-integration.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "draftFailed": [
+    "tests/cashier-realtime-integration.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "sameFailureIdentities": true,
+  "officialAdmission": "BLOCKED_ADDED_UNASSIGNED_TEST",
+  "fullProtectedOverlayCORE": "NOT_EXECUTED",
+  "nativeInventoryTriggers": "NOT_VERIFIED",
+  "physicalFIELD": "NOT_EXECUTED"
+}

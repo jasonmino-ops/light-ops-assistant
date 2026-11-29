@@ -1,0 +1,53 @@
+{
+  "status": "RAW_BLOCKED_NO_WAIVER",
+  "controlMainSha": "3fd1ceacde11788c0dd0bb71ec3011df479dbffd",
+  "sourceCandidate": "718a33074800c4c934509d3691b42cdee6fefbf8",
+  "proposalManifestSha256": "ffdf27beeceff1b5615136dc37a79f5252f3b97f525ecc46e91a22ab60c53f70",
+  "controlCounts": {
+    "expected": 105,
+    "collected": 105,
+    "executed": 105,
+    "passed": 102,
+    "failed": 3,
+    "knownFailures": 0,
+    "newFailures": 3,
+    "recoveredFailures": 1,
+    "knownEnvironmentBlocked": 0,
+    "skipped": 0,
+    "uncollected": 0,
+    "environmentFailures": 0
+  },
+  "proposalCounts": {
+    "expected": 105,
+    "collected": 105,
+    "executed": 105,
+    "passed": 101,
+    "failed": 4,
+    "knownFailures": 0,
+    "newFailures": 4,
+    "recoveredFailures": 1,
+    "knownEnvironmentBlocked": 0,
+    "skipped": 0,
+    "uncollected": 0,
+    "environmentFailures": 0
+  },
+  "controlFailures": [
+    "tests/cashier-realtime-integration.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "proposalFailures": [
+    "tests/cashier-realtime-integration.test.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "expectedAdditionalRecognitionFailure": "tests/dine-in-m1-contract.test.ts",
+  "actualNewContractRecordInMain": false,
+  "testWaiver": false,
+  "futureActiveCandidateCORE": "NOT_EXECUTED",
+  "rawLogSha256": {
+    "proposed33-core-raw.log": "75df96c132194cd03471d074ffc79c9eb14822508395a2d5c90c74be5a3d1c37",
+    "main3fd-control-core-raw.log": "1ad643f54fda2d3c0dc40686db06a53e4a2353dede77c28c6dfc1947c692038f"
+  }
+}

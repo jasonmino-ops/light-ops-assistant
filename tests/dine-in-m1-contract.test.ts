@@ -1,3 +1,5 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { assertCloudDeferredServiceExclusions } from './support/cross-device-pending-sale-contract.cjs'
 /**
  * ES-DINE-IN-01 M1 — rules that hold without a database: the pure kitchen-notice
  * logic, wording completeness, and the structural boundaries of the module
@@ -376,8 +378,12 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   // The two legacy write entries that could reach a dining bill refuse it before touching anything.
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
+  if (readCrossDevicePendingSaleSuccessor(process.cwd())) {
+    assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
+  } else {
+    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
+    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
+  }
   assert.ok(cancel.indexOf('DINING_VOID_REQUIRED') > 0 && cancel.indexOf('DINING_VOID_REQUIRED') < cancel.indexOf('updateMany'))
   assert.match(cancel, /select: \{[^}]*diningBatchId: true/)
 
@@ -486,8 +492,11 @@ test('r4: line voids stop under a live external payment; "sent" has one source; 
   // The cursor comes from the database's own rows, in the database's own rendering of the instant.
   assert.match(recover, /const last = pageRows\.at\(-1\)/)
   assert.match(recover, /to_char\(m\."endedAt", 'YYYY-MM-DD"T"HH24:MI:SS\.MS"Z"'\) AS "endedAt"/)
-  // If the entrance question cannot be answered, the entrance stays open.
-  assert.match(recover, /hasRecoverableMeals\(db, scope\)\.catch\(\(error\) => \{ console\.error\('\[dine-in\] recovery check unavailable', error\); return true \}\)/)
+  // Unknown activity remains distinct from a real meal, and the authenticated recovery entry stays open.
+  assert.match(recover, /return await hasRecoverableMeals\(db, scope\)\s*\} catch \(error\) \{\s*console\.error\('\[dine-in\] recovery check unavailable', error\)\s*return null/)
+  const cashierRecovery = read('app/cashier/page.tsx')
+  assert.match(cashierRecovery, /data\.hasActiveMeals === null && data\.recoveryAvailable === true/)
+  assert.match(cashierRecovery, /setDineInEntry\(canRecover \? 'RECOVERY' : null\)/)
   const exists = recover.slice(recover.indexOf('export async function hasRecoverableMeals('), recover.indexOf('export async function hasActiveMeals('))
   assert.match(exists, /SELECT EXISTS \(SELECT 1 FROM "DiningMeal" m WHERE \$\{recoverableMealCondition\(scope\)\}\)/)
   assert.doesNotMatch(exists, /listRecoverableMeals|LIMIT|cursor/)
@@ -588,8 +597,8 @@ test('dining reads: rapid A-B-A navigation does not reuse or apply the first vis
   assert.equal(f.state.meal, null)
   f.requests[2].resolve(mealRead(3))
   await finishReads()
-  assert.equal((f.state.meal as { mealId: string; version: number }).mealId, 'meal-a')
-  assert.equal((f.state.meal as { version: number }).version, 3)
+  assert.equal((f.state.meal as unknown as { mealId: string; version: number }).mealId, 'meal-a')
+  assert.equal((f.state.meal as unknown as { version: number }).version, 3)
 })
 
 test('dining reads: stale versions, mismatched meal IDs and unmounted replies are not usable as fresh checks', async () => {
@@ -633,7 +642,7 @@ test('dining reads: scope/header changes cannot apply or reuse old meal/catalog 
   assert.equal(f.catalogs.length, 2)
   f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['current-identity'], categories: [] }) })
   await next
-  assert.equal((f.state.catalog as { products: string[] }).products[0], 'current-identity')
+  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'current-identity')
 })
 
 test('dining reads: catalog single-flight, existing memory reuse, failures retry and store changes isolate results', async () => {
@@ -659,7 +668,7 @@ test('dining reads: catalog single-flight, existing memory reuse, failures retry
   await current
   await f.env.loadCatalog()
   assert.equal(f.catalogs.length, 3, 'same-scope loaded memory is reused')
-  assert.equal((f.state.catalog as { products: string[] }).products[0], 'store-b')
+  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'store-b')
 })
 
 test('dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses', async () => {
@@ -709,7 +718,7 @@ test('dining reads: old tables completion queues a refresh for the current store
   assert.equal(f.requests[1].code, 'store-b')
   f.requests[1].resolve({ kind: 'ok', data: { tables: ['current-store'], recoverable: null } })
   await finishReads()
-  assert.equal((f.state.tables as string[])[0], 'current-store')
+  assert.equal((f.state.tables as unknown as string[])[0], 'current-store')
 })
 
 test('dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization', async () => {
@@ -742,4 +751,8 @@ test('dining read queue: rejection releases the key and a queued newer revision 
   assert.equal(await second, 2)
   assert.equal(reads, 2)
   assert.equal(await queue.run('same-resource', 2, async () => 3), 3, 'result is not cached by the scheduler')
+})
+
+test('exact cross-device successor rejects excluded orders before payment effects', async () => {
+  if (readCrossDevicePendingSaleSuccessor(process.cwd())) await assertCloudDeferredServiceExclusions(process.cwd())
 })

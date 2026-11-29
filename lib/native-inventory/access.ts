@@ -5,7 +5,6 @@ import { verifySession } from '@/lib/session'
 import { extractTgUserIdFromParams, verifyTgInitData } from '@/lib/verify-tg-init-data'
 import { desktopOperatorClaim, inventoryDesktopDevice } from './desktop-operator'
 import { InventoryError } from './input'
-import { nativeInventoryAvailable } from './rollout'
 import type { InventoryPerson } from './service'
 
 function verifiedInventoryTelegramId(req: NextRequest) {
@@ -26,7 +25,6 @@ async function inventoryMembership(
   ctx: { tenantId: string; storeId: string; userId: string },
   proof: { role: string; telegramId: string } | null,
 ): Promise<InventoryPerson> {
-  if (!nativeInventoryAvailable(ctx.storeId)) throw new InventoryError('NATIVE_INVENTORY_DISABLED', 403)
   const scope = { tenantId: ctx.tenantId, storeId: ctx.storeId }
   const [membership, inventory] = await Promise.all([
     prisma.userStoreRole.findFirst({
@@ -39,7 +37,7 @@ async function inventoryMembership(
     }),
     prisma.nativeInventoryStore.findUnique({
       where: { tenantId_storeId: scope },
-      select: { enabledAt: true, salesEnabledAt: true, currencyCode: true, receivers: { where: { userId: ctx.userId }, select: { userId: true } } },
+      select: { enabledAt: true, currencyCode: true, receivers: { where: { userId: ctx.userId }, select: { userId: true } } },
     }),
   ])
   if (!membership) throw new InventoryError('STORE_ACCESS_DENIED', 403)
@@ -48,7 +46,7 @@ async function inventoryMembership(
   if (membership.store.currencyCode !== inventory.currencyCode) throw new InventoryError('INVENTORY_CURRENCY_MISMATCH', 409)
   const isOwner = (!proof || proof.role === 'OWNER') && membership.role === 'OWNER' && membership.user.role === 'OWNER'
   if (!isOwner && !inventory.receivers.length) throw new InventoryError('RECEIVING_ACCESS_DENIED', 403)
-  return { ...scope, userId: ctx.userId, role: isOwner ? 'OWNER' : 'RECEIVER', currencyCode: membership.store.currencyCode, storeName: membership.store.name, salesTracking: Boolean(inventory.salesEnabledAt && inventory.salesEnabledAt.getTime() <= Date.now()) }
+  return { ...scope, userId: ctx.userId, role: isOwner ? 'OWNER' : 'RECEIVER', currencyCode: membership.store.currencyCode, storeName: membership.store.name }
 }
 
 export async function inventoryTelegramPerson(req: NextRequest) {

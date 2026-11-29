@@ -9,7 +9,8 @@ export default async function ProductsLayout({ children }: { children: ReactNode
 
   const token = (await cookies()).get('auth-session')?.value
   const session = token ? verifySession(token) : null
-  const useLegacy = !nativeInventoryAvailable(session?.storeId ?? '')
+  const pilotStoreId = process.env.INVENTORY_PROFIT_PILOT_STORE_ID?.trim()
+  const legacyPilot = Boolean(pilotStoreId && session?.storeId === pilotStoreId)
 
-  return <LegacyInventoryProvider enabled={useLegacy}>{children}</LegacyInventoryProvider>
+  return <LegacyInventoryProvider enabled={legacyPilot}>{children}</LegacyInventoryProvider>
 }

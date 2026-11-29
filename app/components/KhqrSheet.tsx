@@ -19,6 +19,7 @@
  */
 
 import { useState } from 'react'
+import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import QRCode from 'react-qr-code'
 import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
@@ -37,6 +38,7 @@ export default function KhqrSheet({
   onCancel,
   confirmOnly,
   onConfirm,
+  cloudDeferred = false,
 }: {
   orderNo: string
   totalAmount: number
@@ -52,14 +54,29 @@ export default function KhqrSheet({
    *   - 点「已收款」走 onConfirm()，点「取消」直接 onCancel()
    *   - 用于无 PaymentIntent 的场景（如 /home 顾客订单）
    */
+  /** Only the ordinary cloud-DEFER compatibility entry opts into this lock. */
+  cloudDeferred?: boolean
   confirmOnly?: boolean
   onConfirm?: () => Promise<void>
 }) {
   const { t } = useLocale()
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
+  const outcome = useCloudDeferredOutcomeLock(orderNo, cloudDeferred && !confirmOnly)
+
+  async function reconcileDeferred() {
+    setStatus('confirming')
+    try {
+      const state = await outcome.reconcile()
+      if (state === 'PAID') onSuccess()
+      else if (state === 'CANCELLED') onCancel()
+      else setError(t('cloudDeferred.unknown'))
+    } catch { setError(t('cloudDeferred.unknown')) }
+    finally { setStatus('idle') }
+  }
 
   async function handleConfirm() {
+    if (cloudDeferred && !outcome.begin()) return
     setStatus('confirming')
     setError(null)
     try {
@@ -69,25 +86,51 @@ export default function KhqrSheet({
         return
       }
       if (!paymentIntentId) {
+        if (cloudDeferred) outcome.resolved()
         setError(t('common.networkError'))
         setStatus('idle')
         return
       }
       const res = await apiFetch(`/api/payments/${paymentIntentId}/confirm`, { method: 'POST' })
       if (res.ok) {
+        if (cloudDeferred) outcome.resolved()
         onSuccess()
       } else {
         const b = await res.json().catch(() => ({}))
-        setError(b.error ?? t('common.networkError'))
+        if (cloudDeferred && b.mutationApplied !== false) {
+          outcome.markUnknown()
+          setError(t('cloudDeferred.unknown'))
+        } else {
+          if (cloudDeferred) outcome.resolved()
+          setError(b.error ?? t('common.networkError'))
+        }
         setStatus('idle')
       }
     } catch (e) {
-      setError((e as Error)?.message ?? t('common.networkError'))
+      if (cloudDeferred) outcome.markUnknown()
+      setError(cloudDeferred ? t('cloudDeferred.unknown') : (e as Error)?.message ?? t('common.networkError'))
       setStatus('idle')
-    }
+    } finally { if (cloudDeferred) outcome.end() }
   }
 
   async function handleCancel() {
+    if (cloudDeferred) {
+      if (!outcome.begin()) return
+      setStatus('cancelling')
+      setError(null)
+      try {
+        if (!paymentIntentId) { outcome.resolved(); setError(t('common.networkError')); return }
+        const response = await apiFetch(`/api/payments/${paymentIntentId}/cancel`, { method: 'POST' })
+        if (response.ok) { outcome.resolved(); onCancel(); return }
+        const body = await response.json()
+        if (body.mutationApplied !== false) {
+          outcome.markUnknown()
+          setError(t('cloudDeferred.unknown'))
+        } else { outcome.resolved(); setError(body.error ?? t('common.networkError')) }
+      } catch { outcome.markUnknown(); setError(t('cloudDeferred.unknown')) }
+      finally { outcome.end(); setStatus('idle') }
+      return
+    }
     setStatus('cancelling')
     if (!confirmOnly && paymentIntentId) {
       try {
@@ -127,12 +170,14 @@ export default function KhqrSheet({
           </div>
         </div>
 
+        {outcome.uncertain && <button type="button" disabled={busy} onClick={() => void reconcileDeferred()}>{t('cloudDeferred.reconcile')}</button>}
+        {outcome.uncertain && !error && <div role="alert" style={cs.errorMsg}>{t('cloudDeferred.unknown')}</div>}
         {error && <div style={cs.errorMsg}>{error}</div>}
 
-        <button style={cs.confirmBtn} disabled={busy} onClick={handleConfirm}>
+        <button style={cs.confirmBtn} disabled={busy || outcome.uncertain} onClick={handleConfirm}>
           {status === 'confirming' ? t('sale.khqrConfirming') : t('sale.khqrConfirmBtn')}
         </button>
-        <button style={cs.cancelBtn} disabled={busy} onClick={handleCancel}>
+        <button style={cs.cancelBtn} disabled={busy || outcome.uncertain} onClick={handleCancel}>
           {status === 'cancelling' ? t('sale.khqrCancelling') : t('sale.khqrCancelBtn')}
         </button>
       </div>

@@ -1,0 +1,1314 @@
+diff --git a/scripts/governance/es-cross-device-pending-sale-01.cjs b/scripts/governance/es-cross-device-pending-sale-01.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c935c39591703fed0bbf45a676fd3b88539242b6
+--- /dev/null
++++ b/scripts/governance/es-cross-device-pending-sale-01.cjs
+@@ -0,0 +1,283 @@
++'use strict'
++
++const { execFileSync } = require('node:child_process')
++const { createHash } = require('node:crypto')
++const { existsSync, lstatSync, readFileSync } = require('node:fs')
++const { resolve } = require('node:path')
++const { isDeepStrictEqual } = require('node:util')
++
++const TASK = 'ES-CROSS-DEVICE-PENDING-SALE-01'
++const BASE = '239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5'
++const SOURCE = '718a33074800c4c934509d3691b42cdee6fefbf8'
++const BOOTSTRAP = '3fd1ceacde11788c0dd0bb71ec3011df479dbffd'
++const BRANCH = 'codex/es-cross-device-pending-sale-01'
++const BOOTSTRAP_RECORD = `docs/change-gates/${TASK}-FROZEN-SUCCESSOR.json`
++const SCOPE = `docs/change-gates/exceptions/${TASK}.json`
++const RECORD = `docs/change-gates/${TASK}-CONTRACT-SUCCESSOR.json`
++const ARTIFACT_ROOT = 'docs/incidents/es-cross-device-pending-sale-01/admission-successor/'
++const VERIFIER = 'scripts/governance/es-cross-device-pending-sale-01.cjs'
++const SEAL = 'docs/incidents/es-cross-device-pending-sale-01/SEALED-SOURCE-MANIFEST.json'
++const PATCH = 'docs/incidents/es-cross-device-pending-sale-01/CANDIDATE-SEALED.patch'
++const CONTRACT = [
++  VERIFIER,
++  'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
++  'tests/cashier-realtime-integration.test.ts',
++  'tests/es-tray-device-print-contract.test.ts',
++  'tests/v3-reprint-recovery.test.ts',
++  'tests/browser-order-sync-static.test.ts',
++  'tests/dine-in-m1-contract.test.ts',
++  'tests/native-inventory-currency-http.test.ts',
++  'tests/support/native-inventory-payment-contract.cjs',
++  'tests/support/cross-device-pending-sale-contract.cjs',
++]
++// Product successor contents are sealed separately from this contract proposal.
++// This list is populated only from the reviewable correction pack before sealing.
++const PRODUCT_CORRECTIONS = {
++  "lib/cloud-deferred-sale.ts": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce",
++  "lib/cloud-deferred-http.ts": "215bc9ee2262320f423c7590827c176c5eb67a9820740f68d61c51d49206266a",
++  "app/components/CloudDeferredSalesPanel.tsx": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8",
++  "app/api/sales/route.ts": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80",
++  "lib/i18n/zh.ts": "bc62f9e27b4023e35984efedeea64e6a09bdede66fe9e0087f5a6c0b8ac07527",
++  "lib/i18n/en.ts": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78",
++  "lib/i18n/km.ts": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b",
++  "app/components/useCloudDeferredOutcomeLock.ts": "ed06af837492690d20027a2da2adb3c928b4dd5c01f09b93b722d14763607487",
++  "app/components/CheckoutSheet.tsx": "9bfe38d6bc405ad0d4f528036ce1e46aa50196ed7c3ead340d3c7ef90be79012",
++  "app/components/KhqrSheet.tsx": "f43d5c5fb769bae2b7a968fa554ac22cd2162c4421c374296a1ceaa5375867fc",
++  "app/api/payments/[paymentId]/confirm/route.ts": "1c054260a47d231823faaa518fea5e72e6f3b681afc7896ada9a78f61e8778d8",
++  "app/api/payments/[paymentId]/cancel/route.ts": "05bf730497e54e4c9d57f33c2bcc000bcec7cea72a93fbd6a5be38578b18dbe3",
++  "app/api/orders/[orderNo]/cancel/route.ts": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
++  "app/components/OrderDetailSheet.tsx": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8",
++  "tests/cloud-deferred-sale-postgres.test.ts": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
++  "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346"
++}
++const sha = bytes => createHash('sha256').update(bytes).digest('hex')
++const split = bytes => bytes.toString('utf8').split('\0').filter(Boolean)
++const same = (left, right) => left.length === right.length && new Set(left).size === left.length && left.every(path => right.includes(path))
++const digestMap = object => object && typeof object === 'object' && !Array.isArray(object) &&
++  Object.entries(object).every(([path, hash]) => /^[a-zA-Z0-9_[\].\/-]+$/.test(path) && /^[a-f0-9]{64}$/.test(hash))
++
++function parseBlobBatch(output, requested) {
++  const hashes = new Map()
++  let cursor = 0
++  for (const objectId of requested) {
++    const end = output.indexOf(10, cursor)
++    if (end < cursor) throw new Error('truncated Git blob header')
++    const match = /^([a-f0-9]{40}) blob (\d+)$/.exec(output.subarray(cursor, end).toString('ascii'))
++    if (!match || match[1] !== objectId) throw new Error('unexpected Git blob identity/type')
++    const size = Number(match[2]), start = end + 1
++    if (!Number.isSafeInteger(size) || size < 0 || start + size >= output.length || output[start + size] !== 10) throw new Error('truncated Git blob body')
++    hashes.set(objectId, sha(output.subarray(start, start + size)))
++    cursor = start + size + 1
++  }
++  if (cursor !== output.length) throw new Error('unexpected Git batch suffix')
++  return hashes
++}
++
++function validPreparation(preparation) {
++  return same(Object.keys(preparation ?? {}), ['commitSha', 'pathsSha256']) &&
++    typeof preparation.commitSha === 'string' && /^[a-f0-9]{40}$/.test(preparation.commitSha) &&
++    digestMap(preparation.pathsSha256) && Object.keys(preparation.pathsSha256).length > 0 &&
++    Object.keys(preparation.pathsSha256).every(path => path.startsWith(ARTIFACT_ROOT) &&
++      !path.split('/').some(part => !part || part === '.' || part === '..') && /\.(md|json|log|txt|patch|png)$/.test(path))
++}
++
++// This pure proof checks one immutable passive preparation commit. It never
++// grants test/runtime admission and never reads or rewrites an origin ref.
++function verifyPreparationArtifacts({ git, text, blob, paths, preparation }) {
++  try {
++    if (!validPreparation(preparation)) return null
++    const { commitSha, pathsSha256 } = preparation
++    git('merge-base', '--is-ancestor', BOOTSTRAP, commitSha)
++    if (!same(paths(BOOTSTRAP, commitSha), Object.keys(pathsSha256))) return null
++    for (const [path, digest] of Object.entries(pathsSha256)) {
++      if (!text('ls-tree', commitSha, '--', path).startsWith('100644 blob ') || sha(blob(commitSha, path)) !== digest) return null
++    }
++    const envelope = new Set()
++    for (const item of text('rev-list', '--parents', `${BOOTSTRAP}..${commitSha}`).split('\n').filter(Boolean)) {
++      const [commit, parent] = item.split(' ')
++      if (!parent) return null
++      for (const path of paths(parent, commit)) {
++        if (!Object.hasOwn(pathsSha256, path) || !text('ls-tree', commit, '--', path).startsWith('100644 blob ')) return null
++      }
++      envelope.add(commit)
++    }
++    return { commitSha, pathsSha256, envelope }
++  } catch { return null }
++}
++
++// Pure record contract; this is not a grant and does not establish trusted Git.
++function validateContractRecord(record, original, bootstrap) {
++  const keys = ['schemaVersion', 'taskId', 'status', 'approvedBy', 'bootstrapCommitSha', 'sourceCandidateSha',
++    'sourceManifestSha256', 'sourcePatchSha256', 'preparationArtifacts', 'approvalSource', 'review', 'contractPathsSha256',
++    'productCorrectionsSha256', 'approvedGovernanceAdvanceSha256', 'scopeSuccessorSha256', 'deadlineExclusive', 'prohibitedActions']
++  return same(Object.keys(record ?? {}), keys) && record.schemaVersion === 1 && record.taskId === TASK &&
++    record.status === 'ACTIVE' && record.approvedBy === 'Founder' && record.bootstrapCommitSha === BOOTSTRAP &&
++    record.sourceCandidateSha === SOURCE && record.sourceManifestSha256 === '13d298728b4afc1b9b06b0234a47a52c4b735bb5209065c0420f9f0f5e27a8c5' &&
++    record.sourcePatchSha256 === '3567c2eee3e63bb6f7887c8e21af5a6c079594ec6e0c3161a1f051485d166a48' &&
++    validPreparation(record.preparationArtifacts) &&
++    digestMap(record.contractPathsSha256) && same(Object.keys(record.contractPathsSha256), CONTRACT) &&
++    isDeepStrictEqual(record.productCorrectionsSha256, PRODUCT_CORRECTIONS) &&
++    digestMap(record.approvedGovernanceAdvanceSha256) && Object.keys(record.approvedGovernanceAdvanceSha256).every(path =>
++      path === 'docs/incidents/es-cross-device-pending-sale-01/CONTRACT-RECOGNITION-STATUS.md') &&
++    same(Object.keys(record.approvalSource ?? {}), ['kind', 'taskId', 'statement', 'recordedAt']) &&
++    record.approvalSource.kind === 'FOUNDER_EXACT_CONTRACT_AND_PRODUCT_SUCCESSOR' && record.approvalSource.taskId === TASK &&
++    typeof record.approvalSource.statement === 'string' && record.approvalSource.statement.trim().length > 0 &&
++    Number.isFinite(Date.parse(record.approvalSource.recordedAt)) &&
++    same(Object.keys(record.review ?? {}), ['kind', 'result', 'reviewer', 'evidencePath', 'evidenceSha256']) &&
++    record.review.kind === 'INDEPENDENT_READ_ONLY' && record.review.result === 'PASS' &&
++    typeof record.review.reviewer === 'string' && record.review.reviewer.trim().length > 0 &&
++    record.review.evidencePath === `docs/freezes/${TASK}-CONTRACT-REVIEW.md` && /^[a-f0-9]{64}$/.test(record.review.evidenceSha256) &&
++    /^[a-f0-9]{64}$/.test(record.scopeSuccessorSha256) &&
++    typeof record.deadlineExclusive === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(record.deadlineExclusive) &&
++    Number.isFinite(Date.parse(record.deadlineExclusive)) && Date.parse(record.deadlineExclusive) > Date.now() &&
++    isDeepStrictEqual(record.prohibitedActions, ['MAIN_MERGE', 'DEPLOY', 'PRODUCTION_DATA_WRITE', 'MIGRATION', 'DESKTOP_RELEASE', 'FIELD_CLAIM', 'TEST_WAIVER']) &&
++    original.taskId === TASK && bootstrap.taskId === TASK && bootstrap.approvalSource.candidate === SOURCE
++}
++
++function readCrossDevicePendingSaleSuccessor(root) {
++  if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE'].some(key => process.env[key])) return null
++  try {
++    const runGit = (args, input) => execFileSync('git', ['--no-replace-objects', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', ...args], {
++      cwd: root, stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, input, maxBuffer: 256 * 1024 * 1024,
++      env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_LAZY_FETCH: '1',
++        GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
++    })
++    const git = (...args) => runGit(args)
++    const objectHashes = new Map()
++    const readBlobHashes = objectIds => {
++      const missing = [...new Set(objectIds)].filter(id => !objectHashes.has(id))
++      if (missing.length) for (const [id, digest] of parseBlobBatch(runGit(['cat-file', '--batch'], missing.join('\n') + '\n'), missing)) objectHashes.set(id, digest)
++    }
++    const text = (...args) => git(...args).toString('utf8').trim()
++    const blob = (ref, path) => git('show', `${ref}:${path}`)
++    const paths = (from, to) => split(git('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z', from, to))
++    const parents = ref => text('rev-list', '--parents', '-1', ref).split(' ').slice(1)
++    const trusted = text('rev-parse', '--verify', 'refs/remotes/origin/main')
++    const head = text('rev-parse', '--verify', 'HEAD')
++    if (text('branch', '--show-current') !== BRANCH || resolve(root, VERIFIER) !== __filename ||
++      !['git@github.com:jasonmino-ops/light-ops-assistant.git', 'https://github.com/jasonmino-ops/light-ops-assistant.git'].includes(text('remote', 'get-url', 'origin')) ||
++      text('for-each-ref', '--format=%(refname)', 'refs/replace/') || /^[a-zS] /m.test(text('ls-files', '-v')) ||
++      existsSync(resolve(root, text('rev-parse', '--git-path', 'info/grafts'))) ||
++      existsSync(resolve(root, text('rev-parse', '--git-path', 'info/attributes'))) ||
++      text('config', '--name-only', '--list').split('\n').some(key => /^(filter\.|include(?:if)?\.|extensions\.partialclone$|remote\..+\.promisor$|diff\.|core\.attributesfile$)/i.test(key))) return null
++    git('merge-base', '--is-ancestor', BOOTSTRAP, trusted)
++    git('merge-base', '--is-ancestor', SOURCE, head)
++    if (parents(BOOTSTRAP).join(' ') !== `${BASE} b2e270cf5fa2bcda699116fb7bc353bcfe308d78` ||
++      !same(paths(BASE, BOOTSTRAP), [BOOTSTRAP_RECORD, SCOPE]) ||
++      sha(blob(BOOTSTRAP, BOOTSTRAP_RECORD)) !== '0ab85b90ea62dd4809050063ea4e3a66350bc2c1618e4ca5f91bc7af835a4242' ||
++      sha(blob(BOOTSTRAP, SCOPE)) !== 'd5cef7611fe62c97cca62edde8f7e514de0da3862f9ffabaaa8491e86d722304' ||
++      sha(blob(SOURCE, SEAL)) !== '13d298728b4afc1b9b06b0234a47a52c4b735bb5209065c0420f9f0f5e27a8c5' ||
++      sha(blob(SOURCE, PATCH)) !== '3567c2eee3e63bb6f7887c8e21af5a6c079594ec6e0c3161a1f051485d166a48') return null
++    const sourceSeal = JSON.parse(blob(SOURCE, SEAL))
++    const bootstrap = JSON.parse(blob(BOOTSTRAP, BOOTSTRAP_RECORD))
++    const recordBytes = blob(trusted, RECORD)
++    const record = JSON.parse(recordBytes)
++    if (!validateContractRecord(record, sourceSeal, bootstrap)) return null
++    const preparation = verifyPreparationArtifacts({ git, text, blob, paths, preparation: record.preparationArtifacts })
++    if (!preparation) return null
++    git('merge-base', '--is-ancestor', preparation.commitSha, head)
++    const registrations = text('log', '--first-parent', '--diff-filter=A', '--format=%H', `${BOOTSTRAP}..${trusted}`, '--', RECORD).split('\n').filter(Boolean)
++    if (registrations.length !== 1) return null
++    const registration = registrations[0]
++    git('merge-base', '--is-ancestor', registration, head)
++    const registrationParents = parents(registration)
++    const registrationPaths = [...CONTRACT, RECORD, SCOPE, record.review.evidencePath]
++    const registrationEnvelope = new Set([registration])
++    if (![1, 2].includes(registrationParents.length) || !same(paths(registrationParents[0], registration), registrationPaths)) return null
++    if (registrationParents.length === 2) {
++      const proposal = registrationParents[1]
++      if (parents(proposal).join(' ') !== registrationParents[0] || paths(proposal, registration).length ||
++        !same(paths(registrationParents[0], proposal), registrationPaths)) return null
++      registrationEnvelope.add(proposal)
++    }
++    if (sha(blob(registration, SCOPE)) !== record.scopeSuccessorSha256) return null
++    const scope = JSON.parse(blob(registration, SCOPE))
++    const previousScope = JSON.parse(blob(BOOTSTRAP, SCOPE))
++    if (scope.taskId !== TASK || scope.featureBranch !== BRANCH || scope.status !== 'ACTIVE' || scope.approvedBy !== 'Founder' ||
++      scope.baseOriginMainSha !== BASE || !same(scope.authorizedPaths, [...previousScope.authorizedPaths, 'app/api/sales/route.ts']) ||
++      !isDeepStrictEqual(scope.authorizedPathSha256, { ...Object.fromEntries(previousScope.authorizedPaths.map(path =>
++        [path, PRODUCT_CORRECTIONS[path] ?? previousScope.authorizedPathSha256[path]])), 'app/api/sales/route.ts': PRODUCT_CORRECTIONS['app/api/sales/route.ts'] })) return null
++    if (!blob(registration, RECORD).equals(recordBytes) || sha(blob(registration, record.review.evidencePath)) !== record.review.evidenceSha256) return null
++    for (const [path, hash] of Object.entries(record.contractPathsSha256)) if (sha(blob(registration, path)) !== hash) return null
++    // A later main SHA is permitted only for an exact documentary advance
++    // already sealed in this task's current approval, never a blanket prefix.
++    for (const item of text('rev-list', '--parents', `${BOOTSTRAP}..${trusted}`).split('\n').filter(Boolean)) {
++      const [commit, parent] = item.split(' ')
++      if (!registrationEnvelope.has(commit) && paths(parent, commit).some(path =>
++        !Object.hasOwn(record.approvedGovernanceAdvanceSha256, path) ||
++        sha(blob(commit, path)) !== record.approvedGovernanceAdvanceSha256[path])) return null
++    }
++    const approvedProduct = { ...bootstrap.exactWiringPathsSha256, ...bootstrap.unchangedNewSourcesSha256, ...PRODUCT_CORRECTIONS }
++    const originalProduct = Object.fromEntries([...sourceSeal.targets.map(item => [item.path, item.proposedSha256]), ...sourceSeal.newUnwiredSources.map(item => [item.path, item.sha256])])
++    if (!isDeepStrictEqual({ ...bootstrap.exactWiringPathsSha256, ...bootstrap.unchangedNewSourcesSha256 }, originalProduct)) return null
++    const expected = new Map(), sourceHashes = new Map()
++    const sourceEntries = split(git('ls-tree', '-r', '-z', SOURCE)).map(entry => /^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/.exec(entry))
++    if (sourceEntries.some(entry => !entry)) return null
++    readBlobHashes(sourceEntries.map(entry => entry[2]))
++    for (const [, mode, objectId, path] of sourceEntries) {
++      const hash = objectHashes.get(objectId)
++      expected.set(path, { mode, hash }); sourceHashes.set(path, hash)
++    }
++    const observedAdvance = Object.fromEntries(Object.entries(record.approvedGovernanceAdvanceSha256).filter(([path]) => text('ls-tree', trusted, '--', path)))
++    const approved = { ...approvedProduct, ...record.contractPathsSha256,
++      [BOOTSTRAP_RECORD]: sha(blob(BOOTSTRAP, BOOTSTRAP_RECORD)), [SCOPE]: record.scopeSuccessorSha256,
++      [RECORD]: sha(recordBytes), [record.review.evidencePath]: record.review.evidenceSha256, ...observedAdvance, ...preparation.pathsSha256 }
++    for (const [path, hash] of Object.entries(approved)) expected.set(path, { mode: '100644', hash })
++    // HEAD, index and raw worktree are checked separately. Only exact
++    // source-predecessor/approved bytes may exist in HEAD precommit; index
++    // and raw working inputs must equal the approved successor in full.
++    const sourceTracked = split(git('ls-tree', '-r', '--name-only', '-z', SOURCE))
++    const required = new Set([...sourceTracked, ...CONTRACT, BOOTSTRAP_RECORD, SCOPE, RECORD, record.review.evidencePath, ...Object.keys(observedAdvance)])
++    for (const ref of ['HEAD', '']) {
++      const entries = split(ref ? git('ls-tree', '-r', '-z', ref) : git('ls-files', '--stage', '-z')).map(entry => ref
++        ? /^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/.exec(entry)
++        : /^(100644|100755) ([a-f0-9]{40}) 0\t(.+)$/.exec(entry))
++      if (entries.some(entry => !entry)) return null // symlink, gitlink, merge stage or unsupported mode
++      readBlobHashes(entries.map(entry => entry[2]))
++      const listed = new Set()
++      for (const [, mode, objectId, path] of entries) {
++        if (!expected.has(path) || listed.has(path) || mode !== expected.get(path).mode) return null
++        listed.add(path)
++        const hash = objectHashes.get(objectId), wanted = expected.get(path), prior = sourceHashes.get(path)
++        if (hash !== wanted.hash && (!ref || !Object.hasOwn(approvedProduct, path) || hash !== prior)) return null
++      }
++      if ([...required].some(path => !listed.has(path)) || (!ref && [...expected.keys()].some(path => !listed.has(path)))) return null
++      // Every committed path must also remain staged; this catches a cached
++      // deletion even if the raw working file has been restored afterward.
++      for (const path of listed) required.add(path)
++    }
++    for (const [path, wanted] of expected) {
++      const stat = lstatSync(resolve(root, path))
++      if (!stat.isFile() || Boolean(stat.mode & 0o111) !== (wanted.mode === '100755') || sha(readFileSync(resolve(root, path))) !== wanted.hash) return null
++    }
++    if (split(git('ls-files', '--others', '-z', '--', ':(top,exclude,literal)node_modules', ':(top,exclude,literal).next', ':(top,exclude,literal).task-state')).some(path => !expected.has(path))) return null
++    const approvedDelta = new Set([...paths(SOURCE, registration), ...Object.keys(approvedProduct), ...Object.keys(observedAdvance), ...Object.keys(preparation.pathsSha256)])
++    for (const item of text('rev-list', '--parents', `${SOURCE}..${head}`).split('\n').filter(Boolean)) {
++      const [commit, first] = item.split(' ')
++      if (preparation.envelope.has(commit)) continue // already proven passive-only, exact immutable preparation history
++      if (!first) return null
++      for (const path of paths(first, commit)) {
++        if (!approvedDelta.has(path) || !expected.has(path)) return null
++        if (!text('ls-tree', commit, '--', path).startsWith(expected.get(path).mode + ' blob ')) return null
++        const current = sha(blob(commit, path))
++        const originalBootstrapScope = path === SCOPE && [BOOTSTRAP, 'b2e270cf5fa2bcda699116fb7bc353bcfe308d78'].includes(commit) &&
++          current === 'd5cef7611fe62c97cca62edde8f7e514de0da3862f9ffabaaa8491e86d722304'
++        if (current !== expected.get(path).hash && !originalBootstrapScope) return null
++      }
++    }
++    const trustedEntries = split(git('ls-tree', '-r', '-z', trusted)).map(entry => /^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/.exec(entry))
++    if (trustedEntries.some(entry => !entry)) return null
++    readBlobHashes(trustedEntries.map(entry => entry[2]))
++    const trustedPaths = new Map(trustedEntries.map(([, mode, objectId, path]) => [path, { mode, hash: objectHashes.get(objectId) }]))
++    const declaredDelta = new Set([...expected].filter(([path, wanted]) => {
++      const current = trustedPaths.get(path)
++      return !current || current.mode !== wanted.mode || current.hash !== wanted.hash
++    }).map(([path]) => path))
++    for (const path of trustedPaths.keys()) if (!expected.has(path)) declaredDelta.add(path)
++    return { taskId: TASK, registrationSha: registration, bootstrapSha: BOOTSTRAP, trustedMainSha: trusted,
++      sourceCandidateSha: SOURCE, cashierHash: approvedProduct['app/cashier/page.tsx'], corePaths: declaredDelta,
++      status: 'EXACT_TEST_INPUT_SUCCESSOR_ONLY', inputState: 'EXACT_STAGED_AND_WORKING_TREE', releaseAuthority: false, productAccepted: false }
++  } catch { return null }
++}
++
++module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch }
+diff --git a/scripts/governance/es-cross-device-pending-sale-01.test.cjs b/scripts/governance/es-cross-device-pending-sale-01.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c96ebfbc43b1b036b6a8a8c886949ac0d8c6f715
+--- /dev/null
++++ b/scripts/governance/es-cross-device-pending-sale-01.test.cjs
+@@ -0,0 +1,125 @@
++'use strict'
++
++const assert = require('node:assert/strict')
++const { test } = require('node:test')
++const { readFileSync } = require('node:fs')
++const { resolve } = require('node:path')
++const { execFileSync } = require('node:child_process')
++const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch } = require('./es-cross-device-pending-sale-01.cjs')
++const { assertCloudDeferredAdapterContract, assertCloudDeferredServiceExclusions, assertCloudDeferredOutcomeLock, assertCloudDeferredServiceTransitions } = require('../../tests/support/cross-device-pending-sale-contract.cjs')
++const root = resolve(__dirname, '../..')
++const original = JSON.parse(readFileSync(resolve(root, 'docs/incidents/es-cross-device-pending-sale-01/SEALED-SOURCE-MANIFEST.json')))
++const bootstrap = JSON.parse(readFileSync(resolve(root, 'docs/change-gates/ES-CROSS-DEVICE-PENDING-SALE-01-FROZEN-SUCCESSOR.json')))
++
++// These are pure schema fixtures, never Git records or actual approvals.
++// No origin ref, protected reader, grant or historical result is changed.
++const fixture = () => ({
++  schemaVersion: 1, taskId: TASK, status: 'ACTIVE', approvedBy: 'Founder',
++  bootstrapCommitSha: '3fd1ceacde11788c0dd0bb71ec3011df479dbffd', sourceCandidateSha: '718a33074800c4c934509d3691b42cdee6fefbf8',
++  sourceManifestSha256: '13d298728b4afc1b9b06b0234a47a52c4b735bb5209065c0420f9f0f5e27a8c5',
++  sourcePatchSha256: '3567c2eee3e63bb6f7887c8e21af5a6c079594ec6e0c3161a1f051485d166a48',
++  preparationArtifacts: { commitSha: 'a'.repeat(40), pathsSha256: { 'docs/incidents/es-cross-device-pending-sale-01/admission-successor/README.md': 'a'.repeat(64) } },
++  approvalSource: { kind: 'FOUNDER_EXACT_CONTRACT_AND_PRODUCT_SUCCESSOR', taskId: TASK, statement: 'NON_AUTHORITATIVE_SCHEMA_FIXTURE_ONLY', recordedAt: '2026-11-28T00:00:00Z' },
++  review: { kind: 'INDEPENDENT_READ_ONLY', result: 'PASS', reviewer: 'NON_AUTHORITATIVE_SCHEMA_FIXTURE_ONLY', evidencePath: `docs/freezes/${TASK}-CONTRACT-REVIEW.md`, evidenceSha256: 'a'.repeat(64) },
++  contractPathsSha256: Object.fromEntries(CONTRACT.map(path => [path, 'a'.repeat(64)])), productCorrectionsSha256: { ...PRODUCT_CORRECTIONS },
++  approvedGovernanceAdvanceSha256: {}, scopeSuccessorSha256: 'a'.repeat(64), deadlineExclusive: '2030-01-01T00:00:00Z',
++  prohibitedActions: ['MAIN_MERGE', 'DEPLOY', 'PRODUCTION_DATA_WRITE', 'MIGRATION', 'DESKTOP_RELEASE', 'FIELD_CLAIM', 'TEST_WAIVER'],
++})
++
++test('record schema is exact and cannot become another task or a general allowance', () => {
++  assert.equal(validateContractRecord(fixture(), original, bootstrap), true)
++  const mutations = [
++    record => { record.taskId = 'OTHER_TASK' }, record => { record.status = 'DRAFT_NOT_ACTIVE' },
++    record => { record.approvedBy = 'agent' }, record => { record.bootstrapCommitSha = '0'.repeat(40) },
++    record => { record.sourceCandidateSha = '0'.repeat(40) }, record => { record.sourceManifestSha256 = '0'.repeat(64) },
++    record => { record.sourcePatchSha256 = '0'.repeat(64) }, record => { record.contractPathsSha256.extra = 'a'.repeat(64) },
++    record => { delete record.contractPathsSha256[CONTRACT[0]] }, record => { record.contractPathsSha256[CONTRACT[0]] = '*' },
++    record => { record.productCorrectionsSha256['lib/session.ts'] = 'a'.repeat(64) },
++    record => { record.approvedGovernanceAdvanceSha256['docs/anything.md'] = 'a'.repeat(64) },
++    record => { record.approvalSource.kind = 'COPIED_PAST_APPROVAL' }, record => { record.approvalSource.statement = '' },
++    record => { record.approvalSource.taskId = 'OTHER_TASK' }, record => { record.review.result = 'UNKNOWN' },
++    record => { record.review.kind = 'AUTHOR_SELF_REVIEW' }, record => { record.review.evidenceSha256 = '' },
++    record => { record.scopeSuccessorSha256 = '*' }, record => { record.deadlineExclusive = '2000-01-01T00:00:00Z' },
++    record => { record.prohibitedActions.pop() }, record => { record.extraAuthority = true },
++    record => { record.preparationArtifacts.commitSha = '*' },
++    record => { record.preparationArtifacts.pathsSha256['lib/runtime.ts'] = 'a'.repeat(64) },
++    record => { record.preparationArtifacts.pathsSha256['docs/incidents/es-cross-device-pending-sale-01/admission-successor/../runtime.md'] = 'a'.repeat(64) },
++    record => { record.preparationArtifacts.pathsSha256['docs/incidents/es-cross-device-pending-sale-01/admission-successor/runtime.ts'] = 'a'.repeat(64) },
++  ]
++  for (const mutate of mutations) { const record = fixture(); mutate(record); assert.equal(validateContractRecord(record, original, bootstrap), false) }
++})
++
++test('absent new trusted-main record never activates the existing bootstrap alone', () => {
++  // Positive end-to-end authority replay remains pending until the new exact
++  // record is reviewed, approved and really merged; no fake ref fixture.
++  const current = readCrossDevicePendingSaleSuccessor(root)
++  const registered = execFileSync('git', ['--no-replace-objects', 'ls-tree', 'refs/remotes/origin/main', '--', RECORD], { cwd: root, encoding: 'utf8' }).trim()
++  if (!registered) assert.equal(current, null, 'bootstrap alone must never activate the new contract reader')
++  else if (current) { assert.equal(current.status, 'EXACT_TEST_INPUT_SUCCESSOR_ONLY'); assert.equal(current.releaseAuthority, false) }
++})
++
++test('shared HTTP adapter preserves delegation, no-op, authorization and UNKNOWN boundaries', () => assertCloudDeferredAdapterContract(root))
++test('shared service refuses dining, H5, local, refund and other creator/store before money effects', () => assertCloudDeferredServiceExclusions(root))
++test('legacy sheet mutation lock persists UNKNOWN and reconciles read-only', () => assertCloudDeferredOutcomeLock(root))
++
++test('real settlement and confirm service report only a genuine pending transition and preserve replay effects', () => assertCloudDeferredServiceTransitions(root))
++
++test('immutable preparation proof accepts only exact passive blobs on the actual bootstrap ancestry', () => {
++  const { mkdtempSync, rmSync } = require('node:fs')
++  const { tmpdir } = require('node:os')
++  const { join } = require('node:path')
++  const { createHash } = require('node:crypto')
++  const directory = mkdtempSync(join(tmpdir(), 'cross-device-passive-proof-'))
++  const fixtureRoot = join(directory, 'fixture')
++  const bootstrapSha = '3fd1ceacde11788c0dd0bb71ec3011df479dbffd'
++  const path = 'docs/incidents/es-cross-device-pending-sale-01/admission-successor/FIXTURE.md'
++  try {
++    execFileSync('git', ['clone', '--shared', '--quiet', '--no-checkout', root, fixtureRoot], { stdio: 'pipe' })
++    // No ref is rewritten, and none of these unreferenced object fixtures can
++    // become an origin/main record or an actual admission grant.
++    const env = { ...process.env, GIT_INDEX_FILE: join(directory, 'index'),
++      GIT_AUTHOR_NAME: 'Non-authoritative preparation fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
++      GIT_COMMITTER_NAME: 'Non-authoritative preparation fixture', GIT_COMMITTER_EMAIL: 'fixture@example.invalid' }
++    const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], { cwd: fixtureRoot, env, stdio: ['pipe', 'pipe', 'pipe'] })
++    const text = (...args) => git(...args).toString('utf8').trim()
++    const content = Buffer.from('Non-authoritative passive preparation test fixture.\n')
++    const objectId = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: fixtureRoot, env, input: content }).toString().trim()
++    const digest = createHash('sha256').update(content).digest('hex')
++    const create = ({ mode = '100644', extra = false, parent = bootstrapSha } = {}) => {
++      git('read-tree', parent)
++      git('update-index', '--add', '--cacheinfo', `${mode},${objectId},${path}`)
++      if (extra) git('update-index', '--add', '--cacheinfo', `100644,${objectId},lib/unapproved-runtime.ts`)
++      const tree = text('write-tree')
++      return text('commit-tree', tree, '-p', parent, '-m', 'NON_AUTHORITATIVE_UNREFERENCED_PREPARATION_FIXTURE')
++    }
++    const commitSha = create()
++    const preparation = { commitSha, pathsSha256: { [path]: digest } }
++    const prove = candidate => verifyPreparationArtifacts({ git, text,
++      blob: (ref, file) => git('show', `${ref}:${file}`),
++      paths: (base, tip) => git('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z', base, tip).toString().split('\0').filter(Boolean),
++      preparation: candidate })
++    assert.equal(prove(preparation)?.commitSha, commitSha)
++    assert.equal(prove({ ...preparation, pathsSha256: { [path]: '0'.repeat(64) } }), null, 'altered archive bytes/hash')
++    assert.equal(prove({ ...preparation, pathsSha256: { [path.replace('FIXTURE.md', '../escape.md')]: digest } }), null, 'traversal')
++    assert.equal(prove({ ...preparation, pathsSha256: { [path.replace('.md', '.ts')]: digest } }), null, 'active extension')
++    assert.equal(prove({ ...preparation, commitSha: create({ mode: '100755' }) }), null, 'executable mode')
++    assert.equal(prove({ ...preparation, commitSha: create({ mode: '120000' }) }), null, 'symlink')
++    assert.equal(prove({ ...preparation, commitSha: create({ extra: true }) }), null, 'extra outside the sealed archive')
++    assert.equal(prove({ ...preparation, commitSha: create({ parent: '239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5' }) }), null, 'rebased to a different baseline')
++  } finally { rmSync(directory, { recursive: true, force: true }) }
++})
++
++
++test('batch blob hashing preserves raw binary bytes and fails closed on malformed Git output', () => {
++  const { createHash } = require('node:crypto')
++  const first = Buffer.from([0, 10, 255, 13, 65]), second = Buffer.from('second\nblob')
++  const ids = ['a'.repeat(40), 'b'.repeat(40)]
++  const batch = Buffer.concat([Buffer.from(`${ids[0]} blob ${first.length}\n`), first, Buffer.from('\n'), Buffer.from(`${ids[1]} blob ${second.length}\n`), second, Buffer.from('\n')])
++  const result = parseBlobBatch(batch, ids)
++  assert.equal(result.get(ids[0]), createHash('sha256').update(first).digest('hex'))
++  assert.equal(result.get(ids[1]), createHash('sha256').update(second).digest('hex'))
++  assert.throws(() => parseBlobBatch(batch.subarray(0, -1), ids))
++  assert.throws(() => parseBlobBatch(Buffer.concat([batch, Buffer.from('extra')]), ids))
++  assert.throws(() => parseBlobBatch(batch, ids.slice().reverse()))
++  assert.throws(() => parseBlobBatch(Buffer.from(`${ids[0]} tree 0\n\n`), [ids[0]]))
++})
+diff --git a/tests/browser-order-sync-static.test.ts b/tests/browser-order-sync-static.test.ts
+index a62915ebeb0532b60e4a09ffb2c90b38aa1e1846..47b628bed3a9efeec8534cd653fba7c3669c1dd9 100644
+--- a/tests/browser-order-sync-static.test.ts
++++ b/tests/browser-order-sync-static.test.ts
+@@ -1,3 +1,4 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+ /**
+  * EP-BR-ORDER-SYNC-01 静态测试（无需数据库）。
+  *
+@@ -89,7 +90,18 @@ function main() {
+   assert.doesNotMatch(cashierPage, /serverPendingRestore/,
+     'pending hold action must not be a settlement/restore-to-checkout action')
+ 
+-  console.log('browser order-sync (view-only) static tests passed')
++  const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
++  if (crossDevice) {
++    const panel = stripComments(read('app/components/CloudDeferredSalesPanel.tsx'))
++    assert.match(cashierPage, /CloudDeferredSalesPanel/)
++    assert.match(panel, /api\/cloud-deferred-sales/)
++    assert.doesNotMatch(panel, /api\/sales|setCart|restoreCart|checkout\/route/)
++    assert.match(panel, /orderNo: selected\.orderNo/)
++    assert.match(panel, /if \(!selected \|\| inFlight\.current \|\| uncertain\) return/)
++    assert.match(panel, /posDeviceHeaders\(storeCode\)/)
++    assert.match(panel, /markUnknown\(selected\.orderNo, action\)/)
++  }
++  console.log('browser order-sync static tests passed')
+ }
+ 
+ main()
+diff --git a/tests/cashier-realtime-integration.test.ts b/tests/cashier-realtime-integration.test.ts
+index 54470440c961196068363fe088121f08017cbe55..2f99b188c4aad6ca0f001a1284b84552e7ccc353 100644
+--- a/tests/cashier-realtime-integration.test.ts
++++ b/tests/cashier-realtime-integration.test.ts
+@@ -1,3 +1,4 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+ import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+ import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
+ import assert from 'node:assert/strict'
+@@ -14,13 +15,15 @@ const root = process.cwd()
+ const { readUsbFrontSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-usb-baseline-01.cjs')
+ const { readUnifiedPrintSuccessor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-print-unified-integration-01.cjs')
+ const { readNativeInventoryM1Successor } = createRequire(resolve(root, 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
++const { assertCloudDeferredAdapterContract } = createRequire(resolve(root, 'package.json'))('./tests/support/cross-device-pending-sale-contract.cjs')
+ const { assertNativeInventoryPaymentContract } = createRequire(resolve(root, 'package.json'))('./tests/support/native-inventory-payment-contract.cjs')
+ const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
+ 
+ async function main() {
+   const nativeInventoryM1 = readNativeInventoryM1Successor(root)
+   const unchangedProduct = readUnchangedProductBaseline(root)
+-  const currentPaymentContract = nativeInventoryM1 || unchangedProduct
++  const crossDevice = readCrossDevicePendingSaleSuccessor(root)
++  const currentPaymentContract = crossDevice || nativeInventoryM1 || unchangedProduct
+   const cashier = read('app/cashier/page.tsx')
+   const ticket = read('app/api/cashier-realtime/ticket/route.ts')
+   const notify = read('lib/cashier-realtime-notify.ts')
+@@ -162,6 +165,10 @@ async function main() {
+     ['app/api/payments/[paymentId]/cancel/route.ts', 'pending_orders_changed', 'await prisma.$transaction'],
+   ] as const
+   for (const [path, wakeType, successMarker] of routeCases) {
++    if (crossDevice && path === 'app/api/orders/[orderNo]/checkout/route.ts') {
++      await assertCloudDeferredAdapterContract(root)
++      continue
++    }
+     const source = read(path)
+     assert.equal((source.match(/after\(\(\) => notifyCashierGateway\(\{/g) ?? []).length, 1, `${path}: one notify`)
+     assert.match(source, new RegExp(`type: '${wakeType}'`))
+@@ -177,11 +184,11 @@ async function main() {
+   const salesRoute = read('app/api/sales/route.ts')
+   assert.ok(salesRoute.indexOf('notifyCashierGateway({') > salesRoute.indexOf('async function handleDeferredSale'))
+   assert.ok(salesRoute.indexOf('notifyCashierGateway({') < salesRoute.indexOf('async function handleRefund'))
+-  assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
++  if (!crossDevice) assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
+ 
+   // Payment wakes are conditional on a real pending-list transition, not merely a PaymentIntent mutation.
+   if (currentPaymentContract) {
+-    await assertNativeInventoryPaymentContract(root)
++    await assertNativeInventoryPaymentContract(root, { crossDevice: Boolean(crossDevice) })
+   } else {
+     const paymentConfirmRoute = read('app/api/payments/[paymentId]/confirm/route.ts')
+     assert.match(paymentConfirmRoute, /const \[updated, pendingTransition\] = await prisma\.\$transaction/)
+@@ -482,7 +489,10 @@ async function main() {
+   const catalogueBranch = 'codex/es-product-count-limit-01'
+   const registrationBranch = `${catalogueBranch}-registration`
+   const currentBranch = gitPaths('branch', '--show-current')[0]
+-  if (unchangedProduct) {
++  if (crossDevice) {
++    assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
++    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', crossDevice.taskId, '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
++  } else if (unchangedProduct) {
+     // The fixed merged product is unchanged. Historical task-specific branch
+     // checks remain below for changed products; current scope is still checked
+     // by the real Guard, without applying another task's exception.
+diff --git a/tests/cloud-deferred-sale-postgres.test.ts b/tests/cloud-deferred-sale-postgres.test.ts
+index b795d2a58e74ced98bef1e4602017a01383dc215..6d3b6f56717d7d9d8af4d1ec3dd3aa32de369dd5 100644
+--- a/tests/cloud-deferred-sale-postgres.test.ts
++++ b/tests/cloud-deferred-sale-postgres.test.ts
+@@ -10,8 +10,10 @@ if (process.env.CLOUD_DEFER_LOCAL_TEST !== '1' || url.hostname !== '127.0.0.1' |
+ 
+ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and original print', async t => {
+   const { prisma } = await import('../lib/prisma')
+-  const { settleCloudDeferredSale: settle, confirmCloudDeferredSale: confirm,
++  const { settleCloudDeferredSale: settleReal, confirmCloudDeferredSale: confirm,
+     cancelCloudDeferredSale: cancel, readCloudDeferredSale: read, recoverCloudDeferredFront: recover } = await import('../lib/cloud-deferred-sale')
++  const settle = (db: Parameters<typeof settleReal>[0], identity: Parameters<typeof settleReal>[1], orderNo: string, method: 'CASH' | 'KHQR') =>
++    settleReal(db, identity, orderNo, method, 'en', 'USD')
+   const { canonicalV3OriginalPrintJobId } = await import('../lib/v3-print-operator-status')
+   t.after(async () => prisma.$disconnect())
+   const tenant = await prisma.tenant.create({ data: { name: 'DEFER isolated fixture' } })
+@@ -29,13 +31,23 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
+   const config = await prisma.merchantPaymentConfig.create({ data: {
+     tenantId: tenant.id, storeId: store.id, khqrImageUrl: 'data:image/png;base64,fixture',
+   } })
+-  const make = async (overrides: object = {}) => {
++  const make = async (overrides: object = {}, proof = true) => {
+     const orderNo = `S-TEST-${randomUUID()}`
+-    return prisma.saleRecord.create({ data: { tenantId: tenant.id, storeId: store.id, operatorUserId: owner.id,
++    const row = await prisma.saleRecord.create({ data: { tenantId: tenant.id, storeId: store.id, operatorUserId: owner.id,
+       orderNo, recordNo: orderNo, saleType: 'SALE', status: 'PENDING_PAYMENT', barcode: 'case',
+       productNameSnapshot: 'NESCAFE case', unitPrice: 15, quantity: 30, lineAmount: 15,
+       sellingQuantity: 1, sellingConversionFactor: 30, sellingUnitType: 'AUX', sellingUnitNameSnapshot: 'case',
+       ...overrides } })
++    if (proof) await prisma.operationLog.create({ data: { tenantId: row.tenantId, storeId: row.storeId,
++      userId: row.operatorUserId, actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: row.orderNo!,
++      status: 'SUCCESS', saleRecordId: row.id, payloadSnapshot: { schemaVersion: 1, currencyCode: 'USD',
++        creatorUserId: row.operatorUserId, totalAmount: row.lineAmount.toString(), lineIds: [row.id], lineSnapshots: [{
++          id: row.id, productId: row.productId, barcode: row.barcode, productNameSnapshot: row.productNameSnapshot,
++          specSnapshot: row.specSnapshot, quantity: row.quantity.toString(), sellingUnitType: row.sellingUnitType,
++          sellingQuantity: row.sellingQuantity?.toString() ?? null, sellingUnitNameSnapshot: row.sellingUnitNameSnapshot,
++          sellingConversionFactor: row.sellingConversionFactor, unitPrice: row.unitPrice.toString(), lineAmount: row.lineAmount.toString(),
++        }] } } })
++    return row
+   }
+   const rejects = async (action: Promise<unknown>, code: string) => assert.rejects(action, (e: unknown) =>
+     e instanceof Error && 'code' in e && e.code === code)
+@@ -58,10 +70,53 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
+     assert.deepEqual(payload.networkRequest.order.items[0], { name: 'NESCAFE case', spec: 'case', qty: 1, price: 15, lineAmount: 15 })
+     assert.equal((await read(prisma, actor, cashOrder.orderNo!)).state, 'PAID')
+   })
++  await t.test('original currency proof is mandatory and current/config/display drift never changes denomination', async () => {
++    const missing = await make({}, false)
++    await rejects(settle(prisma, actor, missing.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    assert.equal((await read(prisma, actor, missing.orderNo!)).currencyCode, null)
++    const changed = await make()
++    await prisma.store.update({ where: { id: store.id }, data: { currencyCode: 'KHR' } })
++    try {
++      assert.equal((await read(prisma, actor, changed.orderNo!)).currencyCode, 'USD')
++      await rejects(settle(prisma, actor, changed.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    } finally { await prisma.store.update({ where: { id: store.id }, data: { currencyCode: 'USD' } }) }
++    const mismatch = await make()
++    await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { currency: 'KHR' } })
++    try { await rejects(settle(prisma, actor, mismatch.orderNo!, 'KHQR'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED') }
++    finally { await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { currency: 'USD' } }) }
++    const display = await make()
++    await assert.rejects(settleReal(prisma, actor, display.orderNo!, 'CASH', 'en', 'KHR'))
++    const stale = await make()
++    await prisma.saleRecord.update({ where: { id: stale.id }, data: { productNameSnapshot: 'changed after original audit' } })
++    await rejects(settle(prisma, actor, stale.orderNo!, 'CASH'), 'ORIGINAL_CURRENCY_REVIEW_REQUIRED')
++    for (const row of [missing, changed, mismatch, display, stale]) {
++      assert.equal(await prisma.paymentIntent.count({ where: { orderNo: row.orderNo! } }), 0)
++      assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: row.id } })).status, 'PENDING_PAYMENT')
++      assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(row.orderNo!, 'FRONT') } }), 0)
++    }
++  })
+   await t.test('different method cannot replace an existing intent', async () => {
+     await rejects(settle(prisma, actor, cashOrder.orderNo!, 'KHQR'), 'PAYMENT_METHOD_CONFLICT')
+     await rejects(cancel(prisma, actor, cashOrder.orderNo!), 'ALREADY_PAID')
+   })
++  await t.test('inconsistent cancellation is review-required and never a terminal reconciliation result', async () => {
++    const pendingRows = await make()
++    const pending = await settle(prisma, actor, pendingRows.orderNo!, 'KHQR')
++    await prisma.paymentIntent.update({ where: { id: pending.paymentIntentId }, data: { status: 'CANCELLED', cancelledAt: new Date() } })
++    const cancelledRows = await make()
++    await cancel(prisma, actor, cancelledRows.orderNo!)
++    const pendingIntent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
++      operatorUserId: owner.id, orderNo: cancelledRows.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING' } })
++    for (const row of [pendingRows, cancelledRows]) {
++      await rejects(read(prisma, actor, row.orderNo!), 'ORDER_STATE_REVIEW_REQUIRED')
++      await rejects(cancel(prisma, actor, row.orderNo!), 'ORDER_STATE_REVIEW_REQUIRED')
++      await rejects(settle(prisma, actor, row.orderNo!, 'CASH'), 'ORDER_STATE_REVIEW_REQUIRED')
++      assert.equal(await prisma.eshopTrayPrintJob.count({ where: { idempotencyKey: canonicalV3OriginalPrintJobId(row.orderNo!, 'FRONT') } }), 0)
++    }
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: pendingRows.id } })).status, 'PENDING_PAYMENT')
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: cancelledRows.id } })).status, 'CANCELLED')
++    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: pendingIntent.id } })).status, 'PENDING')
++  })
+   await t.test('KHQR pending is resumable with same static image; confirm and replay create one FRONT', async () => {
+     const order = await make()
+     const first = await settle(prisma, actor, order.orderNo!, 'KHQR')
+@@ -118,7 +173,7 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
+     const batch = await prisma.diningBatch.create({ data: { tenantId: tenant.id, storeId: store.id, mealId: meal.id,
+       seq: 1, kind: 'ORDER', requestKey: randomUUID(), requestDigest: '0'.repeat(64), operatorUserId: owner.id } })
+     const dining = await make({ diningBatchId: batch.id })
+-    await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'NOT_CLOUD_DEFERRED')
++    await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'DINING_CHECKOUT_REQUIRED')
+     const order = await make()
+     await prisma.saleRecord.create({ data: { ...order, id: undefined, recordNo: randomUUID(), status: 'COMPLETED' } })
+     await rejects(settle(prisma, actor, order.orderNo!, 'CASH'), 'DEFER_ORIGIN_UNPROVEN')
+@@ -133,7 +188,8 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
+     await assert.rejects(settle(broken, actor, order.orderNo!, 'CASH'), /INJECTED_PRINT_FAILURE/)
+     assert.equal(await prisma.paymentIntent.count({ where: { orderNo: order.orderNo! } }), 0)
+     assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: order.id } })).status, 'PENDING_PAYMENT')
+-    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo } }), 0)
++    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo, actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED' } }), 0)
++    assert.equal(await prisma.operationLog.count({ where: { targetId: order.orderNo, actionType: 'CLOUD_DEFER_CREATED' } }), 1)
+   })
+   await t.test('lost successful response reconciles by GET; a paid replay never creates absent historical print', async () => {
+     const order = await make()
+@@ -179,10 +235,26 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
+     assert.equal((await prisma.eshopTrayPrintJob.findUniqueOrThrow({ where: { id: original.id } })).effectBoundary, 'NOT_CROSSED')
+   })
+   await t.test('legacy KHQR confirmation retains DEFER proof and does not queue an expired original', async () => {
++    const unproven = await make()
++    const unprovenIntent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
++      operatorUserId: owner.id, orderNo: unproven.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING' } })
++    await rejects(confirm(prisma, actor, unproven.orderNo!, unprovenIntent.id), 'PAYMENT_CURRENCY_PROOF_REQUIRED')
++    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: unprovenIntent.id } })).status, 'PENDING')
+     const order = await make()
+-    const intent = await prisma.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
+-      operatorUserId: owner.id, orderNo: order.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING',
+-      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
++    // Synthetic historical fixture establishes its immutable audit at intent
++    // creation. It is never a procedure for inventing Production evidence.
++    const intent = await prisma.$transaction(async tx => {
++      const payment = await tx.paymentIntent.create({ data: { tenantId: tenant.id, storeId: store.id,
++        operatorUserId: owner.id, orderNo: order.orderNo!, amount: 15, paymentMethod: 'KHQR', status: 'PENDING',
++        createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
++      await tx.operationLog.create({ data: { tenantId: tenant.id, storeId: store.id, userId: owner.id,
++        actionType: 'CLOUD_DEFER_SETTLEMENT_STARTED', targetType: 'SaleOrder', targetId: order.orderNo!, status: 'SUCCESS',
++        saleRecordId: order.id, payloadSnapshot: { schemaVersion: 1, operation: 'CREATE_PAYMENT', paymentIntentId: payment.id,
++          amount: '15', currencyCode: 'USD', paymentMethod: 'KHQR', merchantConfigId: null, provider: null,
++          khqrPayloadSha256: null, khqrImageUrl: null, saleRecordIds: [order.id], creatorUserId: owner.id,
++          createdAt: payment.createdAt.toISOString() } } })
++      return payment
++    })
+     const result = await confirm(prisma, actor, order.orderNo!, intent.id)
+     assert.equal(result.print.reason, 'PRINT_ORIGIN_EXPIRED')
+     assert.equal((await read(prisma, actor, order.orderNo!)).state, 'PAID')
+diff --git a/tests/cloud-deferred-sale/browser.mjs b/tests/cloud-deferred-sale/browser.mjs
+index 9f6c4f8220f2209637d9cf81c2a2f358a57f240e..bdf21b9cf9896a8f0d1228bcccfe09a5982512ef 100644
+--- a/tests/cloud-deferred-sale/browser.mjs
++++ b/tests/cloud-deferred-sale/browser.mjs
+@@ -26,9 +26,9 @@ try {
+  const mirror=await db.query('SELECT status,"orderNo","paymentMethod" FROM "PosSession" WHERE "storeId"=$1',[fixture.storeId])
+  assert.equal(mirror.rows[0].status,'COMPLETED');assert.equal(mirror.rows[0].orderNo,first);assert.equal(mirror.rows[0].paymentMethod,'CASH')
+  results.push('phone UI creates AUX DEFER; immediate checkout reaches shared payment; original FRONT queued; customer-display mirror completed')
+- const repeated=await phone.request.post(base+'/api/orders/'+encodeURIComponent(first)+'/checkout',{data:{paymentMethod:'CASH'}})
+- assert.equal(repeated.status(),200);assert.equal((await repeated.json()).replayed,true)
+- const next=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
++ const repeated=await phone.request.post(base+'/api/orders/'+encodeURIComponent(first)+'/checkout',{data:{paymentMethod:'CASH',displayedCurrency:'USD'}})
++ assert.equal(repeated.status(),409);assert.equal((await repeated.json()).error,'ALREADY_CHECKED_OUT')
++ const next=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'08992696529823',quantity:1}]}})
+  assert.equal(next.status(),201);const second=(await next.json()).orderNo
+  const desktop=await browser.newContext({viewport:{width:1440,height:1000}})
+  await desktop.addCookies([{name:'auth-session',value:fixture.cookie,url:base}])
+@@ -53,7 +53,7 @@ try {
+ 
+  const evil=await phone.request.post(base+'/api/cloud-deferred-sales',{headers:{origin:'https://untrusted.example'},data:{action:'checkout',orderNo:first,paymentMethod:'CASH'}})
+  assert.equal(evil.status(),403);results.push('cross-origin mutation denied')
+- const thirdResponse=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',items:[{barcode:'08992696529823',quantity:1}]}})
++ const thirdResponse=await phone.request.post(base+'/api/sales',{data:{saleType:'SALE',paymentMethod:'DEFER',displayedCurrency:'USD',items:[{barcode:'08992696529823',quantity:1}]}})
+  assert.equal(thirdResponse.status(),201);const third=(await thirdResponse.json()).orderNo
+  await page.goto(base+'/sale');await page.getByRole('button',{name:'待收款挂单',exact:true}).click()
+  await page.locator('section input').fill(third);await page.getByRole('button',{name:'核对原单状态',exact:true}).click()
+diff --git a/tests/dine-in-m1-contract.test.ts b/tests/dine-in-m1-contract.test.ts
+index 15dd692f6cb8bd4fbbb93d12218d5014083aa9e8..9f82f2a07f39454cbaf21188239710da8874ee0b 100644
+--- a/tests/dine-in-m1-contract.test.ts
++++ b/tests/dine-in-m1-contract.test.ts
+@@ -1,3 +1,5 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
++import { assertCloudDeferredServiceExclusions } from './support/cross-device-pending-sale-contract.cjs'
+ /**
+  * ES-DINE-IN-01 M1 — rules that hold without a database: the pure kitchen-notice
+  * logic, wording completeness, and the structural boundaries of the module
+@@ -323,8 +325,12 @@ test('boundary: the new tables store no money, the migration only adds, the lega
+   // The two legacy write entries that could reach a dining bill refuse it before touching anything.
+   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
+   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
+-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
+-  assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
++  if (readCrossDevicePendingSaleSuccessor(process.cwd())) {
++    assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
++  } else {
++    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
++    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('$transaction'))
++  }
+   assert.ok(cancel.indexOf('DINING_VOID_REQUIRED') > 0 && cancel.indexOf('DINING_VOID_REQUIRED') < cancel.indexOf('updateMany'))
+   assert.match(cancel, /select: \{[^}]*diningBatchId: true/)
+ 
+@@ -487,3 +493,7 @@ test('cashier entry: one button, one read-only question, nothing else', () => {
+   assert.doesNotMatch(button, /confirm\(/)
+   assert.match(button, /dineInEntry === 'NEW' \? diningText\(lang\)\.entryNew : diningText\(lang\)\.entryRecovery/)
+ })
++
++test('exact cross-device successor rejects excluded orders before payment effects', async () => {
++  if (readCrossDevicePendingSaleSuccessor(process.cwd())) await assertCloudDeferredServiceExclusions(process.cwd())
++})
+diff --git a/tests/es-tray-device-print-contract.test.ts b/tests/es-tray-device-print-contract.test.ts
+index 0555e2d487bb9752e2fba81e281e03330c917ca6..24ac12dad1977c27a8e86e23ee8f2719dd35901f 100644
+--- a/tests/es-tray-device-print-contract.test.ts
++++ b/tests/es-tray-device-print-contract.test.ts
+@@ -1,3 +1,4 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+ import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+ import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
+ import assert from 'node:assert/strict'
+@@ -474,7 +475,8 @@ async function main() {
+     const { readNativeInventoryM1Successor } = createRequire(resolve(process.cwd(), 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
+     const nativeInventoryM1 = readNativeInventoryM1Successor(process.cwd())
+     const unchangedProduct = readUnchangedProductBaseline(process.cwd())
+-    const successor = unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
++    const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
++    const successor = crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
+     assert.notEqual(successor?.blocked, true, 'merged shift report freeze successor does not match the checkout')
+     assert.equal(
+       createHash('sha256').update(cashier).digest('hex'),
+diff --git a/tests/native-inventory-currency-http.test.ts b/tests/native-inventory-currency-http.test.ts
+index 26aa4753cbd123fe8a8e0022887db44cd35b8015..9164ff4b3940b0c8f05cfb52b0fd91261f877e62 100644
+--- a/tests/native-inventory-currency-http.test.ts
++++ b/tests/native-inventory-currency-http.test.ts
+@@ -1,3 +1,4 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+ import assert from 'node:assert/strict'
+ import { randomUUID } from 'node:crypto'
+ import { setTimeout as delay } from 'node:timers/promises'
+@@ -14,6 +15,7 @@ if (process.env.NATIVE_INVENTORY_TEST_DATABASE !== '1' || !['127.0.0.1', 'localh
+ 
+ test('native inventory pins order and settlement currency across real concurrent POS and H5 requests', async (t) => {
+   t.after(() => prisma.$disconnect())
++  const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
+   const tenant = await prisma.tenant.create({ data: { name: 'Native inventory currency HTTP' } })
+   const store = await prisma.store.create({ data: {
+     tenantId: tenant.id, code: randomUUID(), name: 'Currency fixture', currencyCode: 'USD', checkoutMode: 'DEFERRED_PAYMENT',
+@@ -115,8 +117,25 @@ test('native inventory pins order and settlement currency across real concurrent
+   })
+   assert.equal(deferred.status, 201, JSON.stringify(deferred.data))
+   await setCurrency('USD')
+-  const settlement = await Promise.all(Array.from({ length: 2 }, () =>
+-    call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'USD' })))
++  let settlement: Array<{ status: number; data: any }>
++  if (crossDevice) {
++    const denied = await Promise.all(Array.from({ length: 2 }, () =>
++      call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'USD' })))
++    for (const result of denied) assert.deepEqual([result.status, result.data.error], [409, 'ORIGINAL_CURRENCY_REVIEW_REQUIRED'])
++    assert.equal(await prisma.paymentIntent.count({ where: { ...scope, orderNo: deferred.data.orderNo } }), 0)
++    const pending = await prisma.saleRecord.findFirstOrThrow({ where: { ...scope, orderNo: deferred.data.orderNo } })
++    assert.equal(pending.status, 'PENDING_PAYMENT')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: pending.id } }), 0)
++    // Only a matching proven denomination may proceed. Native inventory's
++    // separate base-currency rule still produces its unchanged UNKNOWN move.
++    await setCurrency('XAF')
++    settlement = await Promise.all(Array.from({ length: 2 }, () =>
++      call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'XAF' })))
++    await setCurrency('USD')
++  } else {
++    settlement = await Promise.all(Array.from({ length: 2 }, () =>
++      call('POST', '/api/orders/' + encodeURIComponent(deferred.data.orderNo) + '/checkout', { paymentMethod: 'CASH', displayedCurrency: 'USD' })))
++  }
+   assert.equal(settlement.filter(({ status }) => status === 201).length, 1)
+   assert.ok(settlement.every(({ status }) => [201, 404, 409].includes(status)), JSON.stringify(settlement))
+   const deferredSale = await prisma.saleRecord.findFirstOrThrow({ where: { ...scope, orderNo: deferred.data.orderNo } })
+@@ -197,37 +216,84 @@ test('native inventory pins order and settlement currency across real concurrent
+   for (const action of ['/confirm', '/cancel']) {
+     assert.equal((await call('POST', paymentPath + action, {}, unrelatedStaff)).status, 404)
+   }
+-  const existingCheckout = await call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'CASH' }, scopedStaff)
+-  assert.deepEqual([existingCheckout.status, existingCheckout.data.paymentIntentId], [409, legacyIntent.id])
+-  const khqrReplay = () => call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'KHQR' }, scopedStaff)
+-  const withoutConfig = await khqrReplay()
+-  assert.deepEqual([withoutConfig.status, withoutConfig.data.paymentIntentId], [409, legacyIntent.id])
+-  await setCurrency('XAF')
+-  const afterCurrencyChange = await khqrReplay()
+-  assert.deepEqual([afterCurrencyChange.status, afterCurrencyChange.data.paymentIntentId], [409, legacyIntent.id])
+-  await setCurrency('USD')
+-  const legacyConfirmation = await call('POST', paymentPath + '/confirm', {}, scopedStaff)
+-  assert.equal(legacyConfirmation.status, 200, JSON.stringify(legacyConfirmation.data))
+-  assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: legacy.id } })).status, 'COMPLETED')
+-  assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: legacy.id } }), 1)
+-  assert.equal((await call('POST', paymentPath + '/confirm', {}, unrelatedStaff)).status, 404)
++  if (crossDevice) {
++    for (const method of ['CASH', 'KHQR']) {
++      const denial = await call('POST', legacyOrderPath + '/checkout', { paymentMethod: method, displayedCurrency: 'USD' }, scopedStaff)
++      assert.equal(denial.status, 404)
++      assert.equal(denial.data.paymentIntentId, undefined, 'another creator must not learn the payment identity')
++    }
++    for (const path of [legacyOrderPath + '/checkout', paymentPath + '/confirm', paymentPath + '/cancel']) {
++      const denial = await call('POST', path, { paymentMethod: 'CASH', displayedCurrency: 'USD' })
++      assert.deepEqual([denial.status, denial.data.error], [409, 'ORDER_SCOPE_MISMATCH'])
++    }
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: legacy.id } })).status, 'PENDING_PAYMENT')
++    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: legacyIntent.id } })).status, 'PENDING')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: legacy.id } }), 0)
++    await prisma.merchantPaymentConfig.create({ data: { ...scope, currency: 'USD', khqrImageUrl: 'data:image/png;base64,fixture' } })
++    const ownPending = async () => {
++      const created = await call('POST', '/api/sales', { saleType: 'SALE', paymentMethod: 'DEFER', displayedCurrency: 'USD',
++        items: [{ barcode: product.barcode, quantity: 1 }] }, scopedStaff)
++      assert.equal(created.status, 201, JSON.stringify(created.data))
++      const sale = await prisma.saleRecord.findFirstOrThrow({ where: { ...scope, orderNo: created.data.orderNo } })
++      const checkedOut = await call('POST', '/api/orders/' + encodeURIComponent(sale.orderNo!) + '/checkout', { paymentMethod: 'KHQR', displayedCurrency: 'USD' }, scopedStaff)
++      assert.equal(checkedOut.status, 201, JSON.stringify(checkedOut.data))
++      const intent = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: checkedOut.data.paymentIntentId } })
++      return { sale, intent }
++    }
++    const own = await ownPending()
++    assert.equal((await call('POST', '/api/payments/' + own.intent.id + '/confirm', {}, unrelatedStaff)).status, 404)
++    const confirmation = await call('POST', '/api/payments/' + own.intent.id + '/confirm', {}, scopedStaff)
++    assert.equal(confirmation.status, 200, JSON.stringify(confirmation.data))
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: own.sale.id } })).status, 'COMPLETED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: own.sale.id } }), 1)
++    const toCancel = await ownPending()
++    const cancellation = await call('POST', '/api/orders/' + encodeURIComponent(toCancel.sale.orderNo!) + '/cancel', {}, scopedStaff)
++    assert.equal(cancellation.status, 200, JSON.stringify(cancellation.data))
++    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: toCancel.intent.id } })).status, 'CANCELLED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: toCancel.sale.id } }), 0)
++    const race = await ownPending()
++    const racePath = '/api/payments/' + race.intent.id
++    const [confirmed, cancelled] = await Promise.all([
++      call('POST', racePath + '/confirm', {}, scopedStaff), call('POST', racePath + '/cancel', {}, scopedStaff),
++    ])
++    assert.deepEqual([confirmed.status, cancelled.status].sort(), [200, 409])
++    const terminal = await prisma.saleRecord.findUniqueOrThrow({ where: { id: race.sale.id } })
++    assert.equal(terminal.status, confirmed.status === 200 ? 'COMPLETED' : 'CANCELLED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: race.sale.id } }), confirmed.status === 200 ? 1 : 0)
++  } else {
++    const existingCheckout = await call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'CASH' }, scopedStaff)
++    assert.deepEqual([existingCheckout.status, existingCheckout.data.paymentIntentId], [409, legacyIntent.id])
++    const khqrReplay = () => call('POST', legacyOrderPath + '/checkout', { paymentMethod: 'KHQR' }, scopedStaff)
++    const withoutConfig = await khqrReplay()
++    assert.deepEqual([withoutConfig.status, withoutConfig.data.paymentIntentId], [409, legacyIntent.id])
++    await setCurrency('XAF')
++    const afterCurrencyChange = await khqrReplay()
++    assert.deepEqual([afterCurrencyChange.status, afterCurrencyChange.data.paymentIntentId], [409, legacyIntent.id])
++    await setCurrency('USD')
++    const legacyConfirmation = await call('POST', paymentPath + '/confirm', {}, scopedStaff)
++    assert.equal(legacyConfirmation.status, 200, JSON.stringify(legacyConfirmation.data))
++    assert.equal((await prisma.saleRecord.findUniqueOrThrow({ where: { id: legacy.id } })).status, 'COMPLETED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: legacy.id } }), 1)
++    assert.equal((await call('POST', paymentPath + '/confirm', {}, unrelatedStaff)).status, 404)
+ 
+-  const toCancel = await legacyPending()
+-  const cancelledLegacy = await call('POST', '/api/orders/' + encodeURIComponent(toCancel.sale.orderNo!) + '/cancel', {}, scopedStaff)
+-  assert.equal(cancelledLegacy.status, 200, JSON.stringify(cancelledLegacy.data))
+-  assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: toCancel.intent.id } })).status, 'CANCELLED')
+-  assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: toCancel.sale.id } }), 0)
++    const toCancel = await legacyPending()
++    const cancelledLegacy = await call('POST', '/api/orders/' + encodeURIComponent(toCancel.sale.orderNo!) + '/cancel', {}, scopedStaff)
++    assert.equal(cancelledLegacy.status, 200, JSON.stringify(cancelledLegacy.data))
++    assert.equal((await prisma.paymentIntent.findUniqueOrThrow({ where: { id: toCancel.intent.id } })).status, 'CANCELLED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: toCancel.sale.id } }), 0)
+ 
+-  const paymentRace = await legacyPending()
+-  const payPath = '/api/payments/' + paymentRace.intent.id
+-  const [confirmed, paymentCancelled] = await Promise.all([
+-    call('POST', payPath + '/confirm', {}, scopedStaff), call('POST', payPath + '/cancel', {}, scopedStaff),
+-  ])
+-  assert.deepEqual([confirmed.status, paymentCancelled.status].sort(), [200, 422])
+-  const raceResult = await prisma.saleRecord.findUniqueOrThrow({ where: { id: paymentRace.sale.id } })
+-  assert.equal(raceResult.status, confirmed.status === 200 ? 'COMPLETED' : 'CANCELLED')
+-  assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: paymentRace.sale.id } }),
+-    confirmed.status === 200 ? 1 : 0)
++    const paymentRace = await legacyPending()
++    const payPath = '/api/payments/' + paymentRace.intent.id
++    const [confirmed, paymentCancelled] = await Promise.all([
++      call('POST', payPath + '/confirm', {}, scopedStaff), call('POST', payPath + '/cancel', {}, scopedStaff),
++    ])
++    assert.deepEqual([confirmed.status, paymentCancelled.status].sort(), [200, 422])
++    const raceResult = await prisma.saleRecord.findUniqueOrThrow({ where: { id: paymentRace.sale.id } })
++    assert.equal(raceResult.status, confirmed.status === 200 ? 'COMPLETED' : 'CANCELLED')
++    assert.equal(await prisma.nativeInventoryMovement.count({ where: { ...scope, sourceId: paymentRace.sale.id } }),
++      confirmed.status === 200 ? 1 : 0)
++
++  }
+ 
+   const refundCookie = 'auth-session=' + signSession({ tenantId: tenant.id, storeId: otherStore.id, userId: user.id, role: 'OWNER' })
+   const refunds = await Promise.all(Array.from({ length: 2 }, () => call('POST', '/api/sales', {
+diff --git a/tests/support/cross-device-pending-sale-contract.cjs b/tests/support/cross-device-pending-sale-contract.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..47a8b32fc03dd62bb95be23472b44ca42a1505e4
+--- /dev/null
++++ b/tests/support/cross-device-pending-sale-contract.cjs
+@@ -0,0 +1,360 @@
++'use strict'
++
++const assert = require('node:assert/strict')
++const { readFileSync } = require('node:fs')
++const { join } = require('node:path')
++const vm = require('node:vm')
++const ts = require('typescript')
++
++function load(root, path, dependencies) {
++  const filename = join(root, path)
++  const { outputText } = ts.transpileModule(readFileSync(filename, 'utf8'), {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
++  })
++  const exported = {}
++  vm.compileFunction(outputText, ['exports', 'require'], { filename })(exported, specifier => {
++    assert.ok(Object.hasOwn(dependencies, specifier), `unexpected dependency: ${specifier}`)
++    return dependencies[specifier]
++  })
++  return exported
++}
++
++async function assertCloudDeferredAdapterContract(root) {
++  class DeferredSaleError extends Error { constructor(code, status = 409) { super(code); this.code = code; this.status = status } }
++  class V3ReprintError extends Error {}
++  const actor = { tenantId: 'tenant', storeId: 'store', userId: 'creator', role: 'STAFF' }
++  async function run({ action = 'checkout', method = 'POST', body, context = actor, desktop = null,
++    storeCode = '', origin = 'http://localhost', fail, replayed = false, fixed, query = '' } = {}) {
++    const calls = [], queued = [], wakes = []
++    let resolved = false
++    const prisma = {
++      store: { async findUnique({ where }) { assert.equal(where.code, 'signed'); return { id: actor.storeId, tenantId: actor.tenantId, status: 'ACTIVE' } } },
++      async $transaction(fn) { calls.push('validation-transaction'); return fn({}) },
++      saleRecord: { async groupBy(options) { calls.push(options); return [] } },
++    }
++    const invoke = name => async (db, identity, orderNo, ...args) => {
++      assert.equal(db, prisma); assert.deepEqual(identity, actor); assert.equal(orderNo, 'original-order')
++      calls.push({ name, args })
++      if (fail) throw fail
++      resolved = true
++      return { orderNo, paymentIntentId: 'original-intent', status: action === 'cancel' ? 'CANCELLED' : 'PAID', replayed, pendingTransition: !replayed && action !== 'recover' }
++    }
++    const service = { DeferredSaleError, async validateDeferredActor(_tx, identity) { assert.deepEqual(identity, actor) },
++      readCloudDeferredSale: invoke('read'), settleCloudDeferredSale: invoke('checkout'),
++      confirmCloudDeferredSale: invoke('confirm'), cancelCloudDeferredSale: invoke('cancel'), recoverCloudDeferredFront: invoke('recover') }
++    const adapter = load(root, 'lib/cloud-deferred-http.ts', {
++      'next/server': { after(fn) { assert.ok(resolved, 'wake is scheduled only after the service resolves'); queued.push(fn) },
++        NextResponse: { json(body, init) { return { body, status: init?.status ?? 200, headers: init?.headers } } } },
++      './prisma': { prisma }, './context': { async getContext() { return context } },
++      './desktop-pos-auth': { async authorizeDesktopPosRequest(_req, scope, options) {
++        assert.deepEqual(options, { allowStoreCodeFallback: false }); assert.equal(scope.storeId, actor.storeId); return desktop
++      } },
++      './cashier-realtime-notify': { notifyCashierGateway(payload) { wakes.push(payload); return { then() { throw new Error('wake must not be awaited') } } } },
++      './cloud-deferred-sale': service, './v3-print-reprint': { V3ReprintError },
++    })
++    const headers = new Map([['origin', origin], ['host', 'localhost']])
++    const req = { method, nextUrl: new URL(`http://localhost/api/cloud-deferred-sales?${query}${storeCode ? '&storeCode=' + storeCode : ''}`),
++      headers: { get(key) { return headers.get(key) ?? null } },
++      async text() { return body === undefined ? JSON.stringify({ action, orderNo: 'original-order', paymentMethod: 'CASH', displayedCurrency: 'USD', paymentId: 'original-intent', lang: 'km', confirmation: 'OPERATOR_CONFIRMED' }) : body } }
++    const originalError = console.error
++    console.error = () => {}
++    let response
++    try { response = await adapter.cloudDeferredRequest(req, fixed) } finally { console.error = originalError }
++    assert.equal(wakes.length, 0, 'gateway calls stay outside the business response')
++    queued.forEach(fn => fn())
++    return { response, calls, wakes, adapter, req }
++  }
++  for (const action of ['checkout', 'confirm', 'cancel', 'recover']) {
++    const result = await run({ action })
++    assert.equal(result.response.status, 200)
++    assert.equal(result.calls[0].name, action)
++    assert.deepEqual(result.wakes, action === 'recover' ? [] : [{ tenantId: actor.tenantId, storeId: actor.storeId, type: 'pending_orders_changed' }])
++    assert.equal(Object.hasOwn(result.response.body, 'pendingTransition'), false)
++    assert.equal(result.response.headers['Cache-Control'], 'private, no-store')
++  }
++  assert.deepEqual((await run({ action: 'checkout' })).calls[0].args, ['CASH', 'km', 'USD', false])
++  assert.deepEqual((await run({ action: 'confirm' })).calls[0].args, ['original-intent', 'km'])
++  for (const options of [{ context: null }, { storeCode: 'signed', desktop: null }, { origin: 'https://evil.example' },
++    { body: 'null' }, { body: '{' }, { body: '[]' }, { body: '{}' },
++    { action: 'recover', body: JSON.stringify({ action: 'recover', orderNo: 'original-order' }) }]) {
++    const result = await run(options)
++    assert.ok(result.response.status >= 400)
++    assert.equal(result.calls.length, 0)
++    assert.equal(result.wakes.length, 0)
++  }
++  const rollback = await run({ fail: new Error('transaction rollback or unknown outcome') })
++  assert.deepEqual(rollback.response.body, { error: 'OUTCOME_UNKNOWN', reconcileRequired: true })
++  assert.equal(rollback.response.status, 500); assert.equal(rollback.wakes.length, 0)
++  const denied = await run({ fail: new DeferredSaleError('NOT_FOUND', 404) })
++  assert.equal(denied.response.status, 404); assert.equal(denied.wakes.length, 0)
++  const get = await run({ method: 'GET', query: 'page=999999' })
++  const grouped = get.calls[1]
++  assert.equal(grouped.take, 21); assert.equal(grouped.skip, 199980)
++  assert.deepEqual(grouped.where, { tenantId: actor.tenantId, storeId: actor.storeId, saleType: 'SALE', status: 'PENDING_PAYMENT',
++    orderNo: { not: null }, diningBatchId: null, offlineOrderId: null, source: null, operatorUserId: actor.userId })
++  assert.equal(get.wakes.length, 0)
++
++  const created = await run({ fixed: { action: 'checkout', orderNo: 'original-order' } })
++  assert.equal(created.response.status, 201)
++  const conflict = await run({ replayed: true, fixed: { action: 'checkout', orderNo: 'original-order' } })
++  assert.equal(conflict.response.status, 409)
++  assert.equal(conflict.response.body.paymentIntentId, 'original-intent')
++  assert.equal(conflict.wakes.length, 0)
++
++  for (const action of ['checkout', 'confirm', 'cancel']) {
++    const path = action === 'checkout' ? 'app/api/orders/[orderNo]/checkout/route.ts' : `app/api/payments/[paymentId]/${action}/route.ts`
++    const dispatched = []
++    const deps = { 'next/server': { NextResponse: { json(body, init) { return { body, status: init?.status ?? 200 } } } },
++      '@/lib/cloud-deferred-http': { async cloudDeferredRequest(req, fixed) { dispatched.push(fixed); return { status: 200 } } } }
++    if (action !== 'checkout') Object.assign(deps, {
++      '@/lib/context': { async getContext() { return actor } }, '@/lib/order-settlement-lock': {}, '@/lib/cashier-realtime-notify': {},
++      '@/lib/prisma': { prisma: { paymentIntent: { async findFirst() { return { id: 'original-intent', tenantId: actor.tenantId, storeId: 'wrong-store', orderNo: 'original-order' } } },
++        saleRecord: { async findMany({ where }) { assert.deepEqual(where, { tenantId: actor.tenantId, orderNo: 'original-order' }); return [{ status: 'PENDING_PAYMENT', source: null, offlineOrderId: null, diningBatchId: null }] } },
++        operationLog: { async findFirst() { return null } } } },
++    })
++    const route = load(root, path, deps)
++    await route.POST({}, { params: Promise.resolve({ orderNo: 'original-order', paymentId: 'original-intent' }) })
++    assert.deepEqual(dispatched, [{ action, orderNo: 'original-order', ...(action === 'checkout' ? {} : { paymentId: 'original-intent' }) }])
++  }
++  for (const action of ['confirm', 'cancel']) for (const statuses of [['PENDING_PAYMENT', 'COMPLETED'], ['PENDING_PAYMENT', 'MIXED_SOURCE'], ['COMPLETED', 'MIXED_SOURCE'], ['MIXED_SOURCE', 'COMPLETED'], ['PROVED_EXCLUDED'], ['CANCELLED'], ['PENDING_PAYMENT']]) {
++    const dispatched = []
++    const route = load(root, `app/api/payments/[paymentId]/${action}/route.ts`, {
++      'next/server': { NextResponse: { json(body, init) { return { body, status: init?.status ?? 200 } } } },
++      '@/lib/context': { async getContext() { return actor } }, '@/lib/order-settlement-lock': {}, '@/lib/cashier-realtime-notify': {},
++      '@/lib/prisma': { prisma: {
++        paymentIntent: { async findFirst() { return { id: 'original-intent', tenantId: actor.tenantId, storeId: 'wrong-store', orderNo: 'original-order' } } },
++        saleRecord: { async findMany({ where }) { assert.deepEqual(where, { tenantId: actor.tenantId, orderNo: 'original-order' });
++          return statuses.map(status => ({ status: ['MIXED_SOURCE', 'PROVED_EXCLUDED'].includes(status) ? 'COMPLETED' : status, source: ['MIXED_SOURCE', 'PROVED_EXCLUDED'].includes(status) ? 'CASHIER_OFFLINE' : null, diningBatchId: null, offlineOrderId: null })) } },
++        operationLog: { async findFirst() { return statuses.includes('PROVED_EXCLUDED') ? { id: 'defer-proof' } : null } },
++        $transaction() { assert.fail('ordinary mixed/cancelled/other-creator/wrong-PI-store routes must not mutate through the legacy branch') },
++      } },
++      '@/lib/cloud-deferred-http': { async cloudDeferredRequest(_req, fixed) { dispatched.push(fixed); return { status: 409 } } },
++    })
++    const response = await route.POST({}, { params: Promise.resolve({ paymentId: 'original-intent' }) })
++    assert.equal(response.status, 409)
++    assert.deepEqual(dispatched, [{ action, orderNo: 'original-order', paymentId: 'original-intent' }])
++  }
++  for (const variant of ['mixed', 'other-creator', 'wrong-store', 'proof-excluded']) {
++    let reads = 0, legacy = 0, delegated = 0
++    const rows = variant === 'proof-excluded'
++      ? [{ id: 'excluded', status: 'PENDING_PAYMENT', storeId: actor.storeId, source: 'CASHIER_OFFLINE', offlineOrderId: 'offline', diningBatchId: null }]
++      : [{ id: 'ordinary', status: 'PENDING_PAYMENT', storeId: actor.storeId, source: null, offlineOrderId: null, diningBatchId: null },
++         { id: 'excluded', status: 'PENDING_PAYMENT', storeId: variant === 'wrong-store' ? 'wrong-store' : actor.storeId, source: 'CASHIER_OFFLINE', offlineOrderId: 'offline', diningBatchId: null }]
++    const route = load(root, 'app/api/orders/[orderNo]/cancel/route.ts', {
++      'next/server': { NextResponse: { json(body, init) { return { body, status: init?.status ?? 200 } } } },
++      '@/lib/context': { async getContext() { return actor } }, '@/lib/order-settlement-lock': {}, '@/lib/cashier-realtime-notify': {},
++      '@/lib/prisma': { prisma: {
++        saleRecord: { async findMany() { reads++; return rows } },
++        operationLog: { async findFirst() { return variant === 'proof-excluded' ? { id: 'proof' } : null } },
++        async $transaction() { legacy++; assert.fail('ordinary/proved mixed cancellation must not mutate through legacy') },
++      } },
++      '@/lib/cloud-deferred-http': { async cloudDeferredRequest(_req, fixed) {
++        delegated++; assert.deepEqual(fixed, { action: 'cancel', orderNo: 'original-order' }); return { status: 409 }
++      } },
++    })
++    assert.equal((await route.POST({}, { params: Promise.resolve({ orderNo: 'original-order' }) })).status, 409)
++    assert.equal(reads, 2); assert.equal(legacy, 0); assert.equal(delegated, 1)
++  }
++  // Retain the historical invariant: a replay/no transition emits no wake.
++  // The sealed product currently fails this assertion; do not weaken it to green.
++  for (const action of ['confirm', 'cancel']) assert.equal((await run({ action, replayed: true })).wakes.length, 0, `${action}: replay must not wake pending orders`)
++}
++
++module.exports = { assertCloudDeferredAdapterContract, load }
++
++async function assertCloudDeferredServiceExclusions(root) {
++  const orderLock = load(root, 'lib/order-settlement-lock.ts', {})
++  const forbidden = () => assert.fail('excluded order must not reach a monetary, inventory or print effect')
++  const service = load(root, 'lib/cloud-deferred-sale.ts', {
++    '@prisma/client': require('' + join(root, 'node_modules/@prisma/client')),
++    './order-settlement-lock': orderLock,
++    './khqr': { generateKhqrPayload: forbidden }, './currency': { isKhqrSupportedCurrency: () => true },
++    './native-inventory/order-currency': { recordInventoryOrderCurrency: forbidden, inventoryDisplayedCurrency: forbidden },
++    './es-tray-relay/cashier-network-producer': { enqueueCashierNetworkJobs: forbidden },
++    './v3-print-operator-status': { canonicalV3OriginalPrintJobId: forbidden },
++    './v3-print-execution-start': { isPrintOriginAfterStart: forbidden, readPrintExecutionStart: forbidden },
++    'node:crypto': require('node:crypto'), './v3-print-job-adapter': { parseV3PrintIntent: forbidden },
++    './v3-print-reprint': { enqueueV3ManualReprintWithDb: forbidden }, './v3-print-identity': { V3_PRINT_INTENT_TTL_MS: 900000 },
++  })
++  const actor = { tenantId: 'tenant', storeId: 'store', userId: 'creator', role: 'STAFF' }
++  for (const scenario of [
++    { row: { diningBatchId: 'dining-batch' }, code: 'DINING_CHECKOUT_REQUIRED' },
++    { row: { offlineOrderId: 'offline' }, code: 'NOT_CLOUD_DEFERRED' },
++    { row: { source: 'CUSTOMER_ORDER' }, code: 'NOT_CLOUD_DEFERRED' },
++    { row: { saleType: 'REFUND' }, code: 'NOT_CLOUD_DEFERRED' },
++    { row: { operatorUserId: 'another-creator' }, code: 'NOT_FOUND' },
++    { row: { storeId: 'other-store' }, code: 'NOT_FOUND' },
++    { row: {}, paymentMismatch: true, code: 'ORDER_SCOPE_MISMATCH' },
++    { row: {}, mixed: true, code: 'DEFER_ORIGIN_UNPROVEN' },
++    { row: {}, mixedSource: true, code: 'NOT_CLOUD_DEFERRED' },
++    { row: { status: 'CANCELLED' }, noOrigin: true, code: 'DEFER_ORIGIN_UNPROVEN' },
++    { member: null, code: 'NOT_FOUND' },
++    { customer: { id: 'h5-order' }, code: 'NOT_CLOUD_DEFERRED' },
++  ]) {
++    const calls = []
++    const tx = {
++      async $queryRaw(strings, key) {
++        assert.match(strings.join(''), /pg_advisory_xact_lock\(hashtextextended/)
++        assert.equal(key, JSON.stringify(['pos-order-settlement', actor.tenantId, 'original-order'])); calls.push('lock')
++      },
++      store: { async findFirst({ where }) {
++        assert.deepEqual(where, { id: actor.storeId, tenantId: actor.tenantId, status: 'ACTIVE', tenant: { status: 'ACTIVE' } })
++        calls.push('store'); return { code: 'store-code', name: 'Store', currencyCode: 'USD' }
++      } },
++      userStoreRole: { async findFirst({ where }) {
++        assert.deepEqual(where, { tenantId: actor.tenantId, storeId: actor.storeId, userId: actor.userId, status: 'ACTIVE', user: { tenantId: actor.tenantId, status: 'ACTIVE' } })
++        calls.push('membership'); return scenario.member === null ? null : { role: 'STAFF' }
++      } },
++      saleRecord: { async findMany({ where }) {
++        assert.deepEqual(where, { tenantId: actor.tenantId, orderNo: 'original-order' }); calls.push('rows')
++        const { Prisma } = require(join(root, 'node_modules/@prisma/client'))
++        const rows = [{ id: 'sale', storeId: actor.storeId, operatorUserId: actor.userId, saleType: 'SALE', status: 'PENDING_PAYMENT',
++          source: null, diningBatchId: null, offlineOrderId: null, remark: null, lineAmount: new Prisma.Decimal(2), ...scenario.row }]
++        return scenario.mixed || scenario.mixedSource ? [...rows, { ...rows[0], id: 'sale2', status: 'COMPLETED', ...(scenario.mixedSource ? { source: 'CASHIER_OFFLINE' } : {}) }] : rows
++      }, updateMany: forbidden, create: forbidden },
++      customerOrder: { async findFirst() { calls.push('customer'); return scenario.customer ?? null } },
++      paymentIntent: { async findUnique() { if (scenario.paymentMismatch) return { tenantId: actor.tenantId, storeId: 'wrong-store' }; if (scenario.mixed || scenario.noOrigin) return null; return forbidden() }, create: forbidden, update: forbidden },
++      cashierSaleIdempotency: { async findFirst() { assert.ok(scenario.mixed || scenario.noOrigin); return null } },
++      operationLog: { async findFirst() { assert.ok(scenario.mixed || scenario.noOrigin); return null }, create: forbidden }, eshopTrayPrintJob: { create: forbidden },
++    }
++    const db = { async $transaction(fn) { return fn(tx) } }
++    for (const action of ['checkout', 'cancel', 'confirm']) {
++      calls.length = 0
++      const request = action === 'checkout' ? service.settleCloudDeferredSale(db, actor, 'original-order', 'CASH', 'en', 'USD')
++        : action === 'cancel' ? service.cancelCloudDeferredSale(db, actor, 'original-order')
++        : service.confirmCloudDeferredSale(db, actor, 'original-order', 'original-intent', 'en')
++      await assert.rejects(request, error => error.code === scenario.code,
++        `excluded ${JSON.stringify(scenario)} ${action} retains denial before payment and effects`)
++      assert.equal(calls[0], 'lock')
++    }
++  }
++}
++module.exports.assertCloudDeferredServiceExclusions = assertCloudDeferredServiceExclusions
++
++async function assertCloudDeferredOutcomeLock(root) {
++  const previousStorage = globalThis.sessionStorage
++  const storage = new Map(), reads = []
++  let state = 'UNPAID', responseOK = true, printState = null, failStorage = false, failWrites = false
++  globalThis.sessionStorage = {
++    getItem(key) { if (failStorage) throw new Error('storage unavailable'); return storage.get(key) ?? null },
++    setItem(key, value) { if (failStorage || failWrites) throw new Error('storage unavailable'); storage.set(key, value) },
++    removeItem(key) { if (failStorage) throw new Error('storage unavailable'); storage.delete(key) },
++  }
++  try {
++    function mount(enabled = true) {
++      const effects = []
++      const hooks = load(root, 'app/components/useCloudDeferredOutcomeLock.ts', {
++        react: { useRef(value) { return { current: value } }, useState(value) { return [value, () => {}] }, useEffect(fn) { effects.push(fn) } },
++        '@/lib/api': { async apiFetch(url, options) {
++          reads.push({ url, options }); return { ok: responseOK, async json() { return { state, print: printState } } }
++        } },
++      })
++      const hook = hooks.useCloudDeferredOutcomeLock('original-order', enabled)
++      return { hook, flush() { effects.forEach(fn => fn()) } }
++    }
++    const first = mount()
++    assert.equal(first.hook.begin(), false, 'enabled sheet is locked before storage truth is read')
++    first.flush()
++    assert.equal(first.hook.begin(), true); assert.equal(first.hook.begin(), false, 'double mutation is refused')
++    const interrupted = mount(); interrupted.flush(); assert.equal(interrupted.hook.begin(), false, 'write-ahead marker survives unmount before a response')
++    first.hook.end(); first.hook.markUnknown(); assert.equal(first.hook.begin(), false)
++    const remount = mount(); remount.flush(); assert.equal(remount.hook.begin(), false, 'UNKNOWN persists through remount')
++    assert.equal(await remount.hook.reconcile(), null); assert.equal(remount.hook.begin(), false, 'nonterminal read cannot unlock')
++    assert.ok(reads.every(item => item.url === '/api/cloud-deferred-sales?orderNo=original-order' && item.options.cache === 'no-store' && !item.options.method))
++    responseOK = false; state = 'CANCELLED'
++    assert.equal(await remount.hook.reconcile(), null, 'a review/error read cannot manufacture terminal cancellation')
++    assert.equal(remount.hook.begin(), false)
++    responseOK = true; state = 'PAID'; assert.equal(await remount.hook.reconcile(), 'PAID')
++    assert.equal(storage.size, 0, 'only authoritative terminal read clears remembered uncertainty')
++    failWrites = true
++    const writeUnavailable = mount(); writeUnavailable.flush(); assert.equal(writeUnavailable.hook.begin(), false, 'readable storage with failed write cannot dispatch')
++    failWrites = false
++    storage.set('cloud-defer:unknown:original-order', 'recover'); state = 'PAID'
++    const recovery = mount(); recovery.flush(); assert.equal(await recovery.hook.reconcile(), null, 'PAID alone cannot resolve a recovery UNKNOWN')
++    assert.equal(recovery.hook.begin(), false)
++    printState = { state: 'PRINTED' }; assert.equal(await recovery.hook.reconcile(), 'PAID')
++    failStorage = true
++    const unavailable = mount(); unavailable.flush(); assert.equal(unavailable.hook.begin(), false, 'unknown storage truth fails closed')
++    const excluded = mount(false); excluded.flush(); assert.equal(excluded.hook.begin(), true, 'other payment flows preserve their old opt-out behavior')
++  } finally {
++    if (previousStorage === undefined) delete globalThis.sessionStorage
++    else globalThis.sessionStorage = previousStorage
++  }
++}
++module.exports.assertCloudDeferredOutcomeLock = assertCloudDeferredOutcomeLock
++
++async function assertCloudDeferredServiceTransitions(root) {
++  const { Prisma } = require(join(root, 'node_modules/@prisma/client'))
++  const orderLock = load(root, 'lib/order-settlement-lock.ts', {})
++  const actor = { tenantId: 'tenant', storeId: 'store', userId: 'creator', role: 'STAFF' }
++  const effects = []
++  const service = load(root, 'lib/cloud-deferred-sale.ts', {
++    '@prisma/client': { Prisma }, './order-settlement-lock': orderLock,
++    './khqr': { generateKhqrPayload: () => 'fixture-khqr' }, './currency': { isKhqrSupportedCurrency: () => true },
++    './native-inventory/order-currency': {
++      inventoryDisplayedCurrency(value, current) { assert.equal(value, 'USD'); assert.equal(current, 'USD'); return value },
++      async recordInventoryOrderCurrency(_tx, event) { assert.equal(event.currencyCode, 'USD'); effects.push('currency') },
++    },
++    './es-tray-relay/cashier-network-producer': { enqueueCashierNetworkJobs() { assert.fail('V2-only fixture must not enqueue V3') } },
++    './v3-print-operator-status': { canonicalV3OriginalPrintJobId: orderNo => `original:${orderNo}:FRONT` },
++    './v3-print-execution-start': {}, 'node:crypto': require('node:crypto'), './v3-print-job-adapter': {},
++    './v3-print-reprint': {}, './v3-print-identity': { V3_PRINT_INTENT_TTL_MS: 900000 },
++  })
++  for (const method of ['CASH', 'KHQR']) {
++    effects.length = 0
++    const row = { id: 'sale', tenantId: actor.tenantId, storeId: actor.storeId, operatorUserId: actor.userId,
++      orderNo: 'original-order', saleType: 'SALE', status: 'PENDING_PAYMENT', source: null, offlineOrderId: null, diningBatchId: null,
++      remark: null, productId: null, barcode: 'case', productNameSnapshot: 'Case', specSnapshot: null,
++      quantity: new Prisma.Decimal(30), sellingUnitType: 'AUX', sellingQuantity: new Prisma.Decimal(1),
++      sellingUnitNameSnapshot: 'case', sellingConversionFactor: 30, unitPrice: new Prisma.Decimal(15), lineAmount: new Prisma.Decimal(15) }
++    const snapshot = { id: row.id, productId: row.productId, barcode: row.barcode, productNameSnapshot: row.productNameSnapshot,
++      specSnapshot: row.specSnapshot, quantity: '30', sellingUnitType: 'AUX', sellingQuantity: '1', sellingUnitNameSnapshot: 'case',
++      sellingConversionFactor: 30, unitPrice: '15', lineAmount: '15' }
++    let payment = null, audit = false
++    const generatedAudits = []
++    const tx = {
++      async $queryRaw(strings, key) { assert.match(strings.join(''), /pg_advisory_xact_lock\(hashtextextended/); assert.equal(key, JSON.stringify(['pos-order-settlement', actor.tenantId, row.orderNo])); effects.push('lock') },
++      store: { async findFirst() { return { code: 'code', name: 'Store', currencyCode: 'USD' } } },
++      userStoreRole: { async findFirst() { return { role: 'STAFF' } } },
++      saleRecord: { async findMany() { return [row] }, async updateMany({ where, data }) {
++        assert.equal(where.tenantId, actor.tenantId); assert.equal(where.storeId, actor.storeId); assert.equal(where.orderNo, row.orderNo)
++        assert.equal(where.status, 'PENDING_PAYMENT'); effects.push('sale-transition'); row.status = data.status; return { count: 1 }
++      }, create() { assert.fail('settlement must not create sales') } },
++      customerOrder: { async findFirst() { return null } }, cashierSaleIdempotency: { async findFirst() { return { id: 'defer-proof' } } },
++      operationLog: { async findFirst() { return audit ? { id: 'settlement-audit' } : null },
++        async findMany({ where }) { return where.actionType === 'CLOUD_DEFER_CREATED' ? [{ userId: actor.userId, payloadSnapshot: { schemaVersion: 1, currencyCode: 'USD', creatorUserId: actor.userId,
++          totalAmount: '15', lineIds: [row.id], lineSnapshots: [snapshot] } }] : generatedAudits.filter(item => item.payloadSnapshot.operation === 'CREATE_PAYMENT') },
++        async create({ data }) { audit = true; effects.push('audit'); generatedAudits.push({ userId: data.userId, payloadSnapshot: data.payloadSnapshot }) } },
++      paymentIntent: { async findUnique() { return payment }, async create({ data }) {
++        effects.push('payment-create'); payment = { ...data, id: 'original-intent', createdAt: new Date(), merchantConfigId: data.merchantConfigId ?? null }; return payment
++      }, async update({ where, data }) { assert.equal(where.id, payment.id); effects.push('payment-update'); Object.assign(payment, data); return payment },
++        async updateMany({ data }) { effects.push('payment-cancel'); Object.assign(payment, data); return { count: 1 } } },
++      merchantPaymentConfig: { async findFirst() { return { id: 'config', currency: 'USD', provider: 'fixture', khqrImageUrl: 'fixture-image' } }, async findUnique() { return { currency: 'USD', khqrImageUrl: 'fixture-image' } } },
++      eshopTrayPrintJob: { async findUnique() { return null }, create() { assert.fail('fixture must not create a print') } },
++      v3PrintControlPlane: { async findUnique() { return { tenantId: actor.tenantId, mode: 'V2_ACTIVE' } } },
++    }
++    const db = { async $transaction(fn) { return fn(tx) } }
++    const fresh = await service.settleCloudDeferredSale(db, actor, row.orderNo, method, 'en', 'USD')
++    assert.equal(fresh.pendingTransition, method === 'CASH')
++    assert.equal(effects.filter(value => value === 'payment-create').length, 1)
++    if (method === 'KHQR') {
++      assert.equal(row.status, 'PENDING_PAYMENT')
++      const confirmed = await service.confirmCloudDeferredSale(db, actor, row.orderNo, payment.id, 'en')
++      assert.equal(confirmed.pendingTransition, true)
++      const before = effects.length
++      const replay = await service.confirmCloudDeferredSale(db, actor, row.orderNo, payment.id, 'en')
++      assert.equal(replay.pendingTransition, false)
++      assert.deepEqual(effects.slice(before), ['lock'], 'paid confirm replay performs no monetary, inventory, audit or print mutation')
++    }
++    const before = effects.length
++    const replay = await service.settleCloudDeferredSale(db, actor, row.orderNo, method, 'en', 'USD')
++    assert.equal(replay.pendingTransition, false)
++    assert.deepEqual(effects.slice(before), ['lock'], 'paid checkout replay performs no monetary, inventory, audit or print mutation')
++    assert.equal(effects.filter(value => value === 'sale-transition').length, 1)
++    const legacyBefore = effects.length
++    const legacy = await service.settleCloudDeferredSale(db, actor, row.orderNo, method, 'en', 'USD', true)
++    assert.equal(legacy.replayed, true); assert.equal(legacy.pendingTransition, false)
++    assert.deepEqual(effects.slice(legacyBefore), ['lock'])
++  }
++}
++module.exports.assertCloudDeferredServiceTransitions = assertCloudDeferredServiceTransitions
+diff --git a/tests/support/native-inventory-payment-contract.cjs b/tests/support/native-inventory-payment-contract.cjs
+index 93b2c0c14d8c537351666ca2b94793ca1c4a2ceb..cf5cbf86877ddff9d20f0a6dd86903d14fadf68a 100644
+--- a/tests/support/native-inventory-payment-contract.cjs
++++ b/tests/support/native-inventory-payment-contract.cjs
+@@ -19,7 +19,7 @@ function load(root, path, dependencies) {
+   return exported
+ }
+ 
+-async function assertNativeInventoryPaymentContract(root) {
++async function assertNativeInventoryPaymentContract(root, { crossDevice = false } = {}) {
+   const orderLock = load(root, 'lib/order-settlement-lock.ts', {})
+   const intent = { id: 'intent', tenantId: 'tenant', storeId: 'selected-store', orderNo: 'order', status: 'PENDING' }
+ 
+@@ -87,6 +87,13 @@ async function assertNativeInventoryPaymentContract(root) {
+         },
+       }
+       const prisma = {
++        ...(crossDevice ? {
++          saleRecord: { async findMany({ where }) {
++            assert.deepEqual(where, { tenantId: intent.tenantId, orderNo: intent.orderNo })
++            return [{ status: "COMPLETED", source: null, diningBatchId: null, offlineOrderId: null }]
++          } },
++          operationLog: { async findFirst() { return null } },
++        } : {}),
+         paymentIntent: {
+           async findFirst({ where }) {
+             assert.equal(where.id, intent.id)
+@@ -113,6 +120,7 @@ async function assertNativeInventoryPaymentContract(root) {
+           NextResponse: { json(body, init) { return { body, status: init?.status ?? 200 } } },
+         },
+         '@/lib/prisma': { prisma },
++        ...(crossDevice ? { '@/lib/cloud-deferred-http': { cloudDeferredRequest() { assert.fail('fully COMPLETED direct retail without DEFER proof must not enter cloud DEFER') } } } : {}),
+         '@/lib/order-settlement-lock': orderLock,
+         '@/lib/context': { async getContext() { return actor } },
+         '@/lib/cashier-realtime-notify': {
+diff --git a/tests/v3-reprint-recovery.test.ts b/tests/v3-reprint-recovery.test.ts
+index a7aa0203b6ebdc5cdbcd8a9f0ae426d089fe0ac6..95408219799fff1a971b0317949a81b1c32ec8e0 100644
+--- a/tests/v3-reprint-recovery.test.ts
++++ b/tests/v3-reprint-recovery.test.ts
+@@ -1,3 +1,4 @@
++import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+ import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+ import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
+ import assert from 'node:assert/strict'
+@@ -846,7 +847,8 @@ async function main() {
+     const { readNativeInventoryM1Successor } = createRequire(resolve(process.cwd(), 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
+     const nativeInventoryM1 = readNativeInventoryM1Successor(process.cwd())
+     const unchangedProduct = readUnchangedProductBaseline(process.cwd())
+-    const successor = unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
++    const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
++    const successor = crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
+     assert.notEqual(successor?.blocked, true, 'merged shift report freeze successor does not match the checkout')
+     assert.equal(
+       createHash('sha256').update(readFileSync('app/cashier/page.tsx')).digest('hex'),

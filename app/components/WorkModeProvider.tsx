@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useReducer, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from './LangProvider'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, STAFF_CTX } from '@/lib/api'
 
 const BANNER_H = 40
 const STORAGE_KEY = 'work-mode'
@@ -63,7 +63,7 @@ export default function WorkModeProvider({ role, children }: { role: string; chi
 
   useEffect(() => {
     const request = new AbortController()
-    apiFetch('/api/me', { cache: 'no-store', signal: request.signal })
+    apiFetch('/api/me', { cache: 'no-store', signal: request.signal }, STAFF_CTX)
       .then((r) => (r.ok ? r.json() : { tier: 'LITE' }))
       .then((d) => {
         if (request.signal.aborted) return

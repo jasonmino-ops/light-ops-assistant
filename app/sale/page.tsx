@@ -1,6 +1,6 @@
 'use client'
 
-import { finishPosRequest, posRequestKey } from '@/lib/pos-request-client'
+import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
 
 import { useState, useEffect, useRef, KeyboardEvent, useCallback } from 'react'
 import { apiFetch } from '@/lib/api'
@@ -247,6 +247,9 @@ export default function SalePage() {
   const [khqrUnavailable, setKhqrUnavailable] = useState(false)
   const [checkoutMode, setCheckoutMode] = useState<'DIRECT_PAYMENT' | 'DEFERRED_PAYMENT'>('DIRECT_PAYMENT')
   const [deferredOrder, setDeferredOrder] = useState<DeferredOrder | null>(null)
+  const [deferredCheckoutOpen, setDeferredCheckoutOpen] = useState(false)
+  const [deferredState, setDeferredState] = useState('UNPAID')
+  const [deferredMethod, setDeferredMethod] = useState<'CASH' | 'KHQR' | null>(null)
   // AI 拍照识别弹层（Phase 2B：真实 API 只返回候选，店员必须手动确认加入本单）
   const [photoModalOpen, setPhotoModalOpen] = useState(false)
   const [photoStatus, setPhotoStatus] = useState<'idle' | 'loading'>('idle')
@@ -644,6 +647,18 @@ export default function SalePage() {
   const posMirrorSigRef = useRef<string>('')
 
   useEffect(() => {
+    if (deferredOrder && deferredState === 'PAID' && deferredMethod) {
+      posMirrorSigRef.current = '__terminal__'
+      postPosMirror('complete', { orderNo: deferredOrder.orderNo, totalAmount: deferredOrder.totalAmount, paymentMethod: deferredMethod })
+      return
+    }
+    if (deferredOrder && deferredState === 'CANCELLED') {
+      if (posMirrorSigRef.current !== '__terminal__') {
+        posMirrorSigRef.current = '__terminal__'
+        postPosMirror('cancel', {})
+      }
+      return
+    }
     if (success) {
       // 销售完成 → 终态
       posMirrorSigRef.current = '__terminal__'
@@ -717,7 +732,7 @@ export default function SalePage() {
       })
     }, 400)
     return () => clearTimeout(t)
-  }, [cart, payStep, pendingPayment, deferredOrder, success])
+  }, [cart, payStep, pendingPayment, deferredOrder, deferredState, deferredMethod, success])
 
   // mock 候选：取当前 allProducts 前 3 个；置信度硬编码三档（仅 UI 真实感，不参与决策）
   const photoMockCandidates: Array<Product & { confidence: number }> = allProducts
@@ -1100,7 +1115,7 @@ export default function SalePage() {
   // ── 收款方式选择 + 提交 ────────────────────────────────────────────────────
 
   function openPayModal() {
-    if (cart.length === 0) return
+    if (cart.length === 0 && !deferredOrder) return
     setCartDrawerOpen(false)
     setSubmitError(null)
     setModalError(null)
@@ -1118,22 +1133,18 @@ export default function SalePage() {
     const cartSnapshot = [...cart]
 
     try {
-      const payload = JSON.stringify({
-        saleType: 'SALE',
-        paymentMethod: method,
-        items: cart.map((ci) => ({
-          barcode: ci.product.barcode,
-          quantity: ci.qty,
-        })),
-      })
-      const requestKey = await posRequestKey('TELEGRAM_SALE', payload)
       const res = await apiFetch('/api/sales', {
         method: 'POST',
-        headers: { 'Idempotency-Key': requestKey },
-        body: payload,
+        body: JSON.stringify({
+          saleType: 'SALE',
+          paymentMethod: method, displayedCurrency: currencyCode,
+          items: cart.map((ci) => ({
+            barcode: ci.product.barcode,
+            quantity: ci.qty,
+          })),
+        }),
       })
       const body = await res.json()
-      finishPosRequest(requestKey, res)
       if (res.ok) {
         setPayStep('none')
         setCart([])
@@ -1173,19 +1184,15 @@ export default function SalePage() {
     setStatus('submitting')
     const cartSnapshot = [...cart]
     try {
-      const payload = JSON.stringify({
-        saleType: 'SALE',
-        paymentMethod: 'DEFER',
-        items: cart.map((ci) => ({ barcode: ci.product.barcode, quantity: ci.qty })),
-      })
-      const requestKey = await posRequestKey('TELEGRAM_DEFER', payload)
       const res = await apiFetch('/api/sales', {
         method: 'POST',
-        headers: { 'Idempotency-Key': requestKey },
-        body: payload,
+        body: JSON.stringify({
+          saleType: 'SALE',
+          paymentMethod: 'DEFER', displayedCurrency: currencyCode,
+          items: cart.map((ci) => ({ barcode: ci.product.barcode, quantity: ci.qty })),
+        }),
       })
       const body = await res.json()
-      finishPosRequest(requestKey, res)
       if (res.ok) {
         setCart([])
         setDeferredOrder({ ...body, cartSnapshot })
@@ -1212,7 +1219,7 @@ export default function SalePage() {
     try {
       const res = await apiFetch(`/api/orders/${encodeURIComponent(deferredOrder.orderNo)}/checkout`, {
         method: 'POST',
-        body: JSON.stringify({ paymentMethod: method }),
+        body: JSON.stringify({ paymentMethod: method, displayedCurrency: currencyCode }),
       })
       const body = await res.json()
       if (res.ok) {
@@ -1255,6 +1262,9 @@ export default function SalePage() {
   }
 
   function handleClear() {
+    setDeferredCheckoutOpen(false)
+    setDeferredState('UNPAID')
+    setDeferredMethod(null)
     setBarcodeInput('')
     setQty(1)
     setProduct(null)
@@ -1704,6 +1714,8 @@ export default function SalePage() {
           </div>
         </div>
 
+        <CloudDeferredSalesPanel />
+
         {restorePrompt && !success && payStep !== 'khqr_pending' && (
           <div style={s.restoreCard}>
             <div style={s.restoreTitle}>{t('sale.restoreTitle')}</div>
@@ -1756,8 +1768,8 @@ export default function SalePage() {
         {deferredOrder && !success && payStep !== 'khqr_pending' && (
           <div style={s.successCard}>
             <div style={s.successIconWrap}>⏳</div>
-            <div style={s.successTitle}>{t('sale.deferredSuccess')}</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12, textAlign: 'center' }}>{t('sale.deferredHint')}</div>
+            <div style={s.successTitle}>{deferredState === 'PAID' ? t('sale.saleSuccess') : deferredState === 'CANCELLED' ? t('order.saleStatusCancelled') : t('sale.deferredSuccess')}</div>
+            {!['PAID', 'CANCELLED'].includes(deferredState) && <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12, textAlign: 'center' }}>{t('sale.deferredHint')}</div>}
             <div style={s.successGrid}>
               <InfoRow label={t('sale.orderNo')} value={deferredOrder.orderNo} mono />
               <InfoRow label={t('sale.totalAmount')} value={money(deferredOrder.totalAmount)} bold />
@@ -1765,7 +1777,8 @@ export default function SalePage() {
               <InfoRow label={t('sale.time')} value={new Date(deferredOrder.createdAt).toLocaleTimeString('zh-CN')} />
             </div>
             {submitError && <div style={{ ...s.errorMsg, marginBottom: 8 }}>{submitError}</div>}
-            <button style={s.submitBtn} onClick={openPayModal}>{t('sale.checkoutNow')}</button>
+            {!['PAID', 'CANCELLED'].includes(deferredState) && <button style={s.submitBtn} onClick={() => setDeferredCheckoutOpen(true)}>{t('sale.checkoutNow')}</button>}
+            {deferredCheckoutOpen && <CloudDeferredSalesPanel key={deferredOrder.orderNo} orderNo={deferredOrder.orderNo} onSettled={(state, method) => { setDeferredState(state); setDeferredMethod(method === 'CASH' || method === 'KHQR' ? method : null) }} />}
             <button style={{ ...s.nextBtn, marginTop: 8 }} onClick={handleClear}>{t('sale.nextOrder')}</button>
           </div>
         )}

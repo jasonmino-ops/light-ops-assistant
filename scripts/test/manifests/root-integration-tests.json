@@ -1,29 +1,203 @@
 {
   "schemaVersion": 1,
   "lane": "INTEGRATION",
-  "expectedCount": 22,
+  "expectedCount": 28,
   "tests": [
-    { "file": "tests/native-inventory-control.test.ts", "lane": "INTEGRATION", "reason": "Runs complete isolated Prisma migrations, non-owner runtime SQL, signed HTTP and Chromium mobile/desktop sales-control checks with synthetic data.", "dependencyType": "POSTGRESQL", "evidence": "tests/native-inventory-control/run.py" },
-    { "file": "tests/diamond-native-sales-phase2.test.ts", "lane": "INTEGRATION", "reason": "Requires a disposable PostgreSQL database and two loopback HTTP services exercising the current and legacy routes.", "dependencyType": "POSTGRESQL", "evidence": "tests/diamond-native-sales-phase2.test.ts:8-15" },
-    { "file": "tests/cashier-large-cart-query.test.cjs", "lane": "INTEGRATION", "reason": "Includes checkout transactions against a disposable loopback PostgreSQL cluster with the Production-based cashier source fixture.", "dependencyType": "POSTGRESQL", "evidence": "tests/cashier-large-cart-query.test.cjs:115-147" },
-    { "file": "tests/v3-legacy-seven-clean-start.test.ts", "lane": "INTEGRATION", "reason": "Tests the seven-ticket quarantine and new Owner cutoff in a disposable private PostgreSQL schema with two Ops actors and independent connections.", "dependencyType": "POSTGRESQL", "evidence": "tests/v3-legacy-seven-clean-start.test.ts" },
-    { "file": "tests/dine-in-m1-db.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* that carries the ES-DINE-IN-01 migration; exercises real routes and commands on independent connections.", "dependencyType": "POSTGRESQL", "evidence": "tests/dine-in-m1-db.test.ts:1-62" },
-    { "file": "tests/customer-order-renderer-host.test.ts", "lane": "INTEGRATION", "reason": "Starts disposable Unix socket and loopback health servers with an injected renderer; no database, device, native Chromium or external service.", "dependencyType": "LOCAL_RUNTIME", "evidence": "tests/customer-order-renderer-host.test.ts:1" },
-    { "file": "tests/cashier-network-print-v01.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated PostgreSQL test database and test secret.", "dependencyType": "POSTGRESQL", "evidence": "tests/cashier-network-print-v01.test.ts:20-24" },
-    { "file": "tests/customer-order-fulfillment-db.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated disposable PostgreSQL database initialized with the candidate migration; no shared or Production database is accepted.", "dependencyType": "POSTGRESQL", "evidence": "tests/customer-order-fulfillment-db.test.ts:1-88" },
-    { "file": "tests/dashboard-print-settings-mobile.test.ts", "lane": "INTEGRATION", "reason": "Launches Chromium against a local dashboard UI service.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/dashboard-print-settings-mobile.test.ts:2-4" },
-    { "file": "tests/desktop-activation-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real desktop activation test database and test secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-activation-runtime.test.ts:10-17" },
-    { "file": "tests/desktop-pos-session-bridge.test.ts", "lane": "INTEGRATION", "reason": "Requires the real Desktop activation/POS session test database and test secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-pos-session-bridge.test.ts:9-18" },
-    { "file": "tests/desktop-pos-web-auth-compat.test.ts", "lane": "INTEGRATION", "reason": "Mixes repository source assertions with a required local runtime URL and Chromium launch.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/desktop-pos-web-auth-compat.test.ts:7-8,166-170" },
-    { "file": "tests/desktop-pos-write-fallback-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real cashier security test database.", "dependencyType": "POSTGRESQL", "evidence": "tests/desktop-pos-write-fallback-runtime.test.ts:12-16" },
-    { "file": "tests/es-tray-desktop-launch-route.test.ts", "lane": "INTEGRATION", "reason": "File-level test mixes static checks with a required local runtime URL and Chromium launch; future file-split candidate.", "dependencyType": "LOCAL_RUNTIME_BROWSER", "evidence": "tests/es-tray-desktop-launch-route.test.ts:15-16,219-223" },
-    { "file": "tests/es-tray-device-print-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real ES Tray device test database and runtime secrets.", "dependencyType": "POSTGRESQL", "evidence": "tests/es-tray-device-print-runtime.test.ts:22-26" },
-    { "file": "tests/es-tray-relay-runtime.test.ts", "lane": "INTEGRATION", "reason": "Requires the real ES Tray relay test database and relay secret.", "dependencyType": "POSTGRESQL", "evidence": "tests/es-tray-relay-runtime.test.ts:25-29" },
-    { "file": "tests/network-print-jobs-api.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly local light_ops_test PostgreSQL database and AUTH_SECRET.", "dependencyType": "POSTGRESQL", "evidence": "tests/network-print-jobs-api.test.ts:9-16" },
-    { "file": "tests/product-bulk-import-integration.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated local PostgreSQL database; Storage and Anthropic HTTP contracts are deterministic in-process fakes.", "dependencyType": "POSTGRESQL", "evidence": "tests/product-bulk-import-integration.test.ts:23-28" },
-    { "file": "tests/product-sales-browser.test.ts", "lane": "INTEGRATION", "reason": "Launches Chromium against a local built application.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/product-sales-browser.test.ts:9-12" },
-    { "file": "tests/product-sales-image-browser.test.ts", "lane": "INTEGRATION", "reason": "Runs real Chromium and html2canvas against a local built application.", "dependencyType": "LOCAL_UI_BROWSER", "evidence": "tests/product-sales-image-browser.test.ts:11-14" },
-    { "file": "tests/sales-transaction-timeout-integration.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated localhost PostgreSQL database and installs temporary per-test triggers for transaction timing and rollback evidence.", "dependencyType": "POSTGRESQL", "evidence": "tests/sales-transaction-timeout-integration.test.ts:5-12" },
-    { "file": "tests/v2-relay-endtoend-snapshot.test.ts", "lane": "INTEGRATION", "reason": "Requires an explicitly isolated localhost light_ops_test PostgreSQL database (V2_INVARIANCE_TEST_DATABASE=1) and COMPUTER_CLIENT_TOKEN_SECRET; captures v2 end-to-end behavior snapshots for V2-INVARIANCE-02 I-1.", "dependencyType": "POSTGRESQL", "evidence": "tests/v2-relay-endtoend-snapshot.test.ts:69-97" }
+    {
+      "file": "tests/native-inventory-control.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs complete isolated Prisma migrations, non-owner runtime SQL, signed HTTP and Chromium mobile/desktop sales-control checks with synthetic data.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/native-inventory-control/run.py"
+    },
+    {
+      "file": "tests/cashier-large-cart-query.test.cjs",
+      "lane": "INTEGRATION",
+      "reason": "Includes checkout transactions against a disposable loopback PostgreSQL cluster with the Production-based cashier source fixture.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cashier-large-cart-query.test.cjs:115-147"
+    },
+    {
+      "file": "tests/v3-legacy-seven-clean-start.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Tests the seven-ticket quarantine and new Owner cutoff in a disposable private PostgreSQL schema with two Ops actors and independent connections.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/v3-legacy-seven-clean-start.test.ts"
+    },
+    {
+      "file": "tests/dine-in-m1-db.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* that carries the ES-DINE-IN-01 migration; exercises real routes and commands on independent connections.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/dine-in-m1-db.test.ts:1-62"
+    },
+    {
+      "file": "tests/customer-order-renderer-host.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Starts disposable Unix socket and loopback health servers with an injected renderer; no database, device, native Chromium or external service.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/customer-order-renderer-host.test.ts:1"
+    },
+    {
+      "file": "tests/cashier-network-print-v01.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated PostgreSQL test database and test secret.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cashier-network-print-v01.test.ts:20-24"
+    },
+    {
+      "file": "tests/customer-order-fulfillment-db.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated disposable PostgreSQL database initialized with the candidate migration; no shared or Production database is accepted.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/customer-order-fulfillment-db.test.ts:1-88"
+    },
+    {
+      "file": "tests/dashboard-print-settings-mobile.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Launches Chromium against a local dashboard UI service.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/dashboard-print-settings-mobile.test.ts:2-4"
+    },
+    {
+      "file": "tests/desktop-activation-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real desktop activation test database and test secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-activation-runtime.test.ts:10-17"
+    },
+    {
+      "file": "tests/desktop-pos-session-bridge.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real Desktop activation/POS session test database and test secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-pos-session-bridge.test.ts:9-18"
+    },
+    {
+      "file": "tests/desktop-pos-web-auth-compat.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Mixes repository source assertions with a required local runtime URL and Chromium launch.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/desktop-pos-web-auth-compat.test.ts:7-8,166-170"
+    },
+    {
+      "file": "tests/desktop-pos-write-fallback-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real cashier security test database.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/desktop-pos-write-fallback-runtime.test.ts:12-16"
+    },
+    {
+      "file": "tests/es-tray-desktop-launch-route.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "File-level test mixes static checks with a required local runtime URL and Chromium launch; future file-split candidate.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/es-tray-desktop-launch-route.test.ts:15-16,219-223"
+    },
+    {
+      "file": "tests/es-tray-device-print-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real ES Tray device test database and runtime secrets.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/es-tray-device-print-runtime.test.ts:22-26"
+    },
+    {
+      "file": "tests/es-tray-relay-runtime.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires the real ES Tray relay test database and relay secret.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/es-tray-relay-runtime.test.ts:25-29"
+    },
+    {
+      "file": "tests/native-inventory-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs Chromium desktop and mobile against a loopback Next.js server and disposable native inventory PostgreSQL database.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/native-inventory-browser.test.ts:1-20"
+    },
+    {
+      "file": "tests/native-inventory-currency-http.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires isolated PostgreSQL and a loopback Next.js runtime to verify real POS/H5 currency, settlement, cancellation and refund races.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-currency-http.test.ts:1-20"
+    },
+    {
+      "file": "tests/native-inventory-electron.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires a compiled Electron executable, a loopback Next.js runtime and isolated PostgreSQL to verify activation and personnel pairing.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/native-inventory-electron.test.ts:1-25"
+    },
+    {
+      "file": "tests/native-inventory-postgres.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires a disposable loopback PostgreSQL database with the native inventory migration. Exercises real route handlers, permission checks and ledger transactions.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/native-inventory-postgres.test.ts:1-21"
+    },
+    {
+      "file": "tests/native-inventory-runtime-http.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires isolated PostgreSQL roles and a loopback Next.js runtime for catalog, V3 and dining ACL regression.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-runtime-http.test.ts:9-16"
+    },
+    {
+      "file": "tests/native-inventory-sales-rollout.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires disposable PostgreSQL and loopback Next.js runtimes to test manual inventory and the automatic sales activation, pause, and replay boundaries.",
+      "dependencyType": "LOCAL_RUNTIME",
+      "evidence": "tests/native-inventory-sales-rollout.test.ts:1-16"
+    },
+    {
+      "file": "tests/network-print-jobs-api.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly local light_ops_test PostgreSQL database and AUTH_SECRET.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/network-print-jobs-api.test.ts:9-16"
+    },
+    {
+      "file": "tests/product-bulk-import-integration.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated local PostgreSQL database; Storage and Anthropic HTTP contracts are deterministic in-process fakes.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/product-bulk-import-integration.test.ts:23-28"
+    },
+    {
+      "file": "tests/product-sales-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Launches Chromium against a local built application.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/product-sales-browser.test.ts:9-12"
+    },
+    {
+      "file": "tests/product-sales-image-browser.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Runs real Chromium and html2canvas against a local built application.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/product-sales-image-browser.test.ts:11-14"
+    },
+    {
+      "file": "tests/sales-transaction-timeout-integration.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated localhost PostgreSQL database and installs temporary per-test triggers for transaction timing and rollback evidence.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/sales-transaction-timeout-integration.test.ts:5-12"
+    },
+    {
+      "file": "tests/v2-relay-endtoend-snapshot.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly isolated localhost light_ops_test PostgreSQL database (V2_INVARIANCE_TEST_DATABASE=1) and COMPUTER_CLIENT_TOKEN_SECRET; captures v2 end-to-end behavior snapshots for V2-INVARIANCE-02 I-1.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/v2-relay-endtoend-snapshot.test.ts:69-97"
+    },
+    {
+      "file": "tests/cloud-deferred-sale-postgres.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Ordinary cloud DEFER concurrent settlement, original FRONT, isolation, rollback and historical evidence checks on a guarded disposable loopback database.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/cloud-deferred-sale-postgres.test.ts"
+    }
   ]
 }

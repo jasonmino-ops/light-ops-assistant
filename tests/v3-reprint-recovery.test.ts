@@ -1,4 +1,10 @@
+import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { readShiftReportSuccessor } from '../scripts/governance/es-shift-report-follow-front-print-01.cjs'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { NextRequest } from 'next/server'
@@ -828,7 +834,7 @@ async function main() {
     assert.doesNotMatch(records, /printDesktopReceipt|DesktopReceiptPreview|handleSaleRecordReprint/)
   })
 
-  await test('protected Cashier and Records blobs match the exact active authorization', () => {
+  await test('protected Cashier and Records blobs match the unchanged merged baseline or exact successor', () => {
     // Cashier successor: ES-H5-THREE-TICKET-FULFILLMENT-01 exact-path package.
     // Prior CLOSED wiring successor: 14bd645733d4cf98ee32ae09e4cc3c91ea498ad7fc1948b1db9037509ec30102.
     // Historical source-routing hash: fba07fb078115b29428ddd5383bb9f27adc32b1afcdeeca04e0885be34a931a9.
@@ -838,9 +844,16 @@ async function main() {
     // Historical Records SHA-256: 48efc97f9b77dd63bed22fb0e3b69e44bf13ababbad3a8956cf39a6426912a22.
     // Prior ES-DIAMOND-V3-PRINT-FROZEN-SUCCESSOR-01: exact ES-RETAIL-MULTI-UNIT-01 bytes.
     // Successor candidate: ES-PRODUCT-COUNT-LIMIT-01 (catalogue-only).
+    const { readNativeInventoryM1Successor } = createRequire(resolve(process.cwd(), 'package.json'))('./scripts/governance/es-native-inventory-m1-successor.cjs')
+    const nativeInventoryM1 = readNativeInventoryM1Successor(process.cwd())
+    const unchangedProduct = readUnchangedProductBaseline(process.cwd())
+    const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
+    const successor = crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
+    assert.notEqual(successor?.blocked, true, 'merged shift report freeze successor does not match the checkout')
     assert.equal(
       createHash('sha256').update(readFileSync('app/cashier/page.tsx')).digest('hex'),
-      '8cdf50c3ce9db38e0b160a367ab1e12b632ae4e86a0cbdb9e55b0fbeb24623e6',
+      successor?.cashierHash ??
+        '8cdf50c3ce9db38e0b160a367ab1e12b632ae4e86a0cbdb9e55b0fbeb24623e6',
     )
     assert.equal(
       createHash('sha256').update(readFileSync('app/records/page.tsx')).digest('hex'),

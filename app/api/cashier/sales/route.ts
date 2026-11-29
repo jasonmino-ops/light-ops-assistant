@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { withPrintOrigin } from '@/lib/v3-print-origin-response'
 import { prisma } from '@/lib/prisma'
 import { resolveCashierProductsBatched } from '@/lib/cashier-product-batch'
-import { posRequestIdentity, replayPosRequest, writePosRequest } from '@/lib/pos-request-ledger'
+import { inventoryDisplayedCurrency, recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'
 import { generateRecordNo } from '@/lib/record-no'
 import { generateKhqrPayload } from '@/lib/khqr'
 import { findKhqrConfig, type MerchantKhqrConfig } from '@/lib/merchant-config'
@@ -57,15 +57,6 @@ export async function POST(req: NextRequest) {
   let body: any
   try { body = await req.json() } catch {
     return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 })
-  }
-
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 })
-  }
-  let request
-  try { request = posRequestIdentity(req, body) } catch (error) {
-    if (error instanceof ProductUnitError) return NextResponse.json({ error: error.code }, { status: error.status })
-    throw error
   }
 
   const { storeCode, items, paymentMethod = 'CASH', manualPaymentConfirmed = false } = body as {
@@ -141,17 +132,6 @@ export async function POST(req: NextRequest) {
   if (!posAuth) {
     return unauthorizedPosResponse()
   }
-  const actor = { tenantId: store.tenantId, storeId: store.id, userId: posAuth.operatorUserId }
-  if (store.code === 'ST883DC00C' && request.key) {
-    try {
-      const replay = await replayPosRequest(prisma, actor, 'CASHIER_SALE', request)
-      if (replay !== null) return NextResponse.json(replay, { status: 201 })
-    } catch (error) {
-      if (error instanceof ProductUnitError) return NextResponse.json({ error: error.code, message: error.message }, { status: error.status })
-      throw error
-    }
-  }
-
   const desktopNetworkMode = desktopRequest && validPrinting
     ? await resolveDesktopNetworkMode({ tenantId: store.tenantId, storeId: store.id })
     : null
@@ -200,8 +180,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const printOrigin: { orderNo?: string; at?: string } = {}
-    const writeSale = async () => {
+    const writeSale = () => prisma.$transaction(async (tx) => {
       const recordClock = new Date()
       // Preserve receipt order without backdating a line into a prior numbering or reporting day.
       const cambodiaOffsetMs = 7 * 3_600_000
@@ -213,7 +192,11 @@ export async function POST(req: NextRequest) {
       // Release the transaction before waiting at a day boundary. No numbers or rows have been written.
       if (lastLineMs > recordClock.getTime()) return { lineTimesReadyAt: lastLineMs } as const
 
-      return prisma.$transaction((tx) => writePosRequest(tx, actor, 'CASHIER_SALE', store.code, request, async () => {
+      await recordInventoryOrderCurrency(tx, {
+        tenantId: store.tenantId, storeId: store.id, kind: 'POS',
+        currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+        paymentCurrencyCode: khqrConfig?.currency ?? inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+      })
       const orderNo = await generateRecordNo(tx, 'S', store.tenantId, store.id, store.code, recordClock)
       let totalAmount = 0
       const saleRecordData = saleLines.map((line, index) => {
@@ -311,9 +294,6 @@ export async function POST(req: NextRequest) {
         totalAmount, lang: effectivePrinting!.lang, items: snapshotItems,
       }, effectivePrinting!.mode, store.printKitchenTicket ? kitchenItems : []) : undefined
 
-      // This metadata lives outside the persisted idempotent response. A replay cannot mint a fresh origin.
-      printOrigin.orderNo = orderNo
-      printOrigin.at = pi.createdAt?.toISOString()
       return {
         orderNo,
         totalAmount,
@@ -321,26 +301,24 @@ export async function POST(req: NextRequest) {
         createdAt,
         paymentMethod,
         paymentIntentId: pi.id,
+        printOriginAt: pi.createdAt?.toISOString(),
         khqrFallback,
         ...(printing ? { printing } : {}),
       }
-      }))
-    }
+    })
 
     let result = await writeSale()
-    if ('lineTimesReadyAt' in result && result.lineTimesReadyAt !== undefined) {
+    if (result.lineTimesReadyAt !== undefined) {
       const remainingMs = result.lineTimesReadyAt - Date.now()
       if (remainingMs >= saleLines.length) throw new Error('SALE_RECORD_CLOCK_NOT_READY')
       if (remainingMs >= 0) await delay(remainingMs + 1)
       result = await writeSale()
-      if ('lineTimesReadyAt' in result && result.lineTimesReadyAt !== undefined) throw new Error('SALE_RECORD_CLOCK_NOT_READY')
+      if (result.lineTimesReadyAt !== undefined) throw new Error('SALE_RECORD_CLOCK_NOT_READY')
     }
-    const saleResponse = NextResponse.json(result, { status: 201 })
-    if (!('orderNo' in result) || result.orderNo !== printOrigin.orderNo) return saleResponse
-    return withPrintOrigin(saleResponse, req, { tenantId: store.tenantId, storeId: store.id },
-      result.orderNo, printOrigin.at, store.printKitchenTicket ? ['FRONT', 'KITCHEN'] : ['FRONT'])
+    const { printOriginAt, ...sale } = result
+    return withPrintOrigin(NextResponse.json(sale, { status: 201 }), req, { tenantId: store.tenantId, storeId: store.id },
+      sale.orderNo, printOriginAt, store.printKitchenTicket ? ['FRONT', 'KITCHEN'] : ['FRONT'])
   } catch (err) {
-    if (err instanceof ProductUnitError) return NextResponse.json({ error: err.code, message: err.message }, { status: err.status })
     console.error('[POST /api/cashier/sales]', err)
     return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
   }

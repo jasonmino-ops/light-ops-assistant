@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
 import CheckoutSheet from '@/app/components/CheckoutSheet'
+import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import OrderShareCard, { buildPrintHTML, type ShareData, type ShareLabels } from '@/app/components/OrderShareCard'
 import { renderTicketHtmlToEscPosRaw } from '@/lib/qzHtmlBitmapRenderer'
 import {
@@ -205,10 +206,15 @@ export default function OrderDetailSheet({
       .finally(() => setLoading(false))
   }, [orderNo, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const guardedDetail = Boolean(orderNo && detail?.orderNo === orderNo && detail.orderSource !== 'CUSTOMER_H5')
+  const ordinaryDeferred = guardedDetail && detail?.saleStatus === 'PENDING_PAYMENT' && !detail.paymentMethod
+  const deferredOutcome = useCloudDeferredOutcomeLock(detail?.orderNo === orderNo ? detail.orderNo : orderNo ?? '', guardedDetail)
+
   if (!orderNo) return null
 
   const d = detail
   const isDeferred = d?.saleStatus === 'PENDING_PAYMENT' && !d?.paymentMethod
+  const deferredBlocked = d?.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.uncertain)
   const isPending = d?.paymentStatus === 'PENDING' || isDeferred
   const isCancelled = d?.paymentStatus === 'CANCELLED' || d?.saleStatus === 'CANCELLED'
 
@@ -256,22 +262,47 @@ export default function OrderDetailSheet({
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
+  async function reconcileDeferredOutcome() {
+    if (!d || d.orderNo !== orderNo || !guardedDetail) return
+    setCancelling(true)
+    setCancelError(null)
+    try {
+      const state = await deferredOutcome.reconcile()
+      if (state === 'PAID' || state === 'CANCELLED') {
+        setCancelConfirm(false)
+        setShowCheckout(false)
+        setReloadKey((key) => key + 1)
+      } else setCancelError(t('cloudDeferred.unknown'))
+    } catch { setCancelError(t('cloudDeferred.unknown')) }
+    finally { setCancelling(false) }
+  }
+
   async function handleCancelOrder() {
-    if (!d) return
+    if (!d || d.orderNo !== orderNo) return
+    if (ordinaryDeferred && !deferredOutcome.begin()) return
     setCancelling(true)
     setCancelError(null)
     try {
       const res = await apiFetch(`/api/orders/${encodeURIComponent(d.orderNo)}/cancel`, { method: 'POST' })
       if (res.ok) {
+        if (ordinaryDeferred) deferredOutcome.resolved()
         setCancelConfirm(false)
         setReloadKey((k) => k + 1)
       } else {
         const body = await res.json().catch(() => ({}))
-        setCancelError(body.message ?? t('order.cancelFailed'))
+        if (ordinaryDeferred && body.mutationApplied !== false) {
+          deferredOutcome.markUnknown()
+          setCancelError(t('cloudDeferred.unknown'))
+        } else {
+          if (ordinaryDeferred) deferredOutcome.resolved()
+          setCancelError(body.message ?? t('order.cancelFailed'))
+        }
       }
     } catch {
-      setCancelError(t('order.cancelFailed'))
+      if (ordinaryDeferred) deferredOutcome.markUnknown()
+      setCancelError(ordinaryDeferred ? t('cloudDeferred.unknown') : t('order.cancelFailed'))
     } finally {
+      if (ordinaryDeferred) deferredOutcome.end()
       setCancelling(false)
     }
   }
@@ -310,6 +341,10 @@ export default function OrderDetailSheet({
   }
 
   async function handlePrint() {
+    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
+      setReprintError(t('cloudDeferred.unknown'))
+      return
+    }
     if (
       !d
       || shareStatus !== 'idle'
@@ -328,6 +363,9 @@ export default function OrderDetailSheet({
     // changes. Never use the availability snapshot captured when it opened to
     // decide whether the legacy browser path is permitted.
     const availability = await readCurrentV3ReprintAvailability()
+    if (guardedDetail && deferredOutcome.blockedNow()) {
+      setReprintError(t('cloudDeferred.unknown')); completePrintAction(); return
+    }
     if (!availability?.legacyAllowed) {
       setReprintError('打印模式正在切换或状态不可确认，请稍后核对后重试。')
       completePrintAction()
@@ -345,11 +383,15 @@ export default function OrderDetailSheet({
     }
 
     if (cloudRelayState !== 'enabled') {
+      if (guardedDetail && deferredOutcome.blockedNow()) {
+        setReprintError(t('cloudDeferred.unknown')); completePrintAction(); return
+      }
       void openExistingBrowserPrint(html, completePrintAction)
       return
     }
 
     try {
+      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
       const intent = getOrCreateEshopTray02PrintIntent(relayIntentRef.current, d.orderNo)
       relayIntentRef.current = intent
       if (!intent.commandStream) {
@@ -358,6 +400,7 @@ export default function OrderDetailSheet({
       const submitPrint = isDesktopPosDeviceRuntime()
         ? submitEshopTray02DeviceCloudPrint
         : submitEshopTray02CloudPrint
+      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
       await submitPrint({
         orderNo: d.orderNo,
         requestId: intent.requestId,
@@ -376,9 +419,14 @@ export default function OrderDetailSheet({
   }
 
   async function handleReprintAction() {
+    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
+      setReprintError(t('cloudDeferred.unknown'))
+      return
+    }
     if (!d || shareStatus !== 'idle' || printInFlightRef.current) return
     setReprintError(null)
     const availability = await readCurrentV3ReprintAvailability()
+    if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
     if (availability?.enabled) {
       setOperatorRecoveryRole(null)
       setReprintChoice(null)
@@ -397,6 +445,10 @@ export default function OrderDetailSheet({
   }
 
   async function handleV3Reprint() {
+    if (d?.orderNo !== orderNo || (guardedDetail && deferredOutcome.blockedNow())) {
+      setReprintError(t('cloudDeferred.unknown'))
+      return
+    }
     if (!d || !reprintChoice || printInFlightRef.current) return
     const roles = reprintChoice === 'BOTH' ? ['FRONT', 'KITCHEN'] as const : [reprintChoice]
     printInFlightRef.current = true
@@ -404,6 +456,7 @@ export default function OrderDetailSheet({
     setReprintError(null)
     try {
       const availability = await readCurrentV3ReprintAvailability()
+      if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
       if (!availability?.enabled || !availability.roles || roles.some((role) => availability.roles?.[role]?.state === 'AMBIGUOUS')) {
         throw new Error('V3_REPRINT_ROLE_NOT_RECOVERABLE')
       }
@@ -418,6 +471,7 @@ export default function OrderDetailSheet({
         return
       }
       for (const role of roles) {
+        if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
         const intent = getOrCreateV3ReprintIntent(v3ReprintIntentRef.current[role], d.orderNo, role)
         const recoveryProof = availability.roles[role]?.recoveryProof
         refreshV3ReprintRecoveryProof(intent, recoveryProof)
@@ -443,6 +497,7 @@ export default function OrderDetailSheet({
           intent.commandStream = await renderTicketHtmlToEscPosRaw(html)
         }
         const submit = isDesktopPosDeviceRuntime() ? submitDeviceV3Reprint : submitAccountV3Reprint
+        if (guardedDetail && deferredOutcome.blockedNow()) { setReprintError(t('cloudDeferred.unknown')); return }
         await submit({ intent })
         v3ReprintIntentRef.current[role] = null
       }
@@ -464,7 +519,7 @@ export default function OrderDetailSheet({
 
   const busy = shareStatus !== 'idle'
   const printDisabled = busy || cloudRelayState === 'pending' || v3Reprint === null ||
-    (!v3Reprint.enabled && !v3Reprint.legacyAllowed)
+    (!v3Reprint.enabled && !v3Reprint.legacyAllowed) || (guardedDetail && deferredOutcome.uncertain)
   const bothReprintAllowed = Boolean(
     v3Reprint?.roles?.KITCHEN
     && v3Reprint.roles.FRONT.state === 'PRINTED'
@@ -648,8 +703,8 @@ export default function OrderDetailSheet({
                         <button
                           type="button"
                           style={sh.roleReprintBtn}
-                          disabled={busy}
-                          onClick={() => { setOperatorRecoveryRole(role); setReprintChoice(role); setReprintError(null) }}
+                          disabled={printDisabled}
+                          onClick={() => { if (guardedDetail && deferredOutcome.blockedNow()) return; setOperatorRecoveryRole(role); setReprintChoice(role); setReprintError(null) }}
                         >
                           {role === 'FRONT' ? '补打前台小票' : '补打厨房小票'}
                         </button>
@@ -662,17 +717,28 @@ export default function OrderDetailSheet({
 
             {/* Checkout button — only for deferred unpaid orders */}
             {isDeferred && (
-              <button style={sh.checkoutBtn} onClick={() => setShowCheckout(true)}>
+              <button style={sh.checkoutBtn} disabled={deferredBlocked} onClick={() => {
+                if (d.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.blockedNow())) return
+                setShowCheckout(true)
+              }}>
                 {t('sale.checkoutBtn')}
               </button>
             )}
 
             {/* Cancel order button — only for deferred unpaid orders */}
             {isDeferred && (
-              <button style={sh.cancelOrderBtn} onClick={() => { setCancelError(null); setCancelConfirm(true) }}>
+              <button style={sh.cancelOrderBtn} disabled={deferredBlocked} onClick={() => {
+                if (d.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.blockedNow())) return
+                setCancelError(null); setCancelConfirm(true)
+              }}>
                 {t('order.cancelOrder')}
               </button>
             )}
+
+            {guardedDetail && deferredOutcome.uncertain && <div>
+              <div role="alert" style={sh.confirmError}>{cancelError ?? t('cloudDeferred.unknown')}</div>
+              <button type="button" disabled={cancelling} onClick={() => void reconcileDeferredOutcome()}>{t('cloudDeferred.reconcile')}</button>
+            </div>}
 
             {/* Share / Print action row */}
             <div style={sh.actionRow}>
@@ -715,7 +781,7 @@ export default function OrderDetailSheet({
                 {reprintError && <div style={sh.confirmError}>{reprintError}</div>}
                 <div style={sh.confirmBtns}>
                   <button style={sh.confirmBackBtn} disabled={busy} onClick={() => { setReprintChoice(null); setOperatorRecoveryRole(null); setReprintError(null) }}>取消</button>
-                  <button style={sh.confirmDoBtn} disabled={busy} onClick={() => void handleV3Reprint()}>
+                  <button style={sh.confirmDoBtn} disabled={printDisabled} onClick={() => void handleV3Reprint()}>
                     {busy ? '提交中…' : '确认补打'}
                   </button>
                 </div>
@@ -743,7 +809,7 @@ export default function OrderDetailSheet({
               <button style={sh.confirmBackBtn} disabled={cancelling} onClick={() => setCancelConfirm(false)}>
                 {t('order.cancelBack')}
               </button>
-              <button style={{ ...sh.confirmDoBtn, opacity: cancelling ? 0.6 : 1 }} disabled={cancelling} onClick={handleCancelOrder}>
+              <button style={{ ...sh.confirmDoBtn, opacity: cancelling ? 0.6 : 1 }} disabled={cancelling || deferredBlocked} onClick={handleCancelOrder}>
                 {cancelling ? t('order.cancelling') : t('order.cancelConfirmBtn')}
               </button>
             </div>
@@ -756,7 +822,7 @@ export default function OrderDetailSheet({
           orderNo={d.orderNo}
           totalAmount={d.totalAmount}
           onSuccess={() => { setShowCheckout(false); setReloadKey((k) => k + 1) }}
-          onClose={() => setShowCheckout(false)}
+          onClose={() => { setShowCheckout(false); if (ordinaryDeferred) deferredOutcome.blockedNow() }}
         />
       )}
     </div>

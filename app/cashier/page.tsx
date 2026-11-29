@@ -1,6 +1,9 @@
 'use client'
 
-import { finishPosRequest, posRequestKey } from '@/lib/pos-request-client'
+import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
+
+import DiamondRecoveryAction from './components/DiamondRecoveryAction'
+import { isDiamondRecoveryHold } from '@/lib/diamond-recovery/case'
 
 import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useRef, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
@@ -1435,7 +1438,7 @@ const s: Record<string, CSSProperties> = {
 
 export default function CashierPage() {
   const router = useRouter()
-  const { lang, setLang } = useLocale()
+  const { lang, setLang, t } = useLocale()
   const workMode = useWorkMode()
   const [storeCode,     setStoreCode]     = useState<string | null>(null)
   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
@@ -1467,6 +1470,7 @@ export default function CashierPage() {
   const h5ActionInFlight = useRef(false)
   const [serverPendingOrders, setServerPendingOrders] = useState<ServerPendingOrder[]>([])
   const [viewPendingOrder, setViewPendingOrder] = useState<ServerPendingOrder | null>(null)
+  const [viewPendingState, setViewPendingState] = useState('UNPAID')
   const [updatingId,    setUpdatingId]    = useState<string | null>(null)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEventLike | null>(null)
   const [isStandalone,  setIsStandalone]  = useState(false)
@@ -2149,9 +2153,19 @@ export default function CashierPage() {
       headers: posDeviceHeaders(storeCode),
     })
       .then(async (response) => {
-        const data = await response.json().catch(() => null) as { eligible?: boolean; hasActiveMeals?: boolean } | null
+        const data = await response.json().catch(() => null) as {
+          eligible?: boolean; hasActiveMeals?: boolean | null; recoveryAvailable?: boolean
+        } | null
         if (!active) return
-        setDineInEntry(!response.ok || !data ? null : data.eligible === true ? 'NEW' : data.hasActiveMeals === true ? 'RECOVERY' : null)
+        if (!response.ok || !data) {
+          setDineInEntry(null)
+        } else if (data.eligible === true) {
+          setDineInEntry('NEW')
+        } else {
+          const canRecover = data.hasActiveMeals === true ||
+            (data.hasActiveMeals === null && data.recoveryAvailable === true)
+          setDineInEntry(canRecover ? 'RECOVERY' : null)
+        }
       })
       .catch(() => { if (active) setDineInEntry(null) })
     return () => { active = false }
@@ -3933,21 +3947,18 @@ export default function CashierPage() {
         setSubmitting(false)
         return
       }
-      const payload = JSON.stringify({
-        storeCode,
-        items: cart.map(c => ({ barcode: c.barcode, quantity: c.qty, ...(c.sugar ? { sugar: c.sugar } : {}) })),
-        paymentMethod: apiPayment,
-        manualPaymentConfirmed: apiPayment === 'KHQR',
-        ...(networkPrint ? { printing: { profile: 'network-v2', mode: networkMode, lang } } : {}),
-      })
-      const requestKey = await posRequestKey('CASHIER_SALE', payload)
       const res = await fetch('/api/cashier/sales', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey, ...posDeviceHeaders(storeCode) },
-        body: payload,
+        headers: { 'Content-Type': 'application/json', ...posDeviceHeaders(storeCode) },
+        body: JSON.stringify({
+          storeCode,
+          items: cart.map(c => ({ barcode: c.barcode, quantity: c.qty, ...(c.sugar ? { sugar: c.sugar } : {}) })),
+          paymentMethod: apiPayment, displayedCurrency: currencyCode,
+          manualPaymentConfirmed: apiPayment === 'KHQR',
+          ...(networkPrint ? { printing: { profile: 'network-v2', mode: networkMode, lang } } : {}),
+        }),
       })
       const body = await res.json()
-      finishPosRequest(requestKey, res)
       if (isPosUnauthorized(body, res.status)) {
         handlePosUnauthorized()
         return
@@ -4051,7 +4062,7 @@ export default function CashierPage() {
   }
 
   async function patchH5Order(id: string, action: { status?: 'CONFIRMED' | 'COMPLETED'; paymentMethod?: 'CASH' | 'QR' }) {
-    const res = await h5Fetch(`/api/customer-orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(action) })
+    const res = await h5Fetch(`/api/customer-orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ ...action, ...(action.paymentMethod ? { displayedCurrency: currencyCode } : {}) }) })
     const value = await res.json()
     if (!res.ok || value.businessStatus !== 'SUCCEEDED' || value.id !== id) throw new Error(value.error ?? 'H5_ACTION_NOT_CONFIRMED')
     return value
@@ -4247,6 +4258,38 @@ export default function CashierPage() {
     focusScannerInput()
   }
   const d = desktopCopy(lang as DeskLang)
+  const [nativeInventoryEntry, setNativeInventoryEntry] = useState(false)
+  useEffect(() => {
+    setNativeInventoryEntry(false)
+    if (!isDesktopPos || !storeCode || !isOnline) return
+    const controller = new AbortController()
+    let timer: number
+    let attempts = 0
+    async function checkAvailability() {
+      try {
+        const result = await fetch('/api/native-inventory/desktop-operator', {
+          headers: posDeviceHeaders(storeCode), cache: 'no-store', signal: controller.signal,
+        })
+        if (result.ok && (await result.json()).enabled && !controller.signal.aborted) {
+          setNativeInventoryEntry(true)
+        } else if (result.status === 403 && ++attempts < 5 && !controller.signal.aborted) {
+          timer = window.setTimeout(checkAvailability, 1000)
+        }
+      } catch {}
+    }
+    void checkAvailability()
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [isDesktopPos, isOnline, storeCode])
+
+  function openNativeInventory() {
+    if (!storeCode || !nativeInventoryEntry) return
+    if (cart.length > 0 || checkoutStep !== 'SELECT_ITEMS' || saleResult || submitting || h5Order || h5ActionInFlight.current) {
+      showToast(d.managementBlockedDesktop)
+      return
+    }
+    router.push('/desktop/inventory?' + new URLSearchParams({ storeCode, lang }))
+  }
+
   function handleOpenManagement() {
     const desktopContext = isDesktopPos || (typeof window !== 'undefined' && window.location.pathname === '/desktop/pos')
     if (cart.length > 0) {
@@ -4864,6 +4907,10 @@ export default function CashierPage() {
               >
                 {d.managementCenter}
               </button>
+              {nativeInventoryEntry && <button type="button" onClick={openNativeInventory}
+                style={{ ...s.kioskBtn, ...s.managementBtn, gridColumn: '1 / -1' }}>
+                {lang === 'en' ? 'Inventory and purchasing' : lang === 'km' ? 'ស្តុក និងការទិញ' : '库存与采购'}
+              </button>}
               {!isDesktopPos && (
                 <>
                   <button
@@ -4981,7 +5028,7 @@ export default function CashierPage() {
                                   <span style={s.sideEventCount}>{order.itemCount} 件 · {heldLabel.time}</span>
                                 </div>
                                 <div style={s.sideEventActions}>
-                                  <button type="button" style={s.holdRestoreBtn} onClick={() => setViewPendingOrder(order)}>
+                                  <button type="button" style={s.holdRestoreBtn} onClick={() => { setViewPendingState('UNPAID'); setViewPendingOrder(order) }}>
                                     {d.serverPendingView}
                                   </button>
                                 </div>
@@ -5016,12 +5063,14 @@ export default function CashierPage() {
                                   <span style={s.sideEventCount}>{heldCount} 件 · {heldLabel.total}</span>
                                 </div>
                                 <div style={s.sideEventActions}>
+                                  {isDiamondRecoveryHold(storeCode, order.id) ? <DiamondRecoveryAction order={order} lang={lang} idle={isDesktopPos && cart.length === 0 && !submitting} /> : <>
                                   <button type="button" style={s.holdRestoreBtn} onClick={() => handleRestoreHoldOrder(order)}>
                                     {lang === 'en' ? 'Restore' : lang === 'km' ? 'យកត្រឡប់' : '恢复'}
                                   </button>
                                   <button type="button" style={s.holdDeleteBtn} onClick={() => handleDeleteHoldOrder(order.id)}>
                                     {lang === 'en' ? 'Delete' : lang === 'km' ? 'លុប' : '删除'}
                                   </button>
+                                  </>}
                                 </div>
                               </div>
                             )
@@ -5724,7 +5773,7 @@ export default function CashierPage() {
               display: 'inline-block', alignSelf: 'center', fontSize: 12, fontWeight: 800,
               color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 12px', marginBottom: 8,
             }}>
-              {d.recordPendingPayment}
+              {viewPendingState === 'PAID' || viewPendingState === 'CANCELLED' ? t(`cloudDeferred.${viewPendingState}`) : d.recordPendingPayment}
             </div>
             <div style={{ display: 'grid', gap: 8, margin: '10px 0 14px', textAlign: 'left', maxHeight: 320, overflowY: 'auto' }}>
               {viewPendingOrder.items.map((it, i) => (
@@ -5742,6 +5791,7 @@ export default function CashierPage() {
               <span>{lang === 'en' ? 'Total' : lang === 'km' ? 'សរុប' : '合计'}</span>
               <span style={{ fontWeight: 900, color: '#111827' }}>{money(viewPendingOrder.totalAmount)}</span>
             </div>
+            <CloudDeferredSalesPanel key={`${storeCode}:${viewPendingOrder.orderNo}`} storeCode={storeCode ?? undefined} orderNo={viewPendingOrder.orderNo} onSettled={state => setViewPendingState(state)} />
             <button type="button" style={{ ...s.secondaryBtn, marginTop: 14 }} onClick={() => setViewPendingOrder(null)}>
               {d.close}
             </button>

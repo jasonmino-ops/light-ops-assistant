@@ -326,7 +326,7 @@ const zh = {
     storeListDesc: '管理门店信息',
     tableQrcodes: '桌码管理',
     tableQrcodesDesc: '管理桌码',
-    printConfig: '打印设置',
+    printConfig: '打印配置',
     printConfigDesc: '设置前台小票和厨房打印机',
     printingTitle: '打印配置',
     printingDescription: '门店小票由 E-Shop 打印服务管理。',
@@ -1339,6 +1339,29 @@ const zh = {
     addressPhoto: '门牌/位置照片',
     addressPhotoAlt: '门牌照片',
   },
+  cloudDeferred: {
+    currencyReview: "原单币种证据缺失或与门店当前币种不一致，请先核对，勿收款。",
+    "title": "待收款挂单",
+    "empty": "暂无可操作的云端挂单",
+    "readFailed": "读取失败，请核对登录门店后刷新",
+    "unknown": "结果尚未确认，请先核对原订单，勿重复收款或提交",
+    "moneyConfirm": "请确认已实际收到这笔款项，且未在其他设备重复收款。",
+    "cancelConfirm": "确认取消这笔未付款原单？",
+    "recoverConfirm": "仅恢复有未出票证据的前台小票，请先确认现场未出纸。",
+    "recover": "恢复未出票小票",
+    "reconcile": "核对原单状态",
+    "resumeQr": "继续原 KHQR 收款",
+    "UNPAID": "待收款",
+    "PAYMENT_PENDING": "KHQR 收款中",
+    "PAID": "已收款",
+    "CANCELLED": "已取消",
+    "printNOT_PAID": "尚未收款，不打印付款凭证",
+    "printQUEUED": "前台小票已入队，请核对实体出纸",
+    "printPRINTED": "系统已记录出票，请核对实体小票",
+    "printNOT_CROSSED": "原打印任务确认未跨越出票边界",
+    "printUNKNOWN": "打印结果待确认，请勿重复打印",
+    "printREVIEW_REQUIRED": "打印证据不足或当前链路不可用，需要核对"
+},
 } as const
 
 export default zh

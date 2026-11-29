@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { posRequestIdentity, replayPosRequest, writePosRequest } from '@/lib/pos-request-ledger'
+import { inventoryDisplayedCurrency, recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'
 import { getContext } from '@/lib/context'
 import { generateRecordNo } from '@/lib/record-no'
 import { generateKhqrPayload } from '@/lib/khqr'
@@ -49,35 +49,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 })
   }
 
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 })
-  }
-  let request
-  try { request = posRequestIdentity(req, body) } catch (error) {
-    if (error instanceof ProductUnitError) return NextResponse.json({ error: error.code }, { status: error.status })
-    throw error
-  }
   const { saleType } = body
-  if (request.key && saleType === 'SALE') {
-    const store = await prisma.store.findFirst({
-      where: { id: ctx.storeId, tenantId: ctx.tenantId, code: 'ST883DC00C', status: 'ACTIVE' },
-      select: { id: true },
-    })
-    if (store) {
-      const operation = body.paymentMethod === 'DEFER' ? 'TELEGRAM_DEFER' : 'TELEGRAM_SALE'
-      try {
-        const replay = await replayPosRequest(prisma, ctx, operation, request)
-        if (replay !== null) return NextResponse.json(replay, { status: 201 })
-      } catch (error) {
-        if (error instanceof ProductUnitError) return NextResponse.json({ error: error.code, message: error.message }, { status: error.status })
-        throw error
-      }
-    }
-  }
 
-  if (saleType === 'SALE' && body.paymentMethod === 'DEFER') return handleDeferredSale(ctx, body, request)
-  if (saleType === 'SALE') return handleSale(ctx, body, request)
-  if (saleType === 'REFUND') return handleRefund(ctx, body, request)
+  if (saleType === 'SALE' && body.paymentMethod === 'DEFER') return handleDeferredSale(ctx, body)
+  if (saleType === 'SALE') return handleSale(ctx, body)
+  if (saleType === 'REFUND') return handleRefund(ctx, body)
 
   return NextResponse.json(
     { error: 'VALIDATION_ERROR', message: 'saleType must be SALE or REFUND' },
@@ -105,7 +81,6 @@ async function handleSale(
   ctx: { tenantId: string; userId: string; storeId: string },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any,
-  request: ReturnType<typeof posRequestIdentity>,
 ) {
   const { items, paymentMethod = 'CASH' } = body as { items: CartItem[]; paymentMethod?: string }
 
@@ -186,7 +161,12 @@ async function handleSale(
   const totalAmount = saleLines.reduce((sum, line) => sum + line.lineAmount.toNumber(), 0)
 
   try {
-    const result = await prisma.$transaction(async (tx) => writePosRequest(tx, ctx, 'TELEGRAM_SALE', store.code, request, async () => {
+    const result = await prisma.$transaction(async (tx) => {
+      await recordInventoryOrderCurrency(tx, {
+        tenantId: ctx.tenantId, storeId: ctx.storeId, kind: 'POS',
+        currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+        paymentCurrencyCode: khqrConfig?.currency ?? inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+      })
       // 生成第一条记录号，同时用作整单的 orderNo
       const orderNo = await generateRecordNo(tx, 'S', ctx.tenantId, ctx.storeId, store.code)
 
@@ -262,11 +242,10 @@ async function handleSale(
         khqrPayload,
         khqrImageUrl: khqrConfig?.khqrImageUrl ?? null,
       }
-    }))
+    })
 
     return NextResponse.json(result, { status: 201 })
   } catch (err) {
-    if (err instanceof ProductUnitError) return NextResponse.json({ error: err.code, message: err.message }, { status: err.status })
     console.error('[POST /api/sales SALE]', err)
     return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
   }
@@ -282,7 +261,6 @@ async function handleDeferredSale(
   ctx: { tenantId: string; userId: string; storeId: string },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any,
-  request: ReturnType<typeof posRequestIdentity>,
 ) {
   const { items } = body as { items: CartItem[] }
 
@@ -311,9 +289,12 @@ async function handleDeferredSale(
 
   const store = await prisma.store.findFirst({
     where: { id: ctx.storeId, tenantId: ctx.tenantId, status: 'ACTIVE' },
-    select: { id: true, tenantId: true, code: true, businessType: true },
+    select: { id: true, tenantId: true, code: true, businessType: true, currencyCode: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 400 })
+  if (!inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode)) {
+    return NextResponse.json({ error: 'CURRENCY_MISMATCH', mutationApplied: false }, { status: 422 })
+  }
 
   let saleLines
   try {
@@ -331,12 +312,18 @@ async function handleDeferredSale(
   }
 
   try {
-    const result = await prisma.$transaction(async (tx) => writePosRequest(tx, ctx, 'TELEGRAM_DEFER', store.code, request, async () => {
+    const result = await prisma.$transaction(async (tx) => {
+      await recordInventoryOrderCurrency(tx, {
+        tenantId: ctx.tenantId, storeId: ctx.storeId, kind: 'POS',
+        currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+      })
       const orderNo = await generateRecordNo(tx, 'S', ctx.tenantId, ctx.storeId, store.code)
 
       let totalAmount = 0
       let firstCreatedAt: Date | null = null
       let isFirst = true
+      const originalLines: Prisma.JsonObject[] = []
+      let originalTotal = new Prisma.Decimal(0)
 
       for (const line of saleLines) {
         totalAmount += line.lineAmount.toNumber()
@@ -363,10 +350,25 @@ async function handleDeferredSale(
         })
 
         if (!firstCreatedAt) firstCreatedAt = record.createdAt
+        originalTotal = originalTotal.add(record.lineAmount)
+        originalLines.push({ id: record.id, productId: record.productId, barcode: record.barcode,
+          productNameSnapshot: record.productNameSnapshot, specSnapshot: record.specSnapshot,
+          quantity: record.quantity.toString(), sellingUnitType: record.sellingUnitType,
+          sellingQuantity: record.sellingQuantity?.toString() ?? null,
+          sellingUnitNameSnapshot: record.sellingUnitNameSnapshot, sellingConversionFactor: record.sellingConversionFactor,
+          unitPrice: record.unitPrice.toString(), lineAmount: record.lineAmount.toString() })
       }
+      // Immutable creation evidence accompanies the original rows in this
+      // transaction. No current catalog value can later re-denominate a hold.
+      await tx.operationLog.create({ data: { tenantId: ctx.tenantId, storeId: ctx.storeId, userId: ctx.userId,
+        actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
+        saleRecordId: originalLines[0].id as string, payloadSnapshot: { schemaVersion: 1,
+          currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+          creatorUserId: ctx.userId, totalAmount: originalTotal.toString(),
+          lineIds: originalLines.map(line => line.id as string), lineSnapshots: originalLines } } })
 
       return { orderNo, totalAmount, itemCount: items.length, createdAt: firstCreatedAt!.toISOString() }
-    }))
+    })
 
     after(() => notifyCashierGateway({
       tenantId: store.tenantId,
@@ -376,7 +378,6 @@ async function handleDeferredSale(
 
     return NextResponse.json({ ...result, paymentMethod: 'DEFER' }, { status: 201 })
   } catch (err) {
-    if (err instanceof ProductUnitError) return NextResponse.json({ error: err.code, message: err.message }, { status: err.status })
     console.error('[POST /api/sales DEFER]', err)
     return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
   }
@@ -388,7 +389,6 @@ async function handleRefund(
   ctx: { tenantId: string; userId: string; storeId: string },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any,
-  request: ReturnType<typeof posRequestIdentity>,
 ) {
   const { originalSaleRecordId, refundQty, refundReason, remark } = body
 
@@ -416,7 +416,7 @@ async function handleRefund(
 
   const store = await prisma.store.findFirst({
     where: { id: ctx.storeId, tenantId: ctx.tenantId, status: 'ACTIVE' },
-    select: { code: true },
+    select: { code: true, currencyCode: true },
   })
   if (!store) {
     return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 400 })
@@ -426,15 +426,8 @@ async function handleRefund(
     typeof remark === 'string' && remark.trim() !== '' ? remark.trim() : null
 
   try {
-    // Refunds journal against the original sale's store, even if an owner is
-    // working from another store in the same tenant.
-    const originalScope = await prisma.saleRecord.findFirst({
-      where: { id: originalSaleRecordId, tenantId: ctx.tenantId, saleType: 'SALE' },
-      select: { storeId: true, store: { select: { code: true } } },
-    })
-    const refundActor = originalScope ? { ...ctx, storeId: originalScope.storeId } : ctx
-    const refundStoreCode = originalScope?.store.code ?? store.code
-    const record = await prisma.$transaction(async (tx) => writePosRequest(tx, refundActor, 'POS_REFUND', refundStoreCode, request, async () => {
+    const record = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "SaleRecord" WHERE id = ${originalSaleRecordId} AND "tenantId" = ${ctx.tenantId} FOR UPDATE`
       const original = await tx.saleRecord.findFirst({
         where: {
           id: originalSaleRecordId,
@@ -497,6 +490,10 @@ async function handleRefund(
         : decimalToMoney(original.unitPrice.mul(requestedSellingQty)).neg()
       const recordNo = await generateRecordNo(tx, 'R', ctx.tenantId, ctx.storeId, store.code)
 
+      await recordInventoryOrderCurrency(tx, {
+        tenantId: ctx.tenantId, storeId: ctx.storeId, kind: 'POS',
+        currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+      })
       const refund = await tx.saleRecord.create({
         data: {
           tenantId: ctx.tenantId,
@@ -539,16 +536,19 @@ async function handleRefund(
         },
       })
 
-      return {
-        id: refund.id,
-        recordNo: refund.recordNo,
-        saleType: refund.saleType,
-        lineAmount: refund.lineAmount.toNumber(),
-        createdAt: refund.createdAt.toISOString(),
-      }
-    }))
+      return refund
+    })
 
-    return NextResponse.json(record, { status: 201 })
+    return NextResponse.json(
+      {
+        id: record.id,
+        recordNo: record.recordNo,
+        saleType: record.saleType,
+        lineAmount: record.lineAmount.toNumber(),
+        createdAt: record.createdAt.toISOString(),
+      },
+      { status: 201 },
+    )
   } catch (err) {
     if (err instanceof ProductUnitError) {
       return NextResponse.json({ error: err.code, message: err.message, ...err.details }, { status: err.status })

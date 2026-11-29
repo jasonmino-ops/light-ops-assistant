@@ -1,0 +1,5 @@
+# Scope / freeze boundary audit
+
+Actual preparation files pass existing path Scope Guard. Proposed protected paths fail with no trusted origin/main exception for task ES-CROSS-DEVICE-PENDING-SALE-01. This is a real gate, not waived by the L3 task authorization. Existing official CORE registration is blocked. Proposed extra integration test is included only in passive manifest source. Do not borrow prior tasks, self-sign Founder approval or reseal old tests to force green.
+
+ORDER-SYNC read-only boundary requires a formally signed narrow successor for ordinary cloud DEFER. V3 control plane, adapter, execution-start, reprint core, network renderer, Local First and all existing frozen assertions remain unchanged. Historical missing-original/opaque NETWORK evidence is not solved: REVIEW_REQUIRED. Applying protected source and official validation must follow trusted ACTIVE authorization and applicable freeze approval. Production main/release divergence forbids an unverified full-main publish.
