@@ -3,9 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
 import {
   CATEGORY_ORDER_BY,
+  handleCategoryReorder,
   nextCategorySortOrder,
-  parseReorderInput,
-  reorderCategorySiblings,
   type CategoryOrderDb,
 } from '@/lib/product-category-order'
 
@@ -205,31 +204,9 @@ export async function DELETE(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const ctx = await getContext(req)
-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
-  if (ctx.role !== 'OWNER') {
-    return NextResponse.json({ error: 'FORBIDDEN', message: '只有老板可以管理分类' }, { status: 403 })
-  }
-
-  let body: unknown
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 })
-  }
-
-  const parsed = parseReorderInput(body)
-  if (!parsed.ok) {
-    return NextResponse.json({ error: parsed.error, message: parsed.message }, { status: 400 })
-  }
-
-  const result = await reorderCategorySiblings(categoryOrderDb, ctx.tenantId, parsed.value)
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.error, message: result.message, categories: await listCategories(ctx.tenantId) },
-      { status: 409 },
-    )
-  }
-
-  return NextResponse.json({ ok: true, categories: await listCategories(ctx.tenantId) })
+  const result = await handleCategoryReorder(await getContext(req), () => req.json(), {
+    db: categoryOrderDb,
+    listCategories,
+  })
+  return NextResponse.json(result.body, { status: result.status })
 }

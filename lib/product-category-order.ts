@@ -163,6 +163,49 @@ export async function reorderCategorySiblings(
   }
 }
 
+export type CategoryReorderContext = { tenantId: string; role: string } | null
+
+export type CategoryReorderDeps<C> = {
+  db: CategoryOrderDb
+  listCategories: (tenantId: string) => Promise<C[]>
+}
+
+/**
+ * PUT /api/categories logic, independent of Next/Prisma singletons so the
+ * authorization and tenant-isolation rules are testable. Order is fixed:
+ * session → OWNER → JSON → shape → tenant-scoped write. The tenant always
+ * comes from the session context, never from the request body.
+ */
+export async function handleCategoryReorder<C>(
+  ctx: CategoryReorderContext,
+  readBody: () => Promise<unknown>,
+  deps: CategoryReorderDeps<C>,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (!ctx) return { status: 401, body: { error: 'MISSING_CONTEXT' } }
+  if (ctx.role !== 'OWNER') {
+    return { status: 403, body: { error: 'FORBIDDEN', message: '只有老板可以管理分类' } }
+  }
+
+  let raw: unknown
+  try {
+    raw = await readBody()
+  } catch {
+    return { status: 400, body: { error: 'INVALID_JSON' } }
+  }
+
+  const parsed = parseReorderInput(raw)
+  if (!parsed.ok) return { status: 400, body: { error: parsed.error, message: parsed.message } }
+
+  const result = await reorderCategorySiblings(deps.db, ctx.tenantId, parsed.value)
+  if (!result.ok) {
+    return {
+      status: 409,
+      body: { error: result.error, message: result.message, categories: await deps.listCategories(ctx.tenantId) },
+    }
+  }
+  return { status: 200, body: { ok: true, categories: await deps.listCategories(ctx.tenantId) } }
+}
+
 /** sortOrder that places a category at the end of its sibling group. */
 export async function nextCategorySortOrder(
   db: Pick<CategoryOrderDb, 'productCategory'>,

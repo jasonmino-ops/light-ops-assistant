@@ -551,7 +551,7 @@ export default function ProductsPage() {
           if (latest) setCategories(sortCategories(latest))
           // A stale screen is reset to the server order; other errors keep the draft.
           if (res.status === 409) setCatSortDraft(null)
-          setCatError(body.message ?? t('products.catSortError'))
+          setCatError(body.error === 'STALE_ORDER' ? t('products.catSortStale') : t('products.catSortError'))
           return
         }
       }

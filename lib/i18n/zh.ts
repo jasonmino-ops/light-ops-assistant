@@ -1041,6 +1041,7 @@ const zh = {
     catSortSave: '保存顺序',
     catSortCancel: '取消',
     catSortError: '保存顺序失败，请重试',
+    catSortStale: '分类顺序已被其他人修改，已刷新为最新顺序，请重新调整后保存',
     catSortDrag: '拖动调整顺序',
     catSortUp: '上移',
     catSortDown: '下移',

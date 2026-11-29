@@ -7,6 +7,7 @@ import {
   moveCategoryInGroup,
   categoryGroup,
   categoriesInTreeOrder,
+  handleCategoryReorder,
   hasReorderableCategoryGroup,
   nextCategorySortOrder,
   parseReorderInput,
@@ -237,17 +238,121 @@ async function main() {
     { parentId: 'p', orderedIds: ['p2', 'p1'], expectedIds: ['p1', 'p2'] },
   ])
 
+  // ── PUT handler: authorization, tenant isolation, wrong parent ──
+  {
+    const seed = (): Row[] => [
+      { id: 'r1', tenantId: 't1', parentId: null, sortOrder: 0, name: 'R1' },
+      { id: 'r2', tenantId: 't1', parentId: null, sortOrder: 10, name: 'R2' },
+      { id: 'r3', tenantId: 't1', parentId: null, sortOrder: 20, name: 'R3' },
+      { id: 'k1', tenantId: 't1', parentId: 'r1', sortOrder: 0, name: 'K1' },
+      { id: 'k2', tenantId: 't1', parentId: 'r1', sortOrder: 10, name: 'K2' },
+      { id: 'z1', tenantId: 't2', parentId: null, sortOrder: 0, name: 'Z1' },
+      { id: 'z2', tenantId: 't2', parentId: null, sortOrder: 10, name: 'Z2' },
+      { id: 'y1', tenantId: 't2', parentId: 'z1', sortOrder: 0, name: 'Y1' },
+      { id: 'y2', tenantId: 't2', parentId: 'z1', sortOrder: 10, name: 'Y2' },
+    ]
+    const owner1 = { tenantId: 't1', role: 'OWNER' }
+
+    async function call(ctx: { tenantId: string; role: string } | null, body: unknown, opts: { badJson?: boolean } = {}) {
+      const rows = seed()
+      const before = JSON.stringify(rows)
+      const fake = fakeDb(rows)
+      let bodyRead = false
+      const listedFor: string[] = []
+      const res = await handleCategoryReorder(ctx, async () => {
+        bodyRead = true
+        if (opts.badJson) throw new SyntaxError('Unexpected token')
+        return body
+      }, {
+        db: fake.db,
+        listCategories: async (tenantId: string) => {
+          listedFor.push(tenantId)
+          return rows.filter((r) => r.tenantId === tenantId).map((r) => ({ id: r.id, tenantId: r.tenantId }))
+        },
+      })
+      return { res, rows, unchanged: JSON.stringify(rows) === before, fake, bodyRead, listedFor }
+    }
+    const t2Untouched = (rows: Row[]) =>
+      JSON.stringify(rows.filter((r) => r.tenantId === 't2')) === JSON.stringify(seed().filter((r) => r.tenantId === 't2'))
+
+    // No session / non-OWNER: rejected before the body is read or the DB is touched.
+    for (const [ctx, status, error] of [
+      [null, 401, 'MISSING_CONTEXT'],
+      [{ tenantId: 't1', role: 'STAFF' }, 403, 'FORBIDDEN'],
+      [{ tenantId: 't1', role: 'CASHIER' }, 403, 'FORBIDDEN'],
+      [{ tenantId: 't1', role: 'owner' }, 403, 'FORBIDDEN'],
+    ] as const) {
+      const r = await call(ctx, { parentId: null, orderedIds: ['r3', 'r2', 'r1'], expectedIds: ['r1', 'r2', 'r3'] })
+      assert.equal(r.res.status, status, `${JSON.stringify(ctx)} -> ${status}`)
+      assert.equal(r.res.body.error, error)
+      assert.equal(r.bodyRead, false, 'body not read before authorization')
+      assert.equal(r.fake.transactionCount(), 0, 'no transaction for rejected caller')
+      assert.ok(r.unchanged, 'nothing written')
+      assert.equal(r.res.body.categories, undefined, 'no category data leaked to rejected caller')
+    }
+
+    // Malformed input.
+    let r = await call(owner1, null, { badJson: true })
+    assert.deepEqual([r.res.status, r.res.body.error], [400, 'INVALID_JSON'])
+    r = await call(owner1, { parentId: null, orderedIds: ['r1', 'r1'], expectedIds: ['r1', 'r1'] })
+    assert.deepEqual([r.res.status, r.res.body.error], [400, 'INVALID_ORDER'])
+    assert.equal(r.fake.transactionCount(), 0)
+
+    // Cross-tenant: an OWNER of t1 cannot reorder or read t2's categories.
+    const crossCases: Array<[string, unknown]> = [
+      ['t2 root ids', { parentId: null, orderedIds: ['z2', 'z1'], expectedIds: ['z1', 'z2'] }],
+      ['t2 ids with body tenantId spoof', { tenantId: 't2', parentId: null, orderedIds: ['z2', 'z1'], expectedIds: ['z1', 'z2'] }],
+      ['t2 parent + t2 children', { parentId: 'z1', orderedIds: ['y2', 'y1'], expectedIds: ['y1', 'y2'] }],
+      ['own roots + one t2 root', { parentId: null, orderedIds: ['r3', 'r2', 'r1', 'z1'], expectedIds: ['r1', 'r2', 'r3', 'z1'] }],
+      ['own roots with a t2 id swapped in', { parentId: null, orderedIds: ['r3', 'r2', 'z1'], expectedIds: ['z1', 'r2', 'r3'] }],
+    ]
+    for (const [label, body] of crossCases) {
+      const c = await call(owner1, body)
+      assert.equal(c.res.status, 409, `cross-tenant: ${label}`)
+      assert.equal(c.res.body.error, 'STALE_ORDER')
+      assert.ok(c.unchanged && t2Untouched(c.rows), `cross-tenant: ${label} writes nothing`)
+      assert.deepEqual(c.listedFor, ['t1'], `cross-tenant: ${label} only lists the caller's tenant`)
+      assert.ok((c.res.body.categories as Array<{ tenantId: string }>).every((x) => x.tenantId === 't1'), 'no t2 data in response')
+      assert.ok(c.fake.locks.every((l) => l.values[0] === 't1'), 'locks scoped to the session tenant')
+    }
+
+    // Wrong parent: ids must belong to exactly the named sibling group of this tenant.
+    const parentCases: Array<[string, unknown]> = [
+      ['children under a parent that is not theirs', { parentId: 'r2', orderedIds: ['k2', 'k1'], expectedIds: ['k1', 'k2'] }],
+      ['level-2 category used as parent', { parentId: 'k1', orderedIds: ['k2'], expectedIds: ['k2'] }],
+      ['unknown parent', { parentId: 'nope', orderedIds: ['k2', 'k1'], expectedIds: ['k1', 'k2'] }],
+      ['children sent as top-level', { parentId: null, orderedIds: ['k2', 'k1'], expectedIds: ['k1', 'k2'] }],
+      ['roots sent under a parent', { parentId: 'r1', orderedIds: ['r3', 'r2', 'r1'], expectedIds: ['r1', 'r2', 'r3'] }],
+      ['root mixed into a child group', { parentId: 'r1', orderedIds: ['k2', 'k1', 'r2'], expectedIds: ['k1', 'k2', 'r2'] }],
+    ]
+    for (const [label, body] of parentCases) {
+      const c = await call(owner1, body)
+      assert.equal(c.res.status, 409, `wrong parent: ${label}`)
+      assert.ok(c.unchanged, `wrong parent: ${label} writes nothing`)
+    }
+
+    // Allowed: OWNER reorders own roots and own child group; only own tenant changes.
+    r = await call(owner1, { tenantId: 't2', parentId: null, orderedIds: ['r3', 'r1', 'r2'], expectedIds: ['r1', 'r2', 'r3'] })
+    assert.equal(r.res.status, 200)
+    assert.deepEqual(r.fake.siblings('t1', null), ['r3', 'r1', 'r2'])
+    assert.ok(t2Untouched(r.rows), 'body tenantId ignored; t2 untouched')
+    assert.deepEqual(r.listedFor, ['t1'])
+    r = await call(owner1, { parentId: 'r1', orderedIds: ['k2', 'k1'], expectedIds: ['k1', 'k2'] })
+    assert.equal(r.res.status, 200)
+    assert.deepEqual(r.fake.siblings('t1', 'r1'), ['k2', 'k1'])
+    assert.deepEqual(r.fake.siblings('t1', null), ['r1', 'r2', 'r3'], 'other group untouched')
+  }
+
   // ── Source contracts ──
   const route = fs.readFileSync('app/api/categories/route.ts', 'utf8')
   const put = route.slice(route.indexOf('export async function PUT'))
-  assert.ok(put.includes("ctx.role !== 'OWNER'"), 'PUT is OWNER only')
-  assert.ok(put.includes('reorderCategorySiblings(categoryOrderDb, ctx.tenantId'), 'PUT uses the session tenant')
-  assert.ok(put.includes('status: 409'), 'stale order returns 409')
+  assert.ok(put.includes('handleCategoryReorder(await getContext(req), () => req.json()'), 'PUT delegates to the tested handler with the session context')
   assert.ok(route.includes('nextCategorySortOrder(categoryOrderDb, ctx.tenantId, parentId)'), 'POST appends to end')
   assert.ok(route.includes('orderBy: CATEGORY_ORDER_BY'), 'GET uses the shared order (sortOrder, name, id)')
 
   const page = fs.readFileSync('app/products/page.tsx', 'utf8')
   assert.ok(page.includes("method: 'PUT'"), 'page saves via PUT')
+  assert.ok(page.includes("body.error === 'STALE_ORDER' ? t('products.catSortStale')"), '409 shown with localized text, not the server string')
   assert.ok(page.includes('changedCategoryGroups(categories, catSortDraft)'), 'save sends the opened baseline (expectedIds)')
   assert.ok(page.includes('<CategorySortList'), 'page renders the sort list')
   assert.ok(page.includes("t('products.catSortBtn')"), 'sort entry button present')
@@ -266,7 +371,7 @@ async function main() {
 
   for (const locale of ['zh', 'en', 'km']) {
     const text = fs.readFileSync(`lib/i18n/${locale}.ts`, 'utf8')
-    for (const key of ['catSortBtn', 'catSortHint', 'catSortSave', 'catSortCancel', 'catSortError', 'catSortDrag', 'catSortUp', 'catSortDown']) {
+    for (const key of ['catSortBtn', 'catSortHint', 'catSortSave', 'catSortCancel', 'catSortError', 'catSortStale', 'catSortDrag', 'catSortUp', 'catSortDown']) {
       assert.ok(text.includes(`${key}:`), `${locale} has ${key}`)
     }
   }

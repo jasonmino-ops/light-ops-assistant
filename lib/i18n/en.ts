@@ -1041,6 +1041,7 @@ const en = {
     catSortSave: 'Save order',
     catSortCancel: 'Cancel',
     catSortError: 'Failed to save the order. Please try again.',
+    catSortStale: 'Someone else changed the category order. The latest order is now shown; please adjust and save again.',
     catSortDrag: 'Drag to reorder',
     catSortUp: 'Move up',
     catSortDown: 'Move down',
