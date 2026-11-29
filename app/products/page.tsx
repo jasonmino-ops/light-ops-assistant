@@ -507,9 +507,19 @@ export default function ProductsPage() {
     return [...list].sort((a, b) => a.sortOrder - b.sortOrder)
   }
 
-  function startCategorySort() {
+  async function startCategorySort() {
     cancelEditCategory()
-    setCatSortDraft(categories.map((c) => ({ ...c })))
+    // Start from the server's current order: it is the baseline (expectedIds)
+    // the save is checked against, so another owner's change is not overwritten.
+    let baseline = categories
+    try {
+      const res = await apiFetch('/api/categories', undefined, OWNER_CTX)
+      if (res.ok) {
+        baseline = (await res.json()) as Category[]
+        setCategories(baseline)
+      }
+    } catch {}
+    setCatSortDraft(baseline.map((c) => ({ ...c })))
   }
 
   function cancelCategorySort() {

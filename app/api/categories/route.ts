@@ -23,8 +23,10 @@ import {
  * 删除空分类。分类下有商品或子分类时拒绝。
  *
  * PUT /api/categories — OWNER only
- * 调整同一级分类的显示顺序。Body: { parentId: string | null, orderedIds: string[] }
- * orderedIds 必须恰好是该级当前全部分类；返回最新的全部分类列表。
+ * 调整同一级分类的显示顺序。
+ * Body: { parentId: string | null, orderedIds: string[], expectedIds: string[] }
+ * expectedIds = 打开排序时看到的顺序；与当前顺序不一致（其他人已修改）时返回 409
+ * 和最新分类列表，不覆盖。成功时返回最新的全部分类列表。
  */
 
 const categoryOrderDb = prisma as unknown as CategoryOrderDb

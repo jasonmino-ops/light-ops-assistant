@@ -10,86 +10,148 @@ import {
   parseReorderInput,
   reorderCategorySiblings,
   type CategoryOrderDb,
+  type CategoryOrderTx,
   type SortableCategory,
 } from '../lib/product-category-order'
 
-type Row = { id: string; tenantId: string; parentId: string | null; sortOrder: number }
+type Row = { id: string; tenantId: string; parentId: string | null; sortOrder: number; name: string }
 
+// In-process fake with interactive-transaction semantics: writes are staged
+// and only applied when the callback resolves; a throw rolls everything back.
 function fakeDb(rows: Row[]) {
-  const updates: Array<{ where: { id: string; tenantId: string; parentId: string | null }; data: { sortOrder: number } }> = []
+  const updates: Array<{ where: { id: string; tenantId: string; parentId: string | null; sortOrder: number }; data: { sortOrder: number } }> = []
   let transactions = 0
+  const siblings = (source: Row[], tenantId: string, parentId: string | null) =>
+    source
+      .filter((r) => r.tenantId === tenantId && r.parentId === parentId)
+      .sort((a, b) => a.sortOrder - b.sortOrder || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
   const db: CategoryOrderDb = {
     productCategory: {
-      async findMany({ where }) {
-        return rows.filter((r) => r.tenantId === where.tenantId && r.parentId === where.parentId).map((r) => ({ id: r.id }))
-      },
       async aggregate({ where }) {
         const matches = rows.filter((r) =>
           r.tenantId === where.tenantId && r.parentId === where.parentId && (!where.id || r.id !== where.id.not))
         return { _max: { sortOrder: matches.length ? Math.max(...matches.map((r) => r.sortOrder)) : null } }
       },
-      async updateMany(args) {
-        updates.push(args)
-        const row = rows.find((r) => r.id === args.where.id && r.tenantId === args.where.tenantId && r.parentId === args.where.parentId)
-        if (!row) return { count: 0 }
-        row.sortOrder = args.data.sortOrder
-        return { count: 1 }
-      },
     },
-    async $transaction(operations) {
+    async $transaction(fn) {
       transactions += 1
-      return Promise.all(operations)
+      const staged = rows.map((r) => ({ ...r }))
+      const tx: CategoryOrderTx = {
+        productCategory: {
+          async findMany({ where }) {
+            return siblings(staged, where.tenantId, where.parentId).map((r) => ({ id: r.id, sortOrder: r.sortOrder }))
+          },
+          async updateMany(args) {
+            updates.push(args)
+            const row = staged.find((r) => r.id === args.where.id && r.tenantId === args.where.tenantId &&
+              r.parentId === args.where.parentId && r.sortOrder === args.where.sortOrder)
+            if (!row) return { count: 0 }
+            row.sortOrder = args.data.sortOrder
+            return { count: 1 }
+          },
+        },
+      }
+      const result = await fn(tx)
+      staged.forEach((r, i) => { rows[i].sortOrder = r.sortOrder })
+      return result
     },
   }
-  return { db, updates, transactionCount: () => transactions }
+  return { db, updates, transactionCount: () => transactions, siblings: (t: string, p: string | null) => siblings(rows, t, p).map((r) => r.id) }
 }
 
 async function main() {
   // ── Input parsing ──
   assert.equal(parseReorderInput(null).ok, false)
-  assert.equal(parseReorderInput({ orderedIds: [] }).ok, false, 'empty list rejected')
-  assert.equal(parseReorderInput({ orderedIds: ['a', 'a'] }).ok, false, 'duplicates rejected')
-  assert.equal(parseReorderInput({ orderedIds: ['a', 7] }).ok, false, 'non-string id rejected')
-  assert.equal(parseReorderInput({ orderedIds: ['a'], parentId: 5 }).ok, false, 'non-string parent rejected')
-  assert.equal(
-    parseReorderInput({ orderedIds: Array.from({ length: CATEGORY_REORDER_MAX_ITEMS + 1 }, (_, i) => `c${i}`) }).ok,
-    false,
-    'oversized list rejected',
-  )
-  assert.deepEqual(parseReorderInput({ orderedIds: [' b ', 'a'], parentId: null }), {
+  assert.equal(parseReorderInput({ orderedIds: [], expectedIds: [] }).ok, false, 'empty list rejected')
+  assert.equal(parseReorderInput({ orderedIds: ['a', 'a'], expectedIds: ['a', 'a'] }).ok, false, 'duplicates rejected')
+  assert.equal(parseReorderInput({ orderedIds: ['a', 7], expectedIds: ['a', 'b'] }).ok, false, 'non-string id rejected')
+  assert.equal(parseReorderInput({ orderedIds: ['a'], expectedIds: ['a'], parentId: 5 }).ok, false, 'non-string parent rejected')
+  assert.equal(parseReorderInput({ orderedIds: ['a', 'b'] }).ok, false, 'missing baseline rejected')
+  assert.equal(parseReorderInput({ orderedIds: ['a', 'b'], expectedIds: ['a', 'c'] }).ok, false, 'baseline must be the same set')
+  const big = Array.from({ length: CATEGORY_REORDER_MAX_ITEMS + 1 }, (_, i) => `c${i}`)
+  assert.equal(parseReorderInput({ orderedIds: big, expectedIds: big }).ok, false, 'oversized list rejected')
+  assert.deepEqual(parseReorderInput({ orderedIds: [' b ', 'a'], expectedIds: ['a', 'b'], parentId: null }), {
     ok: true,
-    value: { parentId: null, orderedIds: ['b', 'a'] },
+    value: { parentId: null, orderedIds: ['b', 'a'], expectedIds: ['a', 'b'] },
   })
-  assert.deepEqual(parseReorderInput({ orderedIds: ['x'], parentId: 'p1' }), {
+  assert.deepEqual(parseReorderInput({ orderedIds: ['x'], expectedIds: ['x'], parentId: 'p1' }), {
     ok: true,
-    value: { parentId: 'p1', orderedIds: ['x'] },
+    value: { parentId: 'p1', orderedIds: ['x'], expectedIds: ['x'] },
   })
 
-  // ── Reorder: tenant + sibling scoped, exact set, renumbered 0,10,20 ──
+  // ── Reorder: tenant + sibling scoped, baseline checked, renumbered 0,10,20 ──
   const rows: Row[] = [
-    { id: 'a', tenantId: 't1', parentId: null, sortOrder: 0 },
-    { id: 'b', tenantId: 't1', parentId: null, sortOrder: 0 },
-    { id: 'c', tenantId: 't1', parentId: null, sortOrder: 0 },
-    { id: 'a1', tenantId: 't1', parentId: 'a', sortOrder: 0 },
-    { id: 'x', tenantId: 't2', parentId: null, sortOrder: 0 },
+    { id: 'a', tenantId: 't1', parentId: null, sortOrder: 0, name: 'A' },
+    { id: 'b', tenantId: 't1', parentId: null, sortOrder: 0, name: 'B' },
+    { id: 'c', tenantId: 't1', parentId: null, sortOrder: 0, name: 'C' },
+    { id: 'a1', tenantId: 't1', parentId: 'a', sortOrder: 0, name: 'A1' },
+    { id: 'x', tenantId: 't2', parentId: null, sortOrder: 0, name: 'X' },
   ]
   const ok = fakeDb(rows)
-  assert.deepEqual(await reorderCategorySiblings(ok.db, 't1', { parentId: null, orderedIds: ['c', 'a', 'b'] }), { ok: true, count: 3 })
+  assert.deepEqual(
+    await reorderCategorySiblings(ok.db, 't1', { parentId: null, orderedIds: ['c', 'a', 'b'], expectedIds: ['a', 'b', 'c'] }),
+    { ok: true, count: 3 },
+  )
   assert.equal(ok.transactionCount(), 1, 'all writes in one transaction')
-  assert.deepEqual(rows.filter((r) => r.tenantId === 't1' && !r.parentId).map((r) => [r.id, r.sortOrder]), [['a', 10], ['b', 20], ['c', 0]])
-  assert.ok(ok.updates.every((u) => u.where.tenantId === 't1' && u.where.parentId === null), 'updates scoped by tenant and parent')
+  assert.deepEqual(ok.siblings('t1', null), ['c', 'a', 'b'])
+  assert.deepEqual(ok.updates.map((u) => u.where.id), ['a', 'b', 'c'], 'rows locked in id order (no deadlock between concurrent saves)')
+  assert.ok(ok.updates.every((u) => u.where.tenantId === 't1' && u.where.parentId === null && u.where.sortOrder === 0),
+    'updates scoped by tenant/parent and guarded by the sortOrder read in the transaction')
   assert.equal(rows.find((r) => r.id === 'a1')!.sortOrder, 0, 'other sibling groups untouched')
   assert.equal(rows.find((r) => r.id === 'x')!.sortOrder, 0, 'other tenants untouched')
 
+  // Two owners opened the sort screen on the same baseline [a, b, c]
+  // (before the save above). The later save must not silently overwrite.
+  const late = fakeDb(rows)
+  const lateResult = await reorderCategorySiblings(late.db, 't1', { parentId: null, orderedIds: ['b', 'c', 'a'], expectedIds: ['a', 'b', 'c'] })
+  assert.equal(lateResult.ok, false, 'stale baseline rejected')
+  assert.equal(late.updates.length, 0, 'stale save writes nothing')
+  assert.deepEqual(late.siblings('t1', null), ['c', 'a', 'b'], 'first owner\'s order kept')
+
+  // True race: both read the same state, the other save commits between our
+  // read and our writes. Compare-and-swap matches 0 rows -> full rollback.
+  const raceRows: Row[] = [
+    { id: 'p', tenantId: 't1', parentId: null, sortOrder: 0, name: 'P' },
+    { id: 'q', tenantId: 't1', parentId: null, sortOrder: 10, name: 'Q' },
+    { id: 'r', tenantId: 't1', parentId: null, sortOrder: 20, name: 'R' },
+  ]
+  const race = fakeDb(raceRows)
+  const racingDb: CategoryOrderDb = {
+    ...race.db,
+    async $transaction(fn) {
+      return race.db.$transaction(async (tx) => fn({
+        productCategory: {
+          findMany: async (args) => {
+            const read = await tx.productCategory.findMany(args)
+            // Concurrent owner commits r, p, q right after our read.
+            raceRows.find((row) => row.id === 'r')!.sortOrder = 0
+            raceRows.find((row) => row.id === 'p')!.sortOrder = 10
+            raceRows.find((row) => row.id === 'q')!.sortOrder = 20
+            return read
+          },
+          updateMany: async (args) => {
+            const row = raceRows.find((r) => r.id === args.where.id)!
+            if (row.sortOrder !== args.where.sortOrder) return { count: 0 }
+            return tx.productCategory.updateMany(args)
+          },
+        },
+      }))
+    },
+  }
+  const raceResult = await reorderCategorySiblings(racingDb, 't1', { parentId: null, orderedIds: ['q', 'p', 'r'], expectedIds: ['p', 'q', 'r'] })
+  assert.equal(raceResult.ok, false, 'concurrent save detected')
+  assert.deepEqual(raceRows.map((r) => [r.id, r.sortOrder]), [['p', 10], ['q', 20], ['r', 0]], 'concurrent winner kept, nothing partially applied')
+
   const stale = fakeDb(rows)
-  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: ['a', 'b'] })).ok, false, 'missing sibling is stale')
-  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: ['a', 'b', 'x'] })).ok, false, 'foreign-tenant id is stale')
-  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: ['a', 'b', 'a1'] })).ok, false, 'child id in top-level group is stale')
-  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: 'missing', orderedIds: ['a1'] })).ok, false, 'unknown parent is stale')
+  const current = ['c', 'a', 'b']
+  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: ['a', 'b'], expectedIds: ['a', 'b'] })).ok, false, 'missing sibling is stale')
+  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: [...current, 'x'], expectedIds: [...current, 'x'] })).ok, false, 'foreign-tenant id is stale')
+  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: null, orderedIds: [...current, 'a1'], expectedIds: [...current, 'a1'] })).ok, false, 'child id in top-level group is stale')
+  assert.equal((await reorderCategorySiblings(stale.db, 't1', { parentId: 'missing', orderedIds: ['a1'], expectedIds: ['a1'] })).ok, false, 'unknown parent is stale')
   assert.equal(stale.updates.length, 0, 'stale requests write nothing')
 
   const child = fakeDb(rows)
-  assert.deepEqual(await reorderCategorySiblings(child.db, 't1', { parentId: 'a', orderedIds: ['a1'] }), { ok: true, count: 1 })
+  assert.deepEqual(await reorderCategorySiblings(child.db, 't1', { parentId: 'a', orderedIds: ['a1'], expectedIds: ['a1'] }), { ok: true, count: 1 })
 
   // ── New / moved categories go to the end of their group ──
   const tail = fakeDb(rows)
@@ -112,11 +174,11 @@ async function main() {
   assert.deepEqual(categoryGroup(moved, 'p').map((c) => c.sortOrder), [0, 0], 'other group not renumbered')
   assert.equal(moveCategoryInGroup(draft, '', 0, 9), draft, 'out-of-range move is a no-op')
   assert.deepEqual(changedCategoryGroups(draft, draft), [], 'no change, no request')
-  assert.deepEqual(changedCategoryGroups(draft, moved), [{ parentId: null, orderedIds: ['r', 'p', 'q'] }])
+  assert.deepEqual(changedCategoryGroups(draft, moved), [{ parentId: null, orderedIds: ['r', 'p', 'q'], expectedIds: ['p', 'q', 'r'] }])
   const childMoved = moveCategoryInGroup(moved, 'p', 1, 0)
   assert.deepEqual(changedCategoryGroups(draft, childMoved), [
-    { parentId: null, orderedIds: ['r', 'p', 'q'] },
-    { parentId: 'p', orderedIds: ['p2', 'p1'] },
+    { parentId: null, orderedIds: ['r', 'p', 'q'], expectedIds: ['p', 'q', 'r'] },
+    { parentId: 'p', orderedIds: ['p2', 'p1'], expectedIds: ['p1', 'p2'] },
   ])
 
   // ── Source contracts ──
@@ -130,6 +192,7 @@ async function main() {
 
   const page = fs.readFileSync('app/products/page.tsx', 'utf8')
   assert.ok(page.includes("method: 'PUT'"), 'page saves via PUT')
+  assert.ok(page.includes('changedCategoryGroups(categories, catSortDraft)'), 'save sends the opened baseline (expectedIds)')
   assert.ok(page.includes('<CategorySortList'), 'page renders the sort list')
   assert.ok(page.includes("t('products.catSortBtn')"), 'sort entry button present')
 

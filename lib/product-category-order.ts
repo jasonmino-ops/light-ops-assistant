@@ -8,25 +8,36 @@ export const CATEGORY_REORDER_MAX_ITEMS = 500
 
 type SiblingWhere = { tenantId: string; parentId: string | null }
 
-export type CategoryOrderDb = {
+/** Interactive-transaction client used by the reorder write. */
+export type CategoryOrderTx = {
   productCategory: {
     findMany(args: {
       where: SiblingWhere
-      select: { id: true }
-    }): Promise<Array<{ id: string }>>
+      select: { id: true; sortOrder: true }
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }]
+    }): Promise<Array<{ id: string; sortOrder: number }>>
+    updateMany(args: {
+      where: { id: string; tenantId: string; parentId: string | null; sortOrder: number }
+      data: { sortOrder: number }
+    }): Promise<{ count: number }>
+  }
+}
+
+export type CategoryOrderDb = {
+  productCategory: {
     aggregate(args: {
       where: SiblingWhere & { id?: { not: string } }
       _max: { sortOrder: true }
     }): Promise<{ _max: { sortOrder: number | null } }>
-    updateMany(args: {
-      where: { id: string; tenantId: string; parentId: string | null }
-      data: { sortOrder: number }
-    }): Promise<{ count: number }>
   }
-  $transaction<T>(operations: Promise<T>[]): Promise<T[]>
+  $transaction<T>(fn: (tx: CategoryOrderTx) => Promise<T>, options?: { timeout?: number }): Promise<T>
 }
 
-export type ReorderInput = { parentId: string | null; orderedIds: string[] }
+/**
+ * orderedIds: the new order. expectedIds: the order the owner saw when the
+ * sort screen was opened (optimistic concurrency; same set as orderedIds).
+ */
+export type ReorderInput = { parentId: string | null; orderedIds: string[]; expectedIds: string[] }
 
 export type ReorderParseResult =
   | { ok: true; value: ReorderInput }
@@ -35,7 +46,7 @@ export type ReorderParseResult =
 export function parseReorderInput(body: unknown): ReorderParseResult {
   const fail = (message: string): ReorderParseResult => ({ ok: false, error: 'INVALID_ORDER', message })
   if (!body || typeof body !== 'object') return fail('排序数据无效')
-  const raw = body as { parentId?: unknown; orderedIds?: unknown }
+  const raw = body as { parentId?: unknown; orderedIds?: unknown; expectedIds?: unknown }
 
   let parentId: string | null = null
   if (raw.parentId !== undefined && raw.parentId !== null) {
@@ -52,47 +63,79 @@ export function parseReorderInput(body: unknown): ReorderParseResult {
   }
   if (new Set(orderedIds).size !== orderedIds.length) return fail('排序列表包含重复分类')
 
-  return { ok: true, value: { parentId, orderedIds } }
+  if (!Array.isArray(raw.expectedIds) || raw.expectedIds.length !== orderedIds.length) {
+    return fail('缺少原始顺序，请刷新后重试')
+  }
+  const expectedIds: string[] = []
+  for (const value of raw.expectedIds) {
+    if (typeof value !== 'string' || !value.trim()) return fail('原始顺序包含无效分类')
+    expectedIds.push(value.trim())
+  }
+  const orderedSet = new Set(orderedIds)
+  if (new Set(expectedIds).size !== expectedIds.length || !expectedIds.every((id) => orderedSet.has(id))) {
+    return fail('原始顺序与排序列表不一致')
+  }
+
+  return { ok: true, value: { parentId, orderedIds, expectedIds } }
 }
 
 export type ReorderResult =
   | { ok: true; count: number }
   | { ok: false; error: 'STALE_ORDER'; message: string }
 
+class StaleCategoryOrder extends Error {}
+
 /**
  * Rewrites the display order of one sibling group (all top-level categories,
- * or all children of one parent) for a tenant. The submitted list must be
- * exactly the current sibling set, so a stale screen cannot drop, add or
- * move categories across tenants/parents.
+ * or all children of one parent) for a tenant, inside one interactive
+ * transaction:
+ *
+ * 1. The group's current order (sortOrder, name — same as every reader) must
+ *    equal `expectedIds`, the order the owner started from. A save made by
+ *    another session since then, or any add/delete/move/rename that changes
+ *    the group, is reported as STALE_ORDER instead of being overwritten.
+ * 2. Each row is updated only while it still holds the sortOrder read in
+ *    step 1 (compare-and-swap). Two concurrent saves from the same baseline
+ *    serialize on the row locks; the later one matches 0 rows, throws and
+ *    rolls back entirely, so no save is silently lost.
+ * 3. Rows are updated in id order so concurrent saves take row locks in the
+ *    same order and cannot deadlock each other.
  */
 export async function reorderCategorySiblings(
   db: CategoryOrderDb,
   tenantId: string,
   input: ReorderInput,
 ): Promise<ReorderResult> {
-  const stale: ReorderResult = { ok: false, error: 'STALE_ORDER', message: '分类已变化，请刷新后重新排序' }
   const where = { tenantId, parentId: input.parentId }
-  const siblings = await db.productCategory.findMany({ where, select: { id: true } })
-  if (siblings.length !== input.orderedIds.length) return stale
-  const siblingIds = new Set(siblings.map((row) => row.id))
-  if (!input.orderedIds.every((id) => siblingIds.has(id))) return stale
-
-  const results = await db.$transaction(
-    input.orderedIds.map((id, index) =>
-      db.productCategory.updateMany({
-        where: { id, tenantId, parentId: input.parentId },
-        data: { sortOrder: index * CATEGORY_SORT_STEP },
-      }),
-    ),
-  )
-  const count = results.reduce((sum, row) => sum + row.count, 0)
-  if (count !== input.orderedIds.length) {
-    // A sibling was deleted or moved between the read and the write. Only
-    // display order was touched; report it so the client reloads the real
-    // order and the owner can retry.
-    return stale
+  try {
+    const count = await db.$transaction(async (tx) => {
+      const siblings = await tx.productCategory.findMany({
+        where,
+        select: { id: true, sortOrder: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      })
+      if (siblings.map((row) => row.id).join('\n') !== input.expectedIds.join('\n')) {
+        throw new StaleCategoryOrder()
+      }
+      const current = new Map(siblings.map((row) => [row.id, row.sortOrder]))
+      const target = new Map(input.orderedIds.map((id, index) => [id, index * CATEGORY_SORT_STEP]))
+      const lockOrder = [...input.orderedIds].sort()
+      for (const id of lockOrder) {
+        const result = await tx.productCategory.updateMany({
+          where: { id, tenantId, parentId: input.parentId, sortOrder: current.get(id)! },
+          data: { sortOrder: target.get(id)! },
+        })
+        if (result.count !== 1) throw new StaleCategoryOrder()
+      }
+      return lockOrder.length
+    }, { timeout: 15_000 })
+    return { ok: true, count }
+  } catch (error) {
+    if (error instanceof StaleCategoryOrder) {
+      return { ok: false, error: 'STALE_ORDER', message: '分类顺序已被修改，已刷新为最新顺序，请重新调整' }
+    }
+    throw error
   }
-  return { ok: true, count }
 }
 
 /** sortOrder that places a category at the end of its sibling group. */
@@ -155,13 +198,15 @@ export function moveCategoryInGroup(
 export function changedCategoryGroups(
   original: SortableCategory[],
   draft: SortableCategory[],
-): Array<{ parentId: string | null; orderedIds: string[] }> {
+): Array<{ parentId: string | null; orderedIds: string[]; expectedIds: string[] }> {
   const keys = [...new Set(draft.map(categoryGroupKey))]
-  const changed: Array<{ parentId: string | null; orderedIds: string[] }> = []
+  const changed: Array<{ parentId: string | null; orderedIds: string[]; expectedIds: string[] }> = []
   for (const key of keys) {
     const before = categoryGroup(original, key).map((c) => c.id)
     const after = categoryGroup(draft, key).map((c) => c.id)
-    if (before.join('\n') !== after.join('\n')) changed.push({ parentId: key || null, orderedIds: after })
+    if (before.join('\n') !== after.join('\n')) {
+      changed.push({ parentId: key || null, orderedIds: after, expectedIds: before })
+    }
   }
   return changed
 }
