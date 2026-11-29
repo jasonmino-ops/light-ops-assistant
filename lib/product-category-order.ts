@@ -98,7 +98,8 @@ class StaleCategoryOrder extends Error {}
  * or all children of one parent) for a tenant, inside one interactive
  * transaction:
  *
- * 0. The group's rows are locked first (SELECT … ORDER BY id FOR UPDATE), so
+ * 0. The group's rows are locked first (SELECT … ORDER BY id FOR NO KEY UPDATE: serializes reorders of the
+ *    group without blocking foreign-key checks from product/child writes), so
  *    concurrent saves of the same group run one after another; the later one
  *    reads the committed result of the earlier one and fails step 1.
  * 1. The group's current order (sortOrder, name, id — same as GET) must
@@ -124,7 +125,7 @@ export async function reorderCategorySiblings(
         SELECT "id" FROM "ProductCategory"
         WHERE "tenantId" = ${tenantId} AND "parentId" IS NOT DISTINCT FROM ${input.parentId}
         ORDER BY "id"
-        FOR UPDATE`
+        FOR NO KEY UPDATE`
       const siblings = await tx.productCategory.findMany({
         where,
         select: { id: true, sortOrder: true },

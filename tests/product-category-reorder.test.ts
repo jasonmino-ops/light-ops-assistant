@@ -106,7 +106,7 @@ async function main() {
   assert.equal(ok.transactionCount(), 1, 'all writes in one transaction')
   assert.equal(ok.locks.length, 1, 'group locked once')
   assert.ok(ok.locks[0].beforeReads, 'lock taken before the group is read')
-  assert.match(ok.locks[0].sql, /FROM "ProductCategory"\s+WHERE "tenantId" = \? AND "parentId" IS NOT DISTINCT FROM \?\s+ORDER BY "id"\s+FOR UPDATE/)
+  assert.match(ok.locks[0].sql, /FROM "ProductCategory"\s+WHERE "tenantId" = \? AND "parentId" IS NOT DISTINCT FROM \?\s+ORDER BY "id"\s+FOR NO KEY UPDATE/)
   assert.deepEqual(ok.locks[0].values, ['t1', null], 'lock scoped to tenant and parent')
   assert.deepEqual(ok.siblings('t1', null), ['c', 'a', 'b'])
   assert.deepEqual(ok.updates.map((u) => u.where.id), ['a', 'b', 'c'], 'rows locked in id order (no deadlock between concurrent saves)')
