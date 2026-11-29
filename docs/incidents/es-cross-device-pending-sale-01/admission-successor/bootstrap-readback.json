@@ -1,0 +1,39 @@
+{
+  "pulls/63": {
+    "number": 63,
+    "html_url": "https://github.com/jasonmino-ops/light-ops-assistant/pull/63",
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-11-28T11:35:17Z",
+    "merge_commit_sha": "3fd1ceacde11788c0dd0bb71ec3011df479dbffd"
+  },
+  "commits/3fd1ceacde11788c0dd0bb71ec3011df479dbffd/check-runs": {
+    "total_count": 0,
+    "checks": []
+  },
+  "commits/3fd1ceacde11788c0dd0bb71ec3011df479dbffd/status": {
+    "state": "pending",
+    "statuses": []
+  },
+  "actions/runs?head_sha=3fd1ceacde11788c0dd0bb71ec3011df479dbffd": {
+    "total_count": 0,
+    "workflow_runs": []
+  },
+  "realOriginMain": "3fd1ceacde11788c0dd0bb71ec3011df479dbffd",
+  "productionDeploymentBefore": "dpl_EraxN49WoWBSJfKKMJL3ecFPMfNk",
+  "productionDeploymentAfter": "dpl_EraxN49WoWBSJfKKMJL3ecFPMfNk",
+  "releaseShaBefore": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "releaseShaAfter": "65a23a780d16d607a0f8f818289e96c886eb1a60",
+  "businessMainMerged": false,
+  "deploymentPerformed": false,
+  "lineageLog": "/private/tmp/es-cross-device-bootstrap-lineage-after.log",
+  "lineageMode": "CONTENT_SUBSET",
+  "strictAncestry": "NO",
+  "mainCI": "NOT_TRIGGERED",
+  "knownProductSafetyGaps": [
+    "original currency evidence",
+    "legacy response/no-op wake compatibility",
+    "old entry UNKNOWN safety"
+  ],
+  "sourceFormalFilesChanged": false
+}

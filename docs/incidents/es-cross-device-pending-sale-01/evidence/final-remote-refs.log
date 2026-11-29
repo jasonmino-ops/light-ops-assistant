@@ -1,0 +1,4 @@
+Read-only git ls-remote origin before candidate commit,2026-11-28
+239594acaf9a8236b74b4c5c6ce9e472cc3e1cb5 refs/heads/main
+65a23a780d16d607a0f8f818289e96c886eb1a60 refs/heads/release
+No drift against recorded baseline. No push.

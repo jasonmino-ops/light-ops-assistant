@@ -1816,14 +1816,30 @@ test('legacy checkout and cancel refuse a dining bill and still serve an ordinar
   assert.deepEqual(await counts(f), before)
   assert.equal((await db.saleRecord.findFirstOrThrow({ where: { orderNo: dining.billNo! } })).status, 'PENDING_PAYMENT')
 
-  // An ordinary DEFER-style pending order (no dining batch) is not touched by the guard.
-  const pending = async () => {
+  // Historical rows without creation proof remain refused. The positive
+  // fixture is newly created with its full evidence in the SAME transaction.
+  const pending = async (withCreationEvidence = false) => db.$transaction(async tx => {
     const recordNo = `S-${randomUUID()}`
-    await db.saleRecord.create({ data: { ...f.a.scope, operatorUserId: f.owner.userId, recordNo, orderNo: recordNo, saleType: 'SALE', status: 'PENDING_PAYMENT', barcode: f.drink.barcode, productNameSnapshot: 'Cola', unitPrice: 1.2, quantity: 1, lineAmount: 1.2 } })
+    const row = await tx.saleRecord.create({ data: { ...f.a.scope, operatorUserId: f.owner.userId, recordNo, orderNo: recordNo, saleType: 'SALE', status: 'PENDING_PAYMENT', barcode: f.drink.barcode, productNameSnapshot: 'Cola', unitPrice: 1.2, quantity: 1, lineAmount: 1.2 } })
+    if (withCreationEvidence) await tx.operationLog.create({ data: { ...f.a.scope, userId: f.owner.userId,
+      actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: recordNo, status: 'SUCCESS', saleRecordId: row.id,
+      payloadSnapshot: { schemaVersion: 1, currencyCode: 'USD', creatorUserId: f.owner.userId,
+        totalAmount: row.lineAmount.toString(), lineIds: [row.id], lineSnapshots: [{
+          id: row.id, productId: row.productId, barcode: row.barcode, productNameSnapshot: row.productNameSnapshot,
+          specSnapshot: row.specSnapshot, quantity: row.quantity.toString(), sellingUnitType: row.sellingUnitType,
+          sellingQuantity: row.sellingQuantity?.toString() ?? null, sellingUnitNameSnapshot: row.sellingUnitNameSnapshot,
+          sellingConversionFactor: row.sellingConversionFactor, unitPrice: row.unitPrice.toString(), lineAmount: row.lineAmount.toString(),
+        }] } } })
     return recordNo
-  }
-  const toPay = await pending(), toCancel = await pending()
-  const paid = await r.call(r.handlers.legacyCheckout.POST, { headers: ownerAccount, params: { orderNo: toPay }, body: { paymentMethod: 'CASH' } })
+  })
+  const historical = await pending()
+  const refused = await r.call(r.handlers.legacyCheckout.POST, { headers: ownerAccount, params: { orderNo: historical }, body: { paymentMethod: 'CASH', displayedCurrency: 'USD' } })
+  assert.deepEqual([refused.status, refused.body.error], [409, 'ORIGINAL_CURRENCY_REVIEW_REQUIRED'])
+  assert.equal(await db.paymentIntent.count({ where: { orderNo: historical } }), 0)
+  assert.equal((await db.saleRecord.findFirstOrThrow({ where: { orderNo: historical } })).status, 'PENDING_PAYMENT')
+  assert.equal(await db.operationLog.count({ where: { targetId: historical, actionType: 'CLOUD_DEFER_CREATED' } }), 0)
+  const toPay = await pending(true), toCancel = await pending()
+  const paid = await r.call(r.handlers.legacyCheckout.POST, { headers: ownerAccount, params: { orderNo: toPay }, body: { paymentMethod: 'CASH', displayedCurrency: 'USD' } })
   assert.ok(paid.status >= 200 && paid.status < 300, JSON.stringify(paid))
   assert.equal((await db.saleRecord.findFirstOrThrow({ where: { orderNo: toPay } })).status, 'COMPLETED')
   const cancelled = await r.call(r.handlers.legacyCancel.POST, { headers: ownerAccount, params: { orderNo: toCancel }, body: {} })

@@ -1,3 +1,4 @@
+import { cloudDeferredRequest } from '@/lib/cloud-deferred-http'
 import { after, NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { lockOrderSettlement, orderRecordStore } from '@/lib/order-settlement-lock'
@@ -13,7 +14,7 @@ export async function POST(
   { params }: { params: Promise<{ paymentId: string }> },
 ) {
   const ctx = await getContext(req)
-  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
+  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT', mutationApplied: false }, { status: 401 })
 
   const { paymentId } = await params
 
@@ -22,7 +23,20 @@ export async function POST(
   })
 
   if (!pi) {
-    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    return NextResponse.json({ error: 'NOT_FOUND', mutationApplied: false }, { status: 404 })
+  }
+
+  const deferRows = await prisma.saleRecord.findMany({ where: { tenantId: pi.tenantId, orderNo: pi.orderNo },
+    select: { status: true, source: true, diningBatchId: true, offlineOrderId: true } })
+  const deferProof = await prisma.operationLog.findFirst({ where: { tenantId: pi.tenantId,
+    actionType: { in: ['CLOUD_DEFER_CREATED', 'CLOUD_DEFER_SETTLEMENT_STARTED'] }, targetType: 'SaleOrder', targetId: pi.orderNo, status: 'SUCCESS' } })
+  const ordinaryRow = (row: (typeof deferRows)[number]) =>
+    row.source === null && row.diningBatchId === null && row.offlineOrderId === null
+  // One potential ordinary-DEFER line requires validation of the WHOLE order;
+  // a mixed source, state or store must never fall through to legacy mutation.
+  if (deferProof || (deferRows.some(ordinaryRow) &&
+    (deferRows.some(row => row.status !== 'COMPLETED') || deferRows.some(row => !ordinaryRow(row))))) {
+    return cloudDeferredRequest(req, { action: 'confirm', orderNo: pi.orderNo, paymentId })
   }
 
   const result = await prisma.$transaction(async (tx) => {

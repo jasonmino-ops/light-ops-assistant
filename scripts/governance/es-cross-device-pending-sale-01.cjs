@@ -270,6 +270,9 @@ function verifyPinnedReconciliation({ text, parents, paths }) {
 
 function readCrossDevicePendingSaleSuccessor(root) {
   if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE'].some(key => process.env[key])) return null
+  if (existsSync(resolve(root, 'docs/change-gates/ES-CROSS-DEVICE-PENDING-SALE-01-MAIN-SUCCESSOR.json'))) {
+    return require('./es-cross-device-pending-sale-01-main.cjs').readAcceptedMainSuccessor(root)
+  }
   try {
     const runGit = (args, input) => execFileSync('git', ['--no-replace-objects', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', ...args], {
       cwd: root, stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, input, maxBuffer: 256 * 1024 * 1024,

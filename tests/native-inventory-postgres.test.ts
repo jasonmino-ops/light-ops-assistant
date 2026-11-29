@@ -1,3 +1,4 @@
+import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -82,6 +83,7 @@ test('native inventory posts receipts and sale transitions in isolated PostgreSQ
   await prisma.nativeInventoryStore.createMany({
     data: [store, peer, other].map((s) => ({ tenantId: s.tenantId, storeId: s.id, currencyCode: s.currencyCode, enabledAt: new Date() })),
   })
+  await activateIsolatedNativePilot(prisma, { tenantId: first.id, storeId: store.id })
 
   type Person = typeof owner
   const session = (person: Person, storeId: string) => signSession({
@@ -444,11 +446,21 @@ test('native inventory posts receipts and sale transitions in isolated PostgreSQ
     tenantId: first.id, storeId: peer.id, storeCode: peer.code, orderNo: randomUUID(),
     status: 'COMPLETED', paymentStatus: 'PAID', totalAmount: '0', itemsJson: JSON.stringify(freeLines),
   } })
-  assert.equal(await prisma.nativeInventoryMovement.count({ where: { originalId: freeOrder.id, type: 'CUSTOMER_SALE' } }), 2)
+  assert.equal(await prisma.nativeInventoryMovement.count({ where: { originalId: freeOrder.id, type: 'CUSTOMER_SALE' } }), 0, 'non-pilot peer does not post automatic sales')
   const peerBalance = await prisma.nativeInventoryItem.findUniqueOrThrow({
     where: { tenantId_storeId_id: { tenantId: first.id, storeId: peer.id, id: peerItem.id } },
   })
-  assert.equal(peerBalance.onHand.toString(), '-2e+308')
+  assert.equal(peerBalance.onHand.toString(), '0')
+  // Preserve the exact large-number automatic journal positive case on the
+  // only legally admitted pilot, using a fresh zero-stock item.
+  const hugeProduct = await prisma.product.create({ data: { tenantId: first.id, name: 'Huge free fixture', barcode: randomUUID(), sellPrice: 0, mainUnitName: 'piece' } })
+  const hugeItem = (await api('items', { body: { id: randomUUID(), productId: hugeProduct.id } })).data
+  const hugeLines = freeLines.map(line => ({ ...line, productId: hugeProduct.id }))
+  const hugeOrder = await prisma.customerOrder.create({ data: { tenantId: first.id, storeId: store.id,
+    storeCode: store.code, orderNo: randomUUID(), status: 'COMPLETED', paymentStatus: 'PAID',
+    totalAmount: '0', itemsJson: JSON.stringify(hugeLines) } })
+  assert.equal(await prisma.nativeInventoryMovement.count({ where: { originalId: hugeOrder.id, type: 'CUSTOMER_SALE' } }), 2)
+  assert.equal((await balance(hugeItem.id)).onHand.toString(), '-2e+308')
 
   assert.equal((await api('receivers', { body: { userId: receiver.id, enabled: false } })).status, 200)
   assert.equal((await api('receipts', { person: receiver })).status, 403)

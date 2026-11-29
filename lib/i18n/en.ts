@@ -1339,6 +1339,29 @@ const en = {
     addressPhoto: 'Location photo',
     addressPhotoAlt: 'Location photo',
   },
+  cloudDeferred: {
+    currencyReview: "Original order currency is unproven or differs from the current store currency. Review it before collecting payment.",
+    "title": "Pending payment holds",
+    "empty": "No eligible cloud holds",
+    "readFailed": "Could not read orders. Check the signed-in store and refresh.",
+    "unknown": "Outcome unknown. Reconcile the original order before collecting or submitting again.",
+    "moneyConfirm": "Confirm this payment was actually received and was not collected on another device.",
+    "cancelConfirm": "Cancel this unpaid original order?",
+    "recoverConfirm": "Recover only a proven not-printed FRONT receipt. Confirm no paper was produced.",
+    "recover": "Recover unprinted receipt",
+    "reconcile": "Check original order",
+    "resumeQr": "Resume original KHQR",
+    "UNPAID": "Unpaid",
+    "PAYMENT_PENDING": "KHQR pending",
+    "PAID": "Paid",
+    "CANCELLED": "Cancelled",
+    "printNOT_PAID": "Unpaid: no paid receipt",
+    "printQUEUED": "FRONT receipt queued. Check physical output.",
+    "printPRINTED": "Output reported. Check the physical receipt.",
+    "printNOT_CROSSED": "Original print definitely did not cross the effect boundary.",
+    "printUNKNOWN": "Print outcome unknown. Do not print again.",
+    "printREVIEW_REQUIRED": "Printing needs evidence review or restored availability."
+},
 } as const
 
 export default en

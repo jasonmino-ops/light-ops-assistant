@@ -1,3 +1,6 @@
+import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
@@ -31,11 +34,21 @@ test('desktop and phone inventory UI use actual HTTP routes and PostgreSQL', asy
     `
     assert.deepEqual(role, { rolsuper: false, rolbypassrls: false })
   }
+  const mobileDatabase = new URL(process.env.NATIVE_INVENTORY_MOBILE_TEST_DATABASE_URL ?? 'postgresql://invalid/invalid')
+  const mobileRuntime = new URL(process.env.NATIVE_INVENTORY_MOBILE_TEST_URL ?? 'http://invalid')
+  assert.ok(['127.0.0.1', 'localhost'].includes(mobileDatabase.hostname))
+  assert.ok(['127.0.0.1', 'localhost'].includes(mobileRuntime.hostname))
+  assert.match(mobileDatabase.pathname, /^\/native_inventory_test_[a-z0-9_]+$/)
+  assert.notEqual(mobileDatabase.pathname, db.pathname)
+  assert.notEqual(mobileRuntime.origin, runtime.origin)
   const browser = await chromium.launch()
   t.after(async () => { await browser.close(); await prisma.$disconnect() })
 
   for (const desktop of [true, false]) {
     await t.test(desktop ? 'desktop confirms once despite a lost response' : 'mobile receives, checks stock and views profit', async () => {
+      const runtime = desktop ? new URL(process.env.NATIVE_INVENTORY_UI_TEST_URL!) : mobileRuntime
+      const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: desktop ? db.href : mobileDatabase.href }) })
+      t.after(() => prisma.$disconnect())
       const tenant = await prisma.tenant.create({ data: { name: 'Inventory browser fixture' } })
       const store = await prisma.store.create({ data: { tenantId: tenant.id, code: randomUUID(), name: '测试门店', businessType: 'RETAIL' } })
       const telegramId = String(BigInt('0x' + randomUUID().replaceAll('-', '').slice(0, 12)))
@@ -46,6 +59,7 @@ test('desktop and phone inventory UI use actual HTTP routes and PostgreSQL', asy
       } })
       const scope = { tenantId: tenant.id, storeId: store.id }
       await prisma.nativeInventoryStore.create({ data: { ...scope, currencyCode: store.currencyCode, enabledAt: new Date() } })
+      await activateIsolatedNativePilot(prisma, scope)
       const terminal = desktop ? await prisma.desktopDevice.create({
         data: { ...scope, tokenHash: randomUUID(), installationIdHash: randomUUID(),
           tokenIssuedAt: new Date(), tokenExpiresAt: new Date(Date.now() + 600000) },

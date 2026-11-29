@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "results": [
+    "phone UI creates AUX DEFER; immediate checkout reaches shared payment; original FRONT queued; customer-display mirror completed",
+    "desktop original hold detail uses same settlement and FRONT; no cart restoration",
+    "production-mode dev-header forgery denied",
+    "cross-origin mutation denied",
+    "UNKNOWN nonterminal reconciliation and same-session remount preserve write lock"
+  ],
+  "physicalPrint": "NOT_PERFORMED",
+  "production": "NOT_ACCESSED"
+}

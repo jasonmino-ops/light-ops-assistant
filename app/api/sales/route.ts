@@ -292,6 +292,9 @@ async function handleDeferredSale(
     select: { id: true, tenantId: true, code: true, businessType: true, currencyCode: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 400 })
+  if (!inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode)) {
+    return NextResponse.json({ error: 'CURRENCY_MISMATCH', mutationApplied: false }, { status: 422 })
+  }
 
   let saleLines
   try {
@@ -319,6 +322,8 @@ async function handleDeferredSale(
       let totalAmount = 0
       let firstCreatedAt: Date | null = null
       let isFirst = true
+      const originalLines: Prisma.JsonObject[] = []
+      let originalTotal = new Prisma.Decimal(0)
 
       for (const line of saleLines) {
         totalAmount += line.lineAmount.toNumber()
@@ -345,7 +350,22 @@ async function handleDeferredSale(
         })
 
         if (!firstCreatedAt) firstCreatedAt = record.createdAt
+        originalTotal = originalTotal.add(record.lineAmount)
+        originalLines.push({ id: record.id, productId: record.productId, barcode: record.barcode,
+          productNameSnapshot: record.productNameSnapshot, specSnapshot: record.specSnapshot,
+          quantity: record.quantity.toString(), sellingUnitType: record.sellingUnitType,
+          sellingQuantity: record.sellingQuantity?.toString() ?? null,
+          sellingUnitNameSnapshot: record.sellingUnitNameSnapshot, sellingConversionFactor: record.sellingConversionFactor,
+          unitPrice: record.unitPrice.toString(), lineAmount: record.lineAmount.toString() })
       }
+      // Immutable creation evidence accompanies the original rows in this
+      // transaction. No current catalog value can later re-denominate a hold.
+      await tx.operationLog.create({ data: { tenantId: ctx.tenantId, storeId: ctx.storeId, userId: ctx.userId,
+        actionType: 'CLOUD_DEFER_CREATED', targetType: 'SaleOrder', targetId: orderNo, status: 'SUCCESS',
+        saleRecordId: originalLines[0].id as string, payloadSnapshot: { schemaVersion: 1,
+          currencyCode: inventoryDisplayedCurrency(body.displayedCurrency, store.currencyCode),
+          creatorUserId: ctx.userId, totalAmount: originalTotal.toString(),
+          lineIds: originalLines.map(line => line.id as string), lineSnapshots: originalLines } } })
 
       return { orderNo, totalAmount, itemCount: items.length, createdAt: firstCreatedAt!.toISOString() }
     })

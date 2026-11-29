@@ -1,0 +1,7 @@
+app/api/cashier/pending-orders/route.ts ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/api/orders/[orderNo]/cancel/route.ts BLOCKED absolute rule: app/api/orders reason: authorized content SHA-256 mismatch
+app/api/orders/[orderNo]/checkout/route.ts ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/api/sales/route.ts BLOCKED absolute rule: app/api/sales reason: path is not exactly authorized
+app/cashier/page.tsx ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+app/sale/page.tsx ALLOWED exception: ES-CROSS-DEVICE-PENDING-SALE-01 reason: ACTIVE exact-path exception PRIMARY for ES-CROSS-DEVICE-PENDING-SALE-01
+BLOCKED

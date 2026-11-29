@@ -1,0 +1,7 @@
+# Diamond original — read-only / human handoff
+
+SaleRecord cmx050wu1002508l5y304grfa; order S-20261128-ST883DC00C-0363; Diamond ST883DC00C; creator WB; AUX1=base30; USD15. Latest RO2026-11-28T11:04:19.690238Z (18:04 local): PENDING_PAYMENT, unchanged updatedAt08:17:47.833Z, PI=[], cloud jobs=[]. No agent mutation/collection/print.
+
+Founder subsequently reports actual cash/transfer was already received but not registered. This is bookkeeping of the original payment, not a new funds collection. Method and actual receipt time/physical paper are pending human clarification. Existing formal path: WB phone → Sales records →2026-11-28 → load more → exact full order → original collect/checkout. Choose only the actual method after checking bank/cash truth. Preserve actual receipt and system entry times separately. Unknown response means read original state before any further operation. Printing is separate: current production has no original V3 job for this order, and no direct print/ACK may be manufactured. Accounting result: not yet registered in latest read; physical printing result: unconfirmed. Candidate jobs and test screenshots are unrelated local fixtures.
+
+Historical physical funds receipt is not proven by a new ledger PAID transition. Diamond is excluded from automated tests. Until actual method/time and any prior paper are confirmed, do not invoke a new print-producing path for this incident. Existing formal original-order bookkeeping must be performed only by the authorized human; no result has been asserted.
