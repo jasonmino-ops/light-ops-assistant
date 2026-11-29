@@ -69,6 +69,20 @@ const ADMITTED_BASELINE_INPUTS = {
     "hash": "62ae179399eef710cbcfe66ab061e4a961ef6ae9cd612582618017eb36e8fbaa"
   }
 }
+const ACCEPTED_PREDECESSOR = 'eb093decba549b53464cfd253b7e7d205ce2084f'
+const ACCEPTED_PREDECESSOR_TREE = '6727ed0c4b7e9652295d590da501edf69d121942'
+const PREDECESSOR_MAIN = 'a4f69dc5cd37751e86b21ee083408dbeed7f8026'
+const RECONCILIATION = '82d170842acbd0e32a054de090408620869086aa'
+const EXACT_PRODUCTION = 'b7776e703a770ea78632d38ac652d0bad6e7379f'
+const EXACT_MAPPED_SOURCE = '0829858d04c0ea7a2528ab19fc74293a0d7df0ff'
+const EXACT_RECONCILIATION_TREE = 'c967439c539a3a5dda1e280e9ab789bcd3c5c2e2'
+const COMPATIBILITY_SCOPE_PATHS = [
+  'prisma/schema.prisma',
+  'prisma/migrations/20260531000000_customer_order_campaign/migration.sql',
+  'prisma/migrations/20260531000001_creator_commission/migration.sql',
+  'prisma/migrations/20260531000002_creator_dashboard_token/migration.sql',
+  'prisma/migrations/20260531000003_creator_preferred_lang/migration.sql',
+]
 const BRANCH = 'codex/es-cross-device-pending-sale-01'
 const BOOTSTRAP_RECORD = `docs/change-gates/${TASK}-FROZEN-SUCCESSOR.json`
 const SCOPE = `docs/change-gates/exceptions/${TASK}.json`
@@ -86,7 +100,7 @@ const CONTRACT = [
   'tests/v3-reprint-recovery.test.ts',
   'tests/browser-order-sync-static.test.ts',
   'tests/dine-in-m1-contract.test.ts',
-  'tests/native-inventory-currency-http.test.ts',
+  'tests/support/native-inventory-pilot-fixture.ts',
   'tests/support/native-inventory-payment-contract.cjs',
   'tests/support/cross-device-pending-sale-contract.cjs',
 ]
@@ -96,7 +110,7 @@ const PRODUCT_CORRECTIONS = {
   "lib/cloud-deferred-sale.ts": "ec2a7ac9a9f2f855fbee1e1869526e59493b10c4f94b1e1faffe100936eb9bce",
   "lib/cloud-deferred-http.ts": "215bc9ee2262320f423c7590827c176c5eb67a9820740f68d61c51d49206266a",
   "app/components/CloudDeferredSalesPanel.tsx": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8",
-  "app/api/sales/route.ts": "b6ae4bff9b3bbc5dccdd8a4ec5bc5dcc2856d6322f347411538f6f37babb4f80",
+  "app/api/sales/route.ts": "582e8152b7194e583be526515e77886594a81db028d5596834a637430d92f5d5",
   "lib/i18n/zh.ts": "bc62f9e27b4023e35984efedeea64e6a09bdede66fe9e0087f5a6c0b8ac07527",
   "lib/i18n/en.ts": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78",
   "lib/i18n/km.ts": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b",
@@ -108,7 +122,17 @@ const PRODUCT_CORRECTIONS = {
   "app/api/orders/[orderNo]/cancel/route.ts": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
   "app/components/OrderDetailSheet.tsx": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8",
   "tests/cloud-deferred-sale-postgres.test.ts": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
-  "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346"
+  "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346",
+  "prisma/schema.prisma": "41a795c2c0757fe56baf630dfc511fec1a651ffe99921dda4c6f4ee85c2f406b",
+  "prisma/migrations/20260531000000_customer_order_campaign/migration.sql": "01d249b304fdb2db962b6131a88e742079bf1c70d1466cf37dca62228c328722",
+  "prisma/migrations/20260531000001_creator_commission/migration.sql": "63a3ad9a77ee691de3a2bc9695bc7d790adbb7e07c1ebb55f44f40d3c4e8aa47",
+  "prisma/migrations/20260531000002_creator_dashboard_token/migration.sql": "b8513187edbcf69f0d114bae7b0241545acd2d0aaf94b3f016adb64e1c45d417",
+  "prisma/migrations/20260531000003_creator_preferred_lang/migration.sql": "453e5669efc59ed2b792df5002634676cb73f957ff66414281f9532234c39998",
+  "tests/dine-in-m1-db.test.ts": "1f140011fe53649771561b154ca317e781f7818972b8c48b1faf46e3ee55dae5",
+  "tests/native-inventory-browser.test.ts": "91983a71e6ede63973f427dde28d76ef874ab84dbe944c60ba34f36627ef5466",
+  "tests/native-inventory-currency-http.test.ts": "e32a2764d56c722f6c9f400ec68801b45afc5a776afff3b7b276b6e92fad07e4",
+  "tests/native-inventory-postgres.test.ts": "48f7a93591f2c2e86faa3a66226ed0df540a7040e58cd174bf315e8e9c05c4d8",
+  "tests/native-inventory-sales-rollout.test.ts": "31a6978797524af7ec179576c5812425165936e9b00f1502c91826ce577a02e2"
 }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const split = bytes => bytes.toString('utf8').split('\0').filter(Boolean)
@@ -194,6 +218,19 @@ function validateContractRecord(record, original, bootstrap) {
     original.taskId === TASK && bootstrap.taskId === TASK && bootstrap.approvalSource.candidate === SOURCE
 }
 
+
+function verifyPinnedReconciliation({ text, parents, paths }) {
+  try {
+    return parents(RECONCILIATION).join(' ') === `${PREDECESSOR_MAIN} ${EXACT_PRODUCTION}` &&
+      text('rev-parse', `${RECONCILIATION}^{tree}`) === EXACT_RECONCILIATION_TREE &&
+      text('rev-parse', `${PREDECESSOR_MAIN}^{tree}`) === EXACT_RECONCILIATION_TREE &&
+      paths(PREDECESSOR_MAIN, RECONCILIATION).length === 0 &&
+      text('rev-list', `${PREDECESSOR_MAIN}..${EXACT_PRODUCTION}`) === EXACT_PRODUCTION &&
+      text('rev-parse', `${EXACT_PRODUCTION}^{tree}`) === text('rev-parse', `${EXACT_MAPPED_SOURCE}^{tree}`) &&
+      text('merge-base', EXACT_MAPPED_SOURCE, PREDECESSOR_MAIN) === EXACT_MAPPED_SOURCE
+  } catch { return false }
+}
+
 function readCrossDevicePendingSaleSuccessor(root) {
   if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE'].some(key => process.env[key])) return null
   try {
@@ -221,6 +258,13 @@ function readCrossDevicePendingSaleSuccessor(root) {
       existsSync(resolve(root, text('rev-parse', '--git-path', 'info/attributes'))) ||
       text('config', '--name-only', '--list').split('\n').some(key => /^(filter\.|include(?:if)?\.|extensions\.partialclone$|remote\..+\.promisor$|diff\.|core\.attributesfile$)/i.test(key))) return null
     git('merge-base', '--is-ancestor', ADMITTED_BASELINE, trusted)
+    git('merge-base', '--is-ancestor', PREDECESSOR_MAIN, trusted)
+    git('merge-base', '--is-ancestor', ACCEPTED_PREDECESSOR, head)
+    if (text('rev-parse', `${ACCEPTED_PREDECESSOR}^{tree}`) !== ACCEPTED_PREDECESSOR_TREE) return null
+    git('merge-base', '--is-ancestor', RECONCILIATION, trusted)
+    if (!verifyPinnedReconciliation({ text, parents, paths })) return null
+    const acceptedHistory = new Set(text('rev-list', ACCEPTED_PREDECESSOR).split('\n').filter(Boolean))
+    const priorMainHistory = new Set(text('rev-list', PREDECESSOR_MAIN).split('\n').filter(Boolean))
     if (!same(paths(BOOTSTRAP, ADMITTED_BASELINE), Object.keys(ADMITTED_BASELINE_INPUTS))) return null
     for (const [path, wanted] of Object.entries(ADMITTED_BASELINE_INPUTS)) {
       if (!text('ls-tree', ADMITTED_BASELINE, '--', path).startsWith(wanted.mode + ' blob ') || sha(blob(ADMITTED_BASELINE, path)) !== wanted.hash) return null
@@ -241,14 +285,15 @@ function readCrossDevicePendingSaleSuccessor(root) {
     const preparation = verifyPreparationArtifacts({ git, text, blob, paths, preparation: record.preparationArtifacts })
     if (!preparation) return null
     git('merge-base', '--is-ancestor', preparation.commitSha, head)
-    const registrations = text('log', '--first-parent', '--diff-filter=A', '--format=%H', `${BOOTSTRAP}..${trusted}`, '--', RECORD).split('\n').filter(Boolean)
+    const registrations = text('log', '--first-parent', '--format=%H', `${RECONCILIATION}..${trusted}`, '--', RECORD).split('\n').filter(Boolean)
     if (registrations.length !== 1) return null
     const registration = registrations[0]
     git('merge-base', '--is-ancestor', registration, head)
     const registrationParents = parents(registration)
-    const registrationPaths = [...CONTRACT, RECORD, SCOPE, record.review.evidencePath]
+    const registrationPaths = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
+      'tests/support/native-inventory-pilot-fixture.ts', RECORD, SCOPE, record.review.evidencePath]
     const registrationEnvelope = new Set([registration])
-    if (![1, 2].includes(registrationParents.length) || !same(paths(registrationParents[0], registration), registrationPaths)) return null
+    if (![1, 2].includes(registrationParents.length) || registrationParents[0] !== RECONCILIATION || !same(paths(registrationParents[0], registration), registrationPaths)) return null
     if (registrationParents.length === 2) {
       const proposal = registrationParents[1]
       if (parents(proposal).join(' ') !== registrationParents[0] || paths(proposal, registration).length ||
@@ -259,15 +304,17 @@ function readCrossDevicePendingSaleSuccessor(root) {
     const scope = JSON.parse(blob(registration, SCOPE))
     const previousScope = JSON.parse(blob(BOOTSTRAP, SCOPE))
     if (scope.taskId !== TASK || scope.featureBranch !== BRANCH || scope.status !== 'ACTIVE' || scope.approvedBy !== 'Founder' ||
-      scope.baseOriginMainSha !== BASE || !same(scope.authorizedPaths, [...previousScope.authorizedPaths, 'app/api/sales/route.ts']) ||
+      scope.baseOriginMainSha !== BASE || !same(scope.authorizedPaths, [...previousScope.authorizedPaths, 'app/api/sales/route.ts', ...COMPATIBILITY_SCOPE_PATHS]) ||
       !isDeepStrictEqual(scope.authorizedPathSha256, { ...Object.fromEntries(previousScope.authorizedPaths.map(path =>
-        [path, PRODUCT_CORRECTIONS[path] ?? previousScope.authorizedPathSha256[path]])), 'app/api/sales/route.ts': PRODUCT_CORRECTIONS['app/api/sales/route.ts'] })) return null
+        [path, PRODUCT_CORRECTIONS[path] ?? previousScope.authorizedPathSha256[path]])), 'app/api/sales/route.ts': PRODUCT_CORRECTIONS['app/api/sales/route.ts'],
+        ...Object.fromEntries(COMPATIBILITY_SCOPE_PATHS.map(path => [path, PRODUCT_CORRECTIONS[path]])) })) return null
     if (!blob(registration, RECORD).equals(recordBytes) || sha(blob(registration, record.review.evidencePath)) !== record.review.evidenceSha256) return null
     for (const [path, hash] of Object.entries(record.contractPathsSha256)) if (sha(blob(registration, path)) !== hash) return null
     // A later main SHA is permitted only for an exact documentary advance
     // already sealed in this task's current approval, never a blanket prefix.
     for (const item of text('rev-list', '--parents', `${ADMITTED_BASELINE}..${trusted}`).split('\n').filter(Boolean)) {
       const [commit, parent] = item.split(' ')
+      if (priorMainHistory.has(commit) || commit === RECONCILIATION || commit === EXACT_PRODUCTION) continue
       if (!registrationEnvelope.has(commit) && paths(parent, commit).some(path =>
         !Object.hasOwn(record.approvedGovernanceAdvanceSha256, path) ||
         sha(blob(commit, path)) !== record.approvedGovernanceAdvanceSha256[path])) return null
@@ -293,7 +340,8 @@ function readCrossDevicePendingSaleSuccessor(root) {
     // source-predecessor/approved bytes may exist in HEAD precommit; index
     // and raw working inputs must equal the approved successor in full.
     const sourceTracked = split(git('ls-tree', '-r', '--name-only', '-z', SOURCE))
-    const required = new Set([...sourceTracked, ...CONTRACT, BOOTSTRAP_RECORD, SCOPE, RECORD, record.review.evidencePath, ...Object.keys(observedAdvance), ...Object.keys(ADMITTED_BASELINE_INPUTS)])
+    const predecessorPaths = new Set(split(git('ls-tree', '-r', '--name-only', '-z', ACCEPTED_PREDECESSOR)))
+    const required = new Set([...sourceTracked, ...CONTRACT.filter(path => predecessorPaths.has(path)), BOOTSTRAP_RECORD, SCOPE, RECORD, record.review.evidencePath, ...Object.keys(observedAdvance), ...Object.keys(ADMITTED_BASELINE_INPUTS)])
     for (const ref of ['HEAD', '']) {
       const entries = split(ref ? git('ls-tree', '-r', '-z', ref) : git('ls-files', '--stage', '-z')).map(entry => ref
         ? /^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/.exec(entry)
@@ -304,7 +352,7 @@ function readCrossDevicePendingSaleSuccessor(root) {
       for (const [, mode, objectId, path] of entries) {
         if (!expected.has(path) || listed.has(path) || mode !== expected.get(path).mode) return null
         listed.add(path)
-        const hash = objectHashes.get(objectId), wanted = expected.get(path), prior = sourceHashes.get(path)
+        const hash = objectHashes.get(objectId), wanted = expected.get(path), prior = predecessorPaths.has(path) ? sha(blob(ACCEPTED_PREDECESSOR, path)) : sourceHashes.get(path)
         if (hash !== wanted.hash && (!ref || !Object.hasOwn(approvedProduct, path) || hash !== prior)) return null
       }
       if ([...required].some(path => !listed.has(path)) || (!ref && [...expected.keys()].some(path => !listed.has(path)))) return null
@@ -320,7 +368,7 @@ function readCrossDevicePendingSaleSuccessor(root) {
     const approvedDelta = new Set([...paths(SOURCE, registration), ...Object.keys(approvedProduct), ...Object.keys(observedAdvance), ...Object.keys(preparation.pathsSha256)])
     for (const item of text('rev-list', '--parents', `${SOURCE}..${head}`).split('\n').filter(Boolean)) {
       const [commit, first] = item.split(' ')
-      if (inheritedBaselineHistory.has(commit)) continue // Exact reviewed inherited baseline, pinned above; not future main drift.
+      if (acceptedHistory.has(commit) || commit === RECONCILIATION || commit === EXACT_PRODUCTION) continue // Exact reviewed inherited baseline, pinned above; not future main drift.
       if (preparation.envelope.has(commit)) continue // already proven passive-only, exact immutable preparation history
       if (!first) return null
       for (const path of paths(first, commit)) {
@@ -347,4 +395,4 @@ function readCrossDevicePendingSaleSuccessor(root) {
   } catch { return null }
 }
 
-module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS }
+module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation }
