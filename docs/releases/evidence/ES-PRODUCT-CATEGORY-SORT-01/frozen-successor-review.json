@@ -1,0 +1,13 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "reviewer": "/root/release_gate_review",
+  "codeSha256": {
+    "scripts/governance/es-product-category-sort-01-successor.cjs": "a2de1479f088d89d82cea45a5ad9154e83625e3d035427483b5079a475f594c4",
+    "scripts/governance/es-product-category-sort-01-successor.test.cjs": "00647305df859e4bb0521dff56c7f0fa351900b8b7bd21d25ff53faed9f4806c",
+    "scripts/governance/es-cross-device-pending-sale-01-main.cjs": "b30660ff3d7694c23e77b26f43bc72bd2731fa8ba9ff027977c717130dd7073c"
+  },
+  "unitLogSha256": "ca6237137dae4b60be024a0de446c5a239814ecf958726faf3caca130fb68023",
+  "evidence": "Actual independent read-only review PASS of exact three code hashes. Legacy one-line task-record dispatch preserves all predecessor code and all five consumer assertions byte-for-byte. Fixed product3d/tree and nine paths, trusted-main-only six-path admission, complete HEAD/index/raw inventory and injected/hidden/mode/history rejection retained. Bounded registration/normal/reconciliation/terminal state machine exercised; terminal changes only the main release JSON four terminal fields with exact READY/FIELD_PENDING semantics, preserving original three authority/review/evidence blobs. Old and new negative unit tests11/11 PASS, no skips. No runtime/deploy/FIELD authority is produced. Actual trusted-main adoption and five-consumer recheck remain executor gates."
+}
