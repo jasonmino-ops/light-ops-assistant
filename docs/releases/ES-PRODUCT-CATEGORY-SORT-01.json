@@ -1,0 +1,71 @@
+{
+  "releaseId": "ES-PRODUCT-CATEGORY-SORT-01",
+  "taskIds": [
+    "ES-PRODUCT-CATEGORY-SORT-01"
+  ],
+  "releaseMode": "NORMAL",
+  "releaseSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "releaseTree": "818e0eacd908aec5f6aef4e237e055bf00b2fa21",
+  "sourceMainSha": "ff6c1ec4c22ffa4c1a9379f17a14fc3c02e04b05",
+  "baseProductionSha": "fec001110ca400285251818a05a53cf6430567f7",
+  "productCandidateSha": "3d7d01c94f7749dea3635063d867597b00e1fbba",
+  "control": "dd672b9bee4ef36bd5d11344c583b90f974ba2be",
+  "manifestSha256": "07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed",
+  "expiresAt": "2026-11-29T16:07:08Z",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "controllerSha256": {
+    ".github/release-validator/category-sort-normal.json": "07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed",
+    ".github/release-validator/category-sort-normal.mjs": "a3f94e36fc012b7c66ac612145e0a113c2a92e74fef51b3877b7f20855d6eedc",
+    ".github/release-validator/category-sort-normal.test.mjs": "6c8a92b98ac307e60c2aab00ed5a6a0dbf450ecd749fc173a2c853eeac7caec5",
+    ".github/workflows/selective-release-validator.yml": "dfed41b7a289d1a9c4d808e1da84a098172d28612cadd2c6ce44155b8c839e5d"
+  },
+  "controllerDigest": "fd88a3597207a9cd3a78134d91085d4981c7a648441ae9eebee815c19bb71dbc",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "acceptedProduct": "3d7d01c94f7749dea3635063d867597b00e1fbba",
+    "authority": "CURRENT_CHAT_RELEASE_APPROVED",
+    "timestampMeaning": "AGENT_OPERATIONAL_WINDOW_NOT_FOUNDER_SIGNATURE",
+    "recordedAt": "2026-11-29T14:52:08Z"
+  },
+  "signatureLifetimeSeconds": 4500,
+  "authorizationReceiptSha256": "fa8c65bce14aa90e4d6349f6ee11d3151e1645d7f93f43e90f612ae2da398924",
+  "reviewReceiptSha256": "5f53410c7ac3b40f6883e2d4bf8b144cc761d601ce7600695878f5a1deca7868",
+  "validationEvidenceSha256": "9521c9290db80636057ebaed7ac0e95f900eb229a64b806eb42d698330a04c73",
+  "core": {
+    "mode": "REUSED_BASELINE_PLUS_TARGETED_RELEASE",
+    "baselineExecuted": 105,
+    "targetedExpected": 22,
+    "targetedExecuted": 22,
+    "targetedPassed": 22,
+    "coverage": 106,
+    "failed": 0,
+    "skipped": 0
+  },
+  "integration": {
+    "expected": 28,
+    "originalExecuted": 28,
+    "newlyExecuted": 0,
+    "reused": 28,
+    "failed": 0,
+    "skipped": 0,
+    "mode": "REUSED_UNAFFECTED_DEPENDENCY_SCOPE"
+  },
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "migrationAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false,
+  "riskLevel": "L2_FOUNDER_DIRECTED",
+  "status": "RELEASE_READY_FIELD_PENDING",
+  "rollback": {
+    "sha": "fec001110ca400285251818a05a53cf6430567f7",
+    "deploymentId": "dpl_9bYd6D9R7avVXBW7HjpEeS45B9oM"
+  }
+}
