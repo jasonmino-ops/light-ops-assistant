@@ -5,7 +5,7 @@ const { test } = require('node:test')
 const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge } = require('./es-cross-device-pending-sale-01.cjs')
+const { validateContractRecord, readCrossDevicePendingSaleSuccessor, CONTRACT, TASK, PRODUCT_CORRECTIONS, RECORD, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge, verifyDetailCurrencySuccessor } = require('./es-cross-device-pending-sale-01.cjs')
 const { assertCloudDeferredAdapterContract, assertCloudDeferredServiceExclusions, assertCloudDeferredOutcomeLock, assertCloudDeferredServiceTransitions } = require('../../tests/support/cross-device-pending-sale-contract.cjs')
 const root = resolve(__dirname, '../..')
 const original = JSON.parse(readFileSync(resolve(root, 'docs/incidents/es-cross-device-pending-sale-01/SEALED-SOURCE-MANIFEST.json')))
@@ -203,4 +203,19 @@ test('initial feature governance inheritance proves exact parents, six paths and
   assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, parents: () => [ACCEPTED_PREDECESSOR, '0'.repeat(40)] }), false)
   assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, paths: (...args) => [...prove.paths(...args), 'lib/unauthorized.ts'] }), false)
   assert.equal(verifyInitialFeatureGovernanceMerge({ ...prove, blob: (ref, path) => ref.startsWith('13ed7a') ? Buffer.from('tampered') : prove.blob(ref, path) }), false)
+})
+
+
+test('detail checkout currency successor cannot change scope, payment policy or other source bindings', () => {
+  const before = fixture(), after = structuredClone(before)
+  before.productCorrectionsSha256['app/components/CheckoutSheet.tsx'] = 'a'.repeat(64)
+  before.productCorrectionsSha256['tests/cloud-deferred-sale/browser.mjs'] = 'a'.repeat(64)
+  after.contractPathsSha256['scripts/governance/es-cross-device-pending-sale-01.cjs'] = 'b'.repeat(64)
+  after.review.evidenceSha256 = 'b'.repeat(64)
+  assert.equal(verifyDetailCurrencySuccessor(before, after), true)
+  for (const mutate of [r => { r.scopeSuccessorSha256 = 'b'.repeat(64) }, r => { r.productCorrectionsSha256['lib/cloud-deferred-sale.ts'] = 'b'.repeat(64) },
+    r => { r.productCorrectionsSha256['app/components/CheckoutSheet.tsx'] = 'b'.repeat(64) },
+    r => { r.prohibitedActions.pop() }, r => { r.review.reviewer = 'self' }, r => { r.contractPathsSha256[CONTRACT[2]] = 'b'.repeat(64) }]) {
+    const bad = structuredClone(after); mutate(bad); assert.equal(verifyDetailCurrencySuccessor(before, bad), false)
+  }
 })

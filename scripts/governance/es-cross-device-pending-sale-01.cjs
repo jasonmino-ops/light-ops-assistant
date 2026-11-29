@@ -115,14 +115,14 @@ const PRODUCT_CORRECTIONS = {
   "lib/i18n/en.ts": "6a5b94c683f5e4005f5e11f67356eb8e34a3745c24070613a68f0fae17defc78",
   "lib/i18n/km.ts": "fd0410bbbae2e71520d3f879053d4e5ab013a3304010ca1fc26b489d0ef6e44b",
   "app/components/useCloudDeferredOutcomeLock.ts": "ed06af837492690d20027a2da2adb3c928b4dd5c01f09b93b722d14763607487",
-  "app/components/CheckoutSheet.tsx": "9bfe38d6bc405ad0d4f528036ce1e46aa50196ed7c3ead340d3c7ef90be79012",
+  "app/components/CheckoutSheet.tsx": "0e90b4c72f50d57e81bb6d35e6360de394e603ec9767d4d57c12a24100a15c43",
   "app/components/KhqrSheet.tsx": "f43d5c5fb769bae2b7a968fa554ac22cd2162c4421c374296a1ceaa5375867fc",
   "app/api/payments/[paymentId]/confirm/route.ts": "1c054260a47d231823faaa518fea5e72e6f3b681afc7896ada9a78f61e8778d8",
   "app/api/payments/[paymentId]/cancel/route.ts": "05bf730497e54e4c9d57f33c2bcc000bcec7cea72a93fbd6a5be38578b18dbe3",
   "app/api/orders/[orderNo]/cancel/route.ts": "594b59ca002a85dff644c547d3ab8b7449e99ac5a30afca7f81e350652457ee6",
   "app/components/OrderDetailSheet.tsx": "5d540b32ce1dc4d97c602cd5a6e721e36643bf5e94c30384f8e5496f1b62f1a8",
   "tests/cloud-deferred-sale-postgres.test.ts": "613e379b58e6ff54da50f8a7ca18b61b5884d183042c43735f46fcb133cf0e43",
-  "tests/cloud-deferred-sale/browser.mjs": "8aab7b3043a8f6140b32726ea0d3745ef309c927a2db26413fdb5644bc3b2346",
+  "tests/cloud-deferred-sale/browser.mjs": "1231b8874c1d4d53077f8217c067f0717399524336f3fef4e2f0e008c0a44a49",
   "prisma/schema.prisma": "41a795c2c0757fe56baf630dfc511fec1a651ffe99921dda4c6f4ee85c2f406b",
   "prisma/migrations/20260531000000_customer_order_campaign/migration.sql": "01d249b304fdb2db962b6131a88e742079bf1c70d1466cf37dca62228c328722",
   "prisma/migrations/20260531000001_creator_commission/migration.sql": "63a3ad9a77ee691de3a2bc9695bc7d790adbb7e07c1ebb55f44f40d3c4e8aa47",
@@ -192,11 +192,26 @@ function verifyPreparationArtifacts({ git, text, blob, paths, preparation }) {
 // The already-existing feature merge inherited only the exact initial Gov6.
 // Pin both parents and compare every inherited blob; arbitrary history is refused.
 function verifyInitialFeatureGovernanceMerge({ parents, paths, blob }) {
-  const tip = '13ed7a994f002995303a61aaa16f2015f69e7049', initial = 'cf0f094cf835c05fce8d31b90e368a699d33acd0'
   const allowed = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs',
     'tests/support/native-inventory-pilot-fixture.ts', RECORD, SCOPE, `docs/freezes/${TASK}-CONTRACT-REVIEW.md`]
-  return parents(tip).join(' ') === `${ACCEPTED_PREDECESSOR} ${initial}` &&
-    same(paths(ACCEPTED_PREDECESSOR, tip), allowed) && allowed.every(path => blob(tip, path).equals(blob(initial, path)))
+  const cases = [
+    ['13ed7a994f002995303a61aaa16f2015f69e7049', ACCEPTED_PREDECESSOR, 'cf0f094cf835c05fce8d31b90e368a699d33acd0', allowed],
+    ['caeb98aeffbf7e507736418f04897e3d9a584945', '13ed7a994f002995303a61aaa16f2015f69e7049', 'eb956652c60789b0e5381de33a9c4b1bdb1daacd', allowed.filter(path => path !== 'tests/support/native-inventory-pilot-fixture.ts')],
+  ]
+  return cases.every(([tip, base, registration, files]) => parents(tip).join(' ') === `${base} ${registration}` &&
+    same(paths(base, tip), files) && files.every(path => blob(tip, path).equals(blob(registration, path))))
+}
+
+// A separately reviewed compatibility repair changes only these two product
+// bindings, the verifier/tests and review digest. Scope/payment policy is fixed.
+function verifyDetailCurrencySuccessor(before, after) {
+  const product = ['app/components/CheckoutSheet.tsx', 'tests/cloud-deferred-sale/browser.mjs']
+  const expected = { ...before,
+    productCorrectionsSha256: { ...before.productCorrectionsSha256, ...Object.fromEntries(product.map(path => [path, PRODUCT_CORRECTIONS[path]])) },
+    contractPathsSha256: { ...before.contractPathsSha256, [VERIFIER]: after.contractPathsSha256[VERIFIER],
+      ['scripts/governance/es-cross-device-pending-sale-01.test.cjs']: after.contractPathsSha256['scripts/governance/es-cross-device-pending-sale-01.test.cjs'] },
+    review: { ...before.review, evidenceSha256: after.review.evidenceSha256 } }
+  return isDeepStrictEqual(after, expected)
 }
 
 // Exactly one correction of the initial registration: add the missing Scope
@@ -308,8 +323,12 @@ function readCrossDevicePendingSaleSuccessor(root) {
     if (!preparation) return null
     git('merge-base', '--is-ancestor', preparation.commitSha, head)
     const registrations = text('log', '--first-parent', '--format=%H', `${RECONCILIATION}..${trusted}`, '--', RECORD).split('\n').filter(Boolean)
-    if (registrations.length !== 2 || registrations[1] !== 'cf0f094cf835c05fce8d31b90e368a699d33acd0') return null
-    const initialRegistration = registrations[1]
+    if (registrations.length !== 3 || registrations[1] !== 'eb956652c60789b0e5381de33a9c4b1bdb1daacd' || registrations[2] !== 'cf0f094cf835c05fce8d31b90e368a699d33acd0') return null
+    const metadataRegistration = registrations[1]
+    const metadataRecordBytes = blob(metadataRegistration, RECORD)
+    if (sha(metadataRecordBytes) !== '31b96296d72d19b1899703f14aa3c6db8061478819c3058087ba37476ac737c0') return null
+    const metadataRecord = JSON.parse(metadataRecordBytes)
+    const initialRegistration = registrations[2]
     const initialRecordBytes = blob(initialRegistration, RECORD)
     if (sha(initialRecordBytes) !== 'ab6eccf9ca0a8051e70210f25f3cf4854905ff2183077d933da679492e8fb21d') return null
     const initialRecord = JSON.parse(initialRecordBytes)
@@ -319,7 +338,8 @@ function readCrossDevicePendingSaleSuccessor(root) {
       'tests/support/native-inventory-pilot-fixture.ts', RECORD, SCOPE, record.review.evidencePath]
     const registrationPaths = [VERIFIER, 'scripts/governance/es-cross-device-pending-sale-01.test.cjs', RECORD, SCOPE, record.review.evidencePath]
     const registrationEnvelope = new Set()
-    for (const [tip, base, allowed] of [[initialRegistration, RECONCILIATION, initialPaths], [registration, initialRegistration, registrationPaths]]) {
+    for (const [tip, base, allowed] of [[initialRegistration, RECONCILIATION, initialPaths], [metadataRegistration, initialRegistration, registrationPaths],
+      [registration, metadataRegistration, registrationPaths.filter(path => path !== SCOPE)]]) {
       const ps = parents(tip)
       if (![1, 2].includes(ps.length) || ps[0] !== base || !same(paths(base, tip), allowed)) return null
       registrationEnvelope.add(tip)
@@ -332,7 +352,10 @@ function readCrossDevicePendingSaleSuccessor(root) {
     if (sha(blob(initialRegistration, SCOPE)) !== initialRecord.scopeSuccessorSha256 ||
       sha(blob(initialRegistration, initialRecord.review.evidencePath)) !== initialRecord.review.evidenceSha256) return null
     for (const [path, hash] of Object.entries(initialRecord.contractPathsSha256)) if (sha(blob(initialRegistration, path)) !== hash) return null
-    if (!verifyScopeMetadataCorrection(initialRecord, record, JSON.parse(blob(initialRegistration, SCOPE)), JSON.parse(blob(registration, SCOPE)))) return null
+    if (!verifyScopeMetadataCorrection(initialRecord, metadataRecord, JSON.parse(blob(initialRegistration, SCOPE)), JSON.parse(blob(metadataRegistration, SCOPE)))) return null
+    if (!verifyDetailCurrencySuccessor(metadataRecord, record) || !blob(metadataRegistration, SCOPE).equals(blob(registration, SCOPE))) return null
+    for (const [path, hash] of Object.entries(metadataRecord.contractPathsSha256)) if (sha(blob(metadataRegistration, path)) !== hash) return null
+    if (sha(blob(metadataRegistration, metadataRecord.review.evidencePath)) !== metadataRecord.review.evidenceSha256) return null
     if (sha(blob(registration, SCOPE)) !== record.scopeSuccessorSha256) return null
     const scope = JSON.parse(blob(registration, SCOPE))
     const previousScope = JSON.parse(blob(BOOTSTRAP, SCOPE))
@@ -403,7 +426,7 @@ function readCrossDevicePendingSaleSuccessor(root) {
     for (const item of text('rev-list', '--parents', `${SOURCE}..${head}`).split('\n').filter(Boolean)) {
       const [commit, first] = item.split(' ')
       if (acceptedHistory.has(commit) || commit === RECONCILIATION || commit === EXACT_PRODUCTION) continue // Exact reviewed inherited baseline, pinned above; not future main drift.
-      if (registrationEnvelope.has(commit) || commit === '13ed7a994f002995303a61aaa16f2015f69e7049') continue // exact historical governance envelopes proven above
+      if (registrationEnvelope.has(commit) || ['13ed7a994f002995303a61aaa16f2015f69e7049', 'caeb98aeffbf7e507736418f04897e3d9a584945'].includes(commit)) continue // exact historical governance envelopes proven above
       if (preparation.envelope.has(commit)) continue // already proven passive-only, exact immutable preparation history
       if (!first) return null
       for (const path of paths(first, commit)) {
@@ -430,4 +453,4 @@ function readCrossDevicePendingSaleSuccessor(root) {
   } catch { return null }
 }
 
-module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge }
+module.exports = { readCrossDevicePendingSaleSuccessor, validateContractRecord, TASK, CONTRACT, RECORD, PRODUCT_CORRECTIONS, validPreparation, verifyPreparationArtifacts, parseBlobBatch, ADMITTED_BASELINE, ADMITTED_BASELINE_INPUTS, ACCEPTED_PREDECESSOR, RECONCILIATION, PREDECESSOR_MAIN, EXACT_PRODUCTION, verifyPinnedReconciliation, verifyScopeMetadataCorrection, verifyInitialFeatureGovernanceMerge, verifyDetailCurrencySuccessor }
