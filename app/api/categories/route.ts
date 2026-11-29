@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
+import {
+  nextCategorySortOrder,
+  parseReorderInput,
+  reorderCategorySiblings,
+  type CategoryOrderDb,
+} from '@/lib/product-category-order'
 
 /**
  * GET /api/categories
@@ -15,17 +21,27 @@ import { getContext } from '@/lib/context'
  *
  * DELETE /api/categories?id=xxx — OWNER only
  * 删除空分类。分类下有商品或子分类时拒绝。
+ *
+ * PUT /api/categories — OWNER only
+ * 调整同一级分类的显示顺序。Body: { parentId: string | null, orderedIds: string[] }
+ * orderedIds 必须恰好是该级当前全部分类；返回最新的全部分类列表。
  */
+
+const categoryOrderDb = prisma as unknown as CategoryOrderDb
+
+async function listCategories(tenantId: string) {
+  return prisma.productCategory.findMany({
+    where: { tenantId },
+    select: { id: true, name: true, parentId: true, sortOrder: true },
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+  })
+}
 
 export async function GET(req: NextRequest) {
   const ctx = await getContext(req)
   if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
 
-  const cats = await prisma.productCategory.findMany({
-    where: { tenantId: ctx.tenantId },
-    select: { id: true, name: true, parentId: true, sortOrder: true },
-    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-  })
+  const cats = await listCategories(ctx.tenantId)
 
   return NextResponse.json(cats)
 }
@@ -68,8 +84,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // 新分类排在同级末尾，不打乱老板已调整好的顺序
+  const sortOrder = await nextCategorySortOrder(categoryOrderDb, ctx.tenantId, parentId)
   const created = await prisma.productCategory.create({
-    data: { tenantId: ctx.tenantId, name, parentId },
+    data: { tenantId: ctx.tenantId, name, parentId, sortOrder },
   })
 
   return NextResponse.json(
@@ -134,9 +152,15 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
+  // 换了上级分类时排到新上级的末尾；只改名称时保持原位置
+  const parentChanged = (current.parentId ?? null) !== parentId
+  const sortOrder = parentChanged
+    ? await nextCategorySortOrder(categoryOrderDb, ctx.tenantId, parentId, id)
+    : undefined
+
   const updated = await prisma.productCategory.update({
     where: { id },
-    data: { name, parentId },
+    data: { name, parentId, ...(sortOrder === undefined ? {} : { sortOrder }) },
     select: { id: true, name: true, parentId: true, sortOrder: true },
   })
 
@@ -175,4 +199,34 @@ export async function DELETE(req: NextRequest) {
 
   await prisma.productCategory.delete({ where: { id } })
   return NextResponse.json({ ok: true, id })
+}
+
+export async function PUT(req: NextRequest) {
+  const ctx = await getContext(req)
+  if (!ctx) return NextResponse.json({ error: 'MISSING_CONTEXT' }, { status: 401 })
+  if (ctx.role !== 'OWNER') {
+    return NextResponse.json({ error: 'FORBIDDEN', message: '只有老板可以管理分类' }, { status: 403 })
+  }
+
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 })
+  }
+
+  const parsed = parseReorderInput(body)
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error, message: parsed.message }, { status: 400 })
+  }
+
+  const result = await reorderCategorySiblings(categoryOrderDb, ctx.tenantId, parsed.value)
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error, message: result.message, categories: await listCategories(ctx.tenantId) },
+      { status: 409 },
+    )
+  }
+
+  return NextResponse.json({ ok: true, categories: await listCategories(ctx.tenantId) })
 }
