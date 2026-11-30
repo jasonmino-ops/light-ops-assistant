@@ -50,13 +50,15 @@ export class V3PrintJobClient {
           return this.invalidReceiveResponse(response.status)
         }
         const delivered = { ...base, payloadKind: 'RAW_BYTES' as const, payload: new Uint8Array(payload) }
-        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED', source: delivered.source, role: delivered.role })
+        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED',
+          printJobId: delivered.printJobId, batchId: batch.id, source: delivered.source, role: delivered.role })
         return { ok: true, job: delivered }
       }
       if (intent.payloadKind === 'NETWORK_REQUEST' && intent.networkRequest && typeof intent.networkRequest === 'object' &&
         createHash('sha256').update(JSON.stringify(intent.networkRequest)).digest('hex') === intent.payloadHash) {
         const delivered = { ...base, payloadKind: 'NETWORK_REQUEST' as const, networkRequest: intent.networkRequest }
-        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED', source: delivered.source, role: delivered.role })
+        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED',
+          printJobId: delivered.printJobId, batchId: batch.id, source: delivered.source, role: delivered.role })
         return { ok: true, job: delivered }
       }
       return this.invalidReceiveResponse(response.status)
@@ -101,11 +103,20 @@ export class V3PrintJobClient {
         headers: { Accept: 'application/json', Authorization: `Bearer ${this.token}` },
       })
       const body = record(await response.json().catch(() => null))
-      return response.ok && body?.ok === true && typeof body.proof === 'string' &&
-        /^v3orp1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/.test(body.proof)
-        ? body.proof
-        : null
+      if (!response.ok) {
+        logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
+          category: 'HTTP', code: safeCode(body?.error, 'V3_OPERATOR_PROOF_HTTP_ERROR'), httpStatus: response.status })
+        return null
+      }
+      if (body?.ok === true && typeof body.proof === 'string' && /^v3orp1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/.test(body.proof)) {
+        return body.proof
+      }
+      logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
+        category: 'PROTOCOL', code: 'V3_OPERATOR_PROOF_INVALID_RESPONSE', httpStatus: response.status })
+      return null
     } catch {
+      logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
+        category: 'NETWORK', code: 'V3_OPERATOR_PROOF_NETWORK_ERROR' })
       return null
     }
   }
