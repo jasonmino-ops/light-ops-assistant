@@ -423,6 +423,18 @@ export function inspectFrozenBoundary(options = {}) {
 async function runPolicy(options) {
   // This exact internal successor does not alter Phase 1 or write/verify.
   const requestedVersion = (await readJson(join(desktopDir, 'package.json'))).version
+  if (requestedVersion === '0.3.0-rc.7') {
+    // Earlier exact-RC fixtures intentionally omit later handlers. Refuse
+    // that unsupported version without falling back to a different policy.
+    try {
+      await access(join(scriptDir, 'rc7-foundation-policy.mjs'))
+    } catch (error) {
+      if (error?.code === 'ENOENT') throw new Error(`unsupported prerelease channel for Desktop version ${requestedVersion}`)
+      throw error
+    }
+    const { runRc7FoundationPolicy } = await import('./rc7-foundation-policy.mjs')
+    return runRc7FoundationPolicy(repoRoot, options)
+  }
   if (requestedVersion === '0.3.0-rc.1') {
     const { runRc1FoundationPolicy } = await import('./rc1-foundation-policy.mjs')
     return runRc1FoundationPolicy(repoRoot, options)
