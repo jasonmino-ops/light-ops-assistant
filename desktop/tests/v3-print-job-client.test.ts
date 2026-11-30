@@ -150,4 +150,22 @@ describe('V3PrintJobClient operator recovery proof', () => {
       orderNo: 'ORDER-1', originalJobId: `network:${'a'.repeat(64)}`, role: 'FRONT',
     })).resolves.toBeNull()
   })
+
+  it.each(['HTTP', 'PROTOCOL', 'NETWORK'] as const)('diagnoses %s proof unavailability without changing null semantics or logging secrets', async (category) => {
+    const info = vi.spyOn(logger, 'info').mockImplementation(() => undefined)
+    const client = new V3PrintJobClient('https://example.test', 'credential-value', async () => {
+      if (category === 'NETWORK') throw new Error('private-network-detail')
+      return new Response(JSON.stringify(category === 'HTTP'
+        ? { ok: false, error: 'V3_OPERATOR_RECOVERY_NOT_PROVABLE', detail: 'private-business-detail' }
+        : { ok: true, proof: 'unsigned-private-value' }), { status: category === 'HTTP' ? 409 : 200 })
+    })
+    try {
+      await expect(client.readOperatorRecoveryProof({ orderNo: 'ORDER-1', originalJobId: `network:${'a'.repeat(64)}`, role: 'FRONT' })).resolves.toBeNull()
+      expect(info).toHaveBeenCalledWith('v3-print-jobs.recovery-proof-unavailable', expect.objectContaining({ category }))
+      const logged = JSON.stringify(info.mock.calls)
+      for (const sensitive of ['credential-value', 'private-network-detail', 'private-business-detail', 'unsigned-private-value']) {
+        expect(logged).not.toContain(sensitive)
+      }
+    } finally { info.mockRestore() }
+  })
 })

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "INTEGRATION",
-  "expectedCount": 30,
+  "expectedCount": 31,
   "tests": [
     {
       "file": "tests/native-inventory-control.test.ts",
@@ -212,6 +212,13 @@
       "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
       "dependencyType": "POSTGRES",
       "evidence": "tests/tablet-order-migration.test.ts:1"
+    },
+    {
+      "file": "tests/print-reprint-incident.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Real Chromium/html2canvas synthetic historical receipt completeness and truthful operator print labels, no database or printer access.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/print-reprint-incident.test.ts"
     }
   ]
 }

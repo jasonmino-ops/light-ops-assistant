@@ -1,0 +1,295 @@
+▶ exact tablet successor synthetic Git modes and full fail-closed trust boundaries
+  ✖ REGISTERED_BASE keeps unchanged 106-file manifest and excludes new product test (1128.58825ms)
+  ✔ revoked, expired or unapproved modes and invented runtime claims are rejected (0.30275ms)
+  ✖ registration remains historical after expiry but an unmerged integration gets no new expired permission (2209.083166ms)
+  ✖ REGISTERED_PRODUCT verifies complete tree and returns actual Scope comparison paths (1158.704292ms)
+  ✖ local record and tag cannot replace trusted main registration (1339.129334ms)
+  ✖ dirty bytes, staged blob, executable mode, symlink and ignored extra source fail (0.155708ms)
+  ✖ hidden index bit, attributes, foreign branch and foreign Git env fail (8.549792ms)
+  ✖ unapproved main drift and altered trusted review cannot pass (2690.252958ms)
+  ✖ fixture survives the final receipt overlay and rejects committed signed-file executable mode (637.722542ms)
+  ✔ product preparatory receipt and registration record cannot acquire executable mode (4982.055292ms)
+  ✖ ADMITTED_MAIN requires exact normal product merge and explicit CLOSED Scope successor (1356.472833ms)
+  ✖ admitted exact history stays valid after registration and admission authorization expiry (1118.324667ms)
+  ✖ enumerated normal release registration, exact release branch, reconciliation and terminal remain fail closed (0.272875ms)
+✖ exact tablet successor synthetic Git modes and full fail-closed trust boundaries (18957.672209ms)
+✖ registration window is not an implicit product-main write grant or a later independent merge deadline (3648.081416ms)
+✔ record schema rejects placeholders, missing paths, reused pre-product authority and extra capabilities (0.129167ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 3
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22610.433
+
+✖ failing tests:
+
+test at tests/tablet-order-successor.test.cjs:40:11
+✖ REGISTERED_BASE keeps unchanged 106-file manifest and excludes new product test (1128.58825ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(r)
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:40:118)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:40:11)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:43:11
+✖ registration remains historical after expiry but an unmerged integration gets no new expired permission (2209.083166ms)
+  AssertionError [ERR_ASSERTION]: completed trusted registration is permanent history
+  + actual - expected
+  
+  + undefined
+  - 'REGISTERED_BASE'
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:45:120)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:43:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'REGISTERED_BASE',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:48:11
+✖ REGISTERED_PRODUCT verifies complete tree and returns actual Scope comparison paths (1158.704292ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(r)
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:48:122)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:48:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:49:11
+✖ local record and tag cannot replace trusted main registration (1339.129334ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(read())
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:49:287)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:49:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:50:11
+✖ dirty bytes, staged blob, executable mode, symlink and ignored extra source fail (0.155708ms)
+  Error: ENOENT: no such file or directory, open '/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/tablet-successor-FHTx7G/lib/tablet/acceptance.ts'
+      at Object.openSync (node:fs:560:18)
+      at readFileSync (node:fs:444:35)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:51:71)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:50:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/tablet-successor-FHTx7G/lib/tablet/acceptance.ts'
+  }
+
+test at tests/tablet-order-successor.test.cjs:55:11
+✖ hidden index bit, attributes, foreign branch and foreign Git env fail (8.549792ms)
+  Error: Command failed: git -c core.hooksPath=/dev/null update-index --assume-unchanged app/api/tablet-staff/devices/[id]/actions/route.ts
+  fatal: Unable to mark file app/api/tablet-staff/devices/[id]/actions/route.ts
+  
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:925:11)
+      at execFileSync (node:child_process:961:15)
+      at git (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:12:35)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:56:33)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20) {
+    status: 128,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 66 61 74 61 6c 3a 20 55 6e 61 62 6c 65 20 74 6f 20 6d 61 72 6b 20 66 69 6c 65 20 61 70 70 2f 61 70 69 2f 74 61 62 6c 65 74 2d 73 74 61 66 66 2f 64 65 ... 28 more bytes> ],
+    pid: 67074,
+    stdout: <Buffer >,
+    stderr: <Buffer 66 61 74 61 6c 3a 20 55 6e 61 62 6c 65 20 74 6f 20 6d 61 72 6b 20 66 69 6c 65 20 61 70 70 2f 61 70 69 2f 74 61 62 6c 65 74 2d 73 74 61 66 66 2f 64 65 ... 28 more bytes>
+  }
+
+test at tests/tablet-order-successor.test.cjs:59:11
+✖ unapproved main drift and altered trusted review cannot pass (2690.252958ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(read())
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:61:168)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:59:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:63:11
+✖ fixture survives the final receipt overlay and rejects committed signed-file executable mode (637.722542ms)
+  Error: ENOENT: no such file or directory, open '/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/tablet-successor-FHTx7G/app/api/tablet-staff/devices/[id]/actions/route.ts'
+      at Object.openSync (node:fs:560:18)
+      at readFileSync (node:fs:444:35)
+      at fixture (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:20:48)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:63:130)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:63:11)
+      at async Test.run (node:internal/test_runner/test:1125:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/tablet-successor-FHTx7G/app/api/tablet-staff/devices/[id]/actions/route.ts'
+  }
+
+test at tests/tablet-order-successor.test.cjs:65:11
+✖ ADMITTED_MAIN requires exact normal product merge and explicit CLOSED Scope successor (1356.472833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'MERGED_PENDING_SCOPE_CLOSURE'
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:66:190)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:65:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'MERGED_PENDING_SCOPE_CLOSURE',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:69:11
+✖ admitted exact history stays valid after registration and admission authorization expiry (1118.324667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'ADMITTED_MAIN'
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:71:15)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:69:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'ADMITTED_MAIN',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:73:11
+✖ enumerated normal release registration, exact release branch, reconciliation and terminal remain fail closed (0.272875ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(closed)
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:74:26)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:73:11)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/tablet-order-successor.test.cjs:98:1
+✖ registration window is not an implicit product-main write grant or a later independent merge deadline (3648.081416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'MERGED_PENDING_SCOPE_CLOSURE'
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-successor.test.cjs:104:84)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'MERGED_PENDING_SCOPE_CLOSURE',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,43 @@
+{
+  "source": "4b7c7f209c45814f51e3a8dc41e7865446ef97f5",
+  "trustedMain": "3213c681744c4855c76b7bbbd6beb667862bf3fc",
+  "checks": [
+    {
+      "path": "tests/cashier-realtime-integration.test.ts",
+      "exit": 1,
+      "log": "cashier-realtime-integration.test.ts.log",
+      "sha256": "2075216970b69016a88ac97098827bd724f2b2a320c5d054a0dfb800f72f8696"
+    },
+    {
+      "path": "tests/dine-in-m1-contract.test.ts",
+      "exit": 1,
+      "log": "dine-in-m1-contract.test.ts.log",
+      "sha256": "94cf21ed720af550827e35eab8be8d7b723a3ed2d783b7a9290081b37fa695dd"
+    },
+    {
+      "path": "tests/es-tray-device-print-contract.test.ts",
+      "exit": 1,
+      "log": "es-tray-device-print-contract.test.ts.log",
+      "sha256": "ee0d56d54fd7309e7cd6ec8b3ef85fc0414e077c59d037d59dc8a2aab0294cdc"
+    },
+    {
+      "path": "tests/v3-reprint-recovery.test.ts",
+      "exit": 1,
+      "log": "v3-reprint-recovery.test.ts.log",
+      "sha256": "a4633300699e4ce7ef3e4ec576167b3be04f13544ede165ca84c03dc97693c27"
+    },
+    {
+      "path": "tests/tablet-order-document.test.ts",
+      "exit": 1,
+      "log": "tablet-order-document.test.ts.log",
+      "sha256": "6609e8c59917a70aad5df3ba6fd9ab5e7581c4b2eb3cee68a7843c91c63bcc86"
+    },
+    {
+      "path": "tests/tablet-order-successor.test.cjs",
+      "exit": 1,
+      "log": "tablet-order-successor.test.cjs.log",
+      "sha256": "dce5ff71d1666ccfd144a7f23b011acbd32de03d18a95a0655c48eb0b8a5b240"
+    }
+  ],
+  "notFullCoreRerun": true
+}

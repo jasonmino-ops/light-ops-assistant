@@ -1,0 +1,17 @@
+E-Shop Release Lineage Gate
+Production SHA:
+MISSING
+origin/main:
+UNKNOWN
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+UNKNOWN
+Working tree:
+UNKNOWN
+Safe Development Base:
+NO
+RESULT:
+BLOCKED
+REASON:
+MISSING_PRODUCTION_SHA
