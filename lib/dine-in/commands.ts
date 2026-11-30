@@ -866,6 +866,8 @@ function orderItems(value: unknown): OrderItem[] {
   return items
 }
 
+export const TABLET_CHECKPOINT_PROTOCOL = 1 as const
+
 export type BatchResult = { batchId: string; seq: number; replayed: boolean; meal: DiningMealView }
 
 async function replayBatch(tx: Tx, meal: MealRow, kind: BatchRow['kind'], requestKey: string, digest: string) {
@@ -886,8 +888,10 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
   requestKey: unknown
   items: unknown
   newBusinessBlockers?: readonly string[]
+  beforeCommit?: (tx: Tx, context: { mealId: string; tableId: string; batchId: string; seq: number; unpaidAmount: string }) => Promise<void>
 }): Promise<BatchResult> {
   const requestKey = requireRequestKey(input.requestKey)
+  if (requestKey.startsWith('tablet.') && !input.beforeCommit) throw new DiningCommandError('REQUEST_KEY_REQUIRED', 400)
   const items = orderItems(input.items)
   const digest = requestDigest({ items })
 
@@ -959,7 +963,9 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
       include: { table: true },
     })
     await audit(tx, scope, actor, { actionType: 'DINE_IN_ORDER', targetType: 'DiningBatch', targetId: batch.id, requestId: requestKey, payload: { mealId: meal.id, seq, lineCount: items.length, billNo } })
-    return { batchId: batch.id, seq, replayed: false, meal: await buildView(tx, scope, updated) }
+    const view = await buildView(tx, scope, updated)
+    await input.beforeCommit?.(tx, { mealId: meal.id, tableId: meal.tableId, batchId: batch.id, seq, unpaidAmount: view.unpaidAmount })
+    return { batchId: batch.id, seq, replayed: false, meal: view }
   })
 }
 
