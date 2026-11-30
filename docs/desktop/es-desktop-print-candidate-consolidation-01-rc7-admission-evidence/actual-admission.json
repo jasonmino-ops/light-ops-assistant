@@ -1,0 +1,79 @@
+{
+  "result": "PASS",
+  "mode": "INTERNAL TEST ONLY",
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "version": "0.3.0-rc.7",
+  "productCommit": "b3800d35fe70f3c89fdebbd63da0a9751e717a8a",
+  "productSourceCommit": "38789247ff22f2817a3c7d8893019321d59ff58a",
+  "sourceCommit": "4131a3a38af293841a075898f0a3a601ccd92533",
+  "trustedMain": "95b6d8ff119b02e980f0a6ee1b71abc34d70fdd0",
+  "approvalPayloadSha256": "1e09005c5b97bc1d158e3c960cb1fd944d4e3f4cce25b7368fa10f66b2146e1b",
+  "signingStatus": "unsigned-test-only",
+  "published": false,
+  "releaseReady": false,
+  "installerGenerated": false,
+  "addonRebuilt": false,
+  "addonInstallerSha256": "a202125706ecf99b90e9b6921db77d0dba6c6ef1d47db30dc04f489517cdc5b7",
+  "frozenBoundary": [
+    {
+      "label": "06A Cloud Activation Contract",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "ActivationRuntime",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "CredentialStore",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "main startup gate",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "WindowManager",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Runtime Core",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Provider Contract",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Prisma",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Payment",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Printer",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "Scanner",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    },
+    {
+      "label": "cashier/customer/mobile business",
+      "status": "PASS",
+      "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+    }
+  ]
+}
