@@ -154,8 +154,8 @@
     "tests/tablet-order-ui.spec.ts": null
   },
   "governancePathsSha256": {
-    "docs/releases/evidence/ES-TABLET-ORDER-01/frozen-successor-authorization.md": "57afade6e874d752dc8a74feba079eb4989e08c1227778def0e551ce0758d98f",
-    "docs/releases/evidence/ES-TABLET-ORDER-01/frozen-successor-review.json": "addb0713f0f34996dfa9e900d71c47b195e2d36c1f6a35d1b7bb256361aa447b",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/frozen-successor-authorization.md": "81e229ec1707eca922c5f471987c4fcf44d02fa77de1392a64c06650332c9fc1",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/frozen-successor-review.json": "446107404e2903df6decdd71040309632a730d50dc629f79e3d78e2a763c7de5",
     "scripts/governance/es-product-category-sort-01-successor.cjs": "d9f1d57d36f5979ba062ac6fca36a86b39cb96d0722f689352131696db0e4577",
     "scripts/governance/es-tablet-order-01-successor.cjs": "260fc0158e2c56efb9164ae3f8555c4f5918323c13f8ac59c73a735f22d610b9"
   },
@@ -184,7 +184,26 @@
   "migrationCount": 1,
   "fieldVerified": false,
   "releaseAuthority": false,
-  "admission": null,
+  "admission": {
+    "productMergeSha": "2efa10014f37b87b5451760e6eebbf063d619839",
+    "productMergeTree": "1cb9c60f84258f2382c6567cdf745a40373d103d",
+    "integrationSha": "013ed6d7d3e5c8bceafc3a8c878bc7b90619de37",
+    "integrationTree": "1cb9c60f84258f2382c6567cdf745a40373d103d",
+    "scopeSha256": "3b591bbdcf7492750221b27985299db9eeb56e18f814b7aaf448f948b46bb1d9",
+    "authorization": {
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "receipt": "docs/releases/evidence/ES-TABLET-ORDER-01/frozen-successor-authorization.md",
+      "branch": "codex/es-tablet-order-01",
+      "sourceReference": "ES-TABLET-ORDER-01 Product Merge and Scope Closure — exact candidate package; original explicit adoption required",
+      "approvedAt": "2026-11-30T14:00:52+00:00",
+      "validUntil": "2026-12-01T08:00:00Z",
+      "revokedAt": null,
+      "modes": [
+        "ADMITTED_MAIN"
+      ]
+    }
+  },
   "productHasRuntimeChange": true,
   "successorRegistrationHasRuntimeChange": false,
   "closed": false
