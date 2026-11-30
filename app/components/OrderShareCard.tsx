@@ -210,7 +210,7 @@ export function buildPrintHTML(data: ShareData, labels: ShareLabels & { title: s
   .pay-box{background:#f7f8fa;border-radius:6px;padding:8px 10px;margin-top:10px}
   .footer{text-align:center;font-size:10px;color:#ccc;margin-top:14px}
   @media print{@page{margin:8mm}body{padding:0}}
-</style></head><body>
+</style></head><body><div data-receipt-root>
 <h1>${escHtml(data.storeName)}</h1>
 <div class="sub">E-Shop 店小二助手</div>
 <div class="badge-row">
@@ -239,7 +239,7 @@ export function buildPrintHTML(data: ShareData, labels: ShareLabels & { title: s
   <div class="meta" style="margin-bottom:0"><span>${escHtml(labels.payStatus)}</span><span>${escHtml(psLabel)}</span></div>
 </div>
 <div class="footer">${escHtml(fmtFull(data.createdAt))}</div>
-</body></html>`
+</div></body></html>`
 }
 
 function escHtml(s: string): string {
