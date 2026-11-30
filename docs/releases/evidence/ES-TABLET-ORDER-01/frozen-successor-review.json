@@ -122,5 +122,15 @@
     "paper/FIELD",
     "Founder approval"
   ],
-  "adoptionCondition": "This record truthfully adopts existing actual targeted PASS; no mainwrite until actual Founder signature. Formal evidence basis disclosed under target-specific review follow-up; not a Level0 amendment."
+  "adoptionCondition": "This record truthfully adopts existing actual targeted PASS; no mainwrite until actual Founder signature. Formal evidence basis disclosed under target-specific review follow-up; not a Level0 amendment.",
+  "productMergeSha": "2efa10014f37b87b5451760e6eebbf063d619839",
+  "integrationSha": "013ed6d7d3e5c8bceafc3a8c878bc7b90619de37",
+  "scopeSha256": "3b591bbdcf7492750221b27985299db9eeb56e18f814b7aaf448f948b46bb1d9",
+  "admissionReview": {
+    "scope": "Exact metadata/parent-tree/closure and targeted test-disposition review only; no new architecture review",
+    "status": "CONDITIONAL_CANDIDATE_FOR_ADOPTION",
+    "source": "External fresh-context merge_blocker_legality_review report; requires actual PASS before adoption",
+    "preparedAt": "2026-11-30T14:00:52+00:00",
+    "notAnExistingFounderGrant": true
+  }
 }
