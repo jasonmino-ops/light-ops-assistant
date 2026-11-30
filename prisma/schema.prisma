@@ -328,6 +328,8 @@ model Store {
 
   @@unique([id, tenantId])
   @@index([tenantId])
+  TabletDevice                TabletDevice[]
+  TabletStorePolicy           TabletStorePolicy[]
 }
 
 model StoreAiFeatureConfig {
@@ -2213,6 +2215,8 @@ model DiningTable {
   @@unique([tenantId, storeId, name])
   @@unique([id, tenantId, storeId])
   @@index([tenantId, storeId, isActive, sortOrder])
+  TabletDevice     TabletDevice[]
+  TabletSubmission TabletSubmission[]
 }
 
 /// One sitting at one table. A partial unique index written in the migration
@@ -2259,6 +2263,7 @@ model DiningMeal {
   @@unique([id, tenantId, storeId])
   @@index([tenantId, storeId, state])
   @@index([tableId])
+  TabletSubmission    TabletSubmission[]
 }
 
 /// One immutable change inside a meal: an order, a void, or a manual kitchen re-notification.
@@ -2304,6 +2309,8 @@ model DiningBatch {
   @@unique([id, tenantId, storeId])
   @@unique([id, mealId])
   @@index([tenantId, storeId, mealId])
+  TabletSubmission_TabletSubmission_acceptedBatchId_acceptedMealIdToDiningBatch   TabletSubmission[] @relation("TabletSubmission_acceptedBatchId_acceptedMealIdToDiningBatch")
+  TabletSubmission_TabletSubmission_acceptedBatchId_tenantId_storeIdToDiningBatch TabletSubmission[] @relation("TabletSubmission_acceptedBatchId_tenantId_storeIdToDiningBatch")
 }
 
 /// One voided sale row. The sale row keeps its original diningBatchId.
@@ -2478,4 +2485,129 @@ model NativeInventoryMovement {
   @@id([tenantId, storeId, type, sourceId])
   @@index([tenantId, storeId, itemId, createdAt])
   @@index([tenantId, storeId, originalId])
+}
+
+
+/// ES-TABLET-ORDER-01 additive model; SQL CHECK/RLS/trigger remain migration-owned.
+model TabletStorePolicy {
+  id                  String         @id @db.Uuid
+  tenantId            String
+  storeId             String
+  entryEnabled        Boolean        @default(false)
+  acceptanceEnabled   Boolean        @default(false)
+  handoffHash         String?
+  handoffCodeVersion  Int            @default(0)
+  handoffWindowAt     DateTime?      @db.Timestamptz(3)
+  handoffLockedUntil  DateTime?      @db.Timestamptz(3)
+  handoffFailureCount Int            @default(0)
+  productOverrides    Json           @default("{}")
+  version             BigInt         @default(1)
+  updatedByActorId    String?
+  updatedBySource     String?
+  createdAt           DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  updatedAt           DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  TabletDevice        TabletDevice[]
+  Store               Store          @relation(fields: [storeId, tenantId], references: [id, tenantId], onUpdate: NoAction)
+
+  @@unique([tenantId, storeId])
+}
+
+
+/// ES-TABLET-ORDER-01 additive model; SQL CHECK/RLS/trigger remain migration-owned.
+model TabletDevice {
+  id                  String             @id @db.Uuid
+  tenantId            String
+  storeId             String
+  name                String             @db.VarChar(80)
+  status              String             @db.VarChar(24)
+  credentialHash      String?            @unique @db.Char(64)
+  credentialVersion   Int                @default(1)
+  credentialExpiresAt DateTime?          @db.Timestamptz(3)
+  pairHandle          String?            @unique @db.Uuid
+  pairCodeHash        String?            @db.Char(64)
+  pairExpiresAt       DateTime?          @db.Timestamptz(3)
+  pairFailureCount    Int                @default(0)
+  pairLockedUntil     DateTime?          @db.Timestamptz(3)
+  claimFingerprint    String?            @db.VarChar(16)
+  currentSessionId    String             @db.Uuid
+  sessionSeq          BigInt             @default(1)
+  sessionState        String             @default("IDLE") @db.VarChar(16)
+  sessionStartedAt    DateTime?          @db.Timestamptz(3)
+  preboundTableId     String?
+  bindingVersion      BigInt             @default(1)
+  handoffGrantHash    String?            @db.Char(64)
+  grantExpiresAt      DateTime?          @db.Timestamptz(3)
+  grantSessionSeq     BigInt?
+  grantCodeVersion    Int?
+  handoffFailures     Int                @default(0)
+  handoffLockedUntil  DateTime?          @db.Timestamptz(3)
+  submitMinuteAt      DateTime?          @db.Timestamptz(3)
+  submitMinuteCount   Int                @default(0)
+  submitHourAt        DateTime?          @db.Timestamptz(3)
+  submitHourCount     Int                @default(0)
+  createdAt           DateTime           @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  updatedAt           DateTime           @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  approvedAt          DateTime?          @db.Timestamptz(3)
+  revokedAt           DateTime?          @db.Timestamptz(3)
+  lastSeenAt          DateTime?          @db.Timestamptz(3)
+  createdByActorId    String?
+  createdBySource     String?
+  approvedByActorId   String?
+  approvedBySource    String?
+  revokedByActorId    String?
+  revokedBySource     String?
+  DiningTable         DiningTable?       @relation(fields: [preboundTableId, tenantId, storeId], references: [id, tenantId, storeId], onUpdate: NoAction)
+  Store               Store              @relation(fields: [storeId, tenantId], references: [id, tenantId], onUpdate: NoAction)
+  TabletStorePolicy   TabletStorePolicy  @relation(fields: [tenantId, storeId], references: [tenantId, storeId], onUpdate: NoAction)
+  TabletSubmission    TabletSubmission[]
+
+  @@unique([id, tenantId, storeId])
+  @@index([tenantId, storeId, currentSessionId], map: "TabletDevice_session")
+  @@index([tenantId, storeId, status, id], map: "TabletDevice_store_status")
+}
+
+
+/// ES-TABLET-ORDER-01 additive model; SQL CHECK/RLS/trigger remain migration-owned.
+model TabletSubmission {
+  id                                                                         String       @id @db.Uuid
+  tenantId                                                                   String
+  storeId                                                                    String
+  deviceId                                                                   String       @db.Uuid
+  submissionKey                                                              String       @db.Uuid
+  sessionId                                                                  String       @db.Uuid
+  sessionSeq                                                                 BigInt
+  payloadHash                                                                String       @db.Char(64)
+  protocolVersion                                                            Int          @default(1) @db.SmallInt
+  canonicalRequest                                                           Json
+  state                                                                      String       @db.VarChar(16)
+  tableId                                                                    String?
+  tableNameSnapshot                                                          String?      @db.VarChar(40)
+  areaKindSnapshot                                                           String?      @db.VarChar(8)
+  observedMealId                                                             String?
+  observedEndedCount                                                         BigInt?
+  ownershipAckRequired                                                       Boolean      @default(false)
+  quote                                                                      Json?
+  receivedAt                                                                 DateTime?    @db.Timestamptz(3)
+  overdueAt                                                                  DateTime?    @db.Timestamptz(3)
+  acceptedMealId                                                             String?
+  acceptedBatchId                                                            String?      @unique
+  processedByActorId                                                         String?
+  processedBySource                                                          String?
+  processedAt                                                                DateTime?    @db.Timestamptz(3)
+  resolutionCode                                                             String?      @db.VarChar(64)
+  reason                                                                     String?      @db.VarChar(200)
+  acceptedOperationId                                                        String?      @db.Uuid
+  createdAt                                                                  DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  updatedAt                                                                  DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  DiningBatch_TabletSubmission_acceptedBatchId_acceptedMealIdToDiningBatch   DiningBatch? @relation("TabletSubmission_acceptedBatchId_acceptedMealIdToDiningBatch", fields: [acceptedBatchId, acceptedMealId], references: [id, mealId], onDelete: Restrict, onUpdate: NoAction)
+  DiningBatch_TabletSubmission_acceptedBatchId_tenantId_storeIdToDiningBatch DiningBatch? @relation("TabletSubmission_acceptedBatchId_tenantId_storeIdToDiningBatch", fields: [acceptedBatchId, tenantId, storeId], references: [id, tenantId, storeId], onUpdate: NoAction)
+  DiningMeal                                                                 DiningMeal?  @relation(fields: [acceptedMealId, tenantId, storeId], references: [id, tenantId, storeId], onUpdate: NoAction)
+  TabletDevice                                                               TabletDevice @relation(fields: [deviceId, tenantId, storeId], references: [id, tenantId, storeId], onUpdate: NoAction)
+  DiningTable                                                                DiningTable? @relation(fields: [tableId, tenantId, storeId], references: [id, tenantId, storeId], onUpdate: NoAction)
+
+  // Partial uniqueness is migration-only; no new generator preview feature.
+  @@unique([tenantId, storeId, submissionKey])
+  @@index([tenantId, storeId, state, receivedAt, id], map: "TabletSubmission_pending")
+  @@index([deviceId, sessionId, createdAt, id], map: "TabletSubmission_session")
+  @@index([tenantId, storeId, tableId, state, receivedAt, id], map: "TabletSubmission_table_pending")
 }
