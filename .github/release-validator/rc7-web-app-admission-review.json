@@ -1,0 +1,42 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "scope": "EXACT_WEB_APP_CONTROL_ONLY",
+  "candidate": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "main": "3213c681744c4855c76b7bbbd6beb667862bf3fc",
+  "manifestSha256": "bd3b1c6c54e229be110f65b94adbaa821603bd07c4523fcf4bf238956aed0dae",
+  "reviewedControlParent": "dd672b9bee4ef36bd5d11344c583b90f974ba2be",
+  "controllerSha256": {
+    ".github/release-validator/rc7-web-app-admission.json": "bd3b1c6c54e229be110f65b94adbaa821603bd07c4523fcf4bf238956aed0dae",
+    ".github/release-validator/rc7-web-app-admission.mjs": "bb9df8c03742e8eec53ba3b8f3f276c018fd2edd4d0aa62db06df4814ae31cd9",
+    ".github/release-validator/rc7-web-app-admission.test.mjs": "a73f1528e789c92381f21d6ac23781582149fe3e4dbf9d1c8ebce2a8cdfc0918",
+    ".github/workflows/selective-release-validator.yml": "5afd72d705d04f103f61b2a411acc0f8b865b81f66a4dcaebfcba1fb571e2599"
+  },
+  "releaseExecutionAuthorized": false,
+  "productCodeReviewedAgain": false,
+  "reviewer": "/root/web_app_control_audit",
+  "blockingIssues": [],
+  "boundaryViolations": [],
+  "findings": [
+    "Exact App-only current Founder authorization; no release/deployment execution grant fabricated",
+    "All30evidence objects482846bytes and signed14proofs independently decoded/hashed; original RAWFAIL/BLOCKED retained",
+    "Product/source/main/base/tree/parents/four-path before-after blobs and10trustedengineering inputs verified",
+    "Publisher suffix7618bytes SHA06ecebbc68fd3c0b0950b711b4f592e818131aea486e8e2de33ee37a75d7ec35 byte-identical; admittedApp/key/installation/repository/rules/singlePOST/originalID/expiry/UNKNOWN failclosed preserved",
+    "Executor14/14PASS; reviewer didnot run tests/imports/worktree or mutation commands",
+    "No product/defaultvalidator/Guard/dependency/platform configuration change"
+  ],
+  "remainingExecutionEvidence": [
+    "Exact five-path committed successor",
+    "Actual protected workflow and genuineAppstatus; no realAppsuccess claimed bythisreview"
+  ],
+  "statusExpiryNote": "No downstream automatic GitHub status revocation is asserted; subsequent release gate must independently enforce valid authorization/expiry.",
+  "acceptanceRecommendation": "Register this truthful review, then execute already-authorized finite App admission after live revalidation; do not advance release ordeploy",
+  "reviewerDeclaration": "Fresh context, no inherited implementer history/reasoning. Read complete4inputs and decoded immutableevidence/Git; no fileedit/test/controllerimport/defaultSelective/worktree/checkout/commit/push/API/sign/deploy/migration/Obsidian operation. NotFounder/notAppsigner.",
+  "nonQualifyingPriorRound": {
+    "reviewer": "/root/web_app_control_review",
+    "status": "FAIL_STRICT_READ_ONLY_QUALIFICATION",
+    "reason": "Executed tests that temporarily add/remove localworktree; no candidateedits/externalwrite. Not usedas gatePASS."
+  }
+}
