@@ -141,7 +141,8 @@ export class ClaimEvidence {
       const scope = { tenantId: batch.tenantId, storeId: batch.storeId, deviceId: batch.ownerDeviceId }
       const facts = await this.readAttempt(scope, attemptId)
       if (facts.length !== 2 || facts[0].kind !== 'RECEIVE_ATTEMPT' || facts[1].kind !== 'RECEIVE_EMPTY'
-        || facts.some(f => f.printJobId !== undefined || f.role !== role || f.batchId !== batch.id
+        || facts.some(f => f.printJobId !== undefined || f.executionId !== undefined || f.ledgerState !== undefined
+          || f.result !== undefined || f.reason !== undefined || f.role !== role || f.batchId !== batch.id
           || f.ownerEpoch !== batch.ownerEpoch || f.leaseId !== batch.leaseId || f.batchExpiresAt !== batch.expiresAt)) {
         throw new Error('CLAIM_EVIDENCE_NOT_EMPTY')
       }

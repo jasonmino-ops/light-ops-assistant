@@ -74,12 +74,13 @@ describe('claim diagnostic facts, not print states', () => {
     expect(await fs.readFile(evidence.file(scope, 'historical'))).toEqual(before)
     expect(await fs.readdir(path.dirname(evidence.file(scope, 'historical')))).toEqual(['attempt-historical.jsonl'])
   })
-  it.each(['identified', 'unknown', 'wrong-role', 'wrong-batch'] as const)('cannot discard %s evidence as an empty poll', async kind => {
+  it.each(['identified', 'unknown', 'wrong-role', 'wrong-batch', 'contradictory-effect'] as const)('cannot discard %s evidence as an empty poll', async kind => {
     const { evidence } = await harness(), fact = { attemptId: 'attempt', role: 'FRONT' as const }
     await evidence.append(batch, { ...fact, kind: 'RECEIVE_ATTEMPT' })
     await evidence.append(batch, { ...fact, kind: kind === 'identified' ? 'CLAIM_IDENTIFIED'
       : kind === 'unknown' ? 'RECEIVE_UNCONFIRMED' : 'RECEIVE_EMPTY',
-      ...(kind === 'identified' ? { printJobId: 'job-a' } : {}) })
+      ...(kind === 'identified' ? { printJobId: 'job-a' } : {}),
+      ...(kind === 'contradictory-effect' ? { executionId: 'execution-a', ledgerState: 'CROSSING_UNKNOWN' } : {}) })
     const before = await fs.readFile(evidence.file(scope, fact.attemptId))
     await expect(evidence.discardEmpty(kind === 'wrong-batch' ? { ...batch, id: 'batch-other' } : batch,
       fact.attemptId, kind === 'wrong-role' ? 'KITCHEN' : 'FRONT')).rejects.toThrow('UNAVAILABLE')
