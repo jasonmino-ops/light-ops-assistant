@@ -403,7 +403,7 @@ async function main() {
       assert.equal(completed, 1)
     })
 
-    await test('buildPrintHTML output remains byte-for-byte unchanged', () => {
+    await test('buildPrintHTML preserves the original bytes inside the complete receipt root', () => {
       const data: ShareData = {
         orderNo: 'SO-BROWSER-READY-001',
         storeName: 'Test Store',
@@ -444,7 +444,11 @@ async function main() {
         paid: 'Paid',
         unpaidHint: 'Unpaid',
       }
-      const digest = createHash('sha256').update(buildPrintHTML(data, labels)).digest('hex')
+      const html = buildPrintHTML(data, labels)
+      assert.match(html, /<body><div data-receipt-root>/)
+      assert.match(html, /<\/div><\/body><\/html>$/)
+      const original = html.replace('<body><div data-receipt-root>', '<body>').replace('</div></body></html>', '</body></html>')
+      const digest = createHash('sha256').update(original).digest('hex')
       assert.equal(digest, '67d2bdc72d603656e51215c2fba8af5a5f192be4b9996f71c3beff4a0ef6b3a0')
     })
 
