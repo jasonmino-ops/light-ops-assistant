@@ -6,7 +6,7 @@ export const DESKTOP_VERSION = '0.3.0-rc.7'
 export const ADDON_VERSION = '0.1.0-commercial-rc.15'
 export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
 export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
-export const PRODUCT_CANDIDATE_COMMIT = '557563cf663c6f255ac29720cb553499d4c7c913'
+export const PRODUCT_CANDIDATE_COMMIT = '3878c62389acbf0c8ead55cf6959d0d52927ec93'
 export const GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'
 
 export function sha256(bytes) {
