@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0-candidate.2",
+  "task": "ES-REMOTE-SETUP-V2-01",
+  "originalZipSHA256": "98a2f7c85ef387c03d611757d88fb2a447f638a7659108090f80349be100c3ba",
+  "originalSourceGitSHA": "UNKNOWN",
+  "mainBaseline": "c73d7c8922a65b5fadbb0ccf720deddeb42ed706",
+  "productionBaseline": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "originalFiles": {
+    "E-Shop-Remote-Setup.cmd": "62c56a340a8cb6d55bc40d4c4b40096ffe7fb98f8ba3439e29f1f6f3c60b764d",
+    "MANIFEST.sha256": "8ea05074aee79bf9fb88a4218ab14734f1b7942f6ccae54358bb6bf23c1350d7",
+    "RemoteOps.Core.ps1": "fa44ef11929bdee0cf6a7720071c8ea351d0564223912d2e3fb0c9a013b62a81",
+    "README.zh-CN.md": "4617c5ce5ee72a71449c8970c4be5e71dbe3befd3c6b0f8d72475319049bd25c",
+    "E-Shop-Remote-Setup.ps1": "53e704ed1a1587aa8c02c3461d51796aa8e026172f30d75aac7a84607b9d0f0f"
+  }
+}
