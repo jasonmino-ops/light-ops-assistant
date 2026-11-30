@@ -59,6 +59,7 @@ function rolePumpHarness(
   const controlPlane = {
     current: vi.fn(() => ({ status: 'V3_OWNER', controlPlane: { mode: 'V3_ACTIVE' }, batch })),
     validateExecution: vi.fn(() => ({ ok: true as const })),
+    validateAdmittedExecution: vi.fn(() => ({ ok: true as const })),
     beginExecutionLifecycle: vi.fn(() => ({ ok: true as const, guard: { complete: vi.fn(async () => undefined) } })),
   }
   const endpoints = {
@@ -106,6 +107,7 @@ describe('V3PrintingRuntime execution lifecycle', () => {
     const controlPlane = {
       current: vi.fn(() => ({ status: 'V3_OWNER', controlPlane: { mode: 'V3_ACTIVE' }, batch })),
       validateExecution: vi.fn(() => ({ ok: true as const })),
+      validateAdmittedExecution: vi.fn(() => ({ ok: true as const })),
       markExecutionLifecycleReady: vi.fn(async (inputValue: any) => { readiness = inputValue.expiredSelfRecoveryReadiness }),
       beginExecutionLifecycle: vi.fn(() => ({ ok: true as const, guard: { complete } })),
     }
