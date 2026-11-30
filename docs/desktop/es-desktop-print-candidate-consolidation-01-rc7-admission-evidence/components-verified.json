@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "addon": {
+    "installerSha256": "a202125706ecf99b90e9b6921db77d0dba6c6ef1d47db30dc04f489517cdc5b7",
+    "manifestSha256": "354405d2852a12ee29e42ba02262f67deba35c5f4ae66c8aa99b9a238c39cbe9",
+    "version": "0.1.0-commercial-rc.15",
+    "bytes": 114352564
+  },
+  "provider": {
+    "commit": "7785be145d5259991038d17839d322e2694e338c",
+    "sourceFiles": 33,
+    "artifactFiles": 79
+  },
+  "dependencyLocks": 3,
+  "frozenSnapshot": "80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
+  "groups": 12,
+  "installerGenerated": false,
+  "addonRebuilt": false
+}
