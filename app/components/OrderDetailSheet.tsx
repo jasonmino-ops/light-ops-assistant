@@ -530,7 +530,7 @@ export default function OrderDetailSheet({
     .filter((role) => role === 'BOTH' || v3Reprint?.roles?.[role]?.state !== 'AMBIGUOUS')
 
   function operatorStatusLabel(status: V3OperatorRoleStatus) {
-    if (status.state === 'PRINTED') return { icon: '✓', label: '已打印', style: sh.printStatusOk }
+    if (status.state === 'PRINTED') return { icon: '↗', label: '已提交打印，出纸待确认', style: sh.printStatusOk }
     if (status.state === 'DEFINITELY_NOT_PRINTED') return { icon: '⚠', label: '未打印', style: sh.printStatusFailed }
     return { icon: '⚠', label: '状态待确认', style: sh.printStatusUnknown }
   }

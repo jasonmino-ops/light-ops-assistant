@@ -795,7 +795,8 @@ async function main() {
   await test('Order Detail exposes simple role states and blocks ambiguous/BOTH recovery choices', () => {
     const detail = readFileSync('app/components/OrderDetailSheet.tsx', 'utf8')
     assert.match(detail, />打印状态</)
-    assert.match(detail, /label: '已打印'/)
+    assert.match(detail, /label: '已提交打印，出纸待确认'/)
+    assert.doesNotMatch(detail, /label: '已打印'/)
     assert.match(detail, /label: '未打印'/)
     assert.match(detail, /label: '状态待确认'/)
     assert.match(detail, /请先确认打印机是否已经出票/)
