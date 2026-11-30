@@ -1,0 +1,2 @@
+# Boundary audit
+Scope Guard initial explicit file list PASS (SCOPE-INITIAL.txt); final full-list check required after review fixes. No business app, database, dependency/lock, CI, Scope config or frozen authority changes. Real Windows endpoint: hostname + in-memory pure/mock PS5.1 regression; later explicitly targeted random TEMP files for real NTFS/atomic/SDDL tests, cleaned afterward, all service effects mocked. AnyDesk/Tailscale/SSH/firewall/keys not mutated on live device. No private keys exported. Host pinned strict known_hosts.

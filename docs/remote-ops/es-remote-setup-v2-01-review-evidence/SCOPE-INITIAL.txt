@@ -1,0 +1,19 @@
+tools/windows/remote-ops/Install.cmd ALLOWED
+tools/windows/remote-ops/Repair.cmd ALLOWED
+tools/windows/remote-ops/Diagnose.cmd ALLOWED
+tools/windows/remote-ops/E-Shop-Remote-Setup.ps1 ALLOWED
+tools/windows/remote-ops/RemoteOps.Core.ps1 ALLOWED
+tools/windows/remote-ops/RemoteOps.Windows.ps1 ALLOWED
+tools/windows/remote-ops/RemoteOps.Transaction.ps1 ALLOWED
+tools/windows/remote-ops/RemoteOps.Recovery.ps1 ALLOWED
+tools/windows/remote-ops/verify-remote.py ALLOWED
+tools/windows/remote-ops/build-candidate.py ALLOWED
+tools/windows/remote-ops/VERSION.json ALLOWED
+tools/windows/remote-ops/README.zh-CN.md ALLOWED
+tools/windows/remote-ops/CHANGELOG.md ALLOWED
+tests/remote-ops/remote-ops-v2.Tests.ps1 ALLOWED
+tests/remote-ops/login-v2.Tests.ps1 ALLOWED
+tests/remote-ops/recovery-v2.Tests.ps1 ALLOWED
+docs/remote-ops/ES-REMOTE-SETUP-V2-01-design.md ALLOWED
+docs/remote-ops/ES-REMOTE-SETUP-V2-01-FIELD.md ALLOWED
+PASS

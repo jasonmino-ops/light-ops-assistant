@@ -1,0 +1,7 @@
+{
+  "command": "npm run build",
+  "exit": 127,
+  "status": "BLOCKED",
+  "output": "\n> light-ops-assistant@1.0.0 build\n> next build\n\nsh: next: command not found\n",
+  "reason": "next executable absent; dependencies not installed; app code unchanged"
+}

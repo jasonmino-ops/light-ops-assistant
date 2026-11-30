@@ -1,0 +1,9 @@
+{
+  "Status": "PASS",
+  "PowerShell": "5.1.22621.6133",
+  "Messages": [
+    "PASS: 516 assertions. Pure policy + actual firewall adapter with mocks + syntax/write boundaries. No FIELD/Windows installation performed."
+  ],
+  "HostMutations": false,
+  "Execution": "PURE_CORE_AND_MOCK_FIREWALL_ONLY"
+}

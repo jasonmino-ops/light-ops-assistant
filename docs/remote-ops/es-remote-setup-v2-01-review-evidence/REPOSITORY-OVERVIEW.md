@@ -1,0 +1,2 @@
+# Repository overview
+E-Shop main app is Next.js/Prisma with business/production surfaces outside this task. This package is a standalone Windows PowerShell 5.1 remote setup tool. Core owns pure policy, Windows adapter owns OS reads/writes, Transaction owns protected snapshot and one-time recovery scheduling, Recovery is self-contained SYSTEM executor, Entry owns ordered Install/Repair/Diagnose, Python verifier runs on approved management Mac. No new resident service/control plane/database. See design for authority/ownership and provenance.

@@ -1,0 +1,499 @@
+{
+  "observedUTC": "2026-11-30T12:30:44.466530+00:00",
+  "count": 82,
+  "PASS": true,
+  "files": [
+    {
+      "path": "00-START-HERE.txt",
+      "expected": "5120479cf4c8c0aa5e89e1a1ffbbd3d7b3a00d5fb81377827184fc03dd569710",
+      "actual": "5120479cf4c8c0aa5e89e1a1ffbbd3d7b3a00d5fb81377827184fc03dd569710",
+      "pass": true
+    },
+    {
+      "path": "01-ENGINEERING-HANDOFF.txt",
+      "expected": "28946d01bcb286087451b027dc4089d371ad95b959dbdea6d1dfcb1d7e09f6b5",
+      "actual": "28946d01bcb286087451b027dc4089d371ad95b959dbdea6d1dfcb1d7e09f6b5",
+      "pass": true
+    },
+    {
+      "path": "02-FAULT-CAUSALITY.txt",
+      "expected": "2abbc231e57129359505a37200e37e3ae53d8a3ac6ac9223d428fb08227d7967",
+      "actual": "2abbc231e57129359505a37200e37e3ae53d8a3ac6ac9223d428fb08227d7967",
+      "pass": true
+    },
+    {
+      "path": "03-FINAL-SECURITY-STATE.txt",
+      "expected": "759572a765836fa44fa45af9cc701c13c8c77da3d28c29c27092e9d93c64242a",
+      "actual": "759572a765836fa44fa45af9cc701c13c8c77da3d28c29c27092e9d93c64242a",
+      "pass": true
+    },
+    {
+      "path": "04-FIELD-TESTS-AND-IMPROVEMENTS.txt",
+      "expected": "195364f4b74145930603460ec5aafb9daf68c90fe8442a4fdb796e5e5d3808fe",
+      "actual": "195364f4b74145930603460ec5aafb9daf68c90fe8442a4fdb796e5e5d3808fe",
+      "pass": true
+    },
+    {
+      "path": "evidence/activation-registration-error-observed.txt",
+      "expected": "c47e46f2e4cbbdcf3c0667ded0c8e2a55b7e099ffae59dcbee5195384fef03fb",
+      "actual": "c47e46f2e4cbbdcf3c0667ded0c8e2a55b7e099ffae59dcbee5195384fef03fb",
+      "pass": true
+    },
+    {
+      "path": "evidence/closed-snapshot.json",
+      "expected": "5c0e80271d0ec21e23135936da5416e154ff3b1681f5f322629fc3925e0d8983",
+      "actual": "5c0e80271d0ec21e23135936da5416e154ff3b1681f5f322629fc3925e0d8983",
+      "pass": true
+    },
+    {
+      "path": "evidence/export-rollback.json",
+      "expected": "6d7b70d546c7b63eaa669a30f98e058b130d1e27198e96b90e1a32903c7afb4c",
+      "actual": "6d7b70d546c7b63eaa669a30f98e058b130d1e27198e96b90e1a32903c7afb4c",
+      "pass": true
+    },
+    {
+      "path": "evidence/founder-reported-history.json",
+      "expected": "88327dac3456201b73dbf2c976360b5e077b9cf6307a33c9459979b97e7bb20d",
+      "actual": "88327dac3456201b73dbf2c976360b5e077b9cf6307a33c9459979b97e7bb20d",
+      "pass": true
+    },
+    {
+      "path": "evidence/handoff-validation.json",
+      "expected": "69079fb63d02046c631b6ddb44a01de4a5e4a2945b127d8ac72e63ea33df5330",
+      "actual": "69079fb63d02046c631b6ddb44a01de4a5e4a2945b127d8ac72e63ea33df5330",
+      "pass": true
+    },
+    {
+      "path": "evidence/independent-review.txt",
+      "expected": "47b4646316ae07e5f2cc9dee3735ec3e002808e1f895551d725083dbef3323d2",
+      "actual": "47b4646316ae07e5f2cc9dee3735ec3e002808e1f895551d725083dbef3323d2",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-applied-final.json",
+      "expected": "283cd1c0c4a753e6eceda9799811e638cfc32382d3e9c7f8de5a0882c0d282c1",
+      "actual": "283cd1c0c4a753e6eceda9799811e638cfc32382d3e9c7f8de5a0882c0d282c1",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-applied-trial.json",
+      "expected": "f564c686b70d6434f6c683e478de0c92274282a99921066f8c49105643b8e552",
+      "actual": "f564c686b70d6434f6c683e478de0c92274282a99921066f8c49105643b8e552",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-armed.json",
+      "expected": "184b90af52782b1f48298dde5ef746f979c85824ed06c1003c3aeff401c8948a",
+      "actual": "184b90af52782b1f48298dde5ef746f979c85824ed06c1003c3aeff401c8948a",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-committed.json",
+      "expected": "46275edc04d8eddd434b91e6880837382a09e4f9296c8ddfcbcb9897d81c3314",
+      "actual": "46275edc04d8eddd434b91e6880837382a09e4f9296c8ddfcbcb9897d81c3314",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-final.json",
+      "expected": "c805fdf53a606085b608d00f628e31f96089873012459b9d9d8bede0480131d1",
+      "actual": "c805fdf53a606085b608d00f628e31f96089873012459b9d9d8bede0480131d1",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-live-rollback.json",
+      "expected": "d5a36b346f4116651a2f1b8a9352a3f92f9fa5d98f36ce3b41a7c81036200194",
+      "actual": "d5a36b346f4116651a2f1b8a9352a3f92f9fa5d98f36ce3b41a7c81036200194",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-normalized.json",
+      "expected": "f3f9e8fce94342640a288c8fa3bfee830bfaece4ec8f84db5a4fab5c3cf33d23",
+      "actual": "f3f9e8fce94342640a288c8fa3bfee830bfaece4ec8f84db5a4fab5c3cf33d23",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-preflight.json",
+      "expected": "656a050e0bf0df76ca24d927ff7169fe716b9a72fdac7be258cb3ba4dc8ed18b",
+      "actual": "656a050e0bf0df76ca24d927ff7169fe716b9a72fdac7be258cb3ba4dc8ed18b",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-rollback-verified.json",
+      "expected": "c1c77c93390c15987c3fe9ef2cba090d588334d51e710a545566fb905386398a",
+      "actual": "c1c77c93390c15987c3fe9ef2cba090d588334d51e710a545566fb905386398a",
+      "pass": true
+    },
+    {
+      "path": "evidence/persist-state-raw.json",
+      "expected": "ce213280bac060baabb9739b8b1f4fcf0f9358771f5ecfa5abfde3d4b9ec7e66",
+      "actual": "ce213280bac060baabb9739b8b1f4fcf0f9358771f5ecfa5abfde3d4b9ec7e66",
+      "pass": true
+    },
+    {
+      "path": "evidence/persistent-plan.json",
+      "expected": "af51b04b8548eca867769bf4dc3efa0b6386d33bbba15ba0248637ea903fef0f",
+      "actual": "af51b04b8548eca867769bf4dc3efa0b6386d33bbba15ba0248637ea903fef0f",
+      "pass": true
+    },
+    {
+      "path": "evidence/post-deadline.json",
+      "expected": "6da1f2ee8ad491f2331036ba5ff8f6c0e38640863bdf0108ec06d478e81724c4",
+      "actual": "6da1f2ee8ad491f2331036ba5ff8f6c0e38640863bdf0108ec06d478e81724c4",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-activation-retry.json",
+      "expected": "99d196673c54c2d624222243c8aa94b7fe3fada7f914bc6277d76bdea9ad7b49",
+      "actual": "99d196673c54c2d624222243c8aa94b7fe3fada7f914bc6277d76bdea9ad7b49",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-activation.json",
+      "expected": "71f080017e08f8090082a06e81ae74d9bcb5ed9a31898e358bb6073a2297366c",
+      "actual": "71f080017e08f8090082a06e81ae74d9bcb5ed9a31898e358bb6073a2297366c",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-armed.json",
+      "expected": "1b83832c8692b897968b5533f92a895f3c90980d512c2e78aacd7a3d86f07a0f",
+      "actual": "1b83832c8692b897968b5533f92a895f3c90980d512c2e78aacd7a3d86f07a0f",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-committed.json",
+      "expected": "4b598ee648d207ceb2c2ea0e292f6f2040d5f8d4890598d4fb232eb49b1327ba",
+      "actual": "4b598ee648d207ceb2c2ea0e292f6f2040d5f8d4890598d4fb232eb49b1327ba",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-hardening-validation.json",
+      "expected": "91f24911f28a7732b7392e84094e1e9bdfa9180d3807a5ef6ad90544cabbde05",
+      "actual": "91f24911f28a7732b7392e84094e1e9bdfa9180d3807a5ef6ad90544cabbde05",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-new-session.json",
+      "expected": "2a806c6e1f296c26926a1699a99d302135b191a6b654d87befc39199679a9788",
+      "actual": "2a806c6e1f296c26926a1699a99d302135b191a6b654d87befc39199679a9788",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-protocol-tests.json",
+      "expected": "1fe68c5213c914acaa2b13ad5b343d37d5e5d875272ac6a39922e6d10ea6e1ed",
+      "actual": "1fe68c5213c914acaa2b13ad5b343d37d5e5d875272ac6a39922e6d10ea6e1ed",
+      "pass": true
+    },
+    {
+      "path": "evidence/ssh-state.json",
+      "expected": "24f89c6281dd3fce2045479f71dd7cc0928baeddf8ac5ea92fa00cb6669f1563",
+      "actual": "24f89c6281dd3fce2045479f71dd7cc0928baeddf8ac5ea92fa00cb6669f1563",
+      "pass": true
+    },
+    {
+      "path": "final/acceptance-report.json",
+      "expected": "d15b283e56f0c9b0fa49561248e8eab7e529f036a5746cf8ffa5c4e6f24195ef",
+      "actual": "d15b283e56f0c9b0fa49561248e8eab7e529f036a5746cf8ffa5c4e6f24195ef",
+      "pass": true
+    },
+    {
+      "path": "final/firewall-policy.json",
+      "expected": "50535d66e860705d97f947e4d1adcea5e12d57001eda514a6c9624595f72db69",
+      "actual": "50535d66e860705d97f947e4d1adcea5e12d57001eda514a6c9624595f72db69",
+      "pass": true
+    },
+    {
+      "path": "final/public-key-and-acl.json",
+      "expected": "5f6021a5552f47e4c6898bc0d91f4ae512a4486898a5bc06f48cea7caa6ac381",
+      "actual": "5f6021a5552f47e4c6898bc0d91f4ae512a4486898a5bc06f48cea7caa6ac381",
+      "pass": true
+    },
+    {
+      "path": "final/sshd-hardening.diff",
+      "expected": "863a372a119c173d3b0e2faf92bebd1e4fcc24e9b1e668387d334834507757ea",
+      "actual": "863a372a119c173d3b0e2faf92bebd1e4fcc24e9b1e668387d334834507757ea",
+      "pass": true
+    },
+    {
+      "path": "final/sshd_config",
+      "expected": "e5e732f5bd847508a31e7a9c3924a863680bf45d5c8a9d3223e595972c1cbb04",
+      "actual": "e5e732f5bd847508a31e7a9c3924a863680bf45d5c8a9d3223e595972c1cbb04",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/CLOSED-SNAPSHOT.ps1",
+      "expected": "26dcdc5fe0118416fba741ef1ef8c5a144cd1607294b0ac3670cfb9bb69f3d12",
+      "actual": "26dcdc5fe0118416fba741ef1ef8c5a144cd1607294b0ac3670cfb9bb69f3d12",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-APPLY.ps1",
+      "expected": "d1d14755e9df8e37f5e945b73a5c7f0c8709452f234e66940f570f3af16d590b",
+      "actual": "d1d14755e9df8e37f5e945b73a5c7f0c8709452f234e66940f570f3af16d590b",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-ARM.ps1",
+      "expected": "5ea76fe122d951ab9a21a53fe6dbbaf471ea8cfafd2993bd8e22659a5242d96b",
+      "actual": "5ea76fe122d951ab9a21a53fe6dbbaf471ea8cfafd2993bd8e22659a5242d96b",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-COMMIT.ps1",
+      "expected": "3f6cb5092e52dfb80e0dbcc94da07e56fb2e6dc63a3335f700d73b8b9321335b",
+      "actual": "3f6cb5092e52dfb80e0dbcc94da07e56fb2e6dc63a3335f700d73b8b9321335b",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-NORMALIZE.ps1",
+      "expected": "563eeb0eb0cf59210dc5d36fca66d3477d365c3db20cd4dcf4c58c19d25ad712",
+      "actual": "563eeb0eb0cf59210dc5d36fca66d3477d365c3db20cd4dcf4c58c19d25ad712",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-OPS.template.ps1",
+      "expected": "8905d7462384837d1674eb38f18fe89f58face7e38275b093249d703f3dae059",
+      "actual": "8905d7462384837d1674eb38f18fe89f58face7e38275b093249d703f3dae059",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-REQUEST_ROLLBACK_TRIAL.ps1",
+      "expected": "89a6f3a97211c6d8d7dc1caa56e4b65c20a06e43be92f8d759b1a5f8f38321d4",
+      "actual": "89a6f3a97211c6d8d7dc1caa56e4b65c20a06e43be92f8d759b1a5f8f38321d4",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/PERSIST-VERIFY_ROLLBACK_TRIAL.ps1",
+      "expected": "4d742f427ec42ef4600e3f91df3c5cc38239476b90e03a0e8e280c184db9fcb2",
+      "actual": "4d742f427ec42ef4600e3f91df3c5cc38239476b90e03a0e8e280c184db9fcb2",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/SSH-ACTIVATE.ps1",
+      "expected": "5b56fc0629a7de74fb6a405a58984c0d24778cb9bba6116e5bf3539cb01d6b12",
+      "actual": "5b56fc0629a7de74fb6a405a58984c0d24778cb9bba6116e5bf3539cb01d6b12",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/SSH-ARM.ps1",
+      "expected": "cb16aafe32240ed99fc20ac3e67de20eebd2c37b54ffcae486a64fbfc1dca95c",
+      "actual": "cb16aafe32240ed99fc20ac3e67de20eebd2c37b54ffcae486a64fbfc1dca95c",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/SSH-COMMIT.ps1",
+      "expected": "ae194b23c04bc02bcf6c5f1d398ef2ea3c51eb14bc1c98928417965f28229bbf",
+      "actual": "ae194b23c04bc02bcf6c5f1d398ef2ea3c51eb14bc1c98928417965f28229bbf",
+      "pass": true
+    },
+    {
+      "path": "historical-operations/SSH-VERIFY.ps1",
+      "expected": "8af36f5cc2e782650f7a54d40a3217f0ddae4a6e99a65adcc66625110734af97",
+      "actual": "8af36f5cc2e782650f7a54d40a3217f0ddae4a6e99a65adcc66625110734af97",
+      "pass": true
+    },
+    {
+      "path": "installer-improvements-history.txt",
+      "expected": "fb1721a13669f93a02b073e9676d7f785ed729ea2bdecd58ffd07aff24d37f48",
+      "actual": "fb1721a13669f93a02b073e9676d7f785ed729ea2bdecd58ffd07aff24d37f48",
+      "pass": true
+    },
+    {
+      "path": "original/E-Shop-Remote-Setup.zip",
+      "expected": "98a2f7c85ef387c03d611757d88fb2a447f638a7659108090f80349be100c3ba",
+      "actual": "98a2f7c85ef387c03d611757d88fb2a447f638a7659108090f80349be100c3ba",
+      "pass": true
+    },
+    {
+      "path": "original/provenance.json",
+      "expected": "f64cf5a52b188d442a8d43a0a1204f9477ab728632ad6a2275465a68f58fc465",
+      "actual": "f64cf5a52b188d442a8d43a0a1204f9477ab728632ad6a2275465a68f58fc465",
+      "pass": true
+    },
+    {
+      "path": "original/source/E-Shop-Remote-Setup.cmd",
+      "expected": "62c56a340a8cb6d55bc40d4c4b40096ffe7fb98f8ba3439e29f1f6f3c60b764d",
+      "actual": "62c56a340a8cb6d55bc40d4c4b40096ffe7fb98f8ba3439e29f1f6f3c60b764d",
+      "pass": true
+    },
+    {
+      "path": "original/source/E-Shop-Remote-Setup.ps1",
+      "expected": "53e704ed1a1587aa8c02c3461d51796aa8e026172f30d75aac7a84607b9d0f0f",
+      "actual": "53e704ed1a1587aa8c02c3461d51796aa8e026172f30d75aac7a84607b9d0f0f",
+      "pass": true
+    },
+    {
+      "path": "original/source/README.zh-CN.md",
+      "expected": "4617c5ce5ee72a71449c8970c4be5e71dbe3befd3c6b0f8d72475319049bd25c",
+      "actual": "4617c5ce5ee72a71449c8970c4be5e71dbe3befd3c6b0f8d72475319049bd25c",
+      "pass": true
+    },
+    {
+      "path": "original/source/RemoteOps.Core.ps1",
+      "expected": "fa44ef11929bdee0cf6a7720071c8ea351d0564223912d2e3fb0c9a013b62a81",
+      "actual": "fa44ef11929bdee0cf6a7720071c8ea351d0564223912d2e3fb0c9a013b62a81",
+      "pass": true
+    },
+    {
+      "path": "references.txt",
+      "expected": "84c940cfaf381584e44793fd30db714640869090ac9ff7f8e26142d8bd6d2bd2",
+      "actual": "84c940cfaf381584e44793fd30db714640869090ac9ff7f8e26142d8bd6d2bd2",
+      "pass": true
+    },
+    {
+      "path": "rejected/decisions.txt",
+      "expected": "ecbfa23e94a121bb26a7634bbab86039471b6abf4509d6f941cbf047d8ca0db6",
+      "actual": "ecbfa23e94a121bb26a7634bbab86039471b6abf4509d6f941cbf047d8ca0db6",
+      "pass": true
+    },
+    {
+      "path": "reusable/SSH-VERIFY.template.ps1",
+      "expected": "bd47b99659058bd3b789ddeebb406ca3b607fa19e58b1052184b1518a4edad2c",
+      "actual": "bd47b99659058bd3b789ddeebb406ca3b607fa19e58b1052184b1518a4edad2c",
+      "pass": true
+    },
+    {
+      "path": "reusable/protocol-test.py",
+      "expected": "a5bd380e68b59c05476ee8c28b7b0abdf836dd1a3b4a963af22eb39cc40f94da",
+      "actual": "a5bd380e68b59c05476ee8c28b7b0abdf836dd1a3b4a963af22eb39cc40f94da",
+      "pass": true
+    },
+    {
+      "path": "reusable/remote_access_exec_gzip.py",
+      "expected": "b1ca75dbfab2f5192c316e4affd45a2a4fd81f8e88e782e9b5990b94bbc9e63e",
+      "actual": "b1ca75dbfab2f5192c316e4affd45a2a4fd81f8e88e782e9b5990b94bbc9e63e",
+      "pass": true
+    },
+    {
+      "path": "rollback/README.txt",
+      "expected": "0c8707da17ba210ef3261f017fbaf00d2f0515994749b9e0973dbc076e158af6",
+      "actual": "0c8707da17ba210ef3261f017fbaf00d2f0515994749b9e0973dbc076e158af6",
+      "pass": true
+    },
+    {
+      "path": "rollback/firewall/committed",
+      "expected": "adff854a88a35e0b61c82b849a00b8ddc940ad17a2c3c5786685c549a5ae0923",
+      "actual": "adff854a88a35e0b61c82b849a00b8ddc940ad17a2c3c5786685c549a5ae0923",
+      "pass": true
+    },
+    {
+      "path": "rollback/firewall/directory-acl.sddl.txt",
+      "expected": "70c196a10e6d371cc288f320e4455b4ddf446665874d461900a5d2d81441b268",
+      "actual": "70c196a10e6d371cc288f320e4455b4ddf446665874d461900a5d2d81441b268",
+      "pass": true
+    },
+    {
+      "path": "rollback/firewall/ready.json",
+      "expected": "9a50b9623ba36b49ea0d0e2206eac270e1b17ac4790329618664a4a8393b1470",
+      "actual": "9a50b9623ba36b49ea0d0e2206eac270e1b17ac4790329618664a4a8393b1470",
+      "pass": true
+    },
+    {
+      "path": "rollback/firewall/rollback.ps1",
+      "expected": "9eadec4443faa30bbeed07f23141df4c6598b626d8a83c19630f16637dc45236",
+      "actual": "9eadec4443faa30bbeed07f23141df4c6598b626d8a83c19630f16637dc45236",
+      "pass": true
+    },
+    {
+      "path": "rollback/firewall/snapshot.json",
+      "expected": "ae75b364975f06aedd71d063d58bbf3d38647d74508fd34bef9e80ff9aa4b90a",
+      "actual": "ae75b364975f06aedd71d063d58bbf3d38647d74508fd34bef9e80ff9aa4b90a",
+      "pass": true
+    },
+    {
+      "path": "rollback/ssh/ready.json",
+      "expected": "23949b37744bdd3239d9c98567888382a08ab226014942903454f3a7c172d31a",
+      "actual": "23949b37744bdd3239d9c98567888382a08ab226014942903454f3a7c172d31a",
+      "pass": true
+    },
+    {
+      "path": "rollback/ssh/rollback.ps1",
+      "expected": "94627e91baece425c19ea3e58de45f4c7767f0d3df74b124b21f9a875248fa61",
+      "actual": "94627e91baece425c19ea3e58de45f4c7767f0d3df74b124b21f9a875248fa61",
+      "pass": true
+    },
+    {
+      "path": "rollback/ssh/snapshot.json",
+      "expected": "22d04e526f15c4d0d84da30c7ad017fc1cbdf02909503c37d4b19e8ffcdc382f",
+      "actual": "22d04e526f15c4d0d84da30c7ad017fc1cbdf02909503c37d4b19e8ffcdc382f",
+      "pass": true
+    },
+    {
+      "path": "rollback/ssh/sshd_config.before",
+      "expected": "99f373a06dfa706f0a8a98d655c776850305b4b1ea3bf9a33fa926897bb15649",
+      "actual": "99f373a06dfa706f0a8a98d655c776850305b4b1ea3bf9a33fa926897bb15649",
+      "pass": true
+    },
+    {
+      "path": "rollback/ssh/sshd_config.before.acl.txt",
+      "expected": "c9704707c8b8dd14d1145ee3037257d39ff0f19084e158b2fdf986db48e41580",
+      "actual": "c9704707c8b8dd14d1145ee3037257d39ff0f19084e158b2fdf986db48e41580",
+      "pass": true
+    },
+    {
+      "path": "scripts/Revision2-readonly.ps1",
+      "expected": "1d9b2ee61168316ec312b6aa976befd4423d1f0ee44bf3ae8f43a1b9e62b0d7d",
+      "actual": "1d9b2ee61168316ec312b6aa976befd4423d1f0ee44bf3ae8f43a1b9e62b0d7d",
+      "pass": true
+    },
+    {
+      "path": "scripts/v3-repair.ps1",
+      "expected": "3996b8a0939b509cb1b8d0fa05b6ae247ca42d33c05bcde4d0704b46e9f36594",
+      "actual": "3996b8a0939b509cb1b8d0fa05b6ae247ca42d33c05bcde4d0704b46e9f36594",
+      "pass": true
+    },
+    {
+      "path": "tests/README.txt",
+      "expected": "26c2ab17ecc1167965804e61205afdeef348c2f5ffc5a6fd72bdd18165e4474c",
+      "actual": "26c2ab17ecc1167965804e61205afdeef348c2f5ffc5a6fd72bdd18165e4474c",
+      "pass": true
+    },
+    {
+      "path": "tests/local-validation.json",
+      "expected": "f4569ec52ad1d38204f620c2b1c1dc6e305aaee46c0be2015149cbfc5754696a",
+      "actual": "f4569ec52ad1d38204f620c2b1c1dc6e305aaee46c0be2015149cbfc5754696a",
+      "pass": true
+    },
+    {
+      "path": "tests/original-regression/tests/remote-ops/remote-ops.Tests.ps1",
+      "expected": "7f23dd42a3c4e70a14ac7fbac820f6772415e3d9a498c1f687db37f167e4de11",
+      "actual": "7f23dd42a3c4e70a14ac7fbac820f6772415e3d9a498c1f687db37f167e4de11",
+      "pass": true
+    },
+    {
+      "path": "tests/original-regression/tools/windows/remote-ops/E-Shop-Remote-Setup.cmd",
+      "expected": "62c56a340a8cb6d55bc40d4c4b40096ffe7fb98f8ba3439e29f1f6f3c60b764d",
+      "actual": "62c56a340a8cb6d55bc40d4c4b40096ffe7fb98f8ba3439e29f1f6f3c60b764d",
+      "pass": true
+    },
+    {
+      "path": "tests/original-regression/tools/windows/remote-ops/E-Shop-Remote-Setup.ps1",
+      "expected": "53e704ed1a1587aa8c02c3461d51796aa8e026172f30d75aac7a84607b9d0f0f",
+      "actual": "53e704ed1a1587aa8c02c3461d51796aa8e026172f30d75aac7a84607b9d0f0f",
+      "pass": true
+    },
+    {
+      "path": "tests/original-regression/tools/windows/remote-ops/RemoteOps.Core.ps1",
+      "expected": "fa44ef11929bdee0cf6a7720071c8ea351d0564223912d2e3fb0c9a013b62a81",
+      "actual": "fa44ef11929bdee0cf6a7720071c8ea351d0564223912d2e3fb0c9a013b62a81",
+      "pass": true
+    },
+    {
+      "path": "tests/original-test-provenance.json",
+      "expected": "fd84d6a3ad4a14574694a5270484bf4751577d641fd982fe4a9add44a372ecca",
+      "actual": "fd84d6a3ad4a14574694a5270484bf4751577d641fd982fe4a9add44a372ecca",
+      "pass": true
+    },
+    {
+      "path": "tests/syntax-check.ps1",
+      "expected": "1b364de1362d4407a3fe00c2ef40e99da19a5dac7847e56563b4888051533155",
+      "actual": "1b364de1362d4407a3fe00c2ef40e99da19a5dac7847e56563b4888051533155",
+      "pass": true
+    },
+    {
+      "path": "tests/v3-merge-check.ps1",
+      "expected": "41f5361e00153ba95aeebe31973fbf7685219452c708ffa1a5fc47f1c2637d08",
+      "actual": "41f5361e00153ba95aeebe31973fbf7685219452c708ffa1a5fc47f1c2637d08",
+      "pass": true
+    }
+  ]
+}

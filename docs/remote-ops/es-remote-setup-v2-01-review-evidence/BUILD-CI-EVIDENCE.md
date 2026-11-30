@@ -1,0 +1,5 @@
+# Build / CI
+PowerShell parser/pure+mock adapter suite: 516 PASS on local pwsh and actual Windows PowerShell 5.1.22621.6133 in memory only. Recovery function: 36 additional assertions using actual temporary bytes with mocked Windows effects. Login/service parser: 16 additional assertions. Unique assertions 568 (base 516 is repeated by suites; do not add repeated totals).
+Python py_compile PASS. Candidate deterministic ZIP build and extraction/manifest verification recorded separately. Root npm run build attempted: BLOCKED, next executable absent (dependencies not installed). No app code changed; do not install unrelated dependencies for this package. CI NOT_TRIGGERED. All actual installation/SYSTEM/live SSH ACL/network/restart/rollback FIELD remains PENDING; separate isolated TEMP NTFS evidence is listed below.
+
+Python verifier: 7 PASS. Native PS5.1 actual isolated TEMP/NTFS/SDDL/atomic write: 7 PASS with service calls mocked; no live configuration changes. First attempt failed in harness counter scope, original failure retained; corrected harness replay PASS. No SYSTEM or live SSH rollback claim.

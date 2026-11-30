@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0-candidate.2",
+  "archives": {
+    "E-Shop-Remote-Setup-v2.0.0-candidate.2.zip": {
+      "SHA256": "1f1a8b967853b9a108e3a9ed207e411bbf0d792af5b06eec3d10055c79c46f6a",
+      "identical_builds": true
+    },
+    "ES-REMOTE-SETUP-V2-01-source-and-review.zip": {
+      "SHA256": "c6876a3aa2e578abdb4f1a64a338fbad2f5fa72c298ac2c9fec19e541e232ea8",
+      "identical_builds": true
+    }
+  },
+  "manifest_entries_verified": 13
+}

@@ -1,0 +1,1 @@
+PASS: 910 assertions; policy, syntax, negative firewall cases and repeat-run mocks. No Windows installation or FIELD operations performed.

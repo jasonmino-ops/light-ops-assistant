@@ -1,0 +1,20 @@
+{
+  "amd64": {
+    "url": "https://pkgs.tailscale.com/stable/tailscale-setup-1.104.7-amd64.msi.sha256",
+    "published": "676b5b32fdd1aeaee90d8e8f38e222635b216fbdfbf877bf01cb1d7cda330ec5",
+    "expected": "676b5b32fdd1aeaee90d8e8f38e222635b216fbdfbf877bf01cb1d7cda330ec5",
+    "match": true
+  },
+  "arm64": {
+    "url": "https://pkgs.tailscale.com/stable/tailscale-setup-1.104.7-arm64.msi.sha256",
+    "published": "904c4d877e306d601ac6dc1216091064769be9c942a2a1acc0cd98ffc6ee9191",
+    "expected": "904c4d877e306d601ac6dc1216091064769be9c942a2a1acc0cd98ffc6ee9191",
+    "match": true
+  },
+  "x86": {
+    "url": "https://pkgs.tailscale.com/stable/tailscale-setup-1.104.7-x86.msi.sha256",
+    "published": "54e063e08eb8d618c57be7fd3b82cf4e2d3ab3a95a0b366e113ab01f353d99e5",
+    "expected": "54e063e08eb8d618c57be7fd3b82cf4e2d3ab3a95a0b366e113ab01f353d99e5",
+    "match": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "Status": "PASS",
+  "Assertions": 7,
+  "PowerShell": "5.1.22621.6133",
+  "Actual": "TEMP_FILE_ATOMIC_WRITE_AND_SID_ACL_AND_BYTE_SDDL_RESTORE",
+  "ServiceEffects": "MOCK_ONLY",
+  "LiveSSHConfigChanged": false,
+  "LiveFirewallChanged": false,
+  "SYSTEM": "NOT_TESTED"
+}

@@ -1,0 +1,16 @@
+{
+  "status": "RELEASE CANDIDATE READY / FIELD DEFERRED",
+  "task": "ES-REMOTE-SETUP-V2-01",
+  "productCommit": "6631e243af747f79a1ffcb1e0a5141a4bd8b1734",
+  "productZIP": "releases/E-Shop-Remote-Setup-v2.0.0-candidate.2.zip",
+  "productZIP_SHA256": "1f1a8b967853b9a108e3a9ed207e411bbf0d792af5b06eec3d10055c79c46f6a",
+  "reviewedGitBlobsVerified": 19,
+  "productChanged": false,
+  "FIELD": "DEFERRED_BY_FOUNDER",
+  "VMPlan": "PAUSED_NO_ENVIRONMENT_SETUP_OR_FAULT_INJECTION",
+  "healthyDeviceChangesThisTurn": false,
+  "mainMerge": false,
+  "productionDeployment": false,
+  "gitPush": "NOT_YET_EXECUTED_AT_RECORD",
+  "historicalReview": "CLAUDE_ROUND2_PASS_SCOPE_RETAINED_NOT_UPGRADED"
+}

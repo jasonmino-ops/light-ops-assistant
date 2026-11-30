@@ -1,0 +1,2 @@
+PASS: 516 assertions. Pure policy + actual firewall adapter with mocks + syntax/write boundaries. No FIELD/Windows installation performed.
+PASS: 552 cumulative assertions including actual recovery function with real temp bytes, ACL/service/task fault mocks. SYSTEM/PS5.1/FIELD still pending.

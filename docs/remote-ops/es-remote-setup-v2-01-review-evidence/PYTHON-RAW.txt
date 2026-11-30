@@ -1,0 +1,12 @@
+test_bad_pin_never_authenticates (test_remote_verifier.VerifierTests.test_bad_pin_never_authenticates) ... ok
+test_bad_target_never_confirms (test_remote_verifier.VerifierTests.test_bad_target_never_confirms) ... ok
+test_config_security_mismatch (test_remote_verifier.VerifierTests.test_config_security_mismatch) ... ok
+test_default_never_commits (test_remote_verifier.VerifierTests.test_default_never_commits) ... ok
+test_forwarding_accepted_never_confirms (test_remote_verifier.VerifierTests.test_forwarding_accepted_never_confirms) ... ok
+test_password_offering_never_confirms (test_remote_verifier.VerifierTests.test_password_offering_never_confirms) ... ok
+test_success_has_narrow_commit (test_remote_verifier.VerifierTests.test_success_has_narrow_commit) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.004s
+
+OK

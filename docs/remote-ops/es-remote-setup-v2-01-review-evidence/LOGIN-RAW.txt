@@ -1,0 +1,4 @@
+PASS: 516 assertions. Pure policy + actual firewall adapter with mocks + syntax/write boundaries. No FIELD/Windows installation performed.
+请在 Tailscale 浏览器窗口完成首次登录/设备授权。超时后可再次双击 Repair。
+请在 Tailscale 浏览器窗口完成首次登录/设备授权。超时后可再次双击 Repair。
+PASS: 532 cumulative assertions including timeout/resume/identity failures and default/dedicated command parsing.

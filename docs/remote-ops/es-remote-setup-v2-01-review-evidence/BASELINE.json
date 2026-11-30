@@ -1,0 +1,13 @@
+{
+  "main": "c73d7c8922a65b5fadbb0ccf720deddeb42ed706",
+  "production": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "deployment": "dpl_849ENxujP48UurdcnVCCEXfGtP72",
+  "deploymentState": "READY",
+  "lineageMode": "STRICT",
+  "productionAncestor": true,
+  "worktreeAtGate": "CLEAN",
+  "lineageResult": "PASS",
+  "branch": "codex/es-remote-setup-v2-01",
+  "docsOnlyException": false,
+  "liveMutations": false
+}
