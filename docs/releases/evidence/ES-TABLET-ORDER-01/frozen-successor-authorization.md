@@ -1,45 +1,32 @@
-# ES-TABLET-ORDER-01 · Founder Exact Integration Approval Record
+# ES-TABLET-ORDER-01 — Exact Product Successor Adoption Terms
 
-Status: FOUNDER APPROVED EXACT INTEGRATION EXTENSION / PRE-PRODUCT. This records the actual explicit Founder message, not an agent-created approval. It is not final Product acceptance, successor admission, main product merge, release, production migration/deployment, store activation, FIELD or Closure.
+**SEALED PROPOSAL. NOT SELF-EXECUTING AUTHORITY.** This exact file offers terms for explicit Founder adoption. Its presence, tokens or proposed APPROVED status do not prove that the Founder has approved. Activation requires the actual Founder message signing the sealed exact-registration manifest, archived by the executor, and the separately authorized precise main registration. No action is permitted before that message. This wording remains a truthful historical proposal after adoption; it is not an invented approval timestamp.
 
-Governed by ES-ENG-001 / ES-GOV-001, Workflow V2.1 §6 and V1 §6.2, AGENTS §8.
+Governed by ES-GOV-001 / ES-ENG-001, AGENTS, Workflow V2.1 §6 and V1 §6.2. No Level0 evolution or guard weakening.
 
-- Authority: current user message “ES-TABLET-ORDER-01 — Founder Exact Integration Authorization”.
-- Explicit decision: “Founder 选择方案 A。批准本次精确冻结扩展、有限 Scope ACTIVE 登记，以及完成登记所必需的单文件 main 治理动作。”
-- Exact manifest SHA256: b25663680720b8e340299a810239cd260db5f4dd9898aca8a97d681607674c41.
-- Bound main: ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e. Fresh remote read matched immediately before preparation.
-- Production baseline: 8df770088ef130ddf8d2d09adcc02566e5c77523 READY, freshly read.
-- Feature branch: codex/es-tablet-order-01.
-- Scope mechanical allowance: only prisma/schema.prisma and prisma/migrations/20261130013000_es_tablet_order_01/migration.sql, using the exact hashes below and PRE_COMMIT_CONTENT_SHA256; trusted ACTIVE registration required before either actual path write.
-- Main action: only add docs/change-gates/exceptions/ES-TABLET-ORDER-01.json, including necessary governance branch/PR/merge operations; no other main file change.
-- Record time: 2026-11-30T06:34:59Z (Asia/Phnom_Penh 2026-11-30 13:34:59). The original message supplied no clock time; this is recording time, not a claimed platform signature timestamp.
-- Source transcript SHA256: 1963c35928eb89b3daea5d620b0a640011a1646bcd71ca81a6fb2d98df62a968. This hashes a normalized UTF-8 textual transcript, not the unavailable platform raw serialization.
-- Source archive is retained in the external exact-authorization evidence folder. The original user message remains the authority.
+- Adoption ID: ES-TABLET-ORDER-01-FS-READINESS-20261130.
+- Proposed approval marker: EXACT_TABLET_PRODUCT_SUCCESSOR_APPROVED.
+- Required approver: Founder personally.
+- Product: ed4b92306785ec07801f86a3f9824c654855e93b.
+- Product tree: 956cb1ddca4bcff71d6b3cfd7711fbbce29d4e11.
+- Trusted main: c73d7c8922a65b5fadbb0ccf720deddeb42ed706.
+- Trusted main tree: 0adeaab135114778e0fc9b2b6713ee04460379a9.
+- Production: 8df770088ef130ddf8d2d09adcc02566e5c77523.
+- Effective exact integration manifest SHA-256: 3de26142f206d28bd9b66e0a7ce2267ef3881524d23e551161daa22c69c17624.
+- Preparatory integration receipt in Product SHA-256: 0d3d9cedb351562e6731739fb6f641131a874d26b3665a1df2ee326c91551569; remains historical approval of the original ten bytes, not final Product approval.
+- Proposed authorization interval start / record-field approvedAt: 2026-11-30T11:14:45Z. This is the offered interval/record preparation time, not an assertion of the actual Founder message time. Founder explicitly adopts this fixed interval if signing; actual execution starts no earlier than that message.
+- Exclusive validUntil: 2026-12-01T11:00:00Z; earlier revocation or evidence invalidation stops unused actions. No silent extension. Completed exact trusted history remains readable under the reviewed lifecycleA; expiry grants no new action.
 
-| Exact integration input | SHA-256 |
-| --- | --- |
-| `prisma/schema.prisma` | `a018e6aa43f517e02467423475812bf37e315da5faa322b5aa544683cb1da14b` |
-| `lib/dine-in/commands.ts` | `6b201466c027dd4d2fb19b994ff3443cb4ae35e1683881e0a1d2ec4f923f39e0` |
-| `app/layout.tsx` | `60cb9c6c269fa7b6fcc7f55f374293808aec324b867d18c348ef4e9c0634a768` |
-| `app/desktop/pos/page.tsx` | `870d29016ce1209cf922aa9c34e04c511c480340172cdd4d3a8ec14d2f666414` |
-| `app/desktop/dine-in/page.tsx` | `2789a3dfa6a41a74d119f49114f4a28279794b28b169a5317649c0839ee85666` |
-| `next.config.ts` | `0551977cb7c5f35e839926bf04dcd680999d4261e46de1655f50e0834d420ef0` |
-| `scripts/test/manifests/root-core-tests.json` | `f86daada46b1dfb4f9c599a0b3ff311be83b03134d0de7d3f3f02797d76c4020` |
-| `scripts/test/manifests/root-integration-tests.json` | `20a472e7c59752f93cfd00d4aa8e3fd6307cdbb3382ecf0a62700b10c3b8b859` |
-| `scripts/governance/es-product-category-sort-01-successor.cjs` | `d9f1d57d36f5979ba062ac6fca36a86b39cb96d0722f689352131696db0e4577` |
-| `prisma/migrations/20261130013000_es_tablet_order_01/migration.sql` | `0793c6b777acb6319cc18b43f00a50025b75c445498935937012badf348812f1` |
+## Proposed exact grant
 
-No old CLOSED exception or historical signature is inherited. Ordinary implementation may continue within the existing 75-path scope. Any signed byte drift, trusted baseline drift or uncontrolled business risk stops the affected action. Main window is accepted but has not started at this recording point; start requires actual registration. Preserve emergency repair priority; no unrelated merge/release during the window, no old-test/validator weakening, no assumed revert recovery.
+Personally sign the exact Product/tree and exact five-file governance payload bound by the manifest. Permit publishing only the fixed Product SHA to the non-deploying codex/es-tablet-order-01 branch (create or safe fast-forward only; no force/update to a different Product), so exact Git objects are reachable to full-history main checks. This is candidate-ref publication, not Product main merge or deployment. Permit only the five listed main-diff files on a governance branch parented directly by unchanged trusted main, its required push/PR operations and one normal two-parent --no-ff main merge with source/main trees identical. Any Product-triggered cloud CI uses the existing isolated test database, never Production; collect its actual status and stop for new/unknown blocking failures. Full-depth fetch and explicit candidate-object availability are mandatory before main checks; a shallow checkout is not validation. No squash/rebase/extra commits or conflict edits. The original task Scope stays ACTIVE and unchanged. Allow only the non-published local exact Product+registration overlay needed for REGISTERED_PRODUCT validation, with exact signed metadata chosen for the sole receipt conflict. Preserve Product SHA as the approved identity and record the actual registration/integration SHAs externally; no recursive self-hash or unapproved sixth main file.
 
-Git deployment preflight: current project productionBranch=release; repository vercel.json git.deploymentEnabled **=false, main=false, release=true. No config was changed; recheck before push/merge. Any unexpected automatic deployment possibility stops the action pending its existing authority.
+Scope of recognition: REGISTERED_BASE and REGISTERED_PRODUCT only; lifecycle recognition of already-trusted exact later states does not authorize their writes. No Product main merge, Scope closure, release registration/push, CI changes, Preview/Production deploy, migration, store activation, FIELD or CLOSED. FIELD PENDING.
 
-The 10 bytes can be applied only after the required formal approval record and Scope admission are in place. Remaining final Product SHA/tree, exact successor implementation and formal read-only review/Founder signature are still required. This pre-product approval must not be presented as approval of unknown future successor bytes.
+## Evidence and conditions
 
+Actual original Claude b492 report remains BLOCKED/non-fresh. Its required new-context targeted follow-up is satisfied by the truthful ed4 fresh-context/read-only independent engineering PASS and final handoff supplement, with unchanged inputs reused under Workflow V2 §5.5; no agent claims Claude identity. That exact role/evidence basis is disclosed for this single Founder adoption, without rewriting Level0 or granting a general actor substitution. Original report §4.3 and §9 provide the target-specific follow-up conditions.
 
-## Actual Founder supplement — Kitchen Effect Amendment
+Actual currentmain102P4F and Product106P4F remain FAIL, not waived. Only lawful signing, authorized registration and new actual-ref CORE runs may turn the relevant base106/product110 green. Synthetic106/110/release110 are mechanism evidence only. Integration aggregate6P24F and residual1FAIL2environmentBLOCKED stay open; no overall Acceptance/ReleaseReadiness or physical-paper claim.
 
-Recorded at 2026-11-30T08:06:51.220564+00:00; this is recording time, not an invented message timestamp.
-
-Founder explicitly approved the single frozen path `app/desktop/dine-in/page.tsx`, from SHA256 `2789a3dfa6a41a74d119f49114f4a28279794b28b169a5317649c0839ee85666` to `72d19c2106661ff3b9239d8d5b5b308cd48ee359d6e0e8be905b00fbfbadf0e4`, mode100644, patch manifest SHA256 `a2d95a11534208a10758222ee7ebb7f3b1ce0367fc775f144ec9a3ef705d87c6`. Source: current task message “ES-TABLET-ORDER-01 — Founder Exact Kitchen Effect Amendment Authorization”; normalized source transcript SHA256 `711530fa414d65f968eb5997a6d81bb2c52a461328d5fa0f07d723974ef64203`, archived externally in kitchen-amendment-authorized/Founder Source.md.
-
-This authorizes applying exactly those bytes and continuing existing L3 integration/tests/candidate preparation. It does not authorize another main action, product main merge, production migration/deploy, store activation or FIELD. Default employee behavior, V3/V2/payment contracts and UNKNOWN no-auto-retry remain binding. The original approval above is preserved verbatim. This is not final Product/frozen-successor approval.
+Before any later push/merge re-read actual main/Production/STRICT lineage, protection/effective rules, exact bytes/modes, authorization time/revocation, source evidence validity and auto-deploy settings. Expected productionBranch=release, deploymentEnabled main=false and **=false; no config change is permitted. Any mismatch/UNKNOWN at execution stops. Main blocking window remains active since06:51:24Z; real store emergencies take priority, stop/escalate rather than relax tests or assume revert repairs historical provenance.
