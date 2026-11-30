@@ -1,0 +1,29 @@
+{
+  "status": "DRAFT_UNREGISTERED",
+  "replacementMap": {
+    "ES-PRINT-AUTHORITY-RECOVERY-01": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+    "557563cf663c6f255ac29720cb553499d4c7c913": "b3800d35fe70f3c89fdebbd63da0a9751e717a8a",
+    "85beabe2d40078e38d95817edde2b3a22f0dca08": "38789247ff22f2817a3c7d8893019321d59ff58a",
+    "517c1c96895e2cce40bc682e54cb7257441403ee": "73f21e37741e56e2d4dece9da60f956794f00379",
+    "cf5b8e513f0d4fab9709338f0eb2dba93564ecab": "3213c681744c4855c76b7bbbd6beb667862bf3fc",
+    "codex/es-print-authority-recovery-01-rc7-build": "codex/es-rc7-consolidated-build-admission",
+    "es-print-authority-recovery-01-rc7-foundation": "es-desktop-print-candidate-consolidation-01-rc7-foundation",
+    "es-print-authority-recovery-01-rc7-admission-evidence": "es-desktop-print-candidate-consolidation-01-rc7-admission-evidence"
+  },
+  "codeHashes": {
+    "desktop/scripts/build-single-installer.mjs": "fa25849c96c64e931b14d73d9abbe019990e62715bcf2afe577baf8f2dd173a4",
+    "desktop/scripts/rc7-foundation-policy.mjs": "684d45d048d2e46fcf33d18cc857ecfe33de2091a6135b1938cc7e4c4cde4a00",
+    "desktop/scripts/release-foundation.mjs": "686c0c7a55897853cfed199d1fe01461b9cdf4c6d67f3c4f1865617dcbf1f8bd",
+    "desktop/tests/rc7-foundation-policy.test.ts": "c3ec9999e959396064f011ad1ac944ad0d30651477097ca6635ba224c9b5c670"
+  },
+  "payloadCanonicalSha256": "1e09005c5b97bc1d158e3c960cb1fd944d4e3f4cce25b7368fa10f66b2146e1b",
+  "paths": [
+    "desktop/scripts/build-single-installer.mjs",
+    "desktop/scripts/release-foundation.mjs",
+    "desktop/scripts/rc7-foundation-policy.mjs",
+    "desktop/tests/rc7-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-approval.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-build-inputs.json"
+  ]
+}

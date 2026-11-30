@@ -1,0 +1,43 @@
+{
+  "mainProduct": "4b7c7f209c45814f51e3a8dc41e7865446ef97f5",
+  "nativeProduct": "b3800d35fe70f3c89fdebbd63da0a9751e717a8a",
+  "nativeBinding": "38789247ff22f2817a3c7d8893019321d59ff58a",
+  "nativeAdmission": "2bb93d1dcb39a3ab7803e059c16c80b07d6fabad",
+  "productImplementationChanged": false,
+  "productTargetedTestsReused": {
+    "main128": "PASS previously at db840; all runtime/build/test/schema/dependency bytes equal",
+    "native132": "PASS previously at b380; Native product/binding unchanged"
+  },
+  "newAdmissionTests": {
+    "passed": 25,
+    "failed": 0,
+    "processExit": 0,
+    "cache": "disabled; first25 assertions passed but cache EPERM exit1 preserved"
+  },
+  "legacyRc1ThroughRc6SyntheticAdmissionRegression": {
+    "passed": 435,
+    "failed": 0,
+    "processExit": 0,
+    "notRealApprovalOrBuild": true
+  },
+  "typecheck": "PASS tsc --noEmit; no compile/package build this phase",
+  "relatedNativeBaselineComparison": "24PASS/10FAIL/1SKIP; same ten failure titles in binding387 and admission2bb; old pilot/contract assertions remain RAW, not a current rc7 PASS",
+  "initialRelatedRun": "Missing siblingProvider caused6suite failures/435skips; fixed isolated fixture only, initialraw retained",
+  "sourceIdentityChecks": "6 RAW FAIL; all assertion identities match previously accepted db840; no blanket waiver inherited",
+  "fullSuiteRerun": false,
+  "priorFullDesktopAndCoreResults": "Retained at increment-20261130; no conversion of old FAIL/BLOCKED/SKIP",
+  "foundationSnapshot": "12/12 groups exactly previousC2 80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
+  "providerActualBytes": "33 source /79 artifacts exact fresh verification; immutable addon pins reused, actual addon inputs revalidated by existing policy before any future build",
+  "policyRealEntry": "REFUSED RC7_TRUSTED_RECORD_NOT_REGISTERED before component reads",
+  "scope": "PASS exact13product+7admission+this evidence only, no exception",
+  "independentReview": "PASS_PREPARATION_ONLY",
+  "freezeStatus": "NOT_FROZEN_NO_MERGE_NO_FREEZE",
+  "buildAdmissionStatus": "PENDING_PERSONAL_SIGNATURE_AND_TRUSTED_MAIN_RECORDS",
+  "installerGenerated": false,
+  "productionAtPreparation": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "mainMerged": false,
+  "nativeCandidateOriginalsModified": false,
+  "historicalPendingMutation": false,
+  "FIELD_VERIFIED": false,
+  "CLOSED": false
+}

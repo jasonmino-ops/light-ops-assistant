@@ -1,0 +1,35 @@
+✔ tablet document delegates before merchant cookies, has no merchant SDK/provider and guards client navigation (1.117166ms)
+✔ security headers are scoped and allow only formal image origins, not arbitrary HTTPS (0.302708ms)
+✖ old test entries are preserved verbatim as objects and new tests are accurately registered (22.598208ms)
+✔ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch (37.807917ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68.267458
+
+✖ failing tests:
+
+test at tests/tablet-order-document.test.ts:2:2623
+✖ old test entries are preserved verbatim as objects and new tests are accurately registered (22.598208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  31 !== 30
+  
+      at TestContext.<anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/tablet-order-document.test.ts:29:16)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 31,
+    expected: 30,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
