@@ -93,6 +93,7 @@ import { formatMoney, isKhqrSupportedCurrency } from '@/lib/currency'
 import CashTenderPanel, { cashHelperQuote, type CashInputCurrency } from '@/app/components/CashTenderPanel'
 import { browserPosCustomerDisplayPath } from '@/lib/browser-pos-customer-display'
 import { isDesktopCashierPathname } from '@/lib/cashier-environment'
+import TabletPendingReminder from '@/app/desktop/pos/TabletPendingReminder'
 import { diningText } from '@/lib/dine-in/i18n'
 import { dispatchCashierCartTotalChanged } from '@/lib/customer-display-cart-event'
 import {
@@ -1442,6 +1443,8 @@ export default function CashierPage() {
   const workMode = useWorkMode()
   const [storeCode,     setStoreCode]     = useState<string | null>(null)
   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
+  const [tabletStore, setTabletStore] = useState<string | null>(null)
+  const [desktopOperatorRevision, setDesktopOperatorRevision] = useState(0)
   const [currencyCode,  setCurrencyCode]  = useState('USD')
   const [storeId,       setStoreId]       = useState('')
   const [noCodeError,   setNoCodeError]   = useState(false)
@@ -2139,6 +2142,21 @@ export default function CashierPage() {
     })
   }, [storeCode])
 
+  useEffect(() => {
+    if (!isDesktopPos) return
+    const onSelection = () => {
+      setTabletStore(null)
+      setDesktopOperatorRevision(revision => revision + 1)
+    }
+    const onFocus = () => setDesktopOperatorRevision(revision => revision + 1)
+    window.addEventListener('desktop-operator-selection-changed', onSelection)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('desktop-operator-selection-changed', onSelection)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [isDesktopPos])
+
   // ES-DINE-IN-01: one read-only question for the entry button. It grants
   // nothing; every dine-in endpoint runs its own gate. The button is shown when
   // new dine-in business is allowed, or when this store still has an open bill.
@@ -2155,8 +2173,14 @@ export default function CashierPage() {
       .then(async (response) => {
         const data = await response.json().catch(() => null) as {
           eligible?: boolean; hasActiveMeals?: boolean | null; recoveryAvailable?: boolean
+          reasons?: string[]; store?: { code: string; currencyCode: string }
         } | null
         if (!active) return
+        if (response.ok && data?.store?.code === storeCode && Array.isArray(data.reasons)) {
+          setTabletStore(data.recoveryAvailable && data.store.currencyCode === 'USD' && !data.reasons.includes('BUSINESS_TYPE_NOT_FOOD') ? storeCode : null)
+        } else if (response.status === 401 || response.status === 403) {
+          setTabletStore(null)
+        }
         if (!response.ok || !data) {
           setDineInEntry(null)
         } else if (data.eligible === true) {
@@ -2169,7 +2193,7 @@ export default function CashierPage() {
       })
       .catch(() => { if (active) setDineInEntry(null) })
     return () => { active = false }
-  }, [isDesktopPos, isOnline, storeCode])
+  }, [isDesktopPos, isOnline, storeCode, cashierAuthorized, desktopOperatorRevision])
 
   const pullCashierBoth = useCallback(async () => {
     const [ordersOk, pendingOk] = await Promise.all([
@@ -4290,6 +4314,17 @@ export default function CashierPage() {
     router.push('/desktop/inventory?' + new URLSearchParams({ storeCode, lang }))
   }
 
+  function openTabletOrders() {
+    if (!storeCode) return
+    if (cart.length > 0 || submitting || checkoutStep !== 'SELECT_ITEMS' ||
+        saleResult || h5Order || h5ActionInFlight.current) {
+      showToast(diningText(lang).entryLeaveBlocked)
+      return
+    }
+    const params = new URLSearchParams({ from: 'desktop', storeCode, tablet: 'pending' })
+    router.push(`/desktop/dine-in?${params}`)
+  }
+
   function handleOpenManagement() {
     const desktopContext = isDesktopPos || (typeof window !== 'undefined' && window.location.pathname === '/desktop/pos')
     if (cart.length > 0) {
@@ -5217,6 +5252,9 @@ export default function CashierPage() {
               <button type="button" style={s.topbarActionBtn} onClick={handleCompactModeToggle}>
                 {compactMode ? d.compactModeBig : d.compactModeCompact}
               </button>
+            )}
+            {isDesktopPos && cashierAuthorized && storeCode && tabletStore === storeCode && (
+              <TabletPendingReminder key={storeCode} storeCode={storeCode} lang={lang} onOpen={openTabletOrders} />
             )}
           </div>
           <div style={{ ...s.grid, ...(isDesktopPos ? (compactMode ? s.desktopGridCompact : s.desktopGrid) : {}) }}>
