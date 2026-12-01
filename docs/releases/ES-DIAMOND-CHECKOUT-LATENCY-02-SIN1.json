@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "ES-DIAMOND-CHECKOUT-LATENCY-02-SIN1",
+  "taskIds": [
+    "ES-DIAMOND-CHECKOUT-LATENCY-02"
+  ],
+  "status": "EXACT_SOURCE_ACCEPTED_RELEASE_ADMISSION_PENDING",
+  "baseProductionSha": "4588836628b5a30f509da6fae9564549a3845649",
+  "sourceMainSha": "647b457d7eea4135b9fdd39c90cc7b55ac74bde5",
+  "includedSourceCommits": [
+    "df2b9495291b8a96a008c986161ad92b5a7726da"
+  ],
+  "releaseSha": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+  "releaseTree": "4483218ab02dfec7a4b1bf8ee7eedc9a1240abc0",
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "authorizationId": "CURRENT-CHAT-DIAMOND-SIN1-EXACT-A",
+    "approvedAt": "2026-12-01T13:00:52.555545+00:00",
+    "approvedAtMeaning": "AGENT_RECEIPT_RECORDING_TIME_NOT_EXACT_FOUNDER_SIGNATURE_TIME",
+    "includedSourceCommits": [
+      "df2b9495291b8a96a008c986161ad92b5a7726da"
+    ]
+  },
+  "failureDispositionSha256": "03ee92267947d37b9a257b530660b57111ed3e824ac8fe21aed5218ddc4ab093",
+  "authorizationReceiptSha256": "4859f22b3e03f4f64bedfdf7d8b805e4360f9c584f0a32be278061f34f73567c",
+  "validationSha256": "90579d953bc60a2f925073f7f9022188bd1e8b53dd9b72a9cd5139ee33724774",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "defaultBaselineChanged": false,
+  "guardWeakened": false,
+  "appStatusPublished": false,
+  "releaseExecutionComplete": false
+}

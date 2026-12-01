@@ -1,0 +1,69 @@
+{
+  "LINEAGE-OPENING-TRANSCRIPT.txt": {
+    "sha256": "e398f48857f96b8df1d8fdaba9b469fa1534f64b20db4c858057e0a913d91ad7",
+    "bytes": 858
+  },
+  "core-source-sealed/core/summary.json": {
+    "sha256": "433612199c19b0cf7db9c5677153b390cd73079d981cb98fd1dadd65fed47a96",
+    "bytes": 39218
+  },
+  "core-projection-sealed/core/summary.json": {
+    "sha256": "cc05bb3c07bbb905a61697be9fa61b4f3c33677123857186d11f4e16f0d42542",
+    "bytes": 37934
+  },
+  "core-source-sealed/core/root-core-suite.log": {
+    "sha256": "94db6fe4ac4718fd957ed634cce0a48e8c7fe5e20465671d0f3277762b2c3bb8",
+    "bytes": 74340
+  },
+  "core-projection-sealed/core/root-core-suite.log": {
+    "sha256": "85ca047a180a033cf5202fe0ba013f7b14171fb6d1037fa2ceac32eaac0120f6",
+    "bytes": 68468
+  },
+  "build-projection-sealed.log": {
+    "sha256": "185d8016fb172ba9baf84a81d079a07f2ee7ad29a5353f968cdba73e9e430aca",
+    "bytes": 32723
+  },
+  "typecheck-main.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "typecheck-projection-sealed.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "sealed-failure-comparison.json": {
+    "sha256": "c32bb430ecd3cec18bb76c55db22b9c455e16320b4fe0057aca3b85a94d0bbba",
+    "bytes": 2120
+  },
+  "release-ruleset.json": {
+    "sha256": "f61b65cbddbd43c7d246665fb73e67c3a305989339e4a250021f58fad0c9ba39",
+    "bytes": 925
+  },
+  "INDEPENDENT-REVIEW.txt": {
+    "sha256": "a1416a6bfd5eaf7af79cb6f7cbc913404cc791965fa3975d6b402b5cab2b9d4e",
+    "bytes": 2202
+  },
+  "scope-source.log": {
+    "sha256": "7c86ad9c9725e97fbabaf681134470f9f6e564be3bdf1361a7387d3dbe18691c",
+    "bytes": 82
+  },
+  "scope-projection.log": {
+    "sha256": "7c86ad9c9725e97fbabaf681134470f9f6e564be3bdf1361a7387d3dbe18691c",
+    "bytes": 82
+  },
+  "policy-source.log": {
+    "sha256": "071b6960805954737d0e7eaa2237b4f81f37ce37cfee1a2921a24bbd7c92dcf5",
+    "bytes": 62
+  },
+  "source": "df2b9495291b8a96a008c986161ad92b5a7726da",
+  "projection": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+  "projectionTree": "4483218ab02dfec7a4b1bf8ee7eedc9a1240abc0",
+  "sourceMainMerge": "647b457d7eea4135b9fdd39c90cc7b55ac74bde5",
+  "sourceReview": "PASS",
+  "projectionReview": "PASS",
+  "rawSourceCore": "106/110 PASS;4 FAIL",
+  "rawProjectionCore": "102/106 PASS;4 FAIL",
+  "newRegressionObserved": false,
+  "deploymentPerformed": false,
+  "fieldVerified": false
+}
