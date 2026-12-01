@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "taskId": "ES-H5-RESPONSIVE-01",
+  "featureBranch": "codex/es-h5-responsive-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "a6ab68793c390cafd27baf60eab7f76bd4b1092e",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/menu/page.tsx",
+    "app/menu/orders/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/menu/page.tsx": "0da7bdc798c3e44e3d98e454824df3b18eb97716ba9ab55502c2ad75429aa8d0",
+    "app/menu/orders/page.tsx": "a3be9cb857cccc257e97d6dc09dbba9655b036bc6a9c1fbbb604172c5de83804"
+  },
+  "createdAt": "2026-12-01T06:47:35Z",
+  "approvedAt": "2026-12-01T07:04:43Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder adopted exact sealed request SHA256 8f288f1e744f07b47cc878656a3bcaea0b5a96ad6a4a57c5ac2849f7b35a6bd7 and then explicitly prioritized H5 P0, paused the tablet exact release candidate and directed this two-file trusted-main registration. approvedAt is agent recording time of that actual current-conversation grant, not a fabricated message timestamp. Only exact menu presentation bytes bound below on codex/es-h5-responsive-01; no behavior, global layout/CSS, tablet/Desktop/database/API/dependency/release-controller changes. Product main merge, deployment and FIELD remain unauthorized. See docs/change-gates/ES-H5-RESPONSIVE-01-authorization.md. Candidate manifest SHA256 44fa34e676dc90f0f9f710962e7a5a7458dcbc532055f5cd19277c8b62378bed."
+}
