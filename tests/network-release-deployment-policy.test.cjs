@@ -7,6 +7,7 @@ const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'
 assert.deepEqual(config, {
   $schema: 'https://openapi.vercel.sh/vercel.json',
   functions: {
+    'app/api/cashier/sales/route.ts': { regions: ['sin1'] },
     'app/api/owner/v3-print-control-plane/route.ts': { regions: ['sin1'] },
   },
   crons: [
