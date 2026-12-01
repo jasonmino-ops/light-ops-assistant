@@ -229,3 +229,92 @@ dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8
 本次不包含产品 main 合入或 Production 部署授权。
 
 完成后提供实际调整效果、候选验收入口、测试结果及剩余发布 Gate。
+
+
+## FIELD Corrective Fix01 — accepted candidate and exact independent release successor
+
+Actual current Founder confirms real-device and visual acceptance PASS for unchanged Product faf75a04207b524bb8dfbc00d041fdeb2d268c13 and explicitly authorizes conditional product main integration and three-file release/Production deployment after all mandatory gates. Original current instruction is recorded in the existing external release evidence pack, formatting-normalized transcript; original chat remains authoritative. No device/OS details, exact Founder message timestamp or Production FIELD outcome invented.
+
+Revalidation discovered actual main9217dc3c6046f64190de96370a71ee8de2ed6f4c and Production/release86e3b66bd06f1a46504d41cb82a6995a8259ec17 READY dpl_GfHcBjZLZtA257Gfiprh3fxNFTXU. Since stated458883 baseline advanced by only existing approved SIN1 vercel.json/policy-test lines, this new exact successor explicitly adopts86e3 and preserves it. P/treeeb41952b7e117e66e01061229f5effacfb161cc3 unchanged; exact prospective R302cf5d359a6fa6ac35305619a62b50c82bc2c77/treed58895c66f347dd7ec27943b4225d328480fce89 soleparent86e3, source mapfaf75a, onlymenu/CSS/spec. All2309otherProductionentries preserved; no tablet/DB/corebusiness changes. No old CORE/App grant transferred.
+
+Status: PERSONALLY_APPROVED_EXACT_PAYLOAD. Exact request payload 7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d; raw new four-reached-failure evidence disposition 28edf6bda112a710a28579b94e40e65c3421c2e4cd4bee65d91abd75f0ec372b. Actual Founder request and response follow below. Qualified source/main and projection acceptance only under this precise signature, matching full inventories, independent review, unchanged protected guard/defaultvalidator, valid Scope and all mandatory checks. RAW FAIL/BLOCKED and unexecuted assertions retained.
+
+Actual operational registration 2026-12-01T13:51:14Z (not exact Founder signature time); sole App-only activation window starts 2026-12-01T13:51:14Z, exclusive deadline 2026-12-01T15:06:14Z, exactly4500seconds and <=2026-12-08T16:59:59Z. No automatic extension, duplicate status or UNKNOWN retry. Main/release/deploy authority remains the actual current Founder message; this App-only record itself does not expand execution authority. SourceFIELDphase closes only after actual source feature main merge; new release phase receives actualScope then closes with that actual feature merge reference. Old two CLOSED phases unchanged.
+
+# ES-H5-RESPONSIVE-01 FIELD Corrective Fix01 — 一次最小精确准入签认
+
+状态：SEALED / INACTIVE 准备材料。产品开发与候选真机视觉已被 Founder 接受；本轮 main、正式 release 和 Production 部署动作已获条件授权，不重复申请这些动作。尚未合入纠正产品 main、未推进正式 release、未部署、未签发本轮 App 状态。
+
+封存 PAYLOAD SHA-256：`7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d`
+
+## 必要的新精确绑定
+
+开工只读重验发现：实际 main `9217dc3c6046f64190de96370a71ee8de2ed6f4c`；实际 release/Production `86e3b66bd06f1a46504d41cb82a6995a8259ec17`，部署 `dpl_GfHcBjZLZtA257Gfiprh3fxNFTXU` READY。此前指定458883基线已由已发布 SIN1 收银优化推进，仅新增 `vercel.json` Singapore region 一行及其 policy test 一行。原三个 H5 路径没有并行改动；不得以旧458883+3覆盖并丢失 SIN1。
+
+- 固定 Product：`faf75a04207b524bb8dfbc00d041fdeb2d268c13`，tree `eb41952b7e117e66e01061229f5effacfb161cc3`，保持不变。当前 Founder 真机及视觉 PASS 已记录，设备/OS细节未另行提供，不虚构；无需重复设计、开发或候选视觉验收。
+- 精确 INACTIVE 投影：`302cf5d359a6fa6ac35305619a62b50c82bc2c77`，tree `d58895c66f347dd7ec27943b4225d328480fce89`；sole parent 为当前 Production86e3，唯一 `cherry-pick -x` 来源为faf75a。
+- 精确增量仅 `app/menu/page.tsx`、`app/components/customer-responsive.module.css`、`tests/customer-responsive.spec.ts`。与源候选三路径前后字节/100644模式完全对应；其余2309项Production对象/模式保全，保留SIN1，平板/数据库/schema/migration/核心业务增量0。
+- 当前受保护 control 为 `45e41ea498a7cf82c7e627fd4b1976bc36cf0e3a`，已包含SIN1控制资产。后继必须以此为父，保留全部SIN1资产；不得从旧2266542控制线覆盖回退。
+
+## 已完成取证
+
+Sourcefaf75a及其Gdb331基线分别完整执行110项：106PASS/4FAIL；Production86e3及精确投影分别完整执行106项：102PASS/4FAIL。每对完整结果集及四个到达失败的指纹一致，0SKIP/环境失败/未执行文件；RAW CORE均为BLOCKED，后续未到达断言不算PASS。四项为 cashier-realtime-integration:173、dine-in-m1-contract:384、es-tray-device-print-contract:480、v3-reprint-recovery:853。新 Failure Disposition 包含规范V2比较对、环境/工具链/配置指纹和四份完整原始证据；旧处置原始字节/摘要在同一路径后继中保留，不继承旧豁免。
+
+新投影实际 TypeScript、Build exit0，四浏览器配置200/200、0FAIL/0SKIP/0flaky；原源候选工程证据按未变输入复用。原 source nativeScope PASS，开发Lineage CONTENT_SUBSET provenance PASS（不是STRICT祖先或发布准入）；未登记的detached投影Scope仍BLOCKED，默认selective校验仍AUTHORIZATION_MISSING，未把它们涂成PASS。
+
+有限App模板沿用上一轮原17项断言和安全发布器，精确全集8→3、保护路径2→1及新phase绑定；17/17 INACTIVE准备检查PASS。实际材料化、post-main、ACTIVE Scope、defaultvalidator及真实App执行仍未发生。fresh-context只读独审PASS仅用于本次请求准备，不能冒充实际App/发布审查。
+
+## 本人只需一次签认的范围
+
+1. 确认实际Production基线86e3及上述精确三文件投影302cf，保留SIN1。原faf75a产品接受与本轮条件main/release/Production执行授权继续有效，无需重新批准相同动作。
+2. 仅对本payload绑定的源候选与投影、各自固定基线和四个已到达失败签认任务限定 qualified Acceptance。保留原RAW FAIL/BLOCKED、后续未执行断言及所有其他强制门禁；不修改全局KTF、测试、runner、manifest、frozen readers、Guard或默认validator，不证明未执行或实体业务效果。
+3. 批准同一任务新增 `codex/es-h5-responsive-01-field-fix01-release-candidate` 的精确 Scope phase，仅 `app/menu/page.tsx`、SHA256 `c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a`。旧两个CLOSED阶段不动，现FIELD源码阶段仅在实际feature main合入后关闭。新phase必须先可信main ACTIVE，才可原Guard；只准临时复制可信exception原blob用于原Guard，随后删除，绝不进入Production三文件增量，不改Guard/config。
+4. 批准以45e41ea为父的五路径有限H5 App冻结后继与封闭材料化合同。仅原H5 `.json`、`.mjs`、`.test.mjs`、`-review.json`和 `selective-release-validator.yml`；其余控制资产不动。产品/投影/基线/三路径/失败身份/原始证据/期限/发布器不变；允许slot仅实际main/tree、真实receipt及操作时间、实际post-main/Scope/type/build/独审证据、最终manifest单个摘要字面量和最终只读审查记录。新个人签认实际收到后只开一次4500秒App-only窗口，TTL不超过4500秒且不晚于2026-12-08T16:59:59Z；不自动续期，UNKNOWN POST不重试，只核对原始POST-ID。App记录本身不授权 Production 部署的新增范围；部署继续依据本轮明确执行授权与本次精确基线确认，所有门禁通过后才执行。
+5. 允许既有四治理路径的必要登记和实际关闭：AUTH、exception registry、CORE Disposition、known-failures。AUTH及Disposition旧全文前缀保留，旧失败原始记录保留。复用前轮正常source integration流程，将可信自身Gov登记及当前已批准SIN1基线正常合入原源分支，保留faf75a祖先和三产品after-blobs，区分integrationHEAD与固定Product；取得原分支Scope再执行已授权main合入。自身治理登记不递归改变批准身份。实际main/base/control/产品/原始证据出现未列漂移或新增/变化失败、skip、环境失败、过期/撤销时HOLD。
+
+签认后仍须：实际四治理登记独审、实际main合入/readback、实际release branch Scope与临时元数据清除、实际post-main四项原测试复现及最终候选检查、默认selective-validator PASS、最终材料化独审和实际17项/App单次签发及原ID读回。全部通过且App窗口有效，才按既有授权正常快进release并由Git受保护流程部署。没有绕过旧门禁，也不重新询问已经批准的部署动作。
+
+禁止数据库迁移/实例升级、平板或其他增量、任何产品改字节或测试弱化；不提前声明Production FIELD VERIFIED/FINAL FROZEN/CLOSED。
+
+## 建议本人签认文字
+
+> Founder 本人正式签认 PAYLOAD SHA-256 `7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d`。确认本请求列明的实际 Production 基线86e3及精确三文件投影302cf，保留SIN1；批准源候选与投影的四项失败限定处置、精确release-phase Scope、有限App冻结后继及四份既有治理记录按封闭slot登记和实际关闭。faf75a产品候选不变，原始RAW FAIL/BLOCKED和全部其他强制门禁保留。此前已批准的main合入、正式release与Production部署授权继续有效；全部实际准入通过后自主发布，无需重复申请相同授权。不扩大范围、不纳入平板、不执行数据库迁移。
+
+新精确签认依据：[WorkflowV2 §6](/Users/jason/.codex/worktrees/e32f/light-ops-assistant/docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2.md)“新L3冻结后继须取得绑定该候选的本人正式签认，旧签认不可承继”；ES-ENG-001 Founder Approval“Exception to a frozen baseline”；AGENTS§8可信main精确ACTIVE。旧1218/fdff只绑定c276/458883且App已过期，dd9e仅FIELD产品实施，不包含本次新发布phase/CORE/App精确身份。
+
+
+---
+Actual Founder current response, content-preserving chat transcription:
+
+Founder 本人正式签认：
+
+PAYLOAD SHA-256：
+
+7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d
+
+确认本次精确绑定：
+
+- Product：faf75a04207b524bb8dfbc00d041fdeb2d268c13
+- Production 基线：86e3b66bd06f1a46504d41cb82a6995a8259ec17
+- Release Candidate：302cf5d359a6fa6ac35305619a62b50c82bc2c77
+
+批准封存请求列明的：
+
+- Source 与投影各自四项历史 CORE 失败的任务限定准入处置。
+- 精确 release-phase Scope。
+- 有限 App 冻结后继及封闭材料化规则。
+- 四份既有治理记录的必要登记及关闭。
+
+保留原始 RAW FAIL/BLOCKED、未执行断言及全部其他强制门禁。
+
+此前已经批准的产品、视觉验收、main 合入、正式 release 推进及 Production 部署授权继续有效。
+
+全部实际门禁通过后，自主完成合入、正式发布及线上健康检查，无需重复申请相同授权。
+
+必须保留 SIN1 优化及其他现有 Production 能力。
+
+禁止修改产品候选、扩大三文件增量、弱化测试、纳入平板点菜专项、数据库迁移或实例升级。
+
+除出现真实新增阻塞、授权实质变化或强制门禁失败外，不再增加中间审批。
+
+完成后直接报告 Production SHA、Deployment ID、READY 状态、精确增量核验、线上健康检查及最终真机验收入口。
