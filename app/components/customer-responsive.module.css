@@ -1,8 +1,10 @@
 /* Customer-only presentation. No viewport state or business handlers. */
 .cartHost { display: contents; }
+.fullscreenButton { display: none; min-width: 44px; min-height: 44px; }
 .cartMask[data-expanded="false"] { display: none !important; }
 /* Keep the original phone card. Only wrap a cramped price/quantity row. */
 @media (max-width: 375px) {
+  .menuSearch input { min-width: 0; }
   .productMeta > div:last-child { flex-wrap: wrap; row-gap: 6px; }
 }
 
@@ -12,15 +14,28 @@
   .landingActions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .landingActions > :only-child { grid-column: 1 / -1; }
   .customerPage { max-width: 960px !important; }
-  .menuPage { max-width: 1440px !important; }
+  .menuPage { max-width: none !important; --menu-card-min: 210px; --menu-category-width: 152px; }
   .navigation { max-width: 1440px; margin-inline: auto; }
+  .menuPage ~ nav { max-width: none; }
+  .menuSearch { min-height: 56px; }
+  .fullscreenButton { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 6px 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; color: #374151; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+  .fullscreenButton[aria-pressed="true"] { background: #fff5ee; color: #c75000; border-color: #fdba74; }
+  .fullscreenButton:focus-visible, .categories button:focus-visible { outline: 2px solid #ff6b00; outline-offset: 2px; }
+  .categorySection { scroll-margin-top: 72px; }
   .catalog { min-width: 0; }
-  .categories { width: 120px !important; }
-  .categories button { min-height: 48px; }
-  .productGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+  .categories { width: var(--menu-category-width) !important; top: 68px !important; max-height: calc(100dvh - 68px - 76px - env(safe-area-inset-bottom)) !important; min-height: 0 !important; padding: 8px; gap: 6px; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+  .categories button { min-height: 48px; padding: 12px 10px !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.4; border: 1px solid transparent !important; border-radius: 10px; background: #f1f3f5 !important; color: #475569 !important; word-break: normal !important; overflow-wrap: anywhere; }
+  .categories button[data-selected="true"] { background: #fff0e5 !important; border-color: #fed7aa !important; color: #c54a00 !important; font-weight: 700 !important; }
+  .productGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--menu-card-min)), 1fr)); gap: 12px; padding: 12px; }
   .productCard { flex-direction: column; border-radius: 14px; margin-bottom: 0 !important; padding: 14px !important; min-width: 0; }
-  .productImage { width: 100% !important; height: 148px !important; }
+  .productImage { width: 100% !important; height: auto !important; aspect-ratio: 1; align-self: stretch; overflow: hidden; }
+  .menuPage[data-food="true"] .productImage { aspect-ratio: 4 / 3; }
+  .productImage > img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain !important; }
+  .menuPage[data-food="true"] .productImage > img { object-fit: cover !important; }
   .productMeta { width: 100%; min-width: 0; }
+  .productMeta > div:last-child { flex-wrap: wrap; row-gap: 8px; }
+  .menuPage[data-immersive="true"] .menuBanner { display: none; }
+  .menuPage[data-immersive="true"] .menuStore { margin-top: 12px !important; padding: 12px !important; }
   .productCard button { min-width: 44px; min-height: 44px; }
   .cardGrid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px !important; }
   .cardGrid > * { min-width: 0; }
@@ -33,23 +48,23 @@
 
 /* Portrait tablets keep two product columns and the existing cart sheet. */
 @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
-  .menuPage { padding-right: 300px; padding-bottom: 80px !important; }
-  .catalog { display: grid !important; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 0; }
+  .menuPage { padding-right: 280px; padding-bottom: 80px !important; --menu-card-min: clamp(180px, 12vw, 220px); }
+  .catalog { display: grid !important; grid-template-columns: var(--menu-category-width) minmax(0, 1fr); align-items: start; gap: 0; }
   .catalog[data-has-categories="false"] { grid-template-columns: minmax(0, 1fr); }
   /* Reserve the rail for the whole page so checkout stays above navigation,
      including before the catalog scrolls into view and on short screens. */
-  .cartHost { display: flex; flex-direction: column; position: fixed; top: 56px; right: max(12px, calc((100vw - 1440px) / 2 + 12px)); width: 288px; max-height: calc(100dvh - 56px - 76px - env(safe-area-inset-bottom)); min-height: 0; border: 1px solid #e8e8e8; border-radius: 14px; background: #fff; overflow: hidden; }
+  .cartHost { display: flex; flex-direction: column; position: fixed; top: 68px; right: 12px; width: 264px; max-height: calc(100dvh - 68px - 76px - env(safe-area-inset-bottom)); min-height: 0; border: 1px solid #e8e8e8; border-radius: 14px; background: #fff; overflow: hidden; }
   .cartMask, .cartMask[data-expanded="false"] { display: contents !important; }
   .cartPanel { width: 100%; max-width: none !important; max-height: none !important; min-height: 0; flex: 1; margin-bottom: 0 !important; border-radius: 0 !important; }
   .cartBar { position: static !important; left: auto !important; transform: none !important; width: 100% !important; max-width: none !important; flex-shrink: 0; border-radius: 0 !important; box-shadow: none !important; padding: 12px !important; gap: 8px; flex-wrap: wrap; }
   .cartHost button { min-width: 44px; min-height: 44px; }
   .cartBar > button { width: 100%; }
 }
-@media (min-width: 1440px) and (orientation: landscape) {
-  .menuPage { padding-right: 320px; }
-  .catalog { grid-template-columns: 140px minmax(0, 1fr); }
-  .cartHost { width: 308px; }
-  .categories { width: 140px !important; }
-  .productGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .catalog[data-has-categories="false"] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1600px) {
+  .menuPage { --menu-category-width: 168px; }
+  .categories button { font-size: 16px !important; }
+}
+.menuPage[data-immersive="true"] .fullscreenButton { display: inline-flex; }
+@media (max-width: 767px) {
+  .menuPage[data-immersive="true"] .fullscreenButton > span:last-child { display: none; }
 }
