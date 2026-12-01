@@ -1,8 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
-import {manifest,controlPaths,controllerDigest,candidateShape,verifyAuthorization,verifyRegistration,verifyEvidence,verifySource,contextEntries,readIssuedStatus,issueOnce,verifyActualCoreSummary,verifyCloudRun} from './tablet-order-normal.mjs'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+import {prepareCoreTestEnvironment} from './tablet-core-test-environment.mjs'
+import {manifest,controlPaths,controllerDigest,candidateShape,verifyAuthorization,verifyRegistration,verifyEvidence,verifySource,contextEntries,readIssuedStatus,issueOnce,verifyActualCoreSummary,verifyCloudRun,verifyPreviousAttempt} from './tablet-order-normal.mjs'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const control='a'.repeat(40),digest='b'.repeat(64),at=Date.parse(manifest.authorizationWindowStart)+1000
 function fixture(){
@@ -91,7 +95,7 @@ test('readback retains original ID through eventual consistency, never a second 
 test('actual main core receipt rejects historical projection, dirty count, skip, failure and wrong raw',()=>{
  const e=JSON.parse(readFileSync(process.env.NORMAL_EVIDENCE_BUNDLE)),s=JSON.parse(Buffer.from(e.files['main-core-summary.json'].base64,'base64')),raw=Buffer.from(e.files['main-core-raw.log'].base64,'base64')
  verifyActualCoreSummary(s,raw,manifest.sourceMainSha)
- // Exact simulated J identity must never accept the isolated preparatory N receipt.
+ // A simulated registration identity must never accept the isolated source receipt.
  const simulatedJ='f'.repeat(40);assert.notEqual(simulatedJ,manifest.sourceMainSha);assert.throws(()=>verifyActualCoreSummary(s,raw,simulatedJ))
  for(const changed of [{metadata:{...s.metadata,headSha:manifest.baseMain}},{counts:{...s.counts,passed:104,failed:6}},{counts:{...s.counts,skipped:1}},{exitCode:1},{overallStatus:'FAIL'}])assert.throws(()=>verifyActualCoreSummary({...s,...changed},raw,manifest.sourceMainSha))
  assert.throws(()=>verifyActualCoreSummary(s,Buffer.concat([raw,Buffer.from('tamper')]),manifest.sourceMainSha))
@@ -101,4 +105,31 @@ test('only one successful cloud workflow for the exact release ref qualifies',()
  const good={head_sha:manifest.candidate,head_branch:manifest.productRef.slice(11),path:'.github/workflows/cloud-ci.yml',repository:{full_name:'jasonmino-ops/light-ops-assistant'},event:'workflow_dispatch',status:'completed',conclusion:'success',id:123,created_at:manifest.authorizationWindowStart}
  assert.equal(verifyCloudRun(good),123)
  for(const change of [{head_sha:manifest.base},{head_branch:'main'},{path:'.github/workflows/other.yml'},{conclusion:'failure'},{event:'push'},{status:'in_progress'},{created_at:'2020-01-01T00:00:00Z'}])assert.throws(()=>verifyCloudRun({...good,...change}))
+})
+
+test('CORE Node children receive frozen Phnom Penh time and no Git or signing environment',()=>{
+ const dir=mkdtempSync(resolve(tmpdir(),'tablet-core-env-test-'))
+ try {
+  const env=prepareCoreTestEnvironment(dir)
+  assert.deepEqual(Object.keys(env).sort(),['DATABASE_URL','DIRECT_URL',...(process.env.HOME?['HOME']:[]),'LC_ALL','NODE_ENV','PATH','TZ'].sort())
+  assert.equal(env.TZ,'Asia/Phnom_Penh')
+  assert.equal(env.DATABASE_URL,'postgresql://fixture@127.0.0.1:9/unused')
+  const date=execFileSync(process.execPath,['-p','new Date("2026-12-01T18:00:00Z").getDate()'],{env,encoding:'utf8'}).trim()
+  assert.equal(date,'2')
+  const wrapper=readFileSync(resolve(dir,'core-git-bin/git'),'utf8')
+  assert.match(wrapper,/GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=\/dev\/null GIT_NO_REPLACE_OBJECTS=1 exec /)
+  assert.match(execFileSync('git',['--version'],{env,encoding:'utf8'}),/^git version /)
+ } finally {rmSync(dir,{recursive:true,force:true})}
+})
+
+test('a completed prior attempt is eligible only when the exact protective check failed before publishing',()=>{
+ const e=JSON.parse(readFileSync(process.env.NORMAL_EVIDENCE_BUNDLE))
+ const data=name=>JSON.parse(Buffer.from(e.files[name].base64,'base64'))
+ const run=data('prior-controller-run.json'),jobs=data('prior-controller-jobs.json')
+ verifyPreviousAttempt(run,jobs)
+ for(const bad of [{run_attempt:2},{head_sha:control},{status:'in_progress'},{conclusion:'success'}])assert.throws(()=>verifyPreviousAttempt({...run,...bad},jobs))
+ const started=structuredClone(jobs)
+ started.jobs[0].steps.find(s=>s.name.startsWith('Publish once')).conclusion='failure'
+ assert.throws(()=>verifyPreviousAttempt(run,started))
+ assert.throws(()=>verifyPreviousAttempt(run,{...jobs,total_count:2}))
 })

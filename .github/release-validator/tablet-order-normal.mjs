@@ -6,18 +6,22 @@ import { readFileSync, appendFileSync, mkdtempSync, existsSync, rmSync, realpath
 import { resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { prepareCoreTestEnvironment } from './tablet-core-test-environment.mjs'
 const repo='jasonmino-ops/light-ops-assistant',origin='https://github.com/'+repo+'.git'
 const controlRef='refs/heads/codex/release-validator-control'
 const appId=5590705,installationId=178077967,creatorId=351820557
 const context='eshop/selective-release-validator',prefix='Tablet order normal '
 const manifestPath='.github/release-validator/tablet-order-normal.json'
-const manifestSha='f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63'
+const manifestSha='4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const rawManifest=readFileSync(new URL('./tablet-order-normal.json',import.meta.url))
 assert.equal(sha(rawManifest),manifestSha)
 export const manifest=JSON.parse(rawManifest)
 export const controlPaths=[manifestPath,'.github/release-validator/tablet-order-normal.mjs',
-  '.github/release-validator/tablet-order-normal.test.mjs','.github/workflows/selective-release-validator.yml'].sort()
+  '.github/release-validator/tablet-order-normal.test.mjs','.github/release-validator/tablet-core-test-environment.mjs',
+  '.github/workflows/selective-release-validator.yml'].sort()
+const workflowPath='.github/workflows/selective-release-validator.yml'
+const changedControlPaths=controlPaths.filter(path=>path!==workflowPath)
 const admissionPath='docs/releases/ES-TABLET-ORDER-01.json'
 const dir='docs/releases/evidence/ES-TABLET-ORDER-01/'
 const receiptPath=dir+'release-authorization.md',reviewPath=dir+'controller-review.json',evidencePath=dir+'validation-evidence.json'
@@ -79,17 +83,23 @@ export function verifyEvidence(raw) {
   assert.equal(core.metadata.rawLogSha256,e.files['main-core-raw.log'].sha256)
   assert.equal(core.metadata.manifestSha256,sha(blob(manifest.sourceMainSha,'scripts/test/manifests/root-core-tests.json')))
   assert.equal(e.meaning,'CONDITIONAL_INACTIVE_PREPARATION_ONLY_NOT_CURRENT_MAIN_GREEN_OR_FOUNDER_AUTHORITY')
-  assert.equal(e.core.source,'ISOLATED_LOCAL_N_PROJECTION; ACTUAL_N_AND_J_CORE_REQUIRED_AFTER_NEW_AUTHORITY')
-  const oldMain=data('actual-M-core-summary.json');assert.equal(oldMain.metadata.headSha,manifest.baseMain)
+  assert.equal(e.core.source,'ISOLATED_LOCAL_S_PROJECTION; ACTUAL_S_AND_G_CORE_REQUIRED_AFTER_NEW_AUTHORITY')
+  const failed=data('prior-protected-main-core-summary.json')
+  assert.equal(failed.metadata.headSha,manifest.baseMain)
+  assert.equal(failed.metadata.rawLogSha256,e.files['prior-protected-main-core-raw.log'].sha256)
+  assert.deepEqual([failed.overallStatus,failed.counts.executed,failed.counts.passed,failed.counts.failed,failed.counts.skipped],['BLOCKED',110,104,6,0])
+  verifyPreviousAttempt(data('prior-controller-run.json'),data('prior-controller-jobs.json'))
+  assert.equal(contextEntries(data('prior-app-status.json')).length,0)
+  const oldMain=data('actual-M-core-summary.json');assert.equal(oldMain.metadata.headSha,manifest.historicalFixtureMain)
   assert.equal(oldMain.counts.passed,106);assert.equal(oldMain.counts.failed,4);assert.equal(oldMain.overallStatus,'BLOCKED')
   assert.equal(oldMain.metadata.rawLogSha256,e.files['actual-M-core-raw.log'].sha256)
   const historical = data('baseline-failure-comparison.json')
-  assert.equal(historical.main,manifest.baseMain)
+  assert.equal(historical.main,manifest.historicalFixtureMain)
   assert.equal(historical.production,manifest.base)
   assert.equal(historical.failures.length,4)
   assert.equal(historical.allFourReproducedAtCurrentProduction,true)
   assert.equal(historical.notAReleaseWaiver,true)
-  assert(data('validation-execution-receipt.json').every(r=>r.head===manifest.baseMain&&r.exitCode===0&&!r.productionCredentials))
+  assert(data('validation-execution-receipt.json').every(r=>r.head===manifest.historicalFixtureMain&&r.exitCode===0&&!r.productionCredentials))
   const builds=data('exact-build-typecheck.json')
   assert.deepEqual(builds.map(r=>r.name),['exact-typecheck','exact-build'])
   for(const result of builds){
@@ -112,7 +122,7 @@ export function verifyEvidence(raw) {
     assert.equal(r.status,'PASS_FRESH_EXPLICIT_PROFILE')
     assert.equal(r.sourceSha256,sha(blob(manifest.sourceMainSha,r.file)))
     assert.equal(executed.sourceSha256,r.sourceSha256)
-    assert.equal(executed.head,manifest.baseMain)
+    assert.equal(executed.head,manifest.historicalFixtureMain)
     assert.equal(executed.file,r.file)
     assert.equal(executed.isolatedLoopback,true)
     assert.equal(executed.status,'PASS');assert.equal(executed.exitCode,0);assert.equal(executed.skipCount,0)
@@ -127,7 +137,7 @@ export function verifyEvidence(raw) {
   }
   assert.equal(data('pg17-browser-profile.json').exitCode,0)
   assert(rawFile('pg17-browser-profile.log').toString().includes('13 passed'))
-  assert.equal(data('tablet-browser.json').head,manifest.baseMain)
+  assert.equal(data('tablet-browser.json').head,manifest.historicalFixtureMain)
   assert.equal(data('tablet-browser.json').exitCode,0)
   assert(rawFile('tablet-browser.log').toString().includes('13 passed'))
   const refreshed=data('migration-on-pg17.json')
@@ -179,7 +189,8 @@ function validated(expectedDigest) {
   assert.equal(process.env.GITHUB_REPOSITORY,repo);assert.equal(process.env.GITHUB_REF,controlRef)
   const control=process.env.GITHUB_SHA;assert.equal(git('rev-parse','HEAD'),control);assert.equal(git('remote','get-url','origin'),origin)
   assert.equal(git('status','--porcelain=v1','--untracked-files=all'),'')
-  assert.equal(git('show','-s','--format=%P',control),manifest.previousControl);assert.deepEqual(paths(manifest.previousControl,control),controlPaths)
+  assert.equal(git('show','-s','--format=%P',control),manifest.previousControl);assert.deepEqual(paths(manifest.previousControl,control),changedControlPaths)
+  assert.deepEqual(blob(control,workflowPath),blob(manifest.previousControl,workflowPath))
   const refs=readRefs(),main=refs.get('refs/heads/main')
   assert.equal(refs.get(controlRef),control);assert.equal(refs.get('refs/heads/release'),manifest.base);assert.equal(refs.get(manifest.productRef),manifest.candidate)
   verifyRegistration(main);verifySource();verifyEvidence(blob(main,evidencePath))
@@ -198,7 +209,7 @@ export function verifyActualCoreSummary(summary,raw,main) {
   assert.equal(summary.exitCode,0);assert.equal(summary.overallStatus,'PASS')
   return sha(Buffer.from(JSON.stringify(summary)))
 }
-function defaultNormal(record,main,runCore=false) {
+export function defaultNormal(record,main,runCore=false) {
   const dir=realpathSync(mkdtempSync(resolve(tmpdir(),'tablet-order-normal-'))),trusted=resolve(dir,'main')
   try {
     git('worktree','add','--detach',trusted,main)
@@ -211,7 +222,7 @@ function defaultNormal(record,main,runCore=false) {
       const deps=resolve(trusted,'node_modules');mkdirSync(deps)
       for(const name of readdirSync(resolve('node_modules')))symlinkSync(resolve('node_modules',name),resolve(deps,name))
       const evidence=resolve(dir,'core-evidence')
-      const testEnv={...cleanEnv,NODE_ENV:'test',DATABASE_URL:'postgresql://fixture@127.0.0.1:9/unused',DIRECT_URL:'postgresql://fixture@127.0.0.1:9/unused'}
+      const testEnv=prepareCoreTestEnvironment(dir)
       execFileSync(process.execPath,[resolve(trusted,'node_modules/prisma/build/index.js'),'generate'],{cwd:trusted,env:testEnv,timeout:120000,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']})
       try { execFileSync(process.execPath,[resolve(trusted,'scripts/test/run-root-full-suite.mjs'),'--lane','core','--output-dir',evidence],
         {cwd:trusted,env:testEnv,timeout:1200000,maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe']})
@@ -248,9 +259,34 @@ async function requireCloudRun() {
   console.log(JSON.stringify({event:'EXACT_RELEASE_CLOUD_CI_PASS',candidate:manifest.candidate,id}))
   return id
 }
+export function verifyPreviousAttempt(run,jobs) {
+  for(const [key,value] of Object.entries({
+    id:manifest.failedAttempt.runId,head_sha:manifest.previousControl,head_branch:controlRef.slice(11),
+    path:workflowPath,run_attempt:1,event:'push',status:'completed',conclusion:'failure',
+  }))assert.equal(run[key],value,'Previous workflow identity: '+key)
+  assert.equal(run.repository?.full_name,repo)
+  assert.equal(jobs.total_count,1);assert.equal(jobs.jobs?.length,1)
+  const [job]=jobs.jobs
+  assert.equal(job.run_id,run.id);assert.equal(job.run_attempt,1)
+  assert.equal(job.name,'validate');assert.equal(job.head_sha,run.head_sha)
+  assert.equal(job.status,'completed');assert.equal(job.conclusion,'failure')
+  const checked=job.steps.filter(s=>s.name==='Verify exact tablet normal release, actual main CORE110 and retained raw evidence')
+  const signer=job.steps.filter(s=>s.name==='Publish once and verify the original App response ID')
+  assert.equal(checked.length,1);assert.equal(checked[0].conclusion,'failure')
+  assert.equal(signer.length,1);assert.equal(signer[0].conclusion,'skipped')
+}
+async function requirePreviousAttemptStopped() {
+  const credential=process.env.GH_TOKEN
+  assert(credential,'Actions read credential required')
+  const path='/repos/'+repo+'/actions/runs/'+manifest.failedAttempt.runId
+  const [run,jobs]=await Promise.all([
+    request(path,credential),request(path+'/attempts/1/jobs?per_page=2',credential),
+  ])
+  verifyPreviousAttempt(run,jobs)
+}
 async function preflight() {
   const {main,digest,record}=validated();
-  await requireCloudRun();const result=defaultNormal(record,main,true);console.log(result.output.trim())
+  await requirePreviousAttemptStopped();await requireCloudRun();const result=defaultNormal(record,main,true);console.log(result.output.trim())
   console.log('EXACT NORMAL TABLET; CURRENT ACTUAL MAIN CORE110 VERIFIED NOW;31EXPLICIT PROFILES; RAW HISTORICAL FAILURES RETAINED; FIELD PENDING')
   appendFileSync(process.env.GITHUB_OUTPUT,'main='+main+'\ndigest='+digest+'\ncore_digest='+result.coreDigest+'\n')
 }
@@ -311,6 +347,7 @@ async function publish() {
   assert.match(process.env.ADMISSION_CORE_SHA256||'',/^[a-f0-9]{64}$/,'Actual-main CORE step receipt required')
   const coreDir=resolve(process.env.RUNNER_TEMP||tmpdir(),'tablet-actual-main-core-'+main)
   assert.equal(verifyActualCoreSummary(JSON.parse(readFileSync(resolve(coreDir,'summary.json'))),readFileSync(resolve(coreDir,'root-core-suite.log')),main),process.env.ADMISSION_CORE_SHA256)
+  await requirePreviousAttemptStopped()
   await requireCloudRun()
   const pem=Buffer.from(process.env.ESHOP_RELEASE_VALIDATOR_PEM||''); delete process.env.ESHOP_RELEASE_VALIDATOR_PEM
   assert(pem.length>0,'Protected App key unavailable')
@@ -353,7 +390,11 @@ async function publish() {
     const target='https://github.com/'+repo+'/actions/runs/'+process.env.GITHUB_RUN_ID+'#record='+digest+'&expires='+encodeURIComponent(expiresAt)+'&core='+process.env.ADMISSION_CORE_SHA256
     await issueOnce({candidate,digest,issuedAt,expiresAt,target,
       readStatuses:()=>request(statusPath+'&page=1',token),
-      revalidate:()=>{const final=validated(digest);assert.equal(final.main,main)},
+      revalidate:async()=>{
+        const previousStatus=await request(root+'/commits/'+manifest.failedAttempt.candidate+'/statuses?per_page=100&page=1',token)
+        assert.equal(contextEntries(previousStatus).length,0,'Prior candidate status requires reconciliation')
+        const final=validated(digest);assert.equal(final.main,main)
+      },
       postStatus:body=>request(root+'/statuses/'+candidate,token,'POST',body)})
     console.log(JSON.stringify({candidate,appId,status:'success',recordSha256:digest,issuedAt,expiresAt}))
   } finally { await request('/installation/token',token,'DELETE') }
