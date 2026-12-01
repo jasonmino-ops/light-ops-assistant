@@ -4,9 +4,9 @@
     "ES-TABLET-ORDER-01"
   ],
   "releaseMode": "NORMAL",
-  "releaseSha": "d748d086a5a0245ee600516cc57b4abf453f5fc3",
-  "releaseTree": "85a6dbbcefa53413243d70b0066248b30f55a32c",
-  "sourceMainSha": "b404bc400141ed0c98ac13021cfbed7be6f23889",
+  "releaseSha": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "releaseTree": "d061e5863ef2b5eef73ae27ca508f239146a7749",
+  "sourceMainSha": "d8c20c6bb548668f1f977187a3d7f1d10ccc3b35",
   "baseProductionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
   "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
   "migrationCount": 1,
@@ -14,16 +14,17 @@
   "productionSha": "PENDING",
   "deploymentId": "PENDING",
   "status": "AUTHORIZED_FIELD_PENDING",
-  "control": "3fab3a0ae263ec71da924f031525c53af0510142",
-  "manifestSha256": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
+  "control": "afb6de640441bcdb14245ef9f6a598cc418022fc",
+  "manifestSha256": "4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca",
   "expiresAt": "2026-12-01T21:20:00Z",
   "controllerSha256": {
-    ".github/release-validator/tablet-order-normal.json": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
-    ".github/release-validator/tablet-order-normal.mjs": "1e77d32b58abebb3bf68925d8bc3bdbbd15e7f73706a4d6960e78844e3102458",
-    ".github/release-validator/tablet-order-normal.test.mjs": "2a6f6995bfcb238b53cf004af8aa8e7ce90dbd8637ec8bb457299359a6cf68b4",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/release-validator/tablet-order-normal.json": "4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca",
+    ".github/release-validator/tablet-order-normal.mjs": "c47a3dece40befcae835f125ba1c457bfac21e066f0e01e08b8176f0197b5099",
+    ".github/release-validator/tablet-order-normal.test.mjs": "086b726e3f46b646754fecdd381b2b76f0d19c97410bc8efdf5c2e5c09c9ac52",
     ".github/workflows/selective-release-validator.yml": "6d22c06196c9274c78c138e69938a629f902ffe4affe2972cbe5596d3e4ed4cb"
   },
-  "controllerDigest": "d3ce810682cb1d47fda3a66bea5398d833f79018392549909a54fa4d365dc3f9",
+  "controllerDigest": "84c9740888676e84b9901d4dc35f60ce0dbac6beace499e77e327cef0ab07112",
   "founderAuthorization": {
     "approvedBy": "Founder",
     "status": "APPROVED",
@@ -33,11 +34,11 @@
     "revokedAt": null
   },
   "signatureLifetimeSeconds": 4500,
-  "validationEvidenceSha256": "20aab73c59b6b242e79710864d3260e10234c41814b8447e2773cc4a0ee406ae",
+  "validationEvidenceSha256": "c5f7da50b157259b555b680774d4bffec4f7f5d7ae269c50a9dc902d60bdc675",
   "evidenceSha256": {
-    "docs/releases/evidence/ES-TABLET-ORDER-01/release-authorization.md": "b7736d2ba38b8396e0efda62566fb16ff715f27feebf10c1f517c313788467dc",
-    "docs/releases/evidence/ES-TABLET-ORDER-01/controller-review.json": "8013a71d131095ed9e851d5d795bef1a1d5ccee293dc2fcdc3ddb3000e878c42",
-    "docs/releases/evidence/ES-TABLET-ORDER-01/validation-evidence.json": "20aab73c59b6b242e79710864d3260e10234c41814b8447e2773cc4a0ee406ae"
+    "docs/releases/evidence/ES-TABLET-ORDER-01/release-authorization.md": "8088822aa58e760641fbff94845ea4e4c99f5fc1927de58c3a74aac43f569628",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/controller-review.json": "256ebe4865265333b4932fc02f4263ea2891df6daf7d75abdf1ce79da4810b1e",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/validation-evidence.json": "c5f7da50b157259b555b680774d4bffec4f7f5d7ae269c50a9dc902d60bdc675"
   },
   "core": {
     "executed": 110,
@@ -46,7 +47,7 @@
     "skipped": 0,
     "environmentFailures": 0
   },
-  "preparationCoreMeaning": "ISOLATED_LOCAL_N_PROJECTION_ONLY_ACTUAL_MAIN_CORE_REQUIRED_BEFORE_APP_SIGNING",
+  "preparationCoreMeaning": "ISOLATED_LOCAL_S_PROJECTION_ONLY_ACTUAL_MAIN_CORE_REQUIRED_BEFORE_APP_SIGNING",
   "actualMainCoreRequiredBeforeSigning": true,
   "integration": {
     "expected": 31,
