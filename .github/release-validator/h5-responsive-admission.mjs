@@ -12,7 +12,7 @@ const appId=5590705,installationId=178077967,creatorId=351820557
 const context='eshop/selective-release-validator',prefix='Web App admit '
 const manifestPath='.github/release-validator/h5-responsive-admission.json'
 const reviewPath='.github/release-validator/h5-responsive-admission-review.json'
-const manifestSha='29b02b54398063a9f25f1e4e534d7c3d26560f3b58558a05299a70ba0c8767ee'
+const manifestSha='e7b18f11dc6ae8c92164bace1cf33755ec66c62706892c46b251e0367a4c7104'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const rawManifest=readFileSync(new URL('./h5-responsive-admission.json',import.meta.url))
 assert.equal(sha(rawManifest),manifestSha)
@@ -67,7 +67,7 @@ export function verifySource(){
  verifyFixedSource();assert.match(manifest.main,/^[a-f0-9]{40}$/);assert.equal(git('rev-parse',manifest.main+'^{tree}'),manifest.mainTree)
  git('merge-base','--is-ancestor',manifest.source,manifest.main);git('merge-base','--is-ancestor',manifest.mainBase,manifest.main)
  // No normal merge of all main into Production. Main may include tablet; the
- // Production candidate is exactly the reviewed eight-file fingerprint above.
+ // Production candidate is exactly the reviewed three-file fingerprint above.
  const allowed=new Set(manifest.paths.map(p=>p.path).concat(manifest.allowedGovernancePaths))
  assert(paths(manifest.mainBase,manifest.main).every(p=>allowed.has(p)),'Unapproved main advance')
  for(const p of manifest.paths)assert.equal(sha(blob(manifest.main,p.path)),p.after)
@@ -92,7 +92,7 @@ export function verifyPostShape(post,failures){
  assert.deepEqual(s.argv,['node','scripts/guards/check-change-scope.js','--task-id',manifest.taskId,'--files',s.files.join(',')])
  assert.match(s.trustedMain,/^[a-f0-9]{40}$/);assert.match(s.scopeRecordSha256,/^[a-f0-9]{64}$/);assert.match(s.gateConfigSha256,/^[a-f0-9]{64}$/)
  assert.match(s.sha256,/^[a-f0-9]{64}$/);assert.equal(typeof s.base64,'string');const scopeRaw=Buffer.from(s.base64,'base64');assert.equal(sha(scopeRaw),s.sha256)
- const lines=scopeRaw.toString().trim().split('\n');assert.equal(lines.pop(),'PASS');assert.equal(lines.length,8)
+ const lines=scopeRaw.toString().trim().split('\n');assert.equal(lines.pop(),'PASS');assert.equal(lines.length,3)
  assert.deepEqual(lines.map(l=>{assert(l.includes(' ALLOWED'));assert(!/BLOCKED|ERROR/.test(l));return l.split(' ALLOWED')[0]}).sort(),s.files)
  for(const[name,argv]of [['typecheck',['node_modules/.bin/tsc','--noEmit']],['build',['node_modules/.bin/next','build']]]){
   const x=post[name];assert.equal(x?.exit,0);assert.equal(x.candidate,manifest.candidate);assert.equal(x.inputTree,manifest.tree)
@@ -113,9 +113,9 @@ function verifyPostGitBindings(post){
  assert.equal(s.gateConfigSha256,manifest.trustedEngineering['docs/change-gates/gate-config.json'])
  const registry=parse(blob(s.trustedMain,manifest.scopePath));assert.equal(registry.taskId,manifest.taskId)
  const entries=registry.additionalAuthorizations?.filter(x=>x.featureBranch===s.branch)||[];assert.equal(entries.length,1)
- const grant=entries[0];assert.equal(grant.authorizationId,'PRODUCTION-H5-PROJECTION');assert.equal(grant.status,'ACTIVE')
+ const grant=entries[0];assert.equal(grant.authorizationId,'FIELD-FIX01-PRODUCTION-PROJECTION');assert.equal(grant.status,'ACTIVE')
  assert.equal(grant.approvedBy,'Founder');assert.equal(grant.lineageMode,'PRE_COMMIT_CONTENT_SHA256');assert.equal(grant.baseOriginMainSha,manifest.scopeBase)
- const protectedPaths=['app/menu/page.tsx','app/menu/orders/page.tsx'].sort();assert.deepEqual([...grant.authorizedPaths].sort(),protectedPaths)
+ const protectedPaths=['app/menu/page.tsx'].sort();assert.deepEqual([...grant.authorizedPaths].sort(),protectedPaths)
  assert.deepEqual(Object.keys(grant.authorizedPathSha256).sort(),protectedPaths)
  for(const p of protectedPaths)assert.equal(grant.authorizedPathSha256[p],manifest.paths.find(x=>x.path===p).after)
  git('merge-base','--is-ancestor',manifest.scopeBase,manifest.candidate);git('merge-base','--is-ancestor',manifest.scopeBase,s.trustedMain)

@@ -4,38 +4,36 @@
   "freshContext": true,
   "notFounderOrAppSigner": true,
   "scope": "EXACT_H5_APP_CONTROL_ONLY",
-  "candidate": "4588836628b5a30f509da6fae9564549a3845649",
-  "main": "a197f35f82eb87371d4cf140da8c011b8f2e835e",
-  "manifestSha256": "29b02b54398063a9f25f1e4e534d7c3d26560f3b58558a05299a70ba0c8767ee",
-  "reviewedControlParent": "b4014b312c88c3c5b381fe25fb53e3280c29e86c",
+  "candidate": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "main": "a000f61d51d55f0322780ffcd981dc9c7af110cd",
+  "manifestSha256": "e7b18f11dc6ae8c92164bace1cf33755ec66c62706892c46b251e0367a4c7104",
+  "reviewedControlParent": "45e41ea498a7cf82c7e627fd4b1976bc36cf0e3a",
   "controllerSha256": {
-    ".github/release-validator/h5-responsive-admission.json": "29b02b54398063a9f25f1e4e534d7c3d26560f3b58558a05299a70ba0c8767ee",
-    ".github/release-validator/h5-responsive-admission.mjs": "5066b9fd258c22c256a3cdf7c3ba6672952c0c46c5b56171a975c7d2b552a4ab",
-    ".github/release-validator/h5-responsive-admission.test.mjs": "513c2413c53e178029fa3fdfb77f69cb8c70d6e24020959ea0fa2e323278c435",
-    ".github/workflows/selective-release-validator.yml": "26a3ffba31da7bdb1312f54fc98fe18e0083875589fb477849ede91626c0cb68"
+    ".github/release-validator/h5-responsive-admission.json": "e7b18f11dc6ae8c92164bace1cf33755ec66c62706892c46b251e0367a4c7104",
+    ".github/release-validator/h5-responsive-admission.mjs": "eff415c991fe11ba8e92379faa4f8e5c40122b899ecea4caefe10f49d91eecee",
+    ".github/release-validator/h5-responsive-admission.test.mjs": "108effa04d651b4ee9f042614ab859b6f2974639b7c7db897d3997a49617fc2c",
+    ".github/workflows/selective-release-validator.yml": "04e40b22e57cad39020928105811b69d4c978a6981b53686df49795d3122dc3f"
   },
   "releaseExecutionAuthorized": false,
   "productCodeReviewedAgain": false,
-  "reviewer": "/root/h5_final_corrected_app_review",
-  "taskType": "READ_ONLY_INDEPENDENT_REVIEW",
-  "taskLevel": "L3",
-  "findings": [
-    "Independently verified all21 original sealed inputs and8 amendment attachments byte sizes/SHA256. Original payload/amendment match actual Founder receipts.",
-    "Every JSON delta confined to allowed materialization slot. Receipt is append-only on actualmain; originalprefix/mainTree/finalScope/disposition/trustedengineering match.",
-    "Normalized code differs solely approved protectedPaths.sort plus one digest slot; correctedtemplate acb21449434374fa2c9fe4a4bda5132a4d2fb9c783cbb0e3d35647b28aee790b. Original17tests/workflow byte-identical.",
-    "Publisher suffix7618bytes SHA06ecebbc68fd3c0b0950b711b4f592e818131aea486e8e2de33ee37a75d7ec35 unchanged. App5590705/install178077967/keypin/singlerepo/metadatareadstatuseswrite/protectedenv/rules/freshrefs/singlePOST/originalID/UNKNOWNnoretry retained.",
-    "Sole4500s amendedwindow10:53:44–12:08:44Z cancels unusedexpiredwindow; nooverlap/autorenew.",
-    "All10 original evidence objects byte/size/hash match. Source110executed106PASS4FAIL; Production/R106executed102PASS4FAIL; RAWBLOCKED0SKIP. Pairedfullresults/reachedsignatures equal. Actualpost-main4unique exit1/a197/rawhash/signatures exact.",
-    "HistoricalnativeScope binds ACTIVEtrustedG/branch/8paths/2protectedhashes; cleanRtypebuild exit0 candidate/tree-bound; supplementalreview bytesmatch and oldreview separatelypreserved.",
-    "P/R parents/trees/8before-after fingerprints exact; main8blobs exact;2304unselectedProductionentries unchanged;0tablet/migrationdelta.",
-    "Observed final17PASS0FAIL0SKIP logSHA9f8200b9131047c18a062ec2252eda2436a5eab4bcee6a640d57bcc9e483eb6b; actualdefaultselective PASS logSHA183ef0f8085ed576a34561c869b0fa3d0cfd9c84b6bb593acdf4580dd973ad10. Reviewer did notrerun.",
-    "ControlHEAD remainsb401 with exact4 pendinginputs; reviewer modifiednothing."
+  "reviewer": "/root/fix01_actual_app_materialized_review",
+  "blockingIssues": [],
+  "boundaryViolations": [],
+  "missingEvidenceWithinReviewScope": [],
+  "verified": [
+    "All52signedinputs/actualsignature/window/finiteJSONslots/embeddedrawdata identical; moduleonlydigestslot/testworkflowexacttemplates",
+    "Concretepublisher17assertions preserveidentity/UNKNOWN/singlePOST/noReplay/originalID/duplicate/expiry/Appboundaries",
+    "Actualmain/ScopeACTIVE494proof thenCLOSEDa000/sourceP/Rmapping/2309others/SIN1 retained",
+    "4CORElanes/allpost-mainuniqueFAIL/rawsignatures preserved; actualRtypebuildlog/toolchain andfreshsourceprojectionreview/validatorPASS match",
+    "Initial16of17retained; onlytypecheck/buildrawbase64completed withinpostMainEvidenceslot plusdigest; final17PASS0FAIL0SKIPinclactualpostmainbranch",
+    "All4finalinputhashes independentlyverified"
   ],
-  "blocks": [],
-  "pendingGates": [
-    "Exact5pathcontrolchild/protectedworkflow",
-    "Freshlive refs/Production/status and genuineAppsinglePOSToriginalID withinwindow",
-    "SeparateFounderformalreleaseadvance/Productionauthorization"
+  "limits": [
+    "Onlyfinal4materializedAppinputs; no repeatedproduct/visualreview",
+    "Noexecuting/importingcandidate/testsbyreviewer; rawresults/codeinspected",
+    "Liveplatformnotqueried; actualprotectedApp5pathsuccessor/singlePOST/readback/livegate remainexecutorresponsibility",
+    "NoFounder/App/merge/deploy/FIELD/Freeze/taskCLOSEDauthority",
+    "HistoricalCORE/unreachedassertions/physicaleffectlimitsretained"
   ],
-  "declaration": "Fresh-context read-only under E-Shop AGENTS/WorkflowV2§4. No edits/tests/imports/network/keys/signing/commit/ref/merge/deploy/migration. Productbytes provenanceonly, no repeatedproductsemanticreview. PASS solely exact4Appinputs; notmachineCOREPASS/actualApp/release/Production/FIELD/CLOSED/Obsidian."
+  "declaration": "Fresh-contextREAD_ONLY actualGitobjects/diff/signedcontract/receipt/rawproof. No candidateexecution/import/tests/network/edits/Gitwrites/DB/Vault. Executorserializesactualresponse as5threcord; ownhash intentionallyexcluded."
 }

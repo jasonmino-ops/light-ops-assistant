@@ -15,7 +15,7 @@ function withGrantFixture(fn){const save=clone(manifest);try{
  Object.assign(record.founderAuthorization,{approvedBy:'Founder',status:'APPROVED',recordedAt:fixtureStart,approvedAt:fixtureStart})
  return fn(record)
 }finally{for(const k of Object.keys(manifest))delete manifest[k];Object.assign(manifest,save)}}
-test('actual fixed P and inactive R preserve eight paths, trees, parents and source map',()=>verifyFixedSource())
+test('actual fixed P and inactive R preserve three paths, trees, parents and source map',()=>verifyFixedSource())
 test('real materialization/authority is mandatory; pending draft cannot issue status',()=>{
  if(actualMaterialized)verifyAuthorization();else assert.throws(()=>verifyAuthorization(),/inactive draft/)
 })
