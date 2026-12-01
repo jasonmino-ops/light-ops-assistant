@@ -4,7 +4,7 @@
   "taskIds": [
     "TASK-VERCEL-DEFAULT-SIN1-01"
   ],
-  "status": "EXACT_FAILURES_ACCEPTED_RELEASE_ADMISSION_PENDING",
+  "status": "DEPLOYED_TECHNICAL_VERIFIED_ACCEPTANCE_PENDING",
   "baseProductionSha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
   "sourceMainSha": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
   "includedSourceCommits": [
@@ -12,8 +12,8 @@
   ],
   "releaseSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
   "releaseTree": "a1cfd23fd1751efe15dd222647fee09013392458",
-  "productionSha": "PENDING",
-  "deploymentId": "PENDING",
+  "productionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "deploymentId": "dpl_3VZH7UJYjdBbiLsg1biUFxowWAiv",
   "founderAuthorization": {
     "approvedBy": "Founder",
     "status": "APPROVED",
@@ -28,11 +28,15 @@
   "approvedGateSHA256": "c684b6e8570469d8ad3f4d5af5e21d4cd0854392bfcc49968160e56b1f5e58f6",
   "failureDispositionSha256": "bd1226f2fd7ecf8645cfeab3350fa3856f59c21c72f8f46220d90b65e1106776",
   "authorizationReceiptSha256": "7c61bdb0d7d521b6b94f42b9de994afb7207345ec33092889f2beee00caf7c82",
-  "validationSha256": "83a37a5af03d1da2076530a367465fc24135efb6c60c53257fca47e413b8f86f",
+  "validationSha256": "2f9a44670cfab883b3a8edda7b24d9ab00951911ed0ef5a1e3a84b6ecf1bca8a",
   "migrationCount": 0,
   "fieldVerified": false,
   "defaultBaselineChanged": false,
   "guardWeakened": false,
-  "appStatusPublished": false,
-  "releaseExecutionComplete": false
+  "appStatusPublished": true,
+  "releaseExecutionComplete": true,
+  "appOriginalStatusId": 60333979278,
+  "productionReadyAtUTC": "2026-12-01T15:21:47.998Z",
+  "frozen": false,
+  "closed": false
 }

@@ -10,7 +10,8 @@
     "strictLineage": {
       "status": "PASS",
       "mode": "STRICT",
-      "evidence": "../reconciliation/STRICT-LINEAGE.log"
+      "evidence": "../reconciliation/STRICT-LINEAGE.log",
+      "appliesTo": "Opening base Production302; not a claim of STRICT ancestry for deployed selective projection5e"
     },
     "core": {
       "status": "BLOCKED",
@@ -100,20 +101,119 @@
     "includesTemporaryDBIntegration": true,
     "notCandidate5eCI": true
   },
-  "candidateCI": "NOT_TRIGGERED_LOCAL_NONDEPLOYED_CANDIDATE_NOT_PUSHED",
+  "candidateCI": "NOT_TRIGGERED_AT_CANDIDATE_PREPARATION; protected App Actions and Production build are separately recorded below, not full candidate CI",
   "fullIntegrationSuite": {
     "status": "NOT_RUN",
     "count": 28,
     "reason": "No runtime/business bytes change from Production; use prior scoped determination and actual reconciliation CI only within its own SHA; no full integration PASS claim"
   },
-  "realProductionRegionAndBusinessPaths": "NOT_DEPLOYED_PENDING_AUTHORIZED_RELEASE",
+  "realProductionRegionAndBusinessPaths": "DEPLOYED_SIN1_TECHNICAL_VERIFIED_FIELD_ACCEPTANCE_PENDING",
   "physicalPaperMs": "UNKNOWN",
   "fieldVerified": false,
   "closed": false,
-  "productionDeployAuthorized": false,
-  "appStatusPublished": false,
+  "productionDeployAuthorized": true,
+  "appStatusPublished": true,
   "defaultGuardChanged": false,
   "sealedEvidenceIndexSHA256": "d3b9c133427e59162a85b5528f7d2de72d8e2e7b908137babdb2ff033ddcdf82",
   "independentReviewSHA256": "3646fc4c03a1087e49a4d1142466399cf2aaf32fa0663c66fdc61681fb88ed59",
-  "registrationMeaning": "Passive exact evidence registration; no tests rerun or raw result changed; no App status/deployment/field yet"
+  "registrationMeaning": "Pre-release tests remain their original RAW outcomes; post-release addendum reports actual execution without declaring FIELD, freeze or closure",
+  "validationPhase": "PRE_RELEASE_TEST_SNAPSHOT_WITH_POST_RELEASE_ADDENDUM",
+  "postReleaseVerification": {
+    "checkedAtUTC": "2026-12-01T15:50:40.562803+00:00",
+    "productionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+    "deploymentId": "dpl_3VZH7UJYjdBbiLsg1biUFxowWAiv",
+    "readyState": "READY",
+    "readyAtUTC": "2026-12-01T15:21:47.998Z",
+    "aliasesPointToAuthorizedDeployment": true,
+    "appAdmission": {
+      "originalStatusId": 60333979278,
+      "workflowRun": "46677076142",
+      "controlSha": "bb5c5bb0a761710e9edfd5d19d08deeff1a77b68",
+      "recordSha256": "d4a1933b82eebcbd3a410c603d97cfc01d7a6975b1f458e8ae5abc73cde4681f",
+      "originalIdCreatorDigestExpiryReadback": true,
+      "installationTokenRevoked": true
+    },
+    "protectedRelease": {
+      "normalFastForward": true,
+      "from": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "to": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "releaseRulesBypassed": false,
+      "controlBranchUsedExistingRepositoryRole5Policy": true,
+      "rulesModified": false
+    },
+    "actualRegion": {
+      "apiAndSSRFunctionOutputs": 641,
+      "uniqueApiAndSSRFunctionGroups": 8,
+      "apiRouteModules": 250,
+      "allApiAndSSRDeployedTo": [
+        "sin1"
+      ],
+      "globalRoutingMiddlewareUnchanged": true,
+      "runtimeMemoryTimeoutUnchanged": true,
+      "proofSHA256": "1b76e297217e91a073ece48871a8f6cb835e389e6d7cffd68fe3430c18ba5f60"
+    },
+    "productionPreservation": {
+      "otherProductionEntriesByteAndModeIdentical": 2310,
+      "currentH5Preserved": true,
+      "databaseOrClientChanges": false
+    },
+    "readOnlyHealth": {
+      "publicHealthHTTP": 200,
+      "databaseCheck": "PASS",
+      "anonymousAuthWarning": "UNCHANGED_EXPECTED",
+      "diamondPublicMenuHTTP": 200,
+      "diamondH5LandingHTTP": 200,
+      "naturalPaidCheckoutObserved": true,
+      "physicalCompletionKnown": false,
+      "naturalRecoveryCronSuccessObserved": true,
+      "print409ExistedBeforeAndAfter": true,
+      "print409Cause": "UNKNOWN",
+      "printBoundaryReadback": "POST_READY_TIMESTAMP_ENVELOPE_WITHOUT_DEPLOYMENT_TRACE_JOIN",
+      "newDeploymentPrintExecutionCorrelation": "UNKNOWN"
+    },
+    "actualNaturalPerformanceEvidenceSHA256": "4a898b5c89a78ffe24601d640d790a6ae43e42e3932fd51d7f26eefd406d783f",
+    "performanceMeaning": "Matched exposure Vercel server metrics only; traffic mix/cold-hot/DB compute not fully isolated; no overall cashier/UI/paper performance completion claim",
+    "unknownOrPending": [
+      "authenticated real-phone refresh/products/records/inventory/reports",
+      "continuous checkout feedback and next-sale unlock",
+      "physical paper timing",
+      "new deployment natural print-task correlation and physical output acceptance",
+      "natural H5 order submission and active payment/Webhook paths",
+      "next daily scheduled jobs not yet due",
+      "comparable complete billing period and current database compute size"
+    ],
+    "disabledShinhan": "REMAINS_DISABLED_AND_FROZEN_NO_SYNTHETIC_TEST",
+    "postReleaseDevelopmentLineage": {
+      "mode": "CONTENT_SUBSET",
+      "status": "PASS",
+      "productionAncestorOfMain": false,
+      "notStrictPass": true,
+      "logSHA256": "604c4e02fc8e5ff6019b470689780faae0844077b38ad8a0d20db68d858212fe"
+    },
+    "rollback": {
+      "authorizedReadyDeployment": "dpl_GqpBZ9dwqd14EDU1szTEzxkwwRcs",
+      "sha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "executed": false
+    },
+    "rawFourFailRetained": true,
+    "defaultBaselineChanged": false,
+    "guardWeakened": false,
+    "fieldVerified": false,
+    "finalFreeze": false,
+    "closed": false,
+    "acceptanceAuthority": "Founder conditional authorization retained; actual FIELD evidence pending; ACK/CROSSED does not prove physical output",
+    "observationMeaning": "Daily cron and full billing are continued observations, not newly invented Founder gates",
+    "finalErrorCheck": {
+      "errorLevelRows": 0,
+      "http5xxRows": 3,
+      "path": "/api/external/inventory-profit/feed",
+      "status": 503,
+      "samePath503RowsOnPrevious302Deployment": 3,
+      "anonymousCurrentResponse": {
+        "ok": false,
+        "error": "FEED_NOT_CONFIGURED"
+      },
+      "assessment": "Existing unconfigured fail-closed feed; does not establish a new migration regression; no rollback trigger confirmed"
+    }
+  }
 }
