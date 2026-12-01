@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-RELEASE-REBIND",
+  "status": "EXACT_RELEASE_TEST_INPUT_SUCCESSOR_FIELD_PENDING",
+  "baseMain": "054b00b75c9776febf029f3026697a0938ed53d7",
+  "baseTree": "7306f8bb2655d3b6bb80757091ae13911e540f4e",
+  "production": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
+  "approvedPathsSha256": {
+    "docs/releases/evidence/ES-TABLET-ORDER-01/release-baseline-authorization.md": "8b3a2751fa1d6f3819a68c3c074a77ef067a4c497bf4a98c4bb424257f14cbb7",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/release-baseline-review.json": "ecb8838c15ddaa884390dc2430ab03a17749da66a476ec268199c77928022d67",
+    "scripts/governance/es-tablet-order-01-release-baseline-successor.cjs": "7de63ebc6fbd52539c2eec3ceebabbda53f3f1fb744b2c49e9afa80de409ef80",
+    "scripts/governance/es-tablet-order-01-successor.cjs": "f631f3c2a2ddccc6aa95c4b335a502672a52ac42ce19c4d553482e61cc67a634",
+    "tests/tablet-order-document.test.ts": "b337bcdb511fff2aa172add5ecbff03645a2c082ddd913d839523ebad6097ee0",
+    "tests/tablet-order-successor.test.cjs": "ce8bb300d16e87f7a76441ff27fe8088d7fa1df90b3c747f7f4444bb229a9c10"
+  },
+  "beforeFrozenSha256": {
+    "scripts/governance/es-tablet-order-01-successor.cjs": "260fc0158e2c56efb9164ae3f8555c4f5918323c13f8ac59c73a735f22d610b9",
+    "tests/tablet-order-document.test.ts": "9eaec2aa15855069ee2ad669a32f447e98dc84eb9584f170fdb6226a503719d5",
+    "tests/tablet-order-successor.test.cjs": "9a7b66a4dce5efd0c24048b3341125c20d31425b6bdc8f23567d70e194a42371"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-TABLET-ORDER-01/release-baseline-authorization.md",
+    "approvedAt": "2026-12-01T02:00:00Z",
+    "validUntil": "2026-12-01T05:00:00Z",
+    "revokedAt": null
+  },
+  "review": {
+    "path": "docs/releases/evidence/ES-TABLET-ORDER-01/release-baseline-review.json",
+    "verdict": "PASS",
+    "readOnly": true,
+    "freshContext": true
+  },
+  "migrationCount": 1,
+  "fieldVerified": false,
+  "releaseAuthority": false
+}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "INTEGRATION",
-  "expectedCount": 28,
+  "expectedCount": 31,
   "tests": [
     {
       "file": "tests/native-inventory-control.test.ts",
@@ -198,6 +198,27 @@
       "reason": "Ordinary cloud DEFER concurrent settlement, original FRONT, isolation, rollback and historical evidence checks on a guarded disposable loopback database.",
       "dependencyType": "POSTGRESQL",
       "evidence": "tests/cloud-deferred-sale-postgres.test.ts"
+    },
+    {
+      "file": "tests/tablet-order-postgres.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
+      "dependencyType": "POSTGRES",
+      "evidence": "tests/tablet-order-postgres.test.ts:1"
+    },
+    {
+      "file": "tests/tablet-order-migration.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
+      "dependencyType": "POSTGRES",
+      "evidence": "tests/tablet-order-migration.test.ts:1"
+    },
+    {
+      "file": "tests/print-reprint-incident.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Real Chromium/html2canvas synthetic historical receipt completeness and truthful operator print labels, no database or printer access.",
+      "dependencyType": "LOCAL_UI_BROWSER",
+      "evidence": "tests/print-reprint-incident.test.ts"
     }
   ]
 }

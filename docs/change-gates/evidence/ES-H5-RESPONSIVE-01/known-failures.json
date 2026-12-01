@@ -1,0 +1,2698 @@
+{
+  "schema_version": 1,
+  "phase": "FIELD-CORRECTIVE-FIX-01",
+  "status": "INACTIVE_EXACT_SOURCE_AND_PROJECTION_DISPOSITION_DRAFT_REQUIRES_FOUNDER_SIGNATURE",
+  "raw_status": "BLOCKED",
+  "lanes": {
+    "source": {
+      "sha": "faf75a04207b524bb8dfbc00d041fdeb2d268c13",
+      "tree": "eb41952b7e117e66e01061229f5effacfb161cc3",
+      "counts": {
+        "expected": 110,
+        "collected": 110,
+        "executed": 110,
+        "passed": 106,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+        "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/summary.json",
+        "sha256": "ab564e91414a0373cb1f5d73834a6cdbae1adafac024e1a42f293369e34ea3c5"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-document.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "sourceBaseline": {
+      "sha": "db3311e2def7aece771fda00dc03d3216075cc21",
+      "tree": "4af603d22975436c297ec0e47b4737dcf3cac5b0",
+      "counts": {
+        "expected": 110,
+        "collected": 110,
+        "executed": 110,
+        "passed": 106,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source-baseline/core/root-core-suite.log",
+        "sha256": "68f3a2f7122b38a00b3b99e05ae8e22eb67cf41b7ef7e2c676d07f1c15b91af8"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source-baseline/core/summary.json",
+        "sha256": "dfc2dc1c283b0ef7f421352817c372b8e314b790600e365e56ba421fae714956"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-document.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "production": {
+      "sha": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+      "tree": "4483218ab02dfec7a4b1bf8ee7eedc9a1240abc0",
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-production-baseline/core/root-core-suite.log",
+        "sha256": "a6558398b433e99fdaa4b7773c2e9b9864e9962d309bab40d73583080c25325a"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-production-baseline/core/summary.json",
+        "sha256": "f7594207776d0f6d44f725b77ae3b117308b9a0f6019450ed52455637254cb28"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "projection": {
+      "sha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "tree": "d58895c66f347dd7ec27943b4225d328480fce89",
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+        "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/summary.json",
+        "sha256": "5e55c901125b804763e54af6cccc4652e2646a91b287a6adcd2f6acbaa630688"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream assertion or physical-effect PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    }
+  },
+  "causality": "No new observed failed file/reached signature in source/G and currentProduction/exactprojection pairs. H5 governance is an out-of-enumeration frozen-reader boundary, not wholly unrelated history. No semantic certification of unexecuted assertions.",
+  "nonProductionAcceptance": "PASS actual current Founder statement bindingfaf75a; model/OS unspecified, no Production FIELD claim",
+  "scope": "Only four reached assertions per exact lane; no test/KTF/runner/reader/guard/defaultvalidator change or general waiver",
+  "expires_at": "2026-12-08T16:59:59Z",
+  "invalidate_on": [
+    "changed_source_projection_or_Production",
+    "failed_identity_result_or_count_change",
+    "skip_unexecuted_file_or_environment_failure",
+    "input_toolchain_or_relevant_scope_drift",
+    "expiry_or_revocation"
+  ],
+  "priorDispositionRecord": {
+    "base64": "ewogICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgInN0YXR1cyI6ICJJTkFDVElWRV9FWEFDVF9TT1VSQ0VfQU5EX1BST0pFQ1RJT05fRElTUE9TSVRJT05fRFJBRlRfUkVRVUlSRVNfRk9VTkRFUl9TSUdOQVRVUkUiLAogICJyYXdfc3RhdHVzIjogIkJMT0NLRUQiLAogICJsYW5lcyI6IHsKICAgICJzb3VyY2UiOiB7CiAgICAgICJzaGEiOiAiYzI3NmQ1MGJjYjllYjVmZWNlNmYzNTFlMzQ1YzY3NzRkYzY5MWI1MCIsCiAgICAgICJ0cmVlIjogImE3N2FkYTQ2YThlZjc5NDc2Y2RmYzUyZWUyMDhiNzVkYWU2NDViM2MiLAogICAgICAiY291bnRzIjogewogICAgICAgICJleHBlY3RlZCI6IDExMCwKICAgICAgICAiY29sbGVjdGVkIjogMTEwLAogICAgICAgICJleGVjdXRlZCI6IDExMCwKICAgICAgICAicGFzc2VkIjogMTA2LAogICAgICAgICJmYWlsZWQiOiA0LAogICAgICAgICJrbm93bkZhaWx1cmVzIjogMCwKICAgICAgICAibmV3RmFpbHVyZXMiOiA0LAogICAgICAgICJyZWNvdmVyZWRGYWlsdXJlcyI6IDEsCiAgICAgICAgImtub3duRW52aXJvbm1lbnRCbG9ja2VkIjogMCwKICAgICAgICAic2tpcHBlZCI6IDAsCiAgICAgICAgInVuY29sbGVjdGVkIjogMCwKICAgICAgICAiZW52aXJvbm1lbnRGYWlsdXJlcyI6IDAKICAgICAgfSwKICAgICAgInJhd19zdGF0dXMiOiAiQkxPQ0tFRCIsCiAgICAgICJyYXdMb2ciOiB7CiAgICAgICAgInBhdGgiOiAiL3ByaXZhdGUvdG1wL0VTLUg1LVJFU1BPTlNJVkUtMDEtSU1QTEVNRU5UQVRJT04vY29yZS1maW5hbC1jb21taXQvY29yZS9yb290LWNvcmUtc3VpdGUubG9nIiwKICAgICAgICAic2hhMjU2IjogIjJmYjZiN2JkZGQ2NTJjZGI3YzViMjc3MDJlMmVjYmI3YWM1N2E0OGFlZTBkYzhmMmQ4MGNjYmU5ZWYyNjRlMTIiCiAgICAgIH0sCiAgICAgICJzdW1tYXJ5IjogewogICAgICAgICJwYXRoIjogIi9wcml2YXRlL3RtcC9FUy1INS1SRVNQT05TSVZFLTAxLUlNUExFTUVOVEFUSU9OL2NvcmUtZmluYWwtY29tbWl0L2NvcmUvc3VtbWFyeS5qc29uIiwKICAgICAgICAic2hhMjU2IjogIjlmMzhhOWU1NGViMThjODFmM2RjMjdjNWUxMGY0YzIyNjcxYzMyYjM4NWNiMjA3YTVlMTg4MWM0NjU4ZDI2MjUiCiAgICAgIH0sCiAgICAgICJmYWlsdXJlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidGVzdF9pZCI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWludGVncmF0aW9uLnRlc3QudHMiLAogICAgICAgICAgImFzc2VydGlvbl9zaWduYXR1cmUiOiBbCiAgICAgICAgICAgICJBc3NlcnRpb25FcnJvciBbRVJSX0FTU0VSVElPTl06IGFwcC9hcGkvb3JkZXJzL1tvcmRlck5vXS9jaGVja291dC9yb3V0ZS50czogb25lIG5vdGlmeSIsCiAgICAgICAgICAgICJhY3R1YWw6IDAsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiAxLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ3N0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjk3NWZkODY1NWU5YzdmYTdmNjM4NDBmMGIwZjNhMDQyNDQwNjNhZmVmNzhhZjJlMzRlZGMxOGExOGRlZmY5OTQiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZGluZS1pbi1tMS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBUaGUgZXhwcmVzc2lvbiBldmFsdWF0ZWQgdG8gYSBmYWxzeSB2YWx1ZToiLAogICAgICAgICAgICAiYWN0dWFsOiBmYWxzZSwiLAogICAgICAgICAgICAiYXNzZXJ0Lm9rKGNoZWNrb3V0LmluZGV4T2YoJ0RJTklOR19DSEVDS09VVF9SRVFVSVJFRCcpID4gMCAmJiBjaGVja291dC5pbmRleE9mKCdESU5JTkdfQ0hFQ0tPVVRfUkVRVUlSRUQnKSA8IGNoZWNrb3V0LmluZGV4T2YoJ3BheW1lbnRJbnRlbnQuZmluZEZpcnN0JykpIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJz09JywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogImEzYzU1YjIzMTg5ZDNkYWMwNWFlOTg4ZWQ2ZGE3NTA0ZDVlMjU4NmJmMjc1ZTNhZGZmNDVhMWViODczYzJkYWMiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZXMtdHJheS1kZXZpY2UtcHJpbnQtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAiYXNzZXJ0aW9uX3NpZ25hdHVyZSI6IFsKICAgICAgICAgICAgIkFzc2VydGlvbkVycm9yIFtFUlJfQVNTRVJUSU9OXTogbWVyZ2VkIHNoaWZ0IHJlcG9ydCBmcmVlemUgc3VjY2Vzc29yIGRvZXMgbm90IG1hdGNoIHRoZSBjaGVja291dCIsCiAgICAgICAgICAgICJhY3R1YWw6IHRydWUsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ25vdFN0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjEyMzFiNWMwNjUzMThjMDRkYzNjNGNlNjQwMGJhZmRlZmMyMDdkNDQyNTEyNjkyZDUwNGE2YjllNWZhOGNjMGUiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvdjMtcmVwcmludC1yZWNvdmVyeS50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBtZXJnZWQgc2hpZnQgcmVwb3J0IGZyZWV6ZSBzdWNjZXNzb3IgZG9lcyBub3QgbWF0Y2ggdGhlIGNoZWNrb3V0IiwKICAgICAgICAgICAgImFjdHVhbDogdHJ1ZSwiLAogICAgICAgICAgICAiZXhwZWN0ZWQ6IHRydWUsIiwKICAgICAgICAgICAgIm9wZXJhdG9yOiAnbm90U3RyaWN0RXF1YWwnLCIKICAgICAgICAgIF0sCiAgICAgICAgICAiZmluZ2VycHJpbnQiOiAiMTIzMWI1YzA2NTMxOGMwNGRjM2M0Y2U2NDAwYmFmZGVmYzIwN2Q0NDI1MTI2OTJkNTA0YTZiOWU1ZmE4Y2MwZSIsCiAgICAgICAgICAicmF3X3N0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJhdHRyaWJ1dGlvbiI6ICJiYXNlbGluZV9yZXByb2R1Y2VkIiwKICAgICAgICAgICJ1bmV4ZWN1dGVkQWZ0ZXJGYWlsdXJlIjogInJldGFpbmVkOyBubyBkb3duc3RyZWFtIFBBU1MgY2xhaW0iCiAgICAgICAgfQogICAgICBdLAogICAgICAiY29tcGxldGVSZXN1bHRzIjogWwogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2JkLW9wcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9icm93c2VyLW9yZGVyLXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci1wb3MtY3VzdG9tZXItZGlzcGxheS1lbnRyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Jyb3dzZXItcHJpbnQtcmVhZGluZXNzLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci10cmFuc2FjdGlvbi1zZWN1cml0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2gtaGVscGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1pbmxpbmUtc3R5bGUtY29uZmxpY3RzLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2hpZXItbmV0d29yay1jb25maXJtYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWdhdGV3YXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1yZWFsdGltZS1pbnRlZ3JhdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2NvbXB1dGVyLWNvbnNvbGUtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1jYXJ0LXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1wYW5lbC1zdGF0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktcGVyc2lzdGVudC1wYW5lbC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXB1YmxpYy1lbnRyeS11cmwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXJlYWx0aW1lLWNoYW5uZWwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXNlc3Npb24tY3VycmVudC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1sYW5kaW5nLWpvdXJuZXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItZnVsZmlsbG1lbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1wYXltZW50LWludGVudC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLW9yZGVyLXJlY292ZXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItcmVuZGVyZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1zdWJtaXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLWNvbmN1cnJlbmN5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtYWN0aXZhdGlvbi1jcnlwdG8udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLWFjdGl2YXRpb24tc2VjdXJpdHktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLXN1YnNjcmlwdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3Atb3BlcmF0b3ItYm91bmRhcnktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1vd25lci13ZWItc2Vzc2lvbi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLW93bmVyLXdlYi1zZXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1wcmludC1jaGlsZC1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kaWFtb25kLWZvdW5kZXItcmVjb3ZlcnktcmVhZG91dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2RpbmUtaW4tbTEtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtZGF0YS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VsZWN0cm9uaWMtbWVudS1sYXlvdXQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtbWVkaWEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRlc2t0b3AtY29tcGF0aWJpbGl0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktZGVza3RvcC1wb3MtZW50cnkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRldmljZS1wcmludC1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktcmVsYXktY29uZmlnLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZXMtdHJheS1yZWxheS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2dvdmVybmFuY2UtZGVsaXZlcnktY2xhc3NpZmljYXRpb24udGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaHJ0LWNvbnRyYWN0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaW52ZW50b3J5LXByb2ZpdC1hcHBzLXNjcmlwdC50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LWZlZWQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LXByb3ZpZGVyLWFjY2Vzcy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2ludmVudG9yeS1wcm9maXQtdWkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9raXRjaGVuLXRpY2tldC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMva2l0Y2hlbi10aWNrZXQtcHJpbnQtd2luZG93LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvbWFuYWdlbWVudC1jZW50ZXItc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21hbmFnZW1lbnQtbGVnYWN5LW5hdmlnYXRpb24tc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21pbm8tYm9zLWNhc2hpZXItcmVhbHRpbWUtb2JzZXJ2YXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uYXRpdmUtaW52ZW50b3J5LW0xLXN1Y2Nlc3Nvci50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uZXR3b3JrLXJlbGVhc2UtZGVwbG95bWVudC1wb2xpY3kudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3BzLXJlbGVhc2Utc3RhdHVzLWF1dGgudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9vcHMtcmVsZWFzZS1zdGF0dXMtc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL29wcy1zdWJzY3JpcHRpb24tcmVuZXdhbC1zdW1tYXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3duZXItbXVsdGktc3RvcmUtaHViLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJpbnQtc2V0dGluZ3Mtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1idWxrLWltcG9ydC1jb3JlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1jYXRlZ29yeS1yZW9yZGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1kaXNjb3VudC12MDEtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1yZWNvbW1lbmRhdGlvbi12MDEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLWFwaS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3Qtc2FsZXMtaW1hZ2UudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLXByaW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1zYWxlcy1yZXBvcnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNrdS1zZWFyY2gudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1hc3luYy1zdG9yZS10cmFuc2l0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotY2FzaGllci1yYXctaGFuZG9mZi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1kdWFsLXF1ZXVlLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LWR1YWwtcXVldWUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1lc2Nwb3MtYml0LWltYWdlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcHJpbnRlci1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmF3LXNjb3BlLWFsaWdubWVudC1ydW50aW1lLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmVjZWlwdC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotc2lnbmluZy1ydW50aW1lLWJvdW5kYXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zaWduaW5nLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXNpZ25pbmcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zdG9yZS1pc29sYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWNvbnZlcnNpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWRhdGEtbGF5ZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLW9wcy1ndWFyZC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtcHVibGljLWludml0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtc3VwcG9ydC1jb25maWcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXN1cHBvcnQtY29udGV4dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtdGVsZWdyYW0tY2xhaW0udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1vbmJvYXJkaW5nLXdlYmhvb2sudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy11bmxpbmtlZC1pbnF1aXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy13b3Jrc3BhY2UtY29udmVyc2lvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS11eC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NldHRpbmdzLWNlbnRlci1zdGF0aWMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc3Vic2NyaXB0aW9uLWV4cGlyeS1yZW1pbmRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3N1YnNjcmlwdGlvbi1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItZG9jdW1lbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItc2VjdXJpdHkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItc3VjY2Vzc29yLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3RlbGVncmFtLXN0YXJ0LXBhcmFtLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjItaW52YXJpYW5jZS1leHRlbnNpb24tcG9pbnRzLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YyLWludmFyaWFuY2UtZnJvemVuLWZpbGVzLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YyLWludmFyaWFuY2Utc2VydmljZS1yZWdpb25zLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXByaW50LWNvbnRyb2wtcGxhbmUtY29udHJhY3QudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtY29udHJvbC1wbGFuZS1zZXJ2aWNlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtZXhlY3V0aW9uLXN0YXJ0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtam9iLWFkYXB0ZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1yZXByaW50LXJlY292ZXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMQogICAgICAgIH0KICAgICAgXQogICAgfSwKICAgICJzb3VyY2VCYXNlbGluZSI6IHsKICAgICAgInNoYSI6ICI4Y2YzY2M3ZWUxMmRiN2M4NGZjZDQ3NjRlMWQ0ZDgwMmQ5MmExOWYwIiwKICAgICAgInRyZWUiOiAiMGIwNTFhMzc1NDg5YzNlZTIzZDQ5YzUzOTE1OTRjNWQ4NGNhNzE1YyIsCiAgICAgICJjb3VudHMiOiB7CiAgICAgICAgImV4cGVjdGVkIjogMTEwLAogICAgICAgICJjb2xsZWN0ZWQiOiAxMTAsCiAgICAgICAgImV4ZWN1dGVkIjogMTEwLAogICAgICAgICJwYXNzZWQiOiAxMDYsCiAgICAgICAgImZhaWxlZCI6IDQsCiAgICAgICAgImtub3duRmFpbHVyZXMiOiAwLAogICAgICAgICJuZXdGYWlsdXJlcyI6IDQsCiAgICAgICAgInJlY292ZXJlZEZhaWx1cmVzIjogMSwKICAgICAgICAia25vd25FbnZpcm9ubWVudEJsb2NrZWQiOiAwLAogICAgICAgICJza2lwcGVkIjogMCwKICAgICAgICAidW5jb2xsZWN0ZWQiOiAwLAogICAgICAgICJlbnZpcm9ubWVudEZhaWx1cmVzIjogMAogICAgICB9LAogICAgICAicmF3X3N0YXR1cyI6ICJCTE9DS0VEIiwKICAgICAgInJhd0xvZyI6IHsKICAgICAgICAicGF0aCI6ICIvcHJpdmF0ZS90bXAvRVMtSDUtUkVTUE9OU0lWRS0wMS1JTVBMRU1FTlRBVElPTi9jb3JlLWJhc2VsaW5lL2NvcmUvcm9vdC1jb3JlLXN1aXRlLmxvZyIsCiAgICAgICAgInNoYTI1NiI6ICJmNTdhZGIxNTg2YmFlZTE2YjY3N2UwYmJhOTBhMWNkNjZmYTcwYzk0MmZjN2FlYjUxNDlhZjNhNmFhYWQyZDc1IgogICAgICB9LAogICAgICAic3VtbWFyeSI6IHsKICAgICAgICAicGF0aCI6ICIvcHJpdmF0ZS90bXAvRVMtSDUtUkVTUE9OU0lWRS0wMS1JTVBMRU1FTlRBVElPTi9jb3JlLWJhc2VsaW5lL2NvcmUvc3VtbWFyeS5qc29uIiwKICAgICAgICAic2hhMjU2IjogIjQ0MzkxNmM3MzUzMGNlMzUxZDc4NzM3N2JhNGNmNzE1MmNhNTQxMWZmYzUwMDdkNTQzZTA1NGNkZjFhYWI1OWMiCiAgICAgIH0sCiAgICAgICJmYWlsdXJlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidGVzdF9pZCI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWludGVncmF0aW9uLnRlc3QudHMiLAogICAgICAgICAgImFzc2VydGlvbl9zaWduYXR1cmUiOiBbCiAgICAgICAgICAgICJBc3NlcnRpb25FcnJvciBbRVJSX0FTU0VSVElPTl06IGFwcC9hcGkvb3JkZXJzL1tvcmRlck5vXS9jaGVja291dC9yb3V0ZS50czogb25lIG5vdGlmeSIsCiAgICAgICAgICAgICJhY3R1YWw6IDAsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiAxLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ3N0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjk3NWZkODY1NWU5YzdmYTdmNjM4NDBmMGIwZjNhMDQyNDQwNjNhZmVmNzhhZjJlMzRlZGMxOGExOGRlZmY5OTQiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZGluZS1pbi1tMS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBUaGUgZXhwcmVzc2lvbiBldmFsdWF0ZWQgdG8gYSBmYWxzeSB2YWx1ZToiLAogICAgICAgICAgICAiYWN0dWFsOiBmYWxzZSwiLAogICAgICAgICAgICAiYXNzZXJ0Lm9rKGNoZWNrb3V0LmluZGV4T2YoJ0RJTklOR19DSEVDS09VVF9SRVFVSVJFRCcpID4gMCAmJiBjaGVja291dC5pbmRleE9mKCdESU5JTkdfQ0hFQ0tPVVRfUkVRVUlSRUQnKSA8IGNoZWNrb3V0LmluZGV4T2YoJ3BheW1lbnRJbnRlbnQuZmluZEZpcnN0JykpIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJz09JywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogImEzYzU1YjIzMTg5ZDNkYWMwNWFlOTg4ZWQ2ZGE3NTA0ZDVlMjU4NmJmMjc1ZTNhZGZmNDVhMWViODczYzJkYWMiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZXMtdHJheS1kZXZpY2UtcHJpbnQtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAiYXNzZXJ0aW9uX3NpZ25hdHVyZSI6IFsKICAgICAgICAgICAgIkFzc2VydGlvbkVycm9yIFtFUlJfQVNTRVJUSU9OXTogbWVyZ2VkIHNoaWZ0IHJlcG9ydCBmcmVlemUgc3VjY2Vzc29yIGRvZXMgbm90IG1hdGNoIHRoZSBjaGVja291dCIsCiAgICAgICAgICAgICJhY3R1YWw6IHRydWUsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ25vdFN0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjEyMzFiNWMwNjUzMThjMDRkYzNjNGNlNjQwMGJhZmRlZmMyMDdkNDQyNTEyNjkyZDUwNGE2YjllNWZhOGNjMGUiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvdjMtcmVwcmludC1yZWNvdmVyeS50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBtZXJnZWQgc2hpZnQgcmVwb3J0IGZyZWV6ZSBzdWNjZXNzb3IgZG9lcyBub3QgbWF0Y2ggdGhlIGNoZWNrb3V0IiwKICAgICAgICAgICAgImFjdHVhbDogdHJ1ZSwiLAogICAgICAgICAgICAiZXhwZWN0ZWQ6IHRydWUsIiwKICAgICAgICAgICAgIm9wZXJhdG9yOiAnbm90U3RyaWN0RXF1YWwnLCIKICAgICAgICAgIF0sCiAgICAgICAgICAiZmluZ2VycHJpbnQiOiAiMTIzMWI1YzA2NTMxOGMwNGRjM2M0Y2U2NDAwYmFmZGVmYzIwN2Q0NDI1MTI2OTJkNTA0YTZiOWU1ZmE4Y2MwZSIsCiAgICAgICAgICAicmF3X3N0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJhdHRyaWJ1dGlvbiI6ICJiYXNlbGluZV9yZXByb2R1Y2VkIiwKICAgICAgICAgICJ1bmV4ZWN1dGVkQWZ0ZXJGYWlsdXJlIjogInJldGFpbmVkOyBubyBkb3duc3RyZWFtIFBBU1MgY2xhaW0iCiAgICAgICAgfQogICAgICBdLAogICAgICAiY29tcGxldGVSZXN1bHRzIjogWwogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2JkLW9wcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9icm93c2VyLW9yZGVyLXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci1wb3MtY3VzdG9tZXItZGlzcGxheS1lbnRyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Jyb3dzZXItcHJpbnQtcmVhZGluZXNzLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci10cmFuc2FjdGlvbi1zZWN1cml0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2gtaGVscGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1pbmxpbmUtc3R5bGUtY29uZmxpY3RzLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2hpZXItbmV0d29yay1jb25maXJtYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWdhdGV3YXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1yZWFsdGltZS1pbnRlZ3JhdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2NvbXB1dGVyLWNvbnNvbGUtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1jYXJ0LXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1wYW5lbC1zdGF0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktcGVyc2lzdGVudC1wYW5lbC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXB1YmxpYy1lbnRyeS11cmwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXJlYWx0aW1lLWNoYW5uZWwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXNlc3Npb24tY3VycmVudC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1sYW5kaW5nLWpvdXJuZXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItZnVsZmlsbG1lbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1wYXltZW50LWludGVudC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLW9yZGVyLXJlY292ZXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItcmVuZGVyZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1zdWJtaXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLWNvbmN1cnJlbmN5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtYWN0aXZhdGlvbi1jcnlwdG8udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLWFjdGl2YXRpb24tc2VjdXJpdHktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLXN1YnNjcmlwdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3Atb3BlcmF0b3ItYm91bmRhcnktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1vd25lci13ZWItc2Vzc2lvbi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLW93bmVyLXdlYi1zZXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1wcmludC1jaGlsZC1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kaWFtb25kLWZvdW5kZXItcmVjb3ZlcnktcmVhZG91dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2RpbmUtaW4tbTEtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtZGF0YS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VsZWN0cm9uaWMtbWVudS1sYXlvdXQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtbWVkaWEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRlc2t0b3AtY29tcGF0aWJpbGl0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktZGVza3RvcC1wb3MtZW50cnkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRldmljZS1wcmludC1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktcmVsYXktY29uZmlnLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZXMtdHJheS1yZWxheS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2dvdmVybmFuY2UtZGVsaXZlcnktY2xhc3NpZmljYXRpb24udGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaHJ0LWNvbnRyYWN0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaW52ZW50b3J5LXByb2ZpdC1hcHBzLXNjcmlwdC50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LWZlZWQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LXByb3ZpZGVyLWFjY2Vzcy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2ludmVudG9yeS1wcm9maXQtdWkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9raXRjaGVuLXRpY2tldC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMva2l0Y2hlbi10aWNrZXQtcHJpbnQtd2luZG93LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvbWFuYWdlbWVudC1jZW50ZXItc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21hbmFnZW1lbnQtbGVnYWN5LW5hdmlnYXRpb24tc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21pbm8tYm9zLWNhc2hpZXItcmVhbHRpbWUtb2JzZXJ2YXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uYXRpdmUtaW52ZW50b3J5LW0xLXN1Y2Nlc3Nvci50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uZXR3b3JrLXJlbGVhc2UtZGVwbG95bWVudC1wb2xpY3kudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3BzLXJlbGVhc2Utc3RhdHVzLWF1dGgudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9vcHMtcmVsZWFzZS1zdGF0dXMtc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL29wcy1zdWJzY3JpcHRpb24tcmVuZXdhbC1zdW1tYXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3duZXItbXVsdGktc3RvcmUtaHViLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJpbnQtc2V0dGluZ3Mtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1idWxrLWltcG9ydC1jb3JlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1jYXRlZ29yeS1yZW9yZGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1kaXNjb3VudC12MDEtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1yZWNvbW1lbmRhdGlvbi12MDEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLWFwaS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3Qtc2FsZXMtaW1hZ2UudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLXByaW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1zYWxlcy1yZXBvcnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNrdS1zZWFyY2gudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1hc3luYy1zdG9yZS10cmFuc2l0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotY2FzaGllci1yYXctaGFuZG9mZi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1kdWFsLXF1ZXVlLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LWR1YWwtcXVldWUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1lc2Nwb3MtYml0LWltYWdlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcHJpbnRlci1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmF3LXNjb3BlLWFsaWdubWVudC1ydW50aW1lLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmVjZWlwdC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotc2lnbmluZy1ydW50aW1lLWJvdW5kYXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zaWduaW5nLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXNpZ25pbmcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zdG9yZS1pc29sYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWNvbnZlcnNpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWRhdGEtbGF5ZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLW9wcy1ndWFyZC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtcHVibGljLWludml0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtc3VwcG9ydC1jb25maWcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXN1cHBvcnQtY29udGV4dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtdGVsZWdyYW0tY2xhaW0udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1vbmJvYXJkaW5nLXdlYmhvb2sudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy11bmxpbmtlZC1pbnF1aXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy13b3Jrc3BhY2UtY29udmVyc2lvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS11eC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NldHRpbmdzLWNlbnRlci1zdGF0aWMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc3Vic2NyaXB0aW9uLWV4cGlyeS1yZW1pbmRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3N1YnNjcmlwdGlvbi1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItZG9jdW1lbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItc2VjdXJpdHkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90YWJsZXQtb3JkZXItc3VjY2Vzc29yLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3RlbGVncmFtLXN0YXJ0LXBhcmFtLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjItaW52YXJpYW5jZS1leHRlbnNpb24tcG9pbnRzLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YyLWludmFyaWFuY2UtZnJvemVuLWZpbGVzLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YyLWludmFyaWFuY2Utc2VydmljZS1yZWdpb25zLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXByaW50LWNvbnRyb2wtcGxhbmUtY29udHJhY3QudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtY29udHJvbC1wbGFuZS1zZXJ2aWNlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtZXhlY3V0aW9uLXN0YXJ0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtam9iLWFkYXB0ZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1yZXByaW50LXJlY292ZXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMQogICAgICAgIH0KICAgICAgXQogICAgfSwKICAgICJwcm9kdWN0aW9uIjogewogICAgICAic2hhIjogImUwYjhkYjYyYzExN2UxMTU1MzExNzkwNWM5MWQyZTc1NDEwMmE4NGIiLAogICAgICAidHJlZSI6ICJjN2U4MTBhM2ZlZTk5NmNjNTZmNTMxMWY5NjE5NGU5NDU2ZTg1NzQxIiwKICAgICAgImNvdW50cyI6IHsKICAgICAgICAiZXhwZWN0ZWQiOiAxMDYsCiAgICAgICAgImNvbGxlY3RlZCI6IDEwNiwKICAgICAgICAiZXhlY3V0ZWQiOiAxMDYsCiAgICAgICAgInBhc3NlZCI6IDEwMiwKICAgICAgICAiZmFpbGVkIjogNCwKICAgICAgICAia25vd25GYWlsdXJlcyI6IDAsCiAgICAgICAgIm5ld0ZhaWx1cmVzIjogNCwKICAgICAgICAicmVjb3ZlcmVkRmFpbHVyZXMiOiAxLAogICAgICAgICJrbm93bkVudmlyb25tZW50QmxvY2tlZCI6IDAsCiAgICAgICAgInNraXBwZWQiOiAwLAogICAgICAgICJ1bmNvbGxlY3RlZCI6IDAsCiAgICAgICAgImVudmlyb25tZW50RmFpbHVyZXMiOiAwCiAgICAgIH0sCiAgICAgICJyYXdfc3RhdHVzIjogIkJMT0NLRUQiLAogICAgICAicmF3TG9nIjogewogICAgICAgICJwYXRoIjogIi9wcml2YXRlL3RtcC9FUy1INS1SRVNQT05TSVZFLTAxLVJFTEVBU0UtQURNSVNTSU9OL3Byb2R1Y3Rpb24tY29yZS9jb3JlL3Jvb3QtY29yZS1zdWl0ZS5sb2ciLAogICAgICAgICJzaGEyNTYiOiAiZTZhZTMyOGMxMjM4OGE3NWU0YWQ3NzM1YzVmZjY0MGNmNTI5MTcxZTJlNjllNjFjYmVkOTVkNTg1ZTIxOGE0YyIKICAgICAgfSwKICAgICAgInN1bW1hcnkiOiB7CiAgICAgICAgInBhdGgiOiAiL3ByaXZhdGUvdG1wL0VTLUg1LVJFU1BPTlNJVkUtMDEtUkVMRUFTRS1BRE1JU1NJT04vcHJvZHVjdGlvbi1jb3JlL2NvcmUvc3VtbWFyeS5qc29uIiwKICAgICAgICAic2hhMjU2IjogImZjYWE1ZjZlMjY5NDcyMTVlZTAyYjdhNzUxZjA5OGQ2ZDFmOTY3ZGJmMjE4Mjk1M2E3OWJjYWVjYzU3NDliZmUiCiAgICAgIH0sCiAgICAgICJmYWlsdXJlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidGVzdF9pZCI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWludGVncmF0aW9uLnRlc3QudHMiLAogICAgICAgICAgImFzc2VydGlvbl9zaWduYXR1cmUiOiBbCiAgICAgICAgICAgICJBc3NlcnRpb25FcnJvciBbRVJSX0FTU0VSVElPTl06IGFwcC9hcGkvb3JkZXJzL1tvcmRlck5vXS9jaGVja291dC9yb3V0ZS50czogb25lIG5vdGlmeSIsCiAgICAgICAgICAgICJhY3R1YWw6IDAsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiAxLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ3N0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjk3NWZkODY1NWU5YzdmYTdmNjM4NDBmMGIwZjNhMDQyNDQwNjNhZmVmNzhhZjJlMzRlZGMxOGExOGRlZmY5OTQiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZGluZS1pbi1tMS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBUaGUgZXhwcmVzc2lvbiBldmFsdWF0ZWQgdG8gYSBmYWxzeSB2YWx1ZToiLAogICAgICAgICAgICAiYWN0dWFsOiBmYWxzZSwiLAogICAgICAgICAgICAiYXNzZXJ0Lm9rKGNoZWNrb3V0LmluZGV4T2YoJ0RJTklOR19DSEVDS09VVF9SRVFVSVJFRCcpID4gMCAmJiBjaGVja291dC5pbmRleE9mKCdESU5JTkdfQ0hFQ0tPVVRfUkVRVUlSRUQnKSA8IGNoZWNrb3V0LmluZGV4T2YoJ3BheW1lbnRJbnRlbnQuZmluZEZpcnN0JykpIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJz09JywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogImEzYzU1YjIzMTg5ZDNkYWMwNWFlOTg4ZWQ2ZGE3NTA0ZDVlMjU4NmJmMjc1ZTNhZGZmNDVhMWViODczYzJkYWMiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvZXMtdHJheS1kZXZpY2UtcHJpbnQtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAiYXNzZXJ0aW9uX3NpZ25hdHVyZSI6IFsKICAgICAgICAgICAgIkFzc2VydGlvbkVycm9yIFtFUlJfQVNTRVJUSU9OXTogbWVyZ2VkIHNoaWZ0IHJlcG9ydCBmcmVlemUgc3VjY2Vzc29yIGRvZXMgbm90IG1hdGNoIHRoZSBjaGVja291dCIsCiAgICAgICAgICAgICJhY3R1YWw6IHRydWUsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ25vdFN0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjEyMzFiNWMwNjUzMThjMDRkYzNjNGNlNjQwMGJhZmRlZmMyMDdkNDQyNTEyNjkyZDUwNGE2YjllNWZhOGNjMGUiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvdjMtcmVwcmludC1yZWNvdmVyeS50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBtZXJnZWQgc2hpZnQgcmVwb3J0IGZyZWV6ZSBzdWNjZXNzb3IgZG9lcyBub3QgbWF0Y2ggdGhlIGNoZWNrb3V0IiwKICAgICAgICAgICAgImFjdHVhbDogdHJ1ZSwiLAogICAgICAgICAgICAiZXhwZWN0ZWQ6IHRydWUsIiwKICAgICAgICAgICAgIm9wZXJhdG9yOiAnbm90U3RyaWN0RXF1YWwnLCIKICAgICAgICAgIF0sCiAgICAgICAgICAiZmluZ2VycHJpbnQiOiAiMTIzMWI1YzA2NTMxOGMwNGRjM2M0Y2U2NDAwYmFmZGVmYzIwN2Q0NDI1MTI2OTJkNTA0YTZiOWU1ZmE4Y2MwZSIsCiAgICAgICAgICAicmF3X3N0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJhdHRyaWJ1dGlvbiI6ICJiYXNlbGluZV9yZXByb2R1Y2VkIiwKICAgICAgICAgICJ1bmV4ZWN1dGVkQWZ0ZXJGYWlsdXJlIjogInJldGFpbmVkOyBubyBkb3duc3RyZWFtIFBBU1MgY2xhaW0iCiAgICAgICAgfQogICAgICBdLAogICAgICAiY29tcGxldGVSZXN1bHRzIjogWwogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2JkLW9wcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9icm93c2VyLW9yZGVyLXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci1wb3MtY3VzdG9tZXItZGlzcGxheS1lbnRyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Jyb3dzZXItcHJpbnQtcmVhZGluZXNzLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci10cmFuc2FjdGlvbi1zZWN1cml0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2gtaGVscGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1pbmxpbmUtc3R5bGUtY29uZmxpY3RzLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2hpZXItbmV0d29yay1jb25maXJtYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jYXNoaWVyLXJlYWx0aW1lLWdhdGV3YXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1yZWFsdGltZS1pbnRlZ3JhdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2NvbXB1dGVyLWNvbnNvbGUtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1jYXJ0LXN5bmMtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1wYW5lbC1zdGF0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktcGVyc2lzdGVudC1wYW5lbC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXB1YmxpYy1lbnRyeS11cmwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXJlYWx0aW1lLWNoYW5uZWwudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXNlc3Npb24tY3VycmVudC1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1sYW5kaW5nLWpvdXJuZXktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItZnVsZmlsbG1lbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1wYXltZW50LWludGVudC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLW9yZGVyLXJlY292ZXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItcmVuZGVyZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1zdWJtaXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLWNvbmN1cnJlbmN5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtYWN0aXZhdGlvbi1jcnlwdG8udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLWFjdGl2YXRpb24tc2VjdXJpdHktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLXN1YnNjcmlwdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3Atb3BlcmF0b3ItYm91bmRhcnktc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1vd25lci13ZWItc2Vzc2lvbi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLW93bmVyLXdlYi1zZXNzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1wcmludC1jaGlsZC1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kaWFtb25kLWZvdW5kZXItcmVjb3ZlcnktcmVhZG91dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2RpbmUtaW4tbTEtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtZGF0YS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VsZWN0cm9uaWMtbWVudS1sYXlvdXQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtbWVkaWEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRlc2t0b3AtY29tcGF0aWJpbGl0eS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktZGVza3RvcC1wb3MtZW50cnkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRldmljZS1wcmludC1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktcmVsYXktY29uZmlnLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZXMtdHJheS1yZWxheS1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2dvdmVybmFuY2UtZGVsaXZlcnktY2xhc3NpZmljYXRpb24udGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaHJ0LWNvbnRyYWN0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaW52ZW50b3J5LXByb2ZpdC1hcHBzLXNjcmlwdC50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LWZlZWQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LXByb3ZpZGVyLWFjY2Vzcy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2ludmVudG9yeS1wcm9maXQtdWkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9raXRjaGVuLXRpY2tldC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMva2l0Y2hlbi10aWNrZXQtcHJpbnQtd2luZG93LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvbWFuYWdlbWVudC1jZW50ZXItc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21hbmFnZW1lbnQtbGVnYWN5LW5hdmlnYXRpb24tc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21pbm8tYm9zLWNhc2hpZXItcmVhbHRpbWUtb2JzZXJ2YXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uYXRpdmUtaW52ZW50b3J5LW0xLXN1Y2Nlc3Nvci50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9uZXR3b3JrLXJlbGVhc2UtZGVwbG95bWVudC1wb2xpY3kudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3BzLXJlbGVhc2Utc3RhdHVzLWF1dGgudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9vcHMtcmVsZWFzZS1zdGF0dXMtc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL29wcy1zdWJzY3JpcHRpb24tcmVuZXdhbC1zdW1tYXJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3duZXItbXVsdGktc3RvcmUtaHViLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJpbnQtc2V0dGluZ3Mtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1idWxrLWltcG9ydC1jb3JlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1jYXRlZ29yeS1yZW9yZGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1kaXNjb3VudC12MDEtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1yZWNvbW1lbmRhdGlvbi12MDEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLWFwaS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3Qtc2FsZXMtaW1hZ2UudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLXByaW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1zYWxlcy1yZXBvcnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNrdS1zZWFyY2gudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1hc3luYy1zdG9yZS10cmFuc2l0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotY2FzaGllci1yYXctaGFuZG9mZi1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1kdWFsLXF1ZXVlLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LWR1YWwtcXVldWUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1lc2Nwb3MtYml0LWltYWdlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcHJpbnRlci1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmF3LXNjb3BlLWFsaWdubWVudC1ydW50aW1lLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotcmVjZWlwdC1jb250ZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotc2lnbmluZy1ydW50aW1lLWJvdW5kYXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zaWduaW5nLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXNpZ25pbmcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zdG9yZS1pc29sYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWNvbnZlcnNpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLWRhdGEtbGF5ZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLW9wcy1ndWFyZC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtcHVibGljLWludml0ZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtc3VwcG9ydC1jb25maWcudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXN1cHBvcnQtY29udGV4dC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLWxlYWQtdGVsZWdyYW0tY2xhaW0udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1vbmJvYXJkaW5nLXdlYmhvb2sudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1wZXJtaXNzaW9uLWNsb3N1cmUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy11bmxpbmtlZC1pbnF1aXJpZXMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy13b3Jrc3BhY2UtY29udmVyc2lvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS11eC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NhbGVzLXdvcmtzcGFjZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3NldHRpbmdzLWNlbnRlci1zdGF0aWMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc3Vic2NyaXB0aW9uLWV4cGlyeS1yZW1pbmRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3N1YnNjcmlwdGlvbi1saWZlY3ljbGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy90ZWxlZ3JhbS1zdGFydC1wYXJhbS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YyLWludmFyaWFuY2UtZXh0ZW5zaW9uLXBvaW50cy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92Mi1pbnZhcmlhbmNlLWZyb3plbi1maWxlcy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92Mi1pbnZhcmlhbmNlLXNlcnZpY2UtcmVnaW9ucy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1wcmludC1jb250cm9sLXBsYW5lLWNvbnRyYWN0LnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXByaW50LWNvbnRyb2wtcGxhbmUtc2VydmljZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXByaW50LWV4ZWN1dGlvbi1zdGFydC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXByaW50LWpvYi1hZGFwdGVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcmVwcmludC1yZWNvdmVyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDEKICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICAicHJvamVjdGlvbiI6IHsKICAgICAgInNoYSI6ICI0NTg4ODM2NjI4YjVhMzBmNTA5ZGE2ZmFlOTU2NDU0OWEzODQ1NjQ5IiwKICAgICAgInRyZWUiOiAiOWUzYWIyNmFjNzUwMTdkNTI5NjU5NWU2MmJkYThhZDNlNzFlOGE1MSIsCiAgICAgICJjb3VudHMiOiB7CiAgICAgICAgImV4cGVjdGVkIjogMTA2LAogICAgICAgICJjb2xsZWN0ZWQiOiAxMDYsCiAgICAgICAgImV4ZWN1dGVkIjogMTA2LAogICAgICAgICJwYXNzZWQiOiAxMDIsCiAgICAgICAgImZhaWxlZCI6IDQsCiAgICAgICAgImtub3duRmFpbHVyZXMiOiAwLAogICAgICAgICJuZXdGYWlsdXJlcyI6IDQsCiAgICAgICAgInJlY292ZXJlZEZhaWx1cmVzIjogMSwKICAgICAgICAia25vd25FbnZpcm9ubWVudEJsb2NrZWQiOiAwLAogICAgICAgICJza2lwcGVkIjogMCwKICAgICAgICAidW5jb2xsZWN0ZWQiOiAwLAogICAgICAgICJlbnZpcm9ubWVudEZhaWx1cmVzIjogMAogICAgICB9LAogICAgICAicmF3X3N0YXR1cyI6ICJCTE9DS0VEIiwKICAgICAgInJhd0xvZyI6IHsKICAgICAgICAicGF0aCI6ICIvcHJpdmF0ZS90bXAvRVMtSDUtUkVTUE9OU0lWRS0wMS1SRUxFQVNFLUFETUlTU0lPTi9wcm9qZWN0aW9uLWNvcmUvY29yZS9yb290LWNvcmUtc3VpdGUubG9nIiwKICAgICAgICAic2hhMjU2IjogImJlZWIwODQ3ZDhhNjIyNDcwMTFkOWIxZTY3NGVkNDIwOWM5MTMyZTU0ZTEyZWIxOGI4MGZiYjJjZTc1MWI3NTQiCiAgICAgIH0sCiAgICAgICJzdW1tYXJ5IjogewogICAgICAgICJwYXRoIjogIi9wcml2YXRlL3RtcC9FUy1INS1SRVNQT05TSVZFLTAxLVJFTEVBU0UtQURNSVNTSU9OL3Byb2plY3Rpb24tY29yZS9jb3JlL3N1bW1hcnkuanNvbiIsCiAgICAgICAgInNoYTI1NiI6ICJkOWY1ODNiYmE0MjViMGI5NTI1ZWVlMzE3ZWI0OGY3MmJkNWQ2MDcxOTUyNmUyNDNiOTE5YmFmYjJmZjYwMTg4IgogICAgICB9LAogICAgICAiZmFpbHVyZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInRlc3RfaWQiOiAidGVzdHMvY2FzaGllci1yZWFsdGltZS1pbnRlZ3JhdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJhc3NlcnRpb25fc2lnbmF0dXJlIjogWwogICAgICAgICAgICAiQXNzZXJ0aW9uRXJyb3IgW0VSUl9BU1NFUlRJT05dOiBhcHAvYXBpL29yZGVycy9bb3JkZXJOb10vY2hlY2tvdXQvcm91dGUudHM6IG9uZSBub3RpZnkiLAogICAgICAgICAgICAiYWN0dWFsOiAwLCIsCiAgICAgICAgICAgICJleHBlY3RlZDogMSwiLAogICAgICAgICAgICAib3BlcmF0b3I6ICdzdHJpY3RFcXVhbCcsIgogICAgICAgICAgXSwKICAgICAgICAgICJmaW5nZXJwcmludCI6ICI5NzVmZDg2NTVlOWM3ZmE3ZjYzODQwZjBiMGYzYTA0MjQ0MDYzYWZlZjc4YWYyZTM0ZWRjMThhMThkZWZmOTk0IiwKICAgICAgICAgICJyYXdfc3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImF0dHJpYnV0aW9uIjogImJhc2VsaW5lX3JlcHJvZHVjZWQiLAogICAgICAgICAgInVuZXhlY3V0ZWRBZnRlckZhaWx1cmUiOiAicmV0YWluZWQ7IG5vIGRvd25zdHJlYW0gUEFTUyBjbGFpbSIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ0ZXN0X2lkIjogInRlc3RzL2RpbmUtaW4tbTEtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAiYXNzZXJ0aW9uX3NpZ25hdHVyZSI6IFsKICAgICAgICAgICAgIkFzc2VydGlvbkVycm9yIFtFUlJfQVNTRVJUSU9OXTogVGhlIGV4cHJlc3Npb24gZXZhbHVhdGVkIHRvIGEgZmFsc3kgdmFsdWU6IiwKICAgICAgICAgICAgImFjdHVhbDogZmFsc2UsIiwKICAgICAgICAgICAgImFzc2VydC5vayhjaGVja291dC5pbmRleE9mKCdESU5JTkdfQ0hFQ0tPVVRfUkVRVUlSRUQnKSA+IDAgJiYgY2hlY2tvdXQuaW5kZXhPZignRElOSU5HX0NIRUNLT1VUX1JFUVVJUkVEJykgPCBjaGVja291dC5pbmRleE9mKCdwYXltZW50SW50ZW50LmZpbmRGaXJzdCcpKSIsCiAgICAgICAgICAgICJleHBlY3RlZDogdHJ1ZSwiLAogICAgICAgICAgICAib3BlcmF0b3I6ICc9PScsIgogICAgICAgICAgXSwKICAgICAgICAgICJmaW5nZXJwcmludCI6ICJhM2M1NWIyMzE4OWQzZGFjMDVhZTk4OGVkNmRhNzUwNGQ1ZTI1ODZiZjI3NWUzYWRmZjQ1YTFlYjg3M2MyZGFjIiwKICAgICAgICAgICJyYXdfc3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImF0dHJpYnV0aW9uIjogImJhc2VsaW5lX3JlcHJvZHVjZWQiLAogICAgICAgICAgInVuZXhlY3V0ZWRBZnRlckZhaWx1cmUiOiAicmV0YWluZWQ7IG5vIGRvd25zdHJlYW0gUEFTUyBjbGFpbSIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ0ZXN0X2lkIjogInRlc3RzL2VzLXRyYXktZGV2aWNlLXByaW50LWNvbnRyYWN0LnRlc3QudHMiLAogICAgICAgICAgImFzc2VydGlvbl9zaWduYXR1cmUiOiBbCiAgICAgICAgICAgICJBc3NlcnRpb25FcnJvciBbRVJSX0FTU0VSVElPTl06IG1lcmdlZCBzaGlmdCByZXBvcnQgZnJlZXplIHN1Y2Nlc3NvciBkb2VzIG5vdCBtYXRjaCB0aGUgY2hlY2tvdXQiLAogICAgICAgICAgICAiYWN0dWFsOiB0cnVlLCIsCiAgICAgICAgICAgICJleHBlY3RlZDogdHJ1ZSwiLAogICAgICAgICAgICAib3BlcmF0b3I6ICdub3RTdHJpY3RFcXVhbCcsIgogICAgICAgICAgXSwKICAgICAgICAgICJmaW5nZXJwcmludCI6ICIxMjMxYjVjMDY1MzE4YzA0ZGMzYzRjZTY0MDBiYWZkZWZjMjA3ZDQ0MjUxMjY5MmQ1MDRhNmI5ZTVmYThjYzBlIiwKICAgICAgICAgICJyYXdfc3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImF0dHJpYnV0aW9uIjogImJhc2VsaW5lX3JlcHJvZHVjZWQiLAogICAgICAgICAgInVuZXhlY3V0ZWRBZnRlckZhaWx1cmUiOiAicmV0YWluZWQ7IG5vIGRvd25zdHJlYW0gUEFTUyBjbGFpbSIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ0ZXN0X2lkIjogInRlc3RzL3YzLXJlcHJpbnQtcmVjb3ZlcnkudGVzdC50cyIsCiAgICAgICAgICAiYXNzZXJ0aW9uX3NpZ25hdHVyZSI6IFsKICAgICAgICAgICAgIkFzc2VydGlvbkVycm9yIFtFUlJfQVNTRVJUSU9OXTogbWVyZ2VkIHNoaWZ0IHJlcG9ydCBmcmVlemUgc3VjY2Vzc29yIGRvZXMgbm90IG1hdGNoIHRoZSBjaGVja291dCIsCiAgICAgICAgICAgICJhY3R1YWw6IHRydWUsIiwKICAgICAgICAgICAgImV4cGVjdGVkOiB0cnVlLCIsCiAgICAgICAgICAgICJvcGVyYXRvcjogJ25vdFN0cmljdEVxdWFsJywiCiAgICAgICAgICBdLAogICAgICAgICAgImZpbmdlcnByaW50IjogIjEyMzFiNWMwNjUzMThjMDRkYzNjNGNlNjQwMGJhZmRlZmMyMDdkNDQyNTEyNjkyZDUwNGE2YjllNWZhOGNjMGUiLAogICAgICAgICAgInJhd19zdGF0dXMiOiAiRkFJTCIsCiAgICAgICAgICAiYXR0cmlidXRpb24iOiAiYmFzZWxpbmVfcmVwcm9kdWNlZCIsCiAgICAgICAgICAidW5leGVjdXRlZEFmdGVyRmFpbHVyZSI6ICJyZXRhaW5lZDsgbm8gZG93bnN0cmVhbSBQQVNTIGNsYWltIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImNvbXBsZXRlUmVzdWx0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9iZC1vcHMtcGVybWlzc2lvbi1jbG9zdXJlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvYnJvd3Nlci1vcmRlci1zeW5jLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Jyb3dzZXItcG9zLWN1c3RvbWVyLWRpc3BsYXktZW50cnkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9icm93c2VyLXByaW50LXJlYWRpbmVzcy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Jyb3dzZXItdHJhbnNhY3Rpb24tc2VjdXJpdHkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jYXNoLWhlbHBlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2hpZXItaW5saW5lLXN0eWxlLWNvbmZsaWN0cy1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jYXNoaWVyLW5ldHdvcmstY29uZmlybWF0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY2FzaGllci1yZWFsdGltZS1nYXRld2F5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Nhc2hpZXItcmVhbHRpbWUtaW50ZWdyYXRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jb21wdXRlci1jb25zb2xlLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktYWRhcHRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktY2FydC1zeW5jLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLWRpc3BsYXktcGFuZWwtc3RhdGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1kaXNwbGF5LXBlcnNpc3RlbnQtcGFuZWwtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1wdWJsaWMtZW50cnktdXJsLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1yZWFsdGltZS1jaGFubmVsLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItZGlzcGxheS1zZXNzaW9uLWN1cnJlbnQtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItbGFuZGluZy1qb3VybmV5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLW9yZGVyLWZ1bGZpbGxtZW50LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItcGF5bWVudC1pbnRlbnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9jdXN0b21lci1vcmRlci1yZWNvdmVyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2N1c3RvbWVyLW9yZGVyLXJlbmRlcmVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvY3VzdG9tZXItb3JkZXItc3VibWlzc2lvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtYWN0aXZhdGlvbi1jb25jdXJyZW5jeS1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLWFjdGl2YXRpb24tY3J5cHRvLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1hY3RpdmF0aW9uLXNlY3VyaXR5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtYWN0aXZhdGlvbi1zdWJzY3JpcHRpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kZXNrdG9wLW9wZXJhdG9yLWJvdW5kYXJ5LXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3Atb3duZXItd2ViLXNlc3Npb24tc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGVza3RvcC1vd25lci13ZWItc2Vzc2lvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2Rlc2t0b3AtcHJpbnQtY2hpbGQtbGlmZWN5Y2xlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZGlhbW9uZC1mb3VuZGVyLXJlY292ZXJ5LXJlYWRvdXQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9kaW5lLWluLW0xLWNvbnRyYWN0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJGQUlMIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZWxlY3Ryb25pYy1tZW51LWRhdGEudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lbGVjdHJvbmljLW1lbnUtbGF5b3V0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZWxlY3Ryb25pYy1tZW51LW1lZGlhLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZXMtdHJheS1kZXNrdG9wLWNvbXBhdGliaWxpdHkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LWRlc2t0b3AtcG9zLWVudHJ5LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvZXMtdHJheS1kZXZpY2UtcHJpbnQtY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9lcy10cmF5LXJlbGF5LWNvbmZpZy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2VzLXRyYXktcmVsYXktY29udHJhY3QudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9nb3Zlcm5hbmNlLWRlbGl2ZXJ5LWNsYXNzaWZpY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2hydC1jb250cmFjdC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2ludmVudG9yeS1wcm9maXQtYXBwcy1zY3JpcHQudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaW52ZW50b3J5LXByb2ZpdC1mZWVkLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvaW52ZW50b3J5LXByb2ZpdC1wcm92aWRlci1hY2Nlc3MudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9pbnZlbnRvcnktcHJvZml0LXVpLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMva2l0Y2hlbi10aWNrZXQtY29udGVudC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL2tpdGNoZW4tdGlja2V0LXByaW50LXdpbmRvdy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL21hbmFnZW1lbnQtY2VudGVyLXN0YXRpYy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9tYW5hZ2VtZW50LWxlZ2FjeS1uYXZpZ2F0aW9uLXN0YXRpYy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9taW5vLWJvcy1jYXNoaWVyLXJlYWx0aW1lLW9ic2VydmF0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvbmF0aXZlLWludmVudG9yeS1tMS1zdWNjZXNzb3IudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvbmV0d29yay1yZWxlYXNlLWRlcGxveW1lbnQtcG9saWN5LnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL29wcy1yZWxlYXNlLXN0YXR1cy1hdXRoLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvb3BzLXJlbGVhc2Utc3RhdHVzLXN0YXRpYy50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9vcHMtc3Vic2NyaXB0aW9uLXJlbmV3YWwtc3VtbWFyeS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL293bmVyLW11bHRpLXN0b3JlLWh1Yi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3ByaW50LXNldHRpbmdzLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3QtYnVsay1pbXBvcnQtY29yZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3QtY2F0ZWdvcnktcmVvcmRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3QtZGlzY291bnQtdjAxLXN0YXRpYy50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3QtcmVjb21tZW5kYXRpb24tdjAxLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1zYWxlcy1hcGkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9wcm9kdWN0LXNhbGVzLWltYWdlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1zYWxlcy1wcmludC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3Byb2R1Y3Qtc2FsZXMtcmVwb3J0LnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcHJvZHVjdC1za3Utc2VhcmNoLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotYXN5bmMtc3RvcmUtdHJhbnNpdGlvbi50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LWNhc2hpZXItcmF3LWhhbmRvZmYtc3RhdGljLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotZHVhbC1xdWV1ZS1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1kdWFsLXF1ZXVlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotZXNjcG9zLWJpdC1pbWFnZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXByaW50ZXItYWRhcHRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXJhdy1zY29wZS1hbGlnbm1lbnQtcnVudGltZS50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXJlY2VpcHQtY29udGVudC50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3F6LXNpZ25pbmctcnVudGltZS1ib3VuZGFyaWVzLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotc2lnbmluZy1zdGF0aWMudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9xei1zaWduaW5nLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvcXotc3RvcmUtaXNvbGF0aW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtbGVhZC1jb252ZXJzaW9uLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtbGVhZC1kYXRhLWxheWVyLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtbGVhZC1vcHMtZ3VhcmQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXB1YmxpYy1pbnZpdGUudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXN1cHBvcnQtY29uZmlnLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtbGVhZC1zdXBwb3J0LWNvbnRleHQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy1sZWFkLXRlbGVncmFtLWNsYWltLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtb25ib2FyZGluZy13ZWJob29rLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtcGVybWlzc2lvbi1jbG9zdXJlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtdW5saW5rZWQtaW5xdWlyaWVzLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvc2FsZXMtd29ya3NwYWNlLWNvbnZlcnNpb24udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy13b3Jrc3BhY2UtdXgudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zYWxlcy13b3Jrc3BhY2UudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zZXR0aW5ncy1jZW50ZXItc3RhdGljLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3N1YnNjcmlwdGlvbi1leHBpcnktcmVtaW5kZXIudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy9zdWJzY3JpcHRpb24tbGlmZWN5Y2xlLnRlc3QudHMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdGVsZWdyYW0tc3RhcnQtcGFyYW0udGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92Mi1pbnZhcmlhbmNlLWV4dGVuc2lvbi1wb2ludHMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjItaW52YXJpYW5jZS1mcm96ZW4tZmlsZXMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjItaW52YXJpYW5jZS1zZXJ2aWNlLXJlZ2lvbnMudGVzdC5janMiLAogICAgICAgICAgInN0YXR1cyI6ICJQQVNTIiwKICAgICAgICAgICJleGl0U3RhdHVzIjogMAogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImZpbGUiOiAidGVzdHMvdjMtcHJpbnQtY29udHJvbC1wbGFuZS1jb250cmFjdC50ZXN0LmNqcyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1wcmludC1jb250cm9sLXBsYW5lLXNlcnZpY2UudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1wcmludC1leGVjdXRpb24tc3RhcnQudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIlBBU1MiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAwCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiZmlsZSI6ICJ0ZXN0cy92My1wcmludC1qb2ItYWRhcHRlci50ZXN0LnRzIiwKICAgICAgICAgICJzdGF0dXMiOiAiUEFTUyIsCiAgICAgICAgICAiZXhpdFN0YXR1cyI6IDAKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJmaWxlIjogInRlc3RzL3YzLXJlcHJpbnQtcmVjb3ZlcnkudGVzdC50cyIsCiAgICAgICAgICAic3RhdHVzIjogIkZBSUwiLAogICAgICAgICAgImV4aXRTdGF0dXMiOiAxCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgfSwKICAiY2F1c2FsaXR5IjogIkg1IHByb2R1Y3QgaW5jcmVtZW50IGludHJvZHVjZXMgbm8gbmV3IG9ic2VydmVkIGZhaWxlZCBmaWxlL3JlYWNoZWQgc2lnbmF0dXJlIGluIHJlc3BlY3RpdmUgYmFzZWxpbmVzOyBINSBnb3Zlcm5hbmNlOGNmIGlzIGFuIG91dC1vZi1lbnVtZXJhdGlvbiBhZG1pc3Npb24gYm91bmRhcnksIG5vdCB3aG9sbHkgdW5yZWxhdGVkIHRhc2sgaGlzdG9yeS4gU291cmNlMTEwIGFuZCBQcm9kdWN0aW9uL3Byb2plY3Rpb24xMDYgcmV0YWluIHNlcGFyYXRlIGludmVudG9yaWVzLiIsCiAgIm5vblByb2R1Y3Rpb25BY2NlcHRhbmNlIjogIlBBU1MgYWN0dWFsIGN1cnJlbnQgRm91bmRlciBzdGF0ZW1lbnQgYmluZGluZ2MyNzYsIG5vIGludmVudGVkIGRldmljZSBkZXRhaWxzIiwKICAic2NvcGUiOiAiT25seSBleGFjdCBmb3VyIHJlYWNoZWQgYXNzZXJ0aW9ucyBwZXIgbGFuZTsgbm8gcnVudGltZSBiZWhhdmlvci9nZW5lcmFsIGZyb3plbiBiYXNlbGluZSB3YWl2ZXIsIG5vIGNoYW5nZWQgdGVzdHMvS1RGL3J1bm5lci9yZWFkZXJzL3ZhbGlkYXRvciIsCiAgImV4cGlyZXNfYXQiOiAiMjAyNi0xMi0wOFQxNjo1OTo1OVoiLAogICJpbnZhbGlkYXRlX29uIjogWwogICAgImNoYW5nZWRfc291cmNlX29yX3Byb2plY3Rpb25fb3JfUHJvZHVjdGlvbiIsCiAgICAiZmFpbGVkX2lkZW50aXR5X29yX3Jlc3VsdF9jaGFuZ2UiLAogICAgIm5ld19za2lwX3VuZXhlY3V0ZWRfZmlsZSIsCiAgICAiaW5wdXRfb3JfdG9vbGNoYWluX2NoYW5nZSIsCiAgICAiZXhwaXJ5X29yX3Jldm9jYXRpb24iLAogICAgInJlbGV2YW50X3J1bnRpbWVfb3ZlcmxhcCIKICBdLAogICJwcm9kdWN0aW9uRGVwbG95bWVudEF1dGhvcml6ZWQiOiBmYWxzZQp9Cg==",
+    "bytes": 73939,
+    "sha256": "9c717ce46d4909190cd6097e17c44c60d68f8d066b9b7ebb5bdcace5b6fd7369"
+  },
+  "productionDeploymentAuthority": "Only actual current Founder release instruction, subject all gates and newly signed baseline/successor; no permission issued by this evidence JSON",
+  "environment_toolchain_config_sha256": "03c75ef7c8cb1042152b472f6e0a5385ca9b5ccacbfbaa3c0fe613f07cef3541",
+  "comparisons": {
+    "source": {
+      "schema_version": 1,
+      "baseline": {
+        "sha": "db3311e2def7aece771fda00dc03d3216075cc21",
+        "tree": "4af603d22975436c297ec0e47b4737dcf3cac5b0"
+      },
+      "candidate": {
+        "sha": "faf75a04207b524bb8dfbc00d041fdeb2d268c13",
+        "tree": "eb41952b7e117e66e01061229f5effacfb161cc3"
+      },
+      "environment_toolchain_config_sha256": "03c75ef7c8cb1042152b472f6e0a5385ca9b5ccacbfbaa3c0fe613f07cef3541",
+      "baseline_evidence": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source-baseline/core/root-core-suite.log",
+        "sha256": "68f3a2f7122b38a00b3b99e05ae8e22eb67cf41b7ef7e2c676d07f1c15b91af8"
+      },
+      "candidate_evidence": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+        "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+      },
+      "raw_status": "BLOCKED",
+      "failure_set_sha256": "d07e3c6980d90acd2c457bcd06c88817211209eea1358188abe8869532876962",
+      "failure_set_algorithm": "SHA256 UTF8 sorted-key compact JSON of failures array",
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion": "tests/cashier-realtime-integration.test.ts:173",
+          "expected": "route source notify count1",
+          "actual": "route source notify count0",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+            "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion": "tests/dine-in-m1-contract.test.ts:384",
+          "expected": "legacy entry guard predicate true",
+          "actual": "predicate false",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+            "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion": "tests/es-tray-device-print-contract.test.ts:480",
+          "expected": "successor.blocked not true",
+          "actual": "successor.blocked true",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+            "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion": "tests/v3-reprint-recovery.test.ts:853",
+          "expected": "successor.blocked not true",
+          "actual": "successor.blocked true",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-source/core/root-core-suite.log",
+            "sha256": "ded69ec906c373c7939335c7ce3133641d08ac4d3c5d1c1e23428c8bb13532bc"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        }
+      ],
+      "invalidate_on": [
+        "failure_set_change",
+        "result_change",
+        "input_change",
+        "expiry"
+      ]
+    },
+    "projection": {
+      "schema_version": 1,
+      "baseline": {
+        "sha": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+        "tree": "4483218ab02dfec7a4b1bf8ee7eedc9a1240abc0"
+      },
+      "candidate": {
+        "sha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+        "tree": "d58895c66f347dd7ec27943b4225d328480fce89"
+      },
+      "environment_toolchain_config_sha256": "03c75ef7c8cb1042152b472f6e0a5385ca9b5ccacbfbaa3c0fe613f07cef3541",
+      "baseline_evidence": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-production-baseline/core/root-core-suite.log",
+        "sha256": "a6558398b433e99fdaa4b7773c2e9b9864e9962d309bab40d73583080c25325a"
+      },
+      "candidate_evidence": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+        "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+      },
+      "raw_status": "BLOCKED",
+      "failure_set_sha256": "e719a2272fa91f727ae349e98f09f788cc0238692653b35316b5960020a06e96",
+      "failure_set_algorithm": "SHA256 UTF8 sorted-key compact JSON of failures array",
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion": "tests/cashier-realtime-integration.test.ts:173",
+          "expected": "route source notify count1",
+          "actual": "route source notify count0",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+            "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion": "tests/dine-in-m1-contract.test.ts:384",
+          "expected": "legacy entry guard predicate true",
+          "actual": "predicate false",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+            "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion": "tests/es-tray-device-print-contract.test.ts:480",
+          "expected": "successor.blocked not true",
+          "actual": "successor.blocked true",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+            "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion": "tests/v3-reprint-recovery.test.ts:853",
+          "expected": "successor.blocked not true",
+          "actual": "successor.blocked true",
+          "diagnostic_or_exit_code": 1,
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "attribution": "baseline_reproduced",
+          "evidence": {
+            "path": "/private/tmp/ES-H5-RESPONSIVE-01-FIELD-FIX-01/release/core-inactive-projection/core/root-core-suite.log",
+            "sha256": "6d291a87906eaad37aa06f45ffb905eb9c7b0fefd744a0bf9378eb8235eca133"
+          },
+          "expires_at": "2026-12-08T16:59:59Z"
+        }
+      ],
+      "invalidate_on": [
+        "failure_set_change",
+        "result_change",
+        "input_change",
+        "expiry"
+      ]
+    }
+  }
+}

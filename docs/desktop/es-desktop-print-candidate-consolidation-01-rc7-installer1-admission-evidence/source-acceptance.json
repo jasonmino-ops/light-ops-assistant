@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "status": "FROZEN_EXACT_INTERNAL_TEST_BUILD_SOURCE",
+  "governancePayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
+  "nativeRecordCanonicalPayloadSha256": "a67ff7fe00238e62a72282a4279c4726871db11d2cd5eb26739378e5e3a23464",
+  "product": "fc1264a52d23467f3c88066517f1972f653c69ee",
+  "nativeBinding": "23c61fa5bd8167c150bc96a6c140c9f338e58f52",
+  "nativeAdmissionCandidate": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+  "nativeAdmissionTree": "85fd2c6233d5b1cc82e05ff836807d884b6df4e6",
+  "trustedMainAtSignature": "ecb6153e8a66a8b0991c3586885a3b327121a6a6",
+  "productionAtSignature": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "lineageAtSignature": "CONTENT_SUBSET_PASS_STRICT_ANCESTRY_NO",
+  "signatureReceiptPath": "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/founder-signature.md",
+  "signatureMessageSha256": "e0ab4a0b69d08b4778880c8744adae6f0597b0961b5358b08d54e2f868f86aea",
+  "receiptRecordedAt": "2026-12-01T08:18:17Z",
+  "exactHumanPlatformSignedAt": null,
+  "candidateFilesSha256": {
+    "desktop/scripts/release-foundation.mjs": "81fb10df678e2446e01e3ba2ba9a6ea97da902fdb2e8f8b20448fc5305bc4de3",
+    "desktop/scripts/rc7-installer1-foundation-policy.mjs": "7304fb355c5f015285e8168c9f5b9c66ce44de49b5ee10d7613b72e01ce0f6b4",
+    "desktop/tests/rc7-installer1-foundation-policy.test.ts": "4aae3e73a24727399419bca525cfde726830d77a2e06e5c50250267b2918140e",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation.json": "d968f0216f1b13249091bbf24fd60164a7a58d50bc8856f761870e46eca61bad",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-approval.json": "c7cda7f6b80f1f73eaf8254c0bbf0eea3ba839d5df6f0b8a1e3b8c65e1e3c152",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-build-inputs.json": "3b0c3abb9cfa874916b6a28edbfd0911464b9a56f94985bbf0fe92f2fc3e1566"
+  },
+  "currentEvidenceSha256": {
+    "signature-execution-20261201/BASELINE-REVALIDATION.json": "4ddca7fec2a6d2c99cbb432e1b4907c4f5041d75dc938277a2b6d9fbdda269ac",
+    "signature-execution-20261201/SIGNATURE-RECEIPT.json": "5e82059ac6877a4db7d6a20be3898d4ab0dbba7b82bc1d8ef589306ade698919",
+    "signature-execution-20261201/REGISTRATION-REVIEW.json": "b58c4a674cef0321d54940c3b924197f8c72df36d22b655b8840a396919c932d",
+    "signature-execution-20261201/TRUSTED-REGISTRATION-READBACK.json": "8e38a155f83915cd49e5be79bd016dacd72b17d2c31e3036d930dfb287537ef3",
+    "signature-execution-20261201/PR-80-MERGED.json": "e8bfa41faf704c04d3b53f5f592a80e96699942b721089809a76321aca68d3b8",
+    "signature-execution-20261201/LINEAGE-POST-REGISTRATION.log": "8005d83c95e25dd7e5d9c3b65a0f74fc0cd12102778b6caabfbdbeb863f6aa14",
+    "signature-execution-20261201/PRODUCTION-POST-REGISTRATION.json": "66c48f4a46326217d30a3e6ab2a30c8e95c4c13054570782db03950fe93d435d",
+    "signature-execution-20261201/ADDON-ARTIFACT-RESULT.json": "90344d5691c136be61034a6faa80a8a035d256576338db8c948eddc42a3829dd",
+    "signature-execution-20261201/ADDON-CANDIDATE-BUILD-EXIT.json": "e637a1252137919e4786e45cb149e1234f6e8e9f2037a4b2d017465163a1f1b7",
+    "signature-execution-20261201/ADDON-CANDIDATE-BUILD.stdout.json": "88bada092691d3aff9f689daab6d2d230db286e042bea52de6b0d89fb970dbdd",
+    "signature-execution-20261201/ADDON-CANDIDATE-BUILD.stderr.log": "677b3d79d7784b60683b3262bcd71f9a98aa1a8bf3b28e330c48cd67523400b4",
+    "signature-execution-20261201/ADDON-RUNTIME-VERSION.json": "bd0924f5909618e69fd93d566b48bf9dc9d3aa66364815baccc04d7350150234",
+    "signature-execution-20261201/verify-addon-pe-version.py": "d336c90e03bdeb113324f2a5a6bb6ef774062075acc0b78b3e6900db0cd03efd",
+    "signature-execution-20261201/REAL-ADDON-CONTRACT-VERIFY-v2.json": "9e3ce09a453e42389f82beaed7d3716eadeb7e036498e4fbfd217bc977128443",
+    "signature-execution-20261201/REAL-COMPONENT-EMBEDDED-VERIFIER-ROUNDTRIP.json": "aee4e0f901f999ecebd28b41926dee44837f6ff00d985cab6bc92d30faa6232c",
+    "signature-execution-20261201/PROVIDER-EXACT-REUSE.json": "d410fc0c9ad67d700cd8a45217d2e51ca577afb6b6531298e37b7d4bf9104977",
+    "signature-execution-20261201/HISTORICAL-FREEZE-PRESERVATION.json": "295557afd567407ff8ed9900c2207baa4673180a6f571d53879e5df788b0ff76",
+    "signature-execution-20261201/DESKTOP-ADMISSION-INDEPENDENT-REVIEW.json": "d86f258eaf50a209b2a24ae5512eac9b41615cecf52458b97e806e40b144477a",
+    "signature-execution-20261201/INSTALLER1-POLICY-TESTS-v3.raw.log": "cd6292237f6de4bc5fb0300706da76e97e0fc216f6a4006f93800dd26f1a70b7",
+    "signature-execution-20261201/HISTORICAL-RC7-POLICY-ROUTE.raw.log": "2a547a3333245f43751e8c7476ef09ae2a458a313b53d5cee825ca684800f826",
+    "signature-execution-20261201/INSTALLER1-ADMISSION-TYPECHECK.raw.log": "b2bf2a6973a30324deee2a629cafdc5a36b39d3d0aa038e3beaf9e8be8fb8ff2",
+    "signature-execution-20261201/DESKTOP-ADMISSION-SCOPE.log": "7b11fcd13a44393efb05b73d181db8487fa9abe1c5638318db0e630375fe9f4c",
+    "signature-execution-20261201/DESKTOP-DRAFT-BINDING-VERIFY.json": "f7ccbfb567cff6b4c9d20ffd4002dff8c9babfd2e2a87aa98dbe70e5c25b59d0",
+    "signature-execution-20261201/CLEAN-CANDIDATE-REFUSAL.json": "6b0e3bd6837351419ac1987bec91f0829078af452690f3618cd243f38d307df1",
+    "signature-execution-20261201/CLEAN-DESKTOP-BUILDER-EXPECTED-REFUSAL.log": "ec7660ce66ebc47f8ee9030a48b49b4c482186b0509332900fcf8719902114d3",
+    "signature-execution-20261201/NATIVE-CURRENT-RAW-FAILURE-SET.json": "7192e855b1121ffd4934e761c0cf6e4908ee1bf3f95cb644f4be2a138d4171ff",
+    "signature-execution-20261201/NATIVE-AFFECTED-LEGACY-ASSERTIONS.raw.log": "232eb6c1540167742018d1aedb57d363017a6d1cda5b5377d53d0d65b5bf8c4e",
+    "signature-execution-20261201/HARNESS-ATTEMPTS.json": "ec5506914962c7fd09d3effe4b95560cecdfc652942b13a1f37880ed68941c74",
+    "signature-execution-20261201/NATIVE-AFFECTED-LEGACY-ASSERTIONS-clean.raw.log": "0948d4bd63511543b64a3589fd9a9cf90683a32c83b94f732c06c7674f323522",
+    "signature-execution-20261201/NATIVE-LEGACY-CLEAN-ENV-EXIT.json": "4533cecab82c4f849f874e33a96a2257952eee37e2605e97575052c93ca9882b",
+    "signature-execution-20261201/NATIVE-UNSAFE-ENV-RAW-FAILURE-SET.json": "60f17eb91e14273eea5424af537b557684a4f1bb7a7ca10636e702bb0c046086",
+    "signature-execution-20261201/NATIVE-RAW-INDEPENDENT-REVIEW.json": "895ba0af477d506e80dd6188c3fa3c713544689695d094f624e9352aa3d5d4a4",
+    "signature-execution-20261201/BUILD-TOOLCHAIN-REUSE.json": "ce00111739383a3a0bd231adc89ac86340a45e00c2b59241857875afb2a9a19b"
+  },
+  "reusedPriorEvidenceSha256": {
+    "ADDON-BUILD-GRANT-DRAFT.json": "12d8c5928430921be11aa82cea269ee1f123374eb617f62e7b87ac5838bf1b6f",
+    "FILES-CHANGED.json": "64f0acee25423e2ea8f94323e3745ced99370cb59250e26d22245ddf35b3076d",
+    "INDEPENDENT-REVIEW-FINAL.json": "686a7cb4d4560cb5bf3944df41e91a2c4bab129a278f2a64bb39c6760a471652",
+    "PATH-WHITELIST.json": "da2f71c23851bdf9cde19ef2e6dc090754108ea30c1413af2399c99ec3105083",
+    "addon-build-admission-preflight.json": "107c0787b16a8af71f91f380bbd917c179535eb5d9b19cb7af5ae856e1311bbf",
+    "addon-draft-bundle.raw.log": "0176cf2147376b886a11e4450ca42029df32386d5341d295d4a98cce07c8848a",
+    "addon-input-change-comparison.json": "dab106b5aefb3acb2fc2f74fe505948bc3c198783c160f5ababdc80e1cad7512",
+    "addon-targeted-v2.raw.log": "ab56804d6811a01e0ab4e0067ba9f44367609437f01740f2419f580b100d171c",
+    "desktop-new-compat-v3.raw.log": "c482566bf74963be9f21485a59ea400b8c1bf5b16f90b576fcf0ed187d8e3c32",
+    "desktop-targeted-final.raw.log": "2ad7b84805e37b50f0ca8430703aa17f4257ae3632e290b0b5f4f64f861c2bf4",
+    "desktop-typecheck-v2.raw.log": "b2bf2a6973a30324deee2a629cafdc5a36b39d3d0aa038e3beaf9e8be8fb8ff2",
+    "draft-js-build-manifest.json": "27a187469a5c049ec0ffe4963dbe0f2d9367037883fcd0a3487f8a5f4da8ce99",
+    "lineage-main-clean.log": "26033ad952160cf6ec467ae06db24e530abbfe57adf8e8e9d7927c663ee207fc",
+    "production-current.json": "72df89c447bb596cdae0eca075f153afc36dd83279ff0951e1811ec3a7c8c56e",
+    "scope-guard-final.raw.log": "81685597501119e08009474e4961341bd382023d71b466dc2c9a55d42a51a02c",
+    "tray-typecheck.raw.log": "80368f51e421e179c3b84843dbcaa7a4efc79891182dab1594de77131a41c59a",
+    "unchanged-runtime-proof.json": "dd7c0ccded4e2879935cf4a9ebfbf46bbc7736fef958636a629b8bcad458e236"
+  },
+  "rawFailureDisposition": {
+    "scope": "Only this exact Desktop admission candidate and its enumerated actual failures; no blanket waiver or old signature inheritance",
+    "pass": 6,
+    "fail": 10,
+    "skip": 1,
+    "testSuites": [
+      "tests/release-foundation.test.ts",
+      "tests/single-installer-packaging.test.ts"
+    ],
+    "failureTitles": [
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects missing allowlisted published assets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories",
+      "FAIL  tests/single-installer-packaging.test.ts > single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package"
+    ],
+    "rawLogSha256": "0948d4bd63511543b64a3589fd9a9cf90683a32c83b94f732c06c7674f323522",
+    "failureSetFileSha256": "7192e855b1121ffd4934e761c0cf6e4908ee1bf3f95cb644f4be2a138d4171ff",
+    "sameHistoricalFailureTitleSet": true,
+    "identicalFingerprintsClaimed": false,
+    "oldProductShaAssertionOverlap": "The one packaging assertion in prior104/1 is one of these ten; do not count it twice.",
+    "keepAllRaw": true,
+    "historyOrRulesMayBeChanged": false,
+    "skippedTests": [
+      {
+        "testId": "tests/release-foundation.test.ts > risk-based source acceptance policy > fails closed before integration when the working register differs from trusted origin/main",
+        "reason": "Existing skipIf intentionally skips mismatch fixture when trusted risk register matches working tree; not modified",
+        "rawStatus": "SKIP"
+      }
+    ],
+    "attribution": {
+      "first2": "RC7_INPUT_ARGUMENTS_REQUIRED; historical pilot calls omit exact Add-on pair",
+      "next7": "Unchanged Phase1 write/verify rejection of RC7 prerelease",
+      "last": "Unchanged historical static product-SHA assertion expected11b268 vs retainedRuntimeLabelb380"
+    },
+    "deeperAssertionsNotValidatedByEarlyRefusal": true
+  },
+  "rawFailureSet": {
+    "candidate": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+    "suites": [
+      "tests/release-foundation.test.ts",
+      "tests/single-installer-packaging.test.ts"
+    ],
+    "rawStatus": "FAIL",
+    "rawLog": "/private/tmp/es-rc7-installer-compat-20261201/signature-execution-20261201/NATIVE-AFFECTED-LEGACY-ASSERTIONS-clean.raw.log",
+    "rawLogSha256": "0948d4bd63511543b64a3589fd9a9cf90683a32c83b94f732c06c7674f323522",
+    "finalSummaryLines": [
+      " Test Files  2 failed (2)",
+      "      Tests  10 failed | 6 passed | 1 skipped (17)"
+    ],
+    "failureTitles": [
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects missing allowlisted published assets",
+      "FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories",
+      "FAIL  tests/single-installer-packaging.test.ts > single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package"
+    ],
+    "sameFailureTitleSetAsOriginalRc7": true,
+    "identicalFailureFingerprintsClaimed": false,
+    "disposition": "NOT_AUTOMATICALLY_ADMITTED; new exact Desktop signature must enumerate current outcomes; old RAW retained; no historical assertion or baseline rewrite",
+    "pass": 6,
+    "fail": 10,
+    "skip": 1,
+    "failures": [
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source",
+        "rawFailureBlockSha256": "2a28e1eedd7f1427e5b7ebef35a82c38d197615feda0204dd753c5bb047f9f4c",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs policy\nRC7_INPUT_ARGUMENTS_REQUIRED\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:87:20\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes",
+        "rawFailureBlockSha256": "d5fd5c4fa2e77b31dcd4d5dcc66cc19d7375ce86e578278f6b167f84ada61c2d",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs policy\nRC7_INPUT_ARGUMENTS_REQUIRED\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:101:20\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets",
+        "rawFailureBlockSha256": "1648713f2264797aa957405fa0097ce410a16673e65f9228fe2ce588cd474c93",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-26HFnH\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:160:20\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1",
+        "rawFailureBlockSha256": "0b8d523dc5c5719c92e90961a8f91a8f8c46ffc46bc420e4ed089ce8db3f8561",
+        "rawFailureBlock": "AssertionError: expected [Function] to throw error matching /unsigned-internal/ but got 'Command failed: /opt/homebrew/Cellar/…'\n\n- Expected: \n/unsigned-internal/\n\n+ Received: \n\"Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-Ea0Meb --distribution-class signed-commercial\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\"\n\n ❯ tests/release-foundation.test.ts:187:7\n    185|     expect(() =>\n    186|       runReleaseFoundation(['write', '--release-dir', releaseDir, '--d…\n    187|     ).toThrow(/unsigned-internal/)\n       |       ^\n    188|   })\n    189| \n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches",
+        "rawFailureBlockSha256": "12179ace002707d68c6d45c43fa6e76fb45f1c033e278425dcd1066b26d88fc8",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-noB76I\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:192:5\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset",
+        "rawFailureBlockSha256": "b743599f3102aad956a1911864a167a47d9206553f882c852e0146d4bb64c6ab",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-Jq61aH\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:199:5\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets",
+        "rawFailureBlockSha256": "0c2c16471bdd33fa16bdd1b0181666f61acc1222b5066730eb812450b396a792",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-WoIw7z\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:221:5\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects missing allowlisted published assets",
+        "rawFailureBlockSha256": "16a5cf7e200a57b305a1ba97706c929983d23dc1351d1e069f6cefa89219cdd4",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-xrnJzI\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:230:5\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories",
+        "rawFailureBlockSha256": "c4a7aa027d3beeee6a1f06864f7a42875fe7cd1b4ea5ac21d9d5bfaaf5c9a627",
+        "rawFailureBlock": "Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-installer-compat-20261201/installer1-admission/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-tejhgF\nunsupported prerelease channel for Desktop version 0.3.0-rc.7\n\n ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10\n     51| \n     52| function runReleaseFoundation(args: string[], options: { cwd?: string …\n     53|   return execFileSync(process.execPath, [script, ...args], {\n       |          ^\n     54|     cwd: options.cwd ?? desktopRoot,\n     55|     encoding: 'utf8',\n ❯ tests/release-foundation.test.ts:241:5\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯\n\n"
+      },
+      {
+        "testId": "tests/single-installer-packaging.test.ts > single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package",
+        "rawFailureBlockSha256": "89860a10f08b743fa31d9fea932292e65691a88b9e164942a91fa98a2a43b1af",
+        "rawFailureBlock": "AssertionError: expected 'import { createHash } from \\'node:cry…' to contain 'PRODUCT_CANDIDATE_COMMIT = \\'11b268d4…'\n\n- Expected\n+ Received\n\n- PRODUCT_CANDIDATE_COMMIT = '11b268d436da12015c97390dc38ab97230db3607'\n+ import { createHash } from 'node:crypto'\n+ import { lstat, readFile } from 'node:fs/promises'\n+ import path from 'node:path'\n+\n+ export const DESKTOP_VERSION = '0.3.0-rc.7'\n+ export const INSTALLER_BUILD_ID = 'rc7-installer.1'\n+ export const MANAGED_DESKTOP_VERSIONS = Object.freeze(['0.3.0-rc.6', '0.3.0-rc.7'])\n+ export function desktopInstallerFilename(sourceCommit) {\n+   if (!/^[a-f0-9]{40}$/.test(sourceCommit)) throw new Error('SINGLE_INSTALLER_DESKTOP_SOURCE_INVALID')\n+   return `E-Shop-Desktop-Setup-${DESKTOP_VERSION}-installer.1-${sourceCommit.slice(0, 12)}.exe`\n+ }\n+ export const ADDON_VERSION = '0.1.0-commercial-rc.15'\n+ export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`\n+ export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'\n+ export const PRODUCT_CANDIDATE_COMMIT = 'b3800d35fe70f3c89fdebbd63da0a9751e717a8a'\n+ export const GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'\n+\n+ export function sha256(bytes) {\n+   return createHash('sha256').update(bytes).digest('hex')\n+ }\n+\n+ export async function readRegularFile(file, label) {\n+   const info = await lstat(file)\n+   if (!info.isFile() || info.isSymbolicLink()) throw new Error(`${label}_MUST_BE_REGULAR_FILE`)\n+   return readFile(file)\n+ }\n+\n+ export function assertManifest(manifest, installerHash) {\n+   if (!manifest || manifest.schemaVersion !== 1 || manifest.product !== 'E-Shop Network Print Add-on (TEST ONLY)'\n+     || manifest.installerCompatibilityBuildId !== INSTALLER_BUILD_ID\n+     || JSON.stringify(manifest.managedDesktopVersions) !== JSON.stringify(MANAGED_DESKTOP_VERSIONS)\n+     || manifest.version !== ADDON_VERSION || manifest.testOnly !== true || manifest.releaseReady !== false\n+     || manifest.published !== false || !/^[a-f0-9]{40}$/.test(manifest.sourceCommit)\n+     || manifest.sourceCommit !== GOVERNANCE_HEAD_COMMIT\n+     || manifest.buildClass !== 'unsigned-test-candidate' || manifest.installer !== true || manifest.runtimeIncluded !== true\n+     || manifest.installerFile !== ADDON_INSTALLER_FILENAME\n+     || manifest.artifactsSha256?.[ADDON_INSTALLER_FILENAME] !== installerHash) {\n+     throw new Error('SINGLE_INSTALLER_ADDON_MANIFEST_MISMATCH')\n+   }\n+   return {\n+     installerCompatibilityBuildId: manifest.installerCompatibilityBuildId,\n+     managedDesktopVersions: [...manifest.managedDesktopVersions],\n+     version: manifest.version,\n+     sourceCommit: manifest.sourceCommit,\n+     testOnly: manifest.testOnly,\n+     releaseReady: manifest.releaseReady,\n+     installerFile: manifest.installerFile,\n+     installerSha256: installerHash,\n+   }\n+ }\n+\n+ export async function verifyAddonInput(installerPath, manifestPath) {\n+   const installer = await readRegularFile(installerPath, 'SINGLE_INSTALLER_ADDON_INSTALLER')\n+   const installerHash = sha256(installer)\n+   const manifest = JSON.parse((await readRegularFile(manifestPath, 'SINGLE_INSTALLER_ADDON_MANIFEST')).toString('utf8'))\n+   return { ...assertManifest(manifest, installerHash), installerBytes: installer.length,\n+     installerPath: path.resolve(installerPath), manifestPath: path.resolve(manifestPath) }\n+ }\n+\n+ export function createEmbeddedManifest({ desktopSourceCommit, addon }) {\n+   if (!/^[a-f0-9]{40}$/.test(desktopSourceCommit)) throw new Error('SINGLE_INSTALLER_DESKTOP_SOURCE_INVALID')\n+   if (addon.sourceCommit !== GOVERNANCE_HEAD_COMMIT) throw new Error('SINGLE_INSTALLER_GOVERNANCE_SOURCE_MISMATCH')\n+   if (addon.installerCompatibilityBuildId !== INSTALLER_BUILD_ID\n+     || JSON.stringify(addon.managedDesktopVersions) !== JSON.stringify(MANAGED_DESKTOP_VERSIONS)) {\n+     throw new Error('SINGLE_INSTALLER_ADDON_MANIFEST_MISMATCH')\n+   }\n+   return {\n+     schemaVersion: 1,\n+     product: 'E-Shop Desktop Single Installer',\n+     desktopVersion: DESKTOP_VERSION,\n+     installerBuildId: INSTALLER_BUILD_ID,\n+     desktopSourceCommit,\n+     productCandidateCommit: PRODUCT_CANDIDATE_COMMIT,\n+     governanceHeadCommit: GOVERNANCE_HEAD_COMMIT,\n+     addon: {\n+       product: 'E-Shop Network Print Add-on (TEST ONLY)',\n+       installerCompatibilityBuildId: addon.installerCompatibilityBuildId,\n+       managedDesktopVersions: [...addon.managedDesktopVersions],\n+       version: addon.version,\n+       sourceCommit: addon.sourceCommit,\n+       installerFile: addon.installerFile,\n+       installerSha256: addon.installerSha256,\n+       testOnly: true,\n+       releaseReady: false,\n+       published: false,\n+     },\n+     merchantDelivery: 'single-desktop-installer',\n+     addonRuntime: 'separate-process',\n+   }\n+ }\n+\n\n ❯ tests/single-installer-packaging.test.ts:71:22\n     69|     expect(contract).not.toContain('304a341f43fa633ce70699917c12bade0f…\n     70|     expect(contract).toContain(\"merchantDelivery: 'single-desktop-inst…\n     71|     expect(contract).toContain(\"PRODUCT_CANDIDATE_COMMIT = '11b268d436…\n       |                      ^\n     72|     expect(contract).toContain(\"GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0…\n     73|   })\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯\n\n Test Files  2 failed (2)\n      Tests  10 failed | 6 passed | 1 skipped (17)\n   Start at  15:05:46\n   Duration  1.29s (transform 96ms, setup 0ms, collect 186ms, tests 971ms, environment 0ms, prepare 73ms)\n\n"
+      }
+    ],
+    "candidateInputScope": {
+      "sameFixtureFilesAsApprovedParent": true,
+      "releaseFoundationDispatcherChanged": true,
+      "replayReason": "Only re-run the two legacy suites directly affected by admission routing changes; do not repeat unrelated product tests",
+      "noFullNativeOrCoreSuiteClaim": true
+    },
+    "allowedDispositionRequested": "Only exact current ten raw assertion blocks/results plus existing one unchanged product-SHA assertion overlap; no blanket waiver, no historical baseline/security rule change.",
+    "executionEnvironment": "Actual existing builder allowlist; GIT_/loader/signing overrides excluded",
+    "skippedTests": [
+      {
+        "testId": "tests/release-foundation.test.ts > risk-based source acceptance policy > fails closed before integration when the working register differs from trusted origin/main",
+        "reason": "Existing skipIf intentionally skips mismatch fixture when trusted risk register matches working tree; not modified",
+        "rawStatus": "SKIP"
+      }
+    ]
+  },
+  "addon": {
+    "buildSource": "23c61fa5bd8167c150bc96a6c140c9f338e58f52",
+    "installerCompatibilityBuildId": "rc7-installer.1",
+    "managedDesktopVersions": [
+      "0.3.0-rc.6",
+      "0.3.0-rc.7"
+    ],
+    "addonVersion": "0.1.0-commercial-rc.15",
+    "installerBytes": 114352791,
+    "installerSha256": "de8cbd5cd262fda0479ca2c74b5a69d4193d6df15c8f51c85c8e642956495c55",
+    "manifestSha256": "edf786f0529fbb3fc6c8fa069e9c01c0419d22903c2d75f8b44a72a0e7412e57",
+    "asarPayloadVerified": true,
+    "installerAsarAndExecutableVerified": true,
+    "nsisStructureVerified": true,
+    "nsisCrcChecksEnabled": true
+  },
+  "providerSource": "7785be145d5259991038d17839d322e2694e338c",
+  "independentPreparationReview": "PASS; fresh source/binding/RAW/preparation reviews retained; registration final-byte review separately required",
+  "sourceAccepted": true,
+  "trustedRegistrationComplete": true,
+  "realPolicyPass": true,
+  "frozen": true,
+  "desktopInstallerBuilt": false,
+  "productCodeMainMergeAuthorized": false,
+  "mainMutationPaths": [
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-approval.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-build-inputs.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/founder-signature.md",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/source-acceptance.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/registration-review.json"
+  ],
+  "freezeCondition": "Do not mark frozen before actual trusted registration readback and real policy PASS on clean source and exact components",
+  "noOldSignatureInheritance": true,
+  "noHistoricalBaselineOrRulesChanged": true,
+  "continuousV727Authority": "Founder explicitly retains normal recovery/upgrade/FIELD authority after admission and artifact checks; no merchant action performed by this registration",
+  "notAuthorized": [
+    "release advance",
+    "Production deployment",
+    "new product behavior or architecture",
+    "other merchants",
+    "history cleanup or real historical reprints",
+    "production database mutation",
+    "security waiver",
+    "Desktop build before actual exact successor admission"
+  ],
+  "freezeRecord": {
+    "schemaVersion": 1,
+    "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+    "status": "FROZEN_EXACT_INTERNAL_TEST_BUILD_SOURCE",
+    "frozenAt": "2026-12-01T08:25:58Z",
+    "founderPayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
+    "foundationRecordPayloadSha256": "a67ff7fe00238e62a72282a4279c4726871db11d2cd5eb26739378e5e3a23464",
+    "productSource": "fc1264a52d23467f3c88066517f1972f653c69ee",
+    "nativeSourceBinding": "23c61fa5bd8167c150bc96a6c140c9f338e58f52",
+    "admissionCandidate": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+    "actualBuildSource": "e24dca9a7e8befbeeeea6ebda75955530709ee1e",
+    "actualBuildSourceTree": "76a24cd0b6dbe09e4148a28f3e6b19da88eb5dd7",
+    "trustedRegistrationMain": "e5bab6484f95fff76d6714d61c2c573c178a20dd",
+    "realPolicyResult": "PASS",
+    "realPolicyStdoutSha256": "208f78e2ebbfe8611c5f619b0d836bd3fc835ed3ae13f9c089cd68510887eb81",
+    "sourceClean": true,
+    "frozenBoundaryGroups": [
+      {
+        "label": "06A Cloud Activation Contract",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "ActivationRuntime",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "CredentialStore",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "main startup gate",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "WindowManager",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Runtime Core",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Provider Contract",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Prisma",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Payment",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Printer",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Scanner",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "cashier/customer/mobile business",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      }
+    ],
+    "addonInstallerSha256": "de8cbd5cd262fda0479ca2c74b5a69d4193d6df15c8f51c85c8e642956495c55",
+    "rawFailureDisposition": "Exact Founder-approved current6PASS/10RAWFAIL/1SKIP; no reclassification or old approval inheritance",
+    "buildMode": "INTERNAL TEST ONLY / unsigned / win32-x64",
+    "desktopInstallerBuilt": false,
+    "notFieldVerified": true,
+    "notClosed": true
+  },
+  "receiptStateMeaning": "This updates only the actual evidence receipt after registered real policy PASS. Native build-source e24dca retains its registration-time receipt snapshot; no product/admission source code is changed by this truthful governance record."
+}

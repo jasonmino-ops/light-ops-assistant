@@ -1,0 +1,44 @@
+PASS device config accepts an authenticated delegated Browser POS principal
+PASS device config preserves the frozen Desktop fieldOnly marker
+PASS eligible device config reports enabled=true
+PASS device config is never cacheable
+PASS device config exposes no binding, tenant, store, or credential material
+PASS device config rejects a missing device principal
+PASS device authentication fails closed when AUTH_SECRET is absent
+PASS an authenticated but inactive binding receives enabled=false
+PASS device enqueue uses only the server-derived tenant scope
+PASS device enqueue uses only the server-derived store scope
+PASS client tenant/store/binding override fields fail the exact request contract
+PASS device enqueue rejects orders outside its derived scope
+PASS device enqueue rejects an inactive binding before parsing side effects
+PASS device enqueue keeps the target queue fixed to 前台
+PASS device enqueue retains the production response envelope
+PASS device order detail receives only server-derived scope
+PASS device order detail returns 404 without leaking another scope
+PASS device order detail is non-cacheable
+PASS device config client calls only the device endpoint
+PASS owner config client still calls only the OWNER endpoint
+PASS device print client calls only the device enqueue endpoint
+PASS owner print client still calls only the OWNER enqueue endpoint
+PASS device retry keeps one idempotency key and exact command bytes
+PASS OrderDetailSheet selects device config only for an explicit Desktop context
+PASS OrderDetailSheet explicitly selects device-scoped order detail
+PASS OrderDetailSheet explicitly selects device enqueue
+PASS device fetch has no OWNER apiFetch fallback
+PASS device fetch explicitly omits account-session cookies
+PASS browser device client never reads or transmits deviceSecret
+PASS OWNER routes remain independent of Browser POS device auth
+PASS OWNER enqueue remains unavailable without an OWNER session
+PASS OWNER enqueue still rejects a non-OWNER identity
+PASS ambiguous Relay failure still cannot fall back to QZ or browser print
+AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout
+    at <anonymous> (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/es-tray-device-print-contract.test.ts:480:12)
+    at test (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/es-tray-device-print-contract.test.ts:104:9)
+    at main (/private/tmp/es-rc7-desktop-freeze-20261201/main-source/tests/es-tray-device-print-contract.test.ts:464:9) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: true,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}

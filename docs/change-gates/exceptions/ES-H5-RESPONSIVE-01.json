@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "taskId": "ES-H5-RESPONSIVE-01",
+  "featureBranch": "codex/es-h5-responsive-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "a6ab68793c390cafd27baf60eab7f76bd4b1092e",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "CLOSED",
+  "authorizedPaths": [
+    "app/menu/page.tsx",
+    "app/menu/orders/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/menu/page.tsx": "0da7bdc798c3e44e3d98e454824df3b18eb97716ba9ab55502c2ad75429aa8d0",
+    "app/menu/orders/page.tsx": "a3be9cb857cccc257e97d6dc09dbba9655b036bc6a9c1fbbb604172c5de83804"
+  },
+  "createdAt": "2026-12-01T06:47:35Z",
+  "approvedAt": "2026-12-01T07:04:43Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder adopted exact sealed request SHA256 8f288f1e744f07b47cc878656a3bcaea0b5a96ad6a4a57c5ac2849f7b35a6bd7 and then explicitly prioritized H5 P0, paused the tablet exact release candidate and directed this two-file trusted-main registration. approvedAt is agent recording time of that actual current-conversation grant, not a fabricated message timestamp. Only exact menu presentation bytes bound below on codex/es-h5-responsive-01; no behavior, global layout/CSS, tablet/Desktop/database/API/dependency/release-controller changes. Product main merge, deployment and FIELD remain unauthorized. See docs/change-gates/ES-H5-RESPONSIVE-01-authorization.md. Candidate manifest SHA256 44fa34e676dc90f0f9f710962e7a5a7458dcbc532055f5cd19277c8b62378bed.",
+  "additionalAuthorizations": [
+    {
+      "authorizationId": "PRODUCTION-H5-PROJECTION",
+      "featureBranch": "codex/es-h5-responsive-01-release-candidate",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "baseOriginMainSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+      "status": "CLOSED",
+      "approvedBy": "Founder",
+      "createdAt": "2026-12-01T09:34:25Z",
+      "approvedAt": "2026-12-01T09:34:25Z",
+      "closeAfter": "FEATURE_MERGE",
+      "authorizedPaths": [
+        "app/menu/page.tsx",
+        "app/menu/orders/page.tsx"
+      ],
+      "authorizedPathSha256": {
+        "app/menu/page.tsx": "0da7bdc798c3e44e3d98e454824df3b18eb97716ba9ab55502c2ad75429aa8d0",
+        "app/menu/orders/page.tsx": "a3be9cb857cccc257e97d6dc09dbba9655b036bc6a9c1fbbb604172c5de83804"
+      },
+      "reason": "ONLY after actual Founder exact payload signature and trusted-main registration: single source c276d50bcb9eb5fece6f351e345c6774dc691b50; exact inactive projection4588836628b5a30f509da6fae9564549a3845649/tree9e3ab26ac75017d5296595e62bda8ad3e71e8a51 basede0b8db62c117e11553117905c91d2e754102a84b. No tablet/migration/global/core/controller blanket permission. Temporary trusted task exception metadata may be copied only to run original Guard on exact release branch and removed before clean candidate/ref publication. Close after authorized preparation with actual source feature main-merge reference; expiry2026-12-08T16:59:59Z. Not deployment or release-branch advancement.",
+      "closedAt": "2026-12-01T09:45:52Z",
+      "featureMergeCommitSha": "9eff4c31f1760728c2f17177d10f9c6ef8749ccc"
+    },
+    {
+      "authorizationId": "FIELD-CORRECTIVE-FIX-01",
+      "featureBranch": "codex/es-h5-responsive-01-field-fix-01",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "baseOriginMainSha": "a197f35f82eb87371d4cf140da8c011b8f2e835e",
+      "status": "CLOSED",
+      "approvedBy": "Founder",
+      "createdAt": "2026-12-01T12:15:18Z",
+      "approvedAt": "2026-12-01T12:15:18Z",
+      "closeAfter": "FEATURE_MERGE",
+      "authorizedPaths": [
+        "app/menu/page.tsx"
+      ],
+      "authorizedPathSha256": {
+        "app/menu/page.tsx": "c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a"
+      },
+      "reason": "Original ES-H5-RESPONSIVE-01 FIELD Corrective Fix01 only. Exact protected menu presentation bytes; manifest f4c5b7333da4d5ec5b2d5ca1173c93da95fc2953d1f4197ede6f9d866d51db88; signed payload dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8. Product L2UIFastPath, necessaryScope/frozenregistrationL3. Preserve both old CLOSED phases. Existing business handlers/data/cart/submission/persistence/QR/table/NFC/3langs/print/LocalFirst untouched. Valid until2026-12-08T16:59:59Z; no automatic extension; closeAfter actual featuremerge only. No productmain/release/Preview/Production/DB/tablet or CORE waiver authority.",
+      "closedAt": "2026-12-01T13:57:07Z",
+      "featureMergeCommitSha": "494c14efc2df8a359eb3f52063700ebe8ba40e6d"
+    },
+    {
+      "authorizationId": "FIELD-FIX01-PRODUCTION-PROJECTION",
+      "featureBranch": "codex/es-h5-responsive-01-field-fix01-release-candidate",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "baseOriginMainSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+      "status": "CLOSED",
+      "approvedBy": "Founder",
+      "createdAt": "2026-12-01T13:51:14Z",
+      "approvedAt": "2026-12-01T13:51:14Z",
+      "closeAfter": "FEATURE_MERGE",
+      "authorizedPaths": [
+        "app/menu/page.tsx"
+      ],
+      "authorizedPathSha256": {
+        "app/menu/page.tsx": "c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a"
+      },
+      "reason": "Only exact corrective source faf75a04207b524bb8dfbc00d041fdeb2d268c13 and INACTIVE projection 302cf5d359a6fa6ac35305619a62b50c82bc2c77/treed58895c66f347dd7ec27943b4225d328480fce89 based on actualProduction 86e3b66bd06f1a46504d41cb82a6995a8259ec17. Signed successor payload 7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d. Preserve SIN1 config/policy and2309otherProductionentries. Scope anchor is shared ancestor only, not Production/main baseline. Only temporary trusted exception blob for unchanged nativeScope, remove before candidate publish. Close after preparation with actual accepted source feature main reference. Expires2026-12-08T16:59:59Z, no renewal. No business/schema/tablet expansion.",
+      "closedAt": "2026-12-01T13:57:07Z",
+      "featureMergeCommitSha": "494c14efc2df8a359eb3f52063700ebe8ba40e6d"
+    }
+  ],
+  "closedAt": "2026-12-01T09:45:52Z",
+  "featureMergeCommitSha": "9eff4c31f1760728c2f17177d10f9c6ef8749ccc"
+}

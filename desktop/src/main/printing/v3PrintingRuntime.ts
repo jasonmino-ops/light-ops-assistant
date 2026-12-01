@@ -5,6 +5,7 @@ import type { PrintIntentSource } from './localFirstPrintCoordinator'
 import { LocalFirstPrintCoordinator } from './localFirstPrintCoordinator'
 import { createExecutionLedger, type ExecutionLedger } from './executionLedger'
 import { ExecutionOutbox } from './executionOutbox'
+import { ClaimEvidence, type ClaimObservation } from './claimEvidence'
 import { EndpointMutex } from './endpointMutex'
 import { RawTcpEffectBoundary } from './rawTcpEffectBoundary'
 import { WindowsUsbPrintBoundary } from './windowsUsbPrintBoundary'
@@ -12,7 +13,7 @@ import { discoverWindowsUsbQueues } from './windowsUsbQueueDiscovery'
 import { isWindowsUsbEndpointKey, windowsUsbEndpointKey, type WindowsUsbEndpoint } from './windowsUsbEndpoint'
 import { executeUsbFrontTest, readUsbFrontTestRequest, usbFrontTestLedgerPath, type UsbFrontTestRequest } from './windowsUsbFrontTest'
 import { SharedPrintingCore, type ExecutionSafetyCheck, type SharedExecutionResult, type SharedPrintIdentity } from './sharedPrintingCore'
-import type { V3ControlPlaneRuntime } from './controlPlaneRuntime'
+import type { V3ControlPlaneRuntime, V3ExecutionLifecycleGuard } from './controlPlaneRuntime'
 import type { ExecutionBatchProjection } from './controlPlaneClient'
 import { proveProcessDead } from './processLiveness'
 import { LocalEndpointAuthority, type PrinterRole } from './localEndpointAuthority'
@@ -26,6 +27,7 @@ import { logger } from '../logger'
 import type { PrintSettingsEndpoint, PrintSettingsReply, PrintSettingsRequest, PrintRoleTestRequest } from '../../shared/v3PrintSettings'
 
 const PRINT_ROLES: readonly PrinterRole[] = ['FRONT', 'KITCHEN']
+const SETTINGS_DRAIN_TIMEOUT_MS = 30_000
 type RunUsbFrontTest = (request: UsbFrontTestRequest, endpointKey: string, validate: ExecutionSafetyCheck) => Promise<SharedExecutionResult>
 
 type RunTcpTest = (role: PrinterRole, target: TcpDiagnosticTarget, revision: number,
@@ -49,6 +51,11 @@ function matchesConfirmedEndpoint(endpoint: LocalEndpoint | undefined, test: Pre
 
 const NO_ROLES_READY: RoleReadinessMask = Object.freeze({ FRONT: false, KITCHEN: false })
 
+function admittedAuthority(batch: ExecutionBatchProjection) {
+  return { batchId: batch.id, storeId: batch.storeId, deviceId: batch.ownerDeviceId,
+    ownerEpoch: batch.ownerEpoch, leaseId: batch.leaseId, batchExpiresAt: batch.expiresAt }
+}
+
 function rejectSettings(code: string): Extract<PrintSettingsReply, { ok: false }> {
   return { ok: false, code }
 }
@@ -69,6 +76,7 @@ const SAFE_SETTINGS_ERRORS = new Set([
   'ENDPOINT_CONFIG_CORRUPT', 'ENDPOINT_CONFIG_INVALID', 'ENDPOINT_CONFIG_REVISION_STALE',
   'ENDPOINT_CONFIG_UNAVAILABLE', 'ENDPOINT_IDENTITY_MISMATCH', 'ENDPOINT_SECURE_STORAGE_UNAVAILABLE',
   'PRINT_SETTINGS_AUTHORITY_REQUIRED', 'PRINT_SETTINGS_PENDING_REPORTS', 'LOCAL_EFFECT_AMBIGUITY',
+  'PRINT_SETTINGS_ACCESS_DENIED',
 ])
 
 function releaseSafeExecutionResult(result: { status: string; record?: { state?: string } }): boolean {
@@ -98,6 +106,8 @@ export class V3PrintingRuntime {
   private settingsReady = false
   private settingsPromise: Promise<PrintSettingsReply> | null = null
   private localExecutions = 0
+  private readonly localExecutionIdle = new Set<() => void>()
+  private cancelSettingsDrain: (() => void) | null = null
   private queueDiscoveryPromise: Promise<WindowsUsbEndpoint[]> | null = null
   private running = false
   private started = false
@@ -122,6 +132,7 @@ export class V3PrintingRuntime {
     private readonly listUsbQueues = discoverWindowsUsbQueues,
     private readonly tcpTest?: RunTcpTest,
     private readonly proveTcpTarget: ProveTcpDiagnosticTarget = proveTcpDiagnosticTarget,
+    private readonly claimEvidence?: ClaimEvidence,
   ) {}
 
   public static async open(options: {
@@ -192,7 +203,8 @@ export class V3PrintingRuntime {
       new LocalEndpointAuthority(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }), outbox,
       options.cloud ?? null, options.cloudPollIntervalMs ?? 2_000, new V3NetworkRenderer(), releaseBlocked,
       new NoPayloadEndpointReadiness(undefined, undefined, (key) => usb.isReady(key)), undefined,
-      usbFrontTest, options.storeCode, undefined, tcpTest)
+      usbFrontTest, options.storeCode, undefined, tcpTest, undefined,
+      new ClaimEvidence(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }))
     return runtime
   }
 
@@ -359,9 +371,12 @@ export class V3PrintingRuntime {
     }
   }
 
-  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest): Promise<PrintSettingsReply> {
+  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest,
+    callerStillAuthorized: () => boolean = () => true): Promise<PrintSettingsReply> {
     if (!this.settingsReady || process.platform !== 'win32') return rejectSettings('PRINT_SETTINGS_UNAVAILABLE')
     if (!this.settingsStoreCode || request.storeCode !== this.settingsStoreCode) return rejectSettings('PRINT_SETTINGS_STORE_MISMATCH')
+    // This mainline variant does not implement the native replacement flow.
+    if (request.action === 'prepare-replacement') return rejectSettings('PRINT_SETTINGS_INPUT_INVALID')
     const mode = this.controlPlane.current().controlPlane?.mode
     if (request.action === 'read') {
       if (mode !== 'V3_ACTIVE') return { ok: true, state: {
@@ -384,14 +399,52 @@ export class V3PrintingRuntime {
       try { return { ok: true, queues: (await this.queueDiscoveryPromise).map(usbQueueChoice) } }
       catch { return rejectSettings('USB_QUEUE_DISCOVERY_FAILED') }
     }
-    if (this.settingsPromise || this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise) {
+    if (this.settingsPromise || (request.action !== 'save' &&
+        (this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise))) {
       return rejectSettings('PRINT_SETTINGS_BUSY')
     }
-    const blocked = this.settingsBlockedCode()
-    if (blocked) return rejectSettings(blocked)
     const generation = this.lifecycleGeneration
-    this.settingsPromise = this.changePrintSettings(request, generation, prepared)
+    // Publish the reservation before draining. Existing work may finish, but
+    // the next pump/local admission must not steal the configuration window.
+    this.settingsPromise = Promise.resolve().then(async () => {
+      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (request.action === 'save') {
+        const drained = await this.drainForSettings()
+        if (drained) return rejectSettings(drained)
+      }
+      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (!callerStillAuthorized()) return rejectSettings('PRINT_SETTINGS_ACCESS_DENIED')
+      const blocked = this.settingsBlockedCode()
+      if (blocked) return rejectSettings(blocked)
+      return this.changePrintSettings(request, generation, prepared, callerStillAuthorized)
+    })
     try { return await this.settingsPromise } finally { this.settingsPromise = null }
+  }
+
+  private async drainForSettings(): Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED' | null> {
+    let localIdle: (() => void) | undefined
+    const local = this.localExecutions ? new Promise<void>((resolve) => {
+      localIdle = resolve
+      this.localExecutionIdle.add(resolve)
+    }) : Promise.resolve()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const cancelled = new Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED'>((resolve) => {
+      timer = setTimeout(() => resolve('PRINT_SETTINGS_BUSY'), SETTINGS_DRAIN_TIMEOUT_MS)
+      this.cancelSettingsDrain = () => resolve('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+    })
+    try {
+      return await Promise.race([
+        Promise.allSettled([this.pumpPromise, this.usbTestPromise, this.queueDiscoveryPromise,
+          this.roleReadinessPromise, local]).then(() => null),
+        cancelled,
+      ])
+    } finally {
+      clearTimeout(timer)
+      this.cancelSettingsDrain = null
+      if (localIdle) this.localExecutionIdle.delete(localIdle)
+    }
+    // Only draining is timed out. A started fsync/rename is never abandoned:
+    // its real completion owns the reservation until printSettings's finally.
   }
 
   private settingsBlockedCode(): string | null {
@@ -404,9 +457,11 @@ export class V3PrintingRuntime {
 
   private async changePrintSettings(
     request: Extract<PrintSettingsRequest, { action: 'save' | 'test' | 'test-role' }>, generation: number, prepared?: PreparedPrintTest,
+    callerStillAuthorized: () => boolean = () => true,
   ): Promise<PrintSettingsReply> {
     const validate = () => {
       if (!this.running || generation !== this.lifecycleGeneration) throw new Error('PRINT_SETTINGS_AUTHORITY_REQUIRED')
+      if (!callerStillAuthorized()) throw new Error('PRINT_SETTINGS_ACCESS_DENIED')
       const blocked = this.settingsBlockedCode()
       if (blocked) throw new Error(blocked)
     }
@@ -456,21 +511,27 @@ export class V3PrintingRuntime {
   }
 
   public async execute(input: { source: PrintIntentSource; orderNo?: string; identity: SharedPrintIdentity; role: PrinterRole; payload: Uint8Array }) {
-    if (this.settingsPromise && input.source === 'LOCAL_DESKTOP' &&
-        this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') return this.holdLocal(input)
+    if (this.settingsPromise && this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') {
+      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input, 'PRINT_SETTINGS_BUSY')
+      return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: 'PRINT_SETTINGS_BUSY' }
+    }
     this.localExecutions++
-    try { return await this.executeWithCurrentEndpoints(input) } finally { this.localExecutions-- }
+    try { return await this.executeWithCurrentEndpoints(input) } finally {
+      if (--this.localExecutions === 0) for (const idle of this.localExecutionIdle) idle()
+    }
   }
 
   private async executeWithCurrentEndpoints(input: Parameters<V3PrintingRuntime['execute']>[0]) {
     const mode = this.controlPlane.current().controlPlane?.mode ?? 'BLOCKED_UNKNOWN'
     if (input.source === 'LOCAL_DESKTOP' && mode === 'V2_ACTIVE') return { status: 'V2_FALLBACK_REQUIRED' as const }
     const batch = this.controlPlane.current().batch
-    if (input.source === 'LOCAL_DESKTOP' && (mode !== 'V3_ACTIVE' || !batch)) return this.holdLocal(input)
+    if (input.source === 'LOCAL_DESKTOP' && (mode !== 'V3_ACTIVE' || !batch)) {
+      return this.holdLocal(input, mode !== 'V3_ACTIVE' ? 'MODE_NOT_V3_ACTIVE' : 'NO_OWNER_SCOPED_BATCH')
+    }
     if (!batch) return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: 'NO_OWNER_SCOPED_BATCH' }
     const readiness = await this.proveRoleReadiness(input.role, this.lifecycleGeneration)
     if (!readiness) {
-      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input)
+      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input, `ENDPOINT_${input.role}_UNAVAILABLE`)
       return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: `ENDPOINT_${input.role}_UNAVAILABLE` }
     }
     return this.executeAtReadyEndpoint(input, batch, readiness.endpointKey)
@@ -486,11 +547,20 @@ export class V3PrintingRuntime {
       if (input.source === 'LOCAL_DESKTOP' && lifecycle.error.durablyHoldLocal) return this.holdLocal(input, lifecycle.error.code)
       return { status: 'AUTHORITY_REJECTED' as const, mode: 'FENCED' as const, reason: lifecycle.error.code }
     }
+    return this.executeAdmitted(input, batch, endpointKey, lifecycle.guard)
+  }
+
+  private async executeAdmitted(
+    input: { source: PrintIntentSource; orderNo?: string; identity: SharedPrintIdentity; role: PrinterRole; payload: Uint8Array },
+    batch: ExecutionBatchProjection,
+    endpointKey: string,
+    guard: V3ExecutionLifecycleGuard,
+  ) {
     let releaseSafe = false
     try {
       const result = await this.coordinator.execute({
         mode: 'V3_ACTIVE', source: input.source, role: input.role,
-        authority: { batchId: batch.id, storeId: batch.storeId, deviceId: batch.ownerDeviceId, ownerEpoch: batch.ownerEpoch, leaseId: batch.leaseId, batchExpiresAt: batch.expiresAt },
+        authority: admittedAuthority(batch),
         identity: input.identity, endpointKey, payload: input.payload,
       })
       releaseSafe = releaseSafeExecutionResult(result)
@@ -498,7 +568,7 @@ export class V3PrintingRuntime {
         ? result
         : { ...result, admission: 'DURABLY_ACCEPTED' as const }
     } finally {
-      await lifecycle.guard.complete({ releaseSafe })
+      await guard.complete({ releaseSafe })
     }
   }
 
@@ -506,7 +576,7 @@ export class V3PrintingRuntime {
     if (input.source === 'LOCAL_DESKTOP') {
       // This is a durable admission, not an execution retry. The original
       // print identity remains the only identity the cloud may later deliver.
-      logger.info('v3-print-local-held', { role: input.role, reason })
+      logger.info('v3-print-local-held', { printJobId: input.identity.printJobId, role: input.role, reason })
     }
     if (!this.cloud || !input.orderNo) return { status: 'REJECTED' as const, reason: 'V3_DURABLE_ADMISSION_UNAVAILABLE' }
     const status = await this.cloud.holdLocal({ orderNo: input.orderNo, printJobId: input.identity.printJobId, role: input.role,
@@ -521,21 +591,29 @@ export class V3PrintingRuntime {
     originalJobId: string
     role: PrinterRole
   }): Promise<{ state: 'DEFINITELY_NOT_PRINTED'; recoveryProof: string } | { state: 'AMBIGUOUS' }> {
-    if (!this.running || !this.cloud || this.pumpPromise) return { state: 'AMBIGUOUS' }
-    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(input.orderNo)) return { state: 'AMBIGUOUS' }
+    const ambiguous = (reason: string) => {
+      logger.info('v3-print-recovery-proof.checked', { originalJobId: input.originalJobId, role: input.role, reason })
+      return { state: 'AMBIGUOUS' as const }
+    }
+    if (!this.running) return ambiguous('RUNTIME_STOPPED')
+    if (!this.cloud) return ambiguous('CLOUD_UNAVAILABLE')
+    if (this.pumpPromise) return ambiguous('PUMP_ACTIVE')
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(input.orderNo)) return ambiguous('ORDER_ID_INVALID')
     const canonicalKey = `cashier-network-v2:${input.orderNo}:${input.role}`
     const expectedJobId = `network:${createHash('sha256').update(canonicalKey).digest('hex')}`
-    if (input.originalJobId !== expectedJobId) return { state: 'AMBIGUOUS' }
+    if (input.originalJobId !== expectedJobId) return ambiguous('CANONICAL_ID_MISMATCH')
 
     // Ledger absence is checked while no cloud pump is active. Once a V3 job is
     // durably reserved the server will not redeliver it, so an absent ledger here
     // proves that this runtime never admitted the transport effect.
     const local = await this.ledger.get(input.originalJobId)
-    if (!local.ok || local.value.found || this.pumpPromise) return { state: 'AMBIGUOUS' }
+    if (!local.ok) return ambiguous('LEDGER_READ_FAILED')
+    if (local.value.found) return ambiguous('LEDGER_PRESENT')
+    if (this.pumpPromise) return ambiguous('PUMP_STARTED_DURING_READ')
     const recoveryProof = await this.cloud.readOperatorRecoveryProof(input)
-    return recoveryProof
-      ? { state: 'DEFINITELY_NOT_PRINTED', recoveryProof }
-      : { state: 'AMBIGUOUS' }
+    if (!recoveryProof) return ambiguous('REMOTE_PROOF_UNAVAILABLE')
+    logger.info('v3-print-recovery-proof.checked', { originalJobId: input.originalJobId, role: input.role, reason: 'FORMAL_PROOF_AVAILABLE' })
+    return { state: 'DEFINITELY_NOT_PRINTED', recoveryProof }
   }
 
   public provisionEndpoints(input: { revision: number; endpoints: Partial<Record<PrinterRole, LocalEndpoint>> }): Promise<void> {
@@ -547,12 +625,17 @@ export class V3PrintingRuntime {
     this.running = false
     this.started = false
     this.lifecycleGeneration += 1
+    this.cancelSettingsDrain?.()
     if (this.timer) clearInterval(this.timer)
     this.timer = null
     await this.usbTestPromise
     await this.settingsPromise
     await this.pumpPromise
+    await this.claimEvidence?.drain()
     await this.roleReadinessPromise
+    if (this.localExecutions) await new Promise<void>((resolve) => {
+      this.localExecutionIdle.add(resolve)
+    }).finally(() => { this.localExecutionIdle.clear() })
     this.networkRenderer.dispose()
     const closed = await this.ledger.close()
     if (!closed.ok) throw new Error(closed.error.code)
@@ -591,17 +674,20 @@ export class V3PrintingRuntime {
     const configured = await this.endpoints.configuredForRecovery()
     if (!this.running || generation !== this.lifecycleGeneration) return null
     if (!configured.ok) {
+      logger.info('v3-print-readiness.rejected', { role, reason: configured.code })
       this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: false })
       return null
     }
     const endpoint = configured.endpoints.find((candidate) => candidate.role === role)
     if (!endpoint) {
+      logger.info('v3-print-readiness.rejected', { role, reason: 'ENDPOINT_MISSING' })
       this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: false })
       return null
     }
     const ready = await this.endpointReadiness.check([endpoint])
     if (!this.running || generation !== this.lifecycleGeneration) return null
     const available = ready.ok && ready.roles[role]
+    if (!available) logger.info('v3-print-readiness.rejected', { role, reason: ready.ok ? 'ENDPOINT_NOT_READY' : ready.code })
     this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: available })
     return available ? { endpointKey: endpoint.endpointKey } : null
   }
@@ -609,35 +695,131 @@ export class V3PrintingRuntime {
   private async pump(): Promise<void> {
     if (!this.running || !this.cloud || this.pumpPromise || this.settingsPromise) return
     this.pumpPromise = (async () => {
+      const generation = this.lifecycleGeneration
       await this.flushReports()
-      await this.refreshRoleReadiness(this.lifecycleGeneration)
+      await this.refreshRoleReadiness(generation)
       for (const role of PRINT_ROLES) {
         if (!this.running || !this.roleReadiness[role]) continue
-        const readiness = await this.proveRoleReadiness(role, this.lifecycleGeneration)
+        const readiness = await this.proveRoleReadiness(role, generation)
         if (!readiness) continue
         const batch = this.controlPlane.current().batch
-        if (!batch || !this.controlPlane.validateExecution().ok) return
-        const delivered = await this.cloud!.receive(batch, role)
-        if (!delivered.ok || !delivered.job) continue
-        const job = delivered.job
-        const payload = job.payloadKind === 'RAW_BYTES' ? job.payload : await this.networkRenderer.render(job.networkRequest)
-        const executionBatch = this.controlPlane.current().batch
-        if (!executionBatch || !this.controlPlane.validateExecution().ok) return
-        await this.executeAtReadyEndpoint({
-          source: job.source,
-          role: job.role,
-          identity: {
-            printJobId: job.printJobId,
-            requestHash: createHash('sha256').update(payload).digest('hex'),
-            rendererVersion: job.rendererVersion,
-            expiresAt: job.expiresAt,
-          },
-          payload,
-        }, executionBatch, readiness.endpointKey)
-        await this.flushReports()
+        if (!batch || !this.controlPlane.validateExecution().ok) {
+          logger.info('v3-print-pump.admission-closed', { role, generation,
+            reason: !batch ? 'NO_OWNER_SCOPED_BATCH' : 'CONTROL_PLANE_FENCED' })
+          return
+        }
+        // Reserve the existing lifecycle before receive can claim a job. Normal
+        // renewal may then rotate the *next* batch, while this exact admitted
+        // batch keeps all existing lineage/expiry/effect checks. Never re-receive
+        // a claimed job or substitute a newer batch after an await.
+        const lifecycle = this.controlPlane.beginExecutionLifecycle(batch)
+        if (!lifecycle.ok) {
+          logger.info('v3-print-pump.admission-closed', { role, batchId: batch.id, reason: lifecycle.error.code })
+          continue
+        }
+        let handedToExecution = false
+        let printJobId: string | undefined
+        const attemptId = randomUUID()
+        const observe = (fact: Omit<ClaimObservation, 'attemptId' | 'role' | 'printJobId'>) =>
+          this.claimEvidence?.append(batch, { ...fact, attemptId, role, ...(printJobId ? { printJobId } : {}) })
+        let stage = 'RECEIVE'
+        try {
+          // Persist a local correlation anchor before a request can reserve a remote claim.
+          // An incomplete attempt NEVER proves absence of a remote claim or a local effect.
+          await observe({ kind: 'RECEIVE_ATTEMPT' })
+          if (!this.running || generation !== this.lifecycleGeneration ||
+            !this.controlPlane.validateAdmittedExecution(admittedAuthority(batch)).ok) {
+            await observe({ kind: 'NOT_HANDED_TO_EXECUTION', reason: 'ADMISSION_CHANGED_BEFORE_RECEIVE' })
+            continue
+          }
+          const delivered = await this.cloud!.receive(batch, role)
+          if (!delivered.ok) {
+            await observe({ kind: 'RECEIVE_UNCONFIRMED', reason: 'RECEIVE_REJECTED' })
+            logger.warn('v3-print-pump.receive-unconfirmed', { role, batchId: batch.id, reason: 'RECEIVE_REJECTED',
+              code: delivered.error.code, claimState: 'UNCONFIRMED' })
+            continue
+          }
+          if (!delivered.job) {
+            await observe({ kind: 'RECEIVE_EMPTY' })
+            await this.claimEvidence?.discardEmpty(batch, attemptId, role)
+            logger.debug('v3-print-pump.receive-empty', { role, batchId: batch.id, reason: 'RECEIVE_NO_JOB' })
+            continue
+          }
+          const job = delivered.job
+          printJobId = job.printJobId
+          await observe({ kind: 'CLAIM_IDENTIFIED' })
+          logger.info('v3-print-pump.claimed', { printJobId, role, batchId: batch.id, generation })
+          stage = 'RENDER'
+          const payload = job.payloadKind === 'RAW_BYTES' ? job.payload : await this.networkRenderer.render(job.networkRequest)
+          stage = 'PRE_EXECUTION'
+          const validation = this.controlPlane.validateAdmittedExecution(admittedAuthority(batch))
+          if (!this.running || generation !== this.lifecycleGeneration || !validation.ok) {
+            await observe({ kind: 'NOT_HANDED_TO_EXECUTION',
+              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch) })
+            logger.warn('v3-print-pump.claim-unexecuted', { printJobId, role, batchId: batch.id, stage,
+              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch),
+              runtimeStatus: this.controlPlane.current().status, batchExpiresAt: batch.expiresAt })
+            continue
+          }
+          stage = 'EXECUTION'
+          // This is a handoff observation, not proof that the physical boundary was crossed.
+          // A crash after this fact must be reconciled with the existing Ledger/Outbox.
+          await observe({ kind: 'EXECUTION_HANDOFF' })
+          // Evidence fsync is another await; stop/Fence can change while it is pending.
+          if (!this.running || generation !== this.lifecycleGeneration ||
+            !this.controlPlane.validateAdmittedExecution(admittedAuthority(batch)).ok) {
+            await observe({ kind: 'NOT_HANDED_TO_EXECUTION',
+              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch) })
+            continue
+          }
+          handedToExecution = true
+          const result = await this.executeAdmitted({
+            source: job.source, role: job.role,
+            identity: { printJobId, requestHash: createHash('sha256').update(payload).digest('hex'),
+              rendererVersion: job.rendererVersion, expiresAt: job.expiresAt },
+            payload,
+          }, batch, readiness.endpointKey, lifecycle.guard)
+          const execution = 'execution' in result ? result.execution : result
+          const record = 'record' in execution ? execution.record : undefined
+          await observe({ kind: 'EXECUTION_RESULT', result: result.status,
+            ...(record ? { executionId: record.executionId, ledgerState: record.state } : {}) })
+          logger.info('v3-print-pump.execution-result', { printJobId, role, batchId: batch.id, status: result.status,
+            ...('reason' in result ? { reason: result.reason } : {}),
+            ...('error' in result ? { reason: result.error.code } : {}) })
+          stage = 'REPORT'
+          await this.flushReports()
+        } catch {
+          // Diagnostic failure cannot create a terminal, ACK, Ledger entry or recovery proof.
+          try {
+            await observe({ kind: handedToExecution ? 'EXECUTION_INTERRUPTED'
+              : printJobId ? 'NOT_HANDED_TO_EXECUTION' : 'RECEIVE_UNCONFIRMED',
+            reason: handedToExecution ? 'EXECUTION_RESULT_UNKNOWN' : `${stage}_FAILED` })
+          } catch { logger.error('v3-print-claim-evidence.unavailable', { attemptId, role, batchId: batch.id, printJobId }) }
+          logger.warn('v3-print-pump.claim-interrupted', { printJobId, role, batchId: batch.id, stage,
+            reason: stage === 'EXECUTION' ? 'EXECUTION_RESULT_UNKNOWN' : `${stage}_FAILED`,
+            ...(stage === 'RECEIVE' ? { claimState: 'UNCONFIRMED' } : {}),
+            effectMayHaveStarted: handedToExecution })
+        } finally {
+          // Before executeAdmitted there is no local effect. Once transferred,
+          // only its guarded result may decide whether release is safe.
+          if (!handedToExecution) await lifecycle.guard.complete({ releaseSafe: true })
+        }
       }
-    })().finally(() => { this.pumpPromise = null })
+    })().catch(() => {
+      logger.warn('v3-print-pump.failed', { reason: 'PUMP_OPERATION_FAILED' })
+    }).finally(() => { this.pumpPromise = null })
     await this.pumpPromise
+  }
+
+  private claimedAuthorityRejection(batch: ExecutionBatchProjection): string {
+    if (Date.parse(batch.expiresAt) <= Date.now()) return 'ADMITTED_BATCH_EXPIRED'
+    const current = this.controlPlane.current().controlPlane
+    if (!current) return 'CONTROL_PLANE_UNAVAILABLE'
+    if (current.mode !== 'V3_ACTIVE') return 'MODE_NOT_V3_ACTIVE'
+    if (current.ownerDeviceId !== batch.ownerDeviceId) return 'OWNER_CHANGED'
+    if (current.ownerEpoch !== batch.ownerEpoch) return 'OWNER_EPOCH_CHANGED'
+    if (current.leaseId !== batch.leaseId) return 'LEASE_CHANGED'
+    return 'ADMITTED_AUTHORITY_REJECTED'
   }
 
   private async flushReports(): Promise<void> {

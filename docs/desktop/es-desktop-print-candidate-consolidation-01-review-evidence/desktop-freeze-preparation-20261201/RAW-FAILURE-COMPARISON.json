@@ -1,0 +1,151 @@
+{
+  "source": "4b7c7f209c45814f51e3a8dc41e7865446ef97f5",
+  "rawFormalStatus": "BLOCKED_NO_NEW_WAIVER",
+  "sourceChecks": [
+    {
+      "path": "tests/cashier-realtime-integration.test.ts",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "actual: 0,",
+        "expected: 1,",
+        "operator: 'strictEqual',"
+      ],
+      "rawLog": "cashier-realtime-integration.test.ts.log",
+      "sha256": "2075216970b69016a88ac97098827bd724f2b2a320c5d054a0dfb800f72f8696"
+    },
+    {
+      "path": "tests/dine-in-m1-contract.test.ts",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: false,",
+        "expected: true,",
+        "operator: '==',"
+      ],
+      "rawLog": "dine-in-m1-contract.test.ts.log",
+      "sha256": "92be923e1552df2d0de877b3a274f0ce9804ce74f67d4ee0c3b13981aebb2549"
+    },
+    {
+      "path": "tests/es-tray-device-print-contract.test.ts",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "rawLog": "es-tray-device-print-contract.test.ts.log",
+      "sha256": "ee0d56d54fd7309e7cd6ec8b3ef85fc0414e077c59d037d59dc8a2aab0294cdc"
+    },
+    {
+      "path": "tests/v3-reprint-recovery.test.ts",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "rawLog": "v3-reprint-recovery.test.ts.log",
+      "sha256": "a4633300699e4ce7ef3e4ec576167b3be04f13544ede165ca84c03dc97693c27"
+    },
+    {
+      "path": "tests/tablet-order-document.test.ts",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "actual: 31,",
+        "expected: 30,",
+        "operator: 'strictEqual',"
+      ],
+      "rawLog": "tablet-order-document.test.ts.log",
+      "sha256": "76a12dab0788b9f2f1ea379610f8d9df7fd0a5644feb0f6ef38e0ba286504239"
+    },
+    {
+      "path": "tests/tablet-order-successor.test.cjs",
+      "exit": 1,
+      "sameAllAssertionIdentitiesAsAcceptedProductDb840": true,
+      "assertions": [
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: null,",
+        "expected: true,",
+        "operator: '==',",
+        "AssertionError [ERR_ASSERTION]: completed trusted registration is permanent history",
+        "actual: undefined,",
+        "expected: 'REGISTERED_BASE',",
+        "operator: 'strictEqual',",
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: null,",
+        "expected: true,",
+        "operator: '==',",
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: null,",
+        "expected: true,",
+        "operator: '==',",
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: null,",
+        "expected: true,",
+        "operator: '==',",
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "actual: undefined,",
+        "expected: 'MERGED_PENDING_SCOPE_CLOSURE',",
+        "operator: 'strictEqual',",
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "actual: undefined,",
+        "expected: 'ADMITTED_MAIN',",
+        "operator: 'strictEqual',",
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: undefined,",
+        "expected: true,",
+        "operator: '==',",
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "actual: undefined,",
+        "expected: 'MERGED_PENDING_SCOPE_CLOSURE',",
+        "operator: 'strictEqual',"
+      ],
+      "rawLog": "tablet-order-successor.test.cjs.log",
+      "sha256": "b2b8206cad38c62d3b74f89ef3e0f66cdc3c592becdc348e78459a7b6c0da053"
+    }
+  ],
+  "nativeAdmission": "2bb93d1dcb39a3ab7803e059c16c80b07d6fabad",
+  "nativeRelatedChecks": {
+    "baseline": "38789247ff22f2817a3c7d8893019321d59ff58a",
+    "candidate": "24PASS/10FAIL/1SKIP; same ten failure names as baseline; no full Native suite claimed",
+    "failureTitles": [
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects missing allowlisted published assets",
+      " FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories",
+      " FAIL  tests/single-installer-packaging.test.ts > single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package"
+    ],
+    "actualPrebuildDenial": "RC7_TRUSTED_RECORD_NOT_REGISTERED",
+    "oldPilotTestsDoNotRepresentNewRc7Admission": "PENDING_TRUSTED_RECORDS_AND_PERSONAL_SIGNATURE",
+    "failureTitlesEqual": true,
+    "identicalFailureFingerprints": false,
+    "recordedOutputDifferences": [
+      {
+        "tests": [
+          "keeps desktop/package.json as the unique Desktop version source",
+          "accepts only the exact authorized frozen-boundary successor bytes"
+        ],
+        "baseline387": "unsupported prerelease channel for Desktop version 0.3.0-rc.7",
+        "admission2bbInheritedOrchestrationEnvironment": "RC7_UNSAFE_BUILD_ENVIRONMENT",
+        "cleanExistingTestHelperEnvironmentManualEntry": "RC7_TRUSTED_RECORD_NOT_REGISTERED",
+        "disposition": "All are refusal/RAW FAIL, with different recorded output. No fingerprint equivalence asserted. Exact new approval must bind current evidence; no approval inherited."
+      }
+    ]
+  },
+  "noFailureBaselineOrGateRuleChanged": true,
+  "oldWebSignatureInherited": false
+}

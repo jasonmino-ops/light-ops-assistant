@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-FINAL-RELEASE",
+  "status": "EXACT_RELEASE_TEST_INPUT_SUCCESSOR_FIELD_PENDING",
+  "baseMain": "e8b1580e140ab92c0b8776615aa92f85e6c33fad",
+  "baseTree": "86fc57b32a2801f8f90e5630f8ee302184258e1c",
+  "production": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
+  "approvedPathsSha256": {
+    "docs/releases/evidence/ES-TABLET-ORDER-01/final-release-successor-authorization.md": "bb489aca088fc7096d7fe79fafe334472e1e5ee62b98194ef6943a785e0b5c1d",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/final-release-successor-review.json": "93447dc61e1441fdfe9adc782bf1890bcd75f8d7830259de8b720733e7a87c7d",
+    "scripts/governance/es-tablet-order-01-final-release-successor.cjs": "96575183698037dcd5f60234ee58e46bbcc1d0513718f598702e551575994512",
+    "scripts/governance/es-tablet-order-01-release-baseline-successor.cjs": "e9ea77a06564a6734c0ecad24cab651f27fd0ce27f4140f58599c2aaf973659b"
+  },
+  "beforeFrozenSha256": {
+    "scripts/governance/es-tablet-order-01-release-baseline-successor.cjs": "7de63ebc6fbd52539c2eec3ceebabbda53f3f1fb744b2c49e9afa80de409ef80"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-TABLET-ORDER-01/final-release-successor-authorization.md",
+    "approvedAt": "2026-12-01T18:20:00Z",
+    "validUntil": "2026-12-01T21:20:00Z",
+    "revokedAt": null
+  },
+  "review": {
+    "path": "docs/releases/evidence/ES-TABLET-ORDER-01/final-release-successor-review.json",
+    "verdict": "PASS",
+    "readOnly": true,
+    "freshContext": true
+  },
+  "migrationCount": 1,
+  "fieldVerified": false,
+  "releaseAuthority": false
+}

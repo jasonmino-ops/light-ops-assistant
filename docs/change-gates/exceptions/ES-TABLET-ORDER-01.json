@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "taskId": "ES-TABLET-ORDER-01",
+  "featureBranch": "codex/es-tablet-order-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "CLOSED",
+  "authorizedPaths": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261130013000_es_tablet_order_01/migration.sql"
+  ],
+  "authorizedPathSha256": {
+    "prisma/schema.prisma": "a018e6aa43f517e02467423475812bf37e315da5faa322b5aa544683cb1da14b",
+    "prisma/migrations/20261130013000_es_tablet_order_01/migration.sql": "0793c6b777acb6319cc18b43f00a50025b75c445498935937012badf348812f1"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-11-30T06:34:59Z",
+  "approvedAt": "2026-11-30T06:34:59Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder Exact Integration Authorization (2026-11-30), explicit approval of option A, exact manifest SHA256 b25663680720b8e340299a810239cd260db5f4dd9898aca8a97d681607674c41; source transcript SHA256 1963c35928eb89b3daea5d620b0a640011a1646bcd71ca81a6fb2d98df62a968. Only these two exact additive database paths on codex/es-tablet-order-01. Main governance action is limited to adding this exception file. No product merge, production migration/deploy/store activation/FIELD authority. approvedAt is the time this explicit authorization was recorded; original message supplied no clock time. Effective only after trusted origin/main registration; close after feature merge.",
+  "featureMergeCommitSha": "2efa10014f37b87b5451760e6eebbf063d619839",
+  "closedAt": "2026-11-30T14:00:52+00:00",
+  "closeReason": "Exact Product merge candidate adopted by Founder under this separately signed four-file admission; this closes only the task-scoped schema/migration exception. Production migration, deployment, store activation, FIELD and final task closure remain excluded. closedAt records candidate preparation, not external execution time; actual platform execution is recorded externally."
+}

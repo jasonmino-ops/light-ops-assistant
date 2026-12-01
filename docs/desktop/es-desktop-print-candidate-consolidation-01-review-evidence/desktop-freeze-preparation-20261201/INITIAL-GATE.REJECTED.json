@@ -1,0 +1,107 @@
+{
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "recordType": "EXACT_DESKTOP_FREEZE_SUCCESSOR_GATE_SEALED_DRAFT_NOT_AUTHORIZATION",
+  "risk": "L3",
+  "formalApproval": null,
+  "trustedMain": "3213c681744c4855c76b7bbbd6beb667862bf3fc",
+  "production": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "productionDeployment": "dpl_EyZeijiNxizK6oUvN7h6GU8Devej",
+  "lineage": "CONTENT_SUBSET_PASS; STRICT_ANCESTOR_NO; no reconciliation requested",
+  "mainProduct": "4b7c7f209c45814f51e3a8dc41e7865446ef97f5",
+  "mainProductTree": "fda39acf07f5736af6648dbf57bf172f6356c397",
+  "mainProductPaths": [
+    "app/management/PrintSettingsPanel.tsx",
+    "desktop/src/main/ipcRouter.ts",
+    "desktop/src/main/printing/claimEvidence.ts",
+    "desktop/src/main/printing/v3PrintJobClient.ts",
+    "desktop/src/main/printing/v3PrintingRuntime.ts",
+    "desktop/tests/claim-evidence.test.ts",
+    "desktop/tests/print-settings-panel-recovery.test.ts",
+    "desktop/tests/v3-claimed-execution.test.ts",
+    "desktop/tests/v3-print-job-client.test.ts",
+    "desktop/tests/v3-print-settings.test.ts",
+    "desktop/tests/v3-printing-runtime.test.ts",
+    "scripts/test/manifests/root-integration-tests.json",
+    "tests/print-reprint-incident.test.ts"
+  ],
+  "nativeProduct": "b3800d35fe70f3c89fdebbd63da0a9751e717a8a",
+  "nativeBinding": "38789247ff22f2817a3c7d8893019321d59ff58a",
+  "nativeAdmissionCandidate": "2bb93d1dcb39a3ab7803e059c16c80b07d6fabad",
+  "nativeAdmissionTree": "f6a7c715bc4f2bc58ddfefdd745fced87e7b2bd9",
+  "nativeAdmissionExactPaths": [
+    "desktop/scripts/build-single-installer.mjs",
+    "desktop/scripts/release-foundation.mjs",
+    "desktop/scripts/rc7-foundation-policy.mjs",
+    "desktop/tests/rc7-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-approval.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-build-inputs.json"
+  ],
+  "nativeAdmissionRecordCanonicalPayloadSha256": "1e09005c5b97bc1d158e3c960cb1fd944d4e3f4cce25b7368fa10f66b2146e1b",
+  "codeSha256": {
+    "desktop/scripts/build-single-installer.mjs": "fa25849c96c64e931b14d73d9abbe019990e62715bcf2afe577baf8f2dd173a4",
+    "desktop/scripts/rc7-foundation-policy.mjs": "684d45d048d2e46fcf33d18cc857ecfe33de2091a6135b1938cc7e4c4cde4a00",
+    "desktop/scripts/release-foundation.mjs": "686c0c7a55897853cfed199d1fe01461b9cdf4c6d67f3c4f1865617dcbf1f8bd",
+    "desktop/tests/rc7-foundation-policy.test.ts": "c3ec9999e959396064f011ad1ac944ad0d30651477097ca6635ba224c9b5c670"
+  },
+  "frozenSnapshotSha256": "80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
+  "request": "Founder personal exact successor/source acceptance and candidate-limited disposition of enumerated unchanged RAW failures; explicit authorization for minimal product source merge and trusted-main registration under existing processes. Freeze only after actual authorized merge and gates; no code/security rule changes or blanket known-failure exemption.",
+  "sourceAndRegistrationActionScope": {
+    "productSource": "only13 paths on latest trusted main4b7",
+    "nativeAdmission": "four reviewed build-admission paths bound to exact Native candidate2bb, not blanket main native projection",
+    "trustedMainRecords": "only three exact foundation/approval/build-input JSON records plus necessary task evidence; exact personal receipt/ACTIVE state may be registered only after real Founder signature",
+    "mainReconciliation": "NOT_REQUESTED",
+    "automaticallyIncludedUnrelatedFeatures": false
+  },
+  "rawFailureDisposition": {
+    "status": "PENDING_FOUNDER_PERSONAL_EXACT_SCOPE",
+    "mainSixAssertionIdentityComparisonSha256": "d0debf3dffeaa75228968d8b05941774eb1de2a994db2570a459a91a2bae9beb",
+    "nativeTenLegacyFailureNamesIncluded": true,
+    "allRawFailBlockedSkipRetained": true,
+    "webSignatureNotInherited": true,
+    "noHistoricalBaselineOrSafetyRuleChange": true,
+    "notProductSuccessOrHardwareProof": true
+  },
+  "proofSha256": {
+    "SOURCE-REBIND.json": "1b38cb99be0a9b39d5f071abbbf43aff9b8db4ca44eb6af070ad3d63bd518253",
+    "ADMISSION-WHITELIST.json": "68892edaac7082d43148168983905eae14f32b65c32335496bf3ff34404d6eba",
+    "ADMISSION-RETARGET.json": "f5f7dea5d8c64de62b2887b9419e0c8a4fb9dc8c823ab60209c960bc98f5c8f9",
+    "FROZEN-SNAPSHOT.json": "1ee66ccc698a67033ac18b02f32b254546e4eb72b428705abecd39f454dd1ba7",
+    "SOURCE-EQUIVALENCE.json": "6dc3d9aa4ab20ca4081f61abc2154952df0bebaeeba5d1511dae77a46442d0a2",
+    "MAIN-SOURCE.patch": "371f6156e7f6a4ceb19eb9b09eadf63c5b19c2532734cebe84555b397a8dd8a2",
+    "NATIVE-ADMISSION.patch": "9acb7f65cab74852738c6aa759f500c10da9817d1e5682a1c19021ef65d06702",
+    "INDEPENDENT-REVIEW.json": "f35c9b48df914e299ba276a0d3f24e143c8683ab98de869ceb805781a99dfcfa",
+    "VALIDATION.json": "aa50ae24a965e3f71c020aa8aded6fa53320cae42e654f4442ec386969751750",
+    "RAW-FAILURE-COMPARISON.json": "d0debf3dffeaa75228968d8b05941774eb1de2a994db2570a459a91a2bae9beb",
+    "SOURCE-ADMISSION-RESULTS.json": "7924035507cb9c584e8d1728048ae7dfa6d88b372dbda6d517f9afa71fba4859",
+    "ADMISSION-TESTS.log": "d6221dc7632ab16fa865d9bd78c6c476c6ddcf9b951cd803f83d2595d7d661dc",
+    "LEGACY-RC-REGRESSIONS.log": "c66f579ffcb400ef1863176cc215d960ce4733be5a8331d5dea4559169d6f046",
+    "NATIVE-BASELINE-RELATED.log": "db6408f14920375b882db71dc115498f95ae359701ee179544dd02f71ae475ad",
+    "ADMISSION-RELATED-INITIAL.log": "93c77f7dd2a26d60fd41f9c283724c95d303be120f9f81a8b16e9c8d760e21dc",
+    "REAL-ENTRY-REFUSAL.log": "d0c118fd57dc885e4dad29379b6a08ddc459749cf7f218813496d1fbd0ece57f",
+    "LINEAGE.log": "92217e567cbeee4338695831bd4fb5ea2510abd7fb4989d14dfd32dd59ec7e32"
+  },
+  "acceptedPriorEvidence": "Existing sealed increment/product review and tests reused for exact matching bytes; raw current head-sensitive checks newly bound",
+  "nextOnlyFounderDecision": "Personally sign this exact Desktop successor payload and authorize minimal source/trusted-main admission registration. Package build remains a later separate explicit authorization.",
+  "notAuthorizedByThisDraft": [
+    "main merge before new explicit authorization",
+    "release advance",
+    "Production deployment",
+    "App issuance",
+    "installer/package build",
+    "merchant installation or upgrade",
+    "real historical reprint",
+    "historical PENDING cleanup or task mutation",
+    "database/configuration changes",
+    "new product or recovery-system development",
+    "FIELD VERIFIED or CLOSED"
+  ],
+  "invalidateOn": [
+    "candidate/tree/base/proof/failure identity or outcome/platform rule changes"
+  ],
+  "governanceBasis": [
+    "E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2 section6 exact new L3 signature",
+    "ES-ENG-001 No Merge No Freeze",
+    "existing exact C2 trusted record mechanism, no relaxed security assertions"
+  ]
+}
