@@ -1,0 +1,32 @@
+选择 A。
+
+批准针对源候选 df2b94952 和生产投影 86e3b66bd 的精确历史失败处置。
+
+前提是四项失败均已在未修改基线上复现，且不存在本次迁区引入的新回归或新增安全风险。
+
+保留原始 FAIL 状态，不修改默认基线，不放宽守卫，不将本次例外延伸至其他候选。
+
+继续完成既有 App 准入及受保护发布流程，不扩大开发范围。
+
+生产发布后核实结账函数实际运行于 sin1，并通过 Diamond 自然营业订单对比迁移前后的结账耗时，分别统计现金和 KHQR。
+
+如出现新增异常，停止发布或按既有机制回滚。完成迁区验证后，继续推进打印性能优化。
+
+Receipt metadata (agent-derived, not human-supplied future hashes):
+{
+  "taskId": "ES-DIAMOND-CHECKOUT-LATENCY-02",
+  "authority": "CURRENT_CHAT_EXACT_FOUNDER_APPROVAL",
+  "recordedAt": "2026-12-01T13:00:52.555545+00:00",
+  "timestampMeaning": "AGENT_RECEIPT_RECORDING_TIME_NOT_EXACT_FOUNDER_SIGNATURE_TIME",
+  "source": "df2b9495291b8a96a008c986161ad92b5a7726da",
+  "projection": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+  "gatePayloadSha256": "38ace9f789a8613df9f6e2b9f6f2fe85479a4c3431c227b82b80f84ff082f034",
+  "statementSha256": "e59872685f33d0725fa42ba3d5ad292f1ea9e0914085980aefe0563776becf5a",
+  "failureDisposition": "APPROVED_FOR_EXACT_CANDIDATES_ONLY",
+  "rawCoreStatus": "BLOCKED",
+  "defaultBaselineChanged": false,
+  "guardWeakened": false,
+  "newRegressionObserved": false,
+  "releaseProcessMustPass": true,
+  "deploymentPerformed": false
+}
