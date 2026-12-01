@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "taskId": "ES-TABLET-ORDER-01-FIELD-UX",
+  "featureBranch": "codex/es-tablet-order-01-field-ux",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "73ea8aedcea0a8a45976db45cab3b0c356e7c067",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/cashier/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/cashier/page.tsx": "23b424df6b22e394649b299f529d89edfa240711ef27a4d616b2e8793c246c21"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-01T21:23:00Z",
+  "approvedAt": "2026-12-01T21:23:00Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Exact Field UX cashier content only. Requires actual Founder approval of the bound admission package."
+}
