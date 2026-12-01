@@ -1,22 +1,19 @@
-# ES-TABLET-ORDER-01 精确重绑生产发布授权收据提案
-
-PROPOSAL / ACTUAL_FOUNDER_ADOPTION_REQUIRED。拟议APPROVED字段是精确候选字节，不是签署；旧18189授权不可用于新对象。Founder须在当前对话采纳最终manifest、执行条件及固定时间字段的提案语义；实际授权和执行时间另行记录。不得早于实际授权及执行窗口。
+# ES-TABLET-ORDER-01 Founder exact tablet final release receipt proposal
+ACTUAL_FOUNDER_ADOPTION_REQUIRED. This sealed candidate uses fixed proposal values. Record the actual Founder grant and execution timestamps independently.
 
 EXACT_TABLET_NORMAL_RELEASE_APPROVED / Founder / FIELD PENDING
 Product ed4b92306785ec07801f86a3f9824c654855e93b
-Baseline main 054b00b75c9776febf029f3026697a0938ed53d7
-Source main after exact7file N 374b93f1b08b53469a3cdc4d4b19973a1d111a33
-Production e0b8db62c117e11553117905c91d2e754102a84b
-NORMAL release 0209426779461eff1aa19012b6908c22d8d4fb1e tree 4c33fb4f0e3ffa24c60c0b4a957ddd6410c47aad
-Protected controller ae6b92bb7658481559ad6e05a603c2480004999d parent b4014b312c88c3c5b381fe25fb53e3280c29e86c
-Controller manifest SHA256 41e16442d020ce6a1b0bd3f2c3ce79a9102c096a5cd817891f104824c2df28e3
-Controller aggregate digest 32c8f9be1f055027f217956e6bb5fa9e631aa721e006bd317acbd40b45b47217
-2026-12-01T02:00:00Z <= execution < 2026-12-01T05:00:00Z (金边09:00–12:00，不含截止)。Appstatus最长4500秒且不超过截止。
-
-拟集中批准：七文件N精确冻结测试输入后继、N真实mainCORE110与Scope/字节复验；固定R非部署引用；四文件J单父main登记及真实JCORE110；四文件受保护controller后继、同job真实J完整CORE和原App单次status+原ID读取；全部前置通过后的唯一已签认生产增量迁移、迁移后只读验证；有效原status内release正常FF、受控VercelProduction部署及只读验证；精确零tree Q对账及仅release record四字段真实终态登记。不扩大ACTIVE/CLOSED Scope，不变更schema/SQL/产品/打印字节，不绕过平台保护/CI，不以投影当真实main转绿。
-
-既有Founder三项风险决定持续有效，非重新请求：APPLICATION_TLS_RISK_EXPLICITLY_DISCLOSED，原应用TLS风险与部署socketUNKNOWN保持原状，不降安全/改生产配置；符合条件餐饮OWNER可自行启用，默认false不是强制单店隔离；无PITR只允许应用流量恢复到现存READY dpl_EyZeijiNxizK6oUvN7h6GU8Devej / e0b8db62c117e11553117905c91d2e754102a84b，不整库恢复、不删除新增表/账本/业务数据。任何回退若要求修改未授权平台配置则HOLD，不自行扩大。回退后生产状态必须如实DEGRADED/ROLLED_BACK，不能填写READY新release终态。
-
-NO_AUTOMATIC_UNKNOWN_RETRY：DDL/AppPOST/部署/接单/打印结果未知先核定原ledger/ID/部署/回执，不自动重复执行。业务成功不等于实体出纸。历史aggregate6P24F、默认cashier历史断言与P2仍OPEN，不构成豁免；原Desktop3TS已被已准入RC7修复，本次当前编译PASS，不继续冒称当前FAIL。
-
-NO_FIELD_OR_FINAL_CLOSED：不授权门店启用、真实设备批准、真实订单/付款/打印、FIELD、终端安装/构建发布、PITR/计算/权限/环境变更或最终CLOSED。备份<=12小时/资源/权限/TLS/唯一pending/0unfinished/当前基线/有效期/门店无急修必须在实际迁移前重新满足；当前可见备份旧于12小时，所以现在不满足DDL条件。任何漂移、前置失败或不明即STOP，不自动续期、不重绑旧签认。
+Main e8b1580e140ab92c0b8776615aa92f85e6c33fad
+Source main after exact N b404bc400141ed0c98ac13021cfbed7be6f23889 tree 85a6dbbcefa53413243d70b0066248b30f55a32c
+Base Production 5e0597b4f776b1c7c34661ab316e5b58252ab312
+Normal release d748d086a5a0245ee600516cc57b4abf453f5fc3
+Protected controller 3fab3a0ae263ec71da924f031525c53af0510142 parent bb5c5bb0a761710e9edfd5d19d08deeff1a77b68
+Controller manifest f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63
+Controller digest d3ce810682cb1d47fda3a66bea5398d833f79018392549909a54fa4d365dc3f9
+Window 2026-12-01T18:20:00Z <= action < 2026-12-01T21:20:00Z. App status lifetime at most 4500 seconds and within window.
+APP_SCOPE_84_PLUS_1: only original Prisma 7.6 and SQL sha 0793c6b777acb6319cc18b43f00a50025b75c445498935937012badf348812f1.
+APPLICATION_TLS_RISK_EXPLICITLY_DISCLOSED
+NO_AUTOMATIC_UNKNOWN_RETRY
+NO_FIELD_OR_FINAL_CLOSED
+Production rollback is limited to approved application traffic recovery to deployment dpl_3VZH7UJYjdBbiLsg1biUFxowWAiv (5e0597b4f776b1c7c34661ab316e5b58252ab312).
+Exact release CORE and workflow must actually pass. Maintain Micro, 12-hour fresh successful backup, live TLS/ROLE/ACL/UTC/ledger/no-current-incident checks.

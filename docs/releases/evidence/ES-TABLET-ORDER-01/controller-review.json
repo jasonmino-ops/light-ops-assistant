@@ -1,24 +1,24 @@
 {
   "verdict": "PASS",
-  "meaning": "CONDITIONAL_EXACT_CONTROLLER_CODE_AND_EVIDENCE_PREPARATION_REVIEW_NOT_EXECUTION",
-  "reviewer": "/root/tablet_rebind_readonly_review",
+  "scope": "EXACT_CONTROL_BYTES_READONLY_REVIEW; PREPARATION_ONLY",
+  "reviewer": "Codex implementation-independent review subagent /root/early_window_exact_review",
   "releaseId": "ES-TABLET-ORDER-01",
   "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
-  "sourceMainSha": "374b93f1b08b53469a3cdc4d4b19973a1d111a33",
-  "baseProductionSha": "e0b8db62c117e11553117905c91d2e754102a84b",
-  "releaseSha": "0209426779461eff1aa19012b6908c22d8d4fb1e",
-  "releaseTree": "4c33fb4f0e3ffa24c60c0b4a957ddd6410c47aad",
+  "sourceMainSha": "b404bc400141ed0c98ac13021cfbed7be6f23889",
+  "baseProductionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "releaseSha": "d748d086a5a0245ee600516cc57b4abf453f5fc3",
+  "releaseTree": "85a6dbbcefa53413243d70b0066248b30f55a32c",
   "fieldVerified": false,
-  "manifestSha256": "41e16442d020ce6a1b0bd3f2c3ce79a9102c096a5cd817891f104824c2df28e3",
+  "manifestSha256": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
   "controllerSha256": {
-    ".github/release-validator/tablet-order-normal.json": "41e16442d020ce6a1b0bd3f2c3ce79a9102c096a5cd817891f104824c2df28e3",
-    ".github/release-validator/tablet-order-normal.mjs": "3cc86afa2c9d8223f1ac61655de1ec45669301625615c83f111da940d8ef5f93",
-    ".github/release-validator/tablet-order-normal.test.mjs": "212c6303fad951bfbbde47e20ac82bcf65701a6ce3cb263899680132c2b581cb",
-    ".github/workflows/selective-release-validator.yml": "c00b22d241276a03c6c7c256ea877ec425f93c798e195b8a0b10bed37360cf26"
+    ".github/release-validator/tablet-order-normal.json": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
+    ".github/release-validator/tablet-order-normal.mjs": "1e77d32b58abebb3bf68925d8bc3bdbbd15e7f73706a4d6960e78844e3102458",
+    ".github/release-validator/tablet-order-normal.test.mjs": "2a6f6995bfcb238b53cf004af8aa8e7ce90dbd8637ec8bb457299359a6cf68b4",
+    ".github/workflows/selective-release-validator.yml": "6d22c06196c9274c78c138e69938a629f902ffe4affe2972cbe5596d3e4ed4cb"
   },
   "readOnly": true,
   "freshContext": true,
   "notFounderOrAppSigner": true,
-  "evidence": "Fresh-context read-only /root/tablet_rebind_readonly_review exact controller code review PASS at2026-11-30T19:30:56Z. Independently replayed13 synthetic/read-only tests:13PASS0FAIL0SKIP, no network or signing. Independently verified111embedded raw hashes match validation bundle5d811fa72f9a8772afa1d89bf0cb88f7d74e9125af3e56a352316cba010d2dbd and exact manifest41e16442d020ce6a1b0bd3f2c3ce79a9102c096a5cd817891f104824c2df28e3. Confirmed actualJ-schema Prisma generation, partialfailedCOREraw retention beforecleanup, publish rereads actualJ raw/summary and matches digest, Nprojection rejected against simulatedJ. ActualM104PASS6FAIL remains retained; N110 is explicitly isolatedprojection. RC7 source-only failures not waived/inherited. Final four controller byte hashes below bind the reviewed code. Reviewer edited no files and is neitherFounder norAppsigner. Code/evidence preparation only; actualUbuntu job, actualJCORE, Apppublication/migration/release/deploy/activation/FIELD/CLOSED NOT_RUN. FinalC/J/Qgraph will be separately checked before package sealing.",
-  "evidenceSha256": "7d0975c1953e32d8ecbee9e72e3565115b140ffbeb17ff550af7974145fee648"
+  "evidence": "Independent Git blob and parent recomputation: exact C four regular mode paths and manifest digest. Old and new controller program bytes are identical after replacing only the literal manifest hash. Workflow, tests, protection, and frozen reader bytes match. Manifest changes only the time window, N/R/tree, and dependent evidence and trusted digests. All 89 evidence hashes were recomputed, N raw CORE is 110/110, and 31 Integration records differ only in authorized expiry. Old-to-new N and R differ only in two timestamp-related governance files. Runtime, schema, SQL and release safety boundaries remain unchanged. No execution authority, network mutation or actual environment check implied.",
+  "evidenceSha256": "0d4d54f96b88e891a0664a8e501b604ba9185fba14b49ff2bee9174d7ac1842d"
 }
