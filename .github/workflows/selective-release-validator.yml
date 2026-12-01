@@ -10,14 +10,21 @@ jobs:
   validate:
     if: github.repository == 'jasonmino-ops/light-ops-assistant' && github.ref == 'refs/heads/codex/release-validator-control'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 30
     environment: eshop-release-validator
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify exact default sin1 App-only authority, mapping and retained RAW failures
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Restore exact existing dependencies
+        env:
+          DATABASE_URL: postgresql://fixture@127.0.0.1:9/unused
+        run: npm ci
+      - name: Verify exact tablet normal release, actual main CORE110 and retained raw evidence
         id: pos
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,12 +34,21 @@ jobs:
             "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
             *) echo 'Unexpected checkout origin'; exit 1 ;;
           esac
-          node --test .github/release-validator/default-sin1.test.mjs
-          node .github/release-validator/default-sin1.mjs preflight
+          git show origin/main:docs/releases/evidence/ES-TABLET-ORDER-01/validation-evidence.json > "$RUNNER_TEMP/tablet-validation.json"
+          NORMAL_EVIDENCE_BUNDLE="$RUNNER_TEMP/tablet-validation.json" node --test .github/release-validator/tablet-order-normal.test.mjs
+          node .github/release-validator/tablet-order-normal.mjs preflight
       - name: Publish once and verify the original App response ID
         env:
           ADMISSION_MAIN: ${{ steps.pos.outputs.main }}
           ADMISSION_DIGEST: ${{ steps.pos.outputs.digest }}
+          ADMISSION_CORE_SHA256: ${{ steps.pos.outputs.core_digest }}
           GH_TOKEN: ${{ github.token }}
           ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
-        run: node .github/release-validator/default-sin1.mjs publish
+        run: node .github/release-validator/tablet-order-normal.mjs publish
+      - name: Retain actual-main CORE evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tablet-actual-main-core
+          path: ${{ runner.temp }}/tablet-actual-main-core-*
+          if-no-files-found: warn
