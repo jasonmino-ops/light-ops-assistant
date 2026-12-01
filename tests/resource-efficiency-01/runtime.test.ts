@@ -1,5 +1,6 @@
 // ES-RESOURCE-EFFICIENCY-01 real-database behaviour checks:
-//  P1 static KHQR version handshake, P2 heartbeat write throttle, P3 PosSession static image de-duplication.
+//  P1 static KHQR version handshake (incl. no-config single lookup), P2 heartbeat write throttle,
+//  and the unchanged pending-payment PosSession KHQR image contract (P3 withdrawn).
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { NextRequest } from 'next/server'
@@ -54,7 +55,28 @@ async function main() {
     assert.equal(changed.storeKhqrImageUrl, replacement, 'a changed config is delivered on the very next poll')
     assert.notEqual(changed.storeKhqrVersion, legacy.storeKhqrVersion)
 
-    // ── P3 ──────────────────────────────────────────────────────────────
+    // ── Unconfigured store: version lookup is not followed by a duplicate full lookup ──
+    const bare = await prisma.store.create({ data: { tenantId: tenant.id, code: `RN${sfx}`, name: 'No KHQR' } })
+    await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { isDefault: false } })
+    const configDelegate = prisma.merchantPaymentConfig as unknown as { findFirst: (...args: unknown[]) => Promise<unknown> }
+    const originalFindFirst = configDelegate.findFirst.bind(configDelegate)
+    let configLookups = 0
+    configDelegate.findFirst = (...args: unknown[]) => { configLookups++; return originalFindFirst(...args) }
+    try {
+      const noConfig = await current(bare.code, changed.storeKhqrVersion)
+      assert.equal(noConfig.storeKhqrImageUrl, null)
+      assert.equal(noConfig.storeKhqrVersion, null)
+      assert.equal(configLookups, 2, 'store + tenant version lookups only; no second full lookup when nothing is configured')
+      configLookups = 0
+      const noConfigLegacy = await current(bare.code)
+      assert.equal(noConfigLegacy.storeKhqrImageUrl, null)
+      assert.equal(configLookups, 2, 'clients without khqrV keep the original single full lookup')
+    } finally {
+      configDelegate.findFirst = originalFindFirst
+      await prisma.merchantPaymentConfig.update({ where: { id: config.id }, data: { isDefault: true } })
+    }
+
+    // ── Pending-payment PosSession KHQR image contract is unchanged (P3 withdrawn) ──
     const headers = {
       'content-type': 'application/json', 'x-tenant-id': tenant.id, 'x-user-id': 'u-res-eff',
       'x-store-id': store.id, 'x-role': 'STAFF',
@@ -69,15 +91,14 @@ async function main() {
     const stored = () => prisma.posSession.findUnique({ where: { tenantId_storeId: { tenantId: tenant.id, storeId: store.id } } })
 
     await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', paymentStatus: 'PENDING', khqrImageUrl: replacement })
-    assert.equal((await stored())?.khqrImageUrl, null, 'identical static image is not copied into PosSession')
-    const khqrActive = await current(store.code, changed.storeKhqrVersion)
-    assert.equal(khqrActive.session.khqrImageUrl, replacement, 'session.khqrImageUrl still carries the static code')
-    assert.equal(khqrActive.storeKhqrImageUnchanged, true)
+    assert.equal((await stored())?.khqrImageUrl, replacement, 'pending KHQR session stores the mirrored image as before')
+    const freshVersion = (await current(store.code)).storeKhqrVersion
+    const khqrActive = await current(store.code, freshVersion)
+    assert.equal(khqrActive.session.khqrImageUrl, replacement, 'session.khqrImageUrl is the stored order-level image')
+    assert.equal(khqrActive.storeKhqrImageUnchanged, true, 'static code is still not resent while paying')
 
-    const other = image(1_000)
-    await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', paymentStatus: 'PENDING', khqrImageUrl: other })
-    assert.equal((await stored())?.khqrImageUrl, other, 'a different image is stored exactly as before')
-    assert.equal((await current(store.code)).session.khqrImageUrl, other)
+    await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', paymentStatus: 'PENDING', khqrImageUrl: null })
+    assert.equal((await current(store.code)).session.khqrImageUrl, null, 'active KHQR session without an image does not borrow the static code')
 
     await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'CASH', paymentStatus: 'PENDING' })
     const cash = await current(store.code)

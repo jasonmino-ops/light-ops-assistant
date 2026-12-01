@@ -125,35 +125,34 @@ export async function GET(req: NextRequest) {
   // ES-RESOURCE-EFFICIENCY-01：客户端带回 khqrV 且与当前版本一致时不再重复返回大图；
   // 不带参数的旧客户端行为不变。
   const knownKhqrVersion = req.nextUrl.searchParams.get('khqrV')?.trim() || null
-  // KHQR 会话未保存图片副本时（见 /api/pos/session/update），session.khqrImageUrl 回退为门店静态码，需读完整配置。
+  // 非活跃会话的 KHQR 图片回退（原有合同）需要完整静态码，此时不走版本省略。
   const needsStoreImageForSession = Boolean(row
+    && !hasActiveItems
     && row.paymentMethod === 'KHQR'
     && !cleanDisplayImageUrl(row.khqrImageUrl))
   const merchantConfig = await import('@/lib/merchant-config')
-  let khqrConfig: Awaited<ReturnType<typeof merchantConfig.findKhqrConfig>> = null
-  let currentKhqrVersion: string | null
-  if (knownKhqrVersion && !needsStoreImageForSession) {
-    currentKhqrVersion = await merchantConfig.findKhqrConfigVersion(store.tenantId, store.id)
-  } else {
-    khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
-    currentKhqrVersion = khqrConfig ? merchantConfig.khqrConfigVersion(khqrConfig) : null
-  }
   let staticKhqrFields: Record<string, string | boolean | null>
-  if (knownKhqrVersion && currentKhqrVersion === knownKhqrVersion) {
+  let storeKhqrImageUrl: string | null = null
+  const currentKhqrVersion = knownKhqrVersion && !needsStoreImageForSession
+    ? await merchantConfig.findKhqrConfigVersion(store.tenantId, store.id)
+    : undefined
+  if (currentKhqrVersion !== undefined && currentKhqrVersion === knownKhqrVersion) {
     staticKhqrFields = { storeKhqrVersion: currentKhqrVersion, storeKhqrImageUnchanged: true }
+  } else if (currentKhqrVersion === null) {
+    // 版本查询已确认当前无启用配置：直接返回空静态码，不再重复执行完整查询。
+    staticKhqrFields = { storeKhqrImageUrl: null, storeKhqrVersion: null }
   } else {
-    if (!khqrConfig) khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
+    const khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
+    storeKhqrImageUrl = cleanDisplayImageUrl(khqrConfig?.khqrImageUrl)
     staticKhqrFields = {
-      storeKhqrImageUrl: cleanDisplayImageUrl(khqrConfig?.khqrImageUrl),
+      storeKhqrImageUrl,
       storeKhqrVersion: khqrConfig ? merchantConfig.khqrConfigVersion(khqrConfig) : null,
     }
   }
-  // 仅在 needsStoreImageForSession 或版本变化时已读取完整配置；其余情况下不会被使用。
-  const storeKhqrImageUrl = cleanDisplayImageUrl(khqrConfig?.khqrImageUrl)
 
   if (row && hasActiveItems) {
     const sessionKhqrImageUrl = cleanDisplayImageUrl(row.khqrImageUrl)
-    const khqrImageUrl = row.paymentMethod === 'KHQR' ? (sessionKhqrImageUrl ?? storeKhqrImageUrl) : null
+    const khqrImageUrl = row.paymentMethod === 'KHQR' ? sessionKhqrImageUrl : null
     return json({
       storeCode: store.code,
       storeName: store.name,

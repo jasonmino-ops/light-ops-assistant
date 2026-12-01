@@ -11,24 +11,26 @@ const activePath = route.slice(activeStart, idleStart)
 const remainingPath = route.slice(idleStart)
 
 // 门店静态 KHQR 仍在活跃订单早期返回前解析，并经过现有安全图片地址清洗后作为顶层字段返回。
-assert.match(preActive, /storeKhqrImageUrl: cleanDisplayImageUrl\(khqrConfig\?\.khqrImageUrl\)/)
-assert.match(preActive, /const storeKhqrImageUrl = cleanDisplayImageUrl\(khqrConfig\?\.khqrImageUrl\)/)
+assert.match(preActive, /storeKhqrImageUrl = cleanDisplayImageUrl\(khqrConfig\?\.khqrImageUrl\)/)
+assert.match(preActive, /staticKhqrFields = \{\s*storeKhqrImageUrl,/)
 assert.match(remainingPath, /\.\.\.staticKhqrFields,/)
 
 // ES-RESOURCE-EFFICIENCY-01：只有客户端带回且与当前版本一致时才省略大图；不带 khqrV 的旧客户端始终拿到完整字段。
 assert.match(preActive, /searchParams\.get\('khqrV'\)/)
-assert.match(preActive, /if \(knownKhqrVersion && currentKhqrVersion === knownKhqrVersion\) \{\s*staticKhqrFields = \{ storeKhqrVersion: currentKhqrVersion, storeKhqrImageUnchanged: true \}/)
-assert.match(preActive, /\} else \{\s*if \(!khqrConfig\) khqrConfig = await merchantConfig\.findKhqrConfig\(store\.tenantId, store\.id\)/)
-// 版本判断只读轻量列；KHQR 会话需要回退图片时必须读完整配置。
-assert.match(preActive, /if \(knownKhqrVersion && !needsStoreImageForSession\) \{\s*currentKhqrVersion = await merchantConfig\.findKhqrConfigVersion/)
+assert.match(preActive, /if \(currentKhqrVersion !== undefined && currentKhqrVersion === knownKhqrVersion\) \{\s*staticKhqrFields = \{ storeKhqrVersion: currentKhqrVersion, storeKhqrImageUnchanged: true \}/)
+// 版本判断只读轻量列；版本查询已确认无配置时不再重复完整查询。
+assert.match(preActive, /const currentKhqrVersion = knownKhqrVersion && !needsStoreImageForSession\s*\? await merchantConfig\.findKhqrConfigVersion/)
+assert.match(preActive, /\} else if \(currentKhqrVersion === null\) \{\s*[^\n]*\n\s*staticKhqrFields = \{ storeKhqrImageUrl: null, storeKhqrVersion: null \}/)
+// 非活跃 KHQR 会话的原有图片回退需要完整静态码。
+assert.match(preActive, /const needsStoreImageForSession = Boolean\(row\s*&& !hasActiveItems\s*&& row\.paymentMethod === 'KHQR'/)
 
 // 活跃现金订单：早期返回不得清空门店静态 KHQR。
 assert.match(activePath, /\.\.\.staticKhqrFields,/)
 assert.doesNotMatch(activePath, /storeKhqrImageUrl:\s*null/)
 
-// 活跃 KHQR 订单：订单级图片和 payload 仍按原有字段返回；未存副本时回退为同一门店静态码。
+// 活跃 KHQR 订单：订单级图片和 payload 仍按原有字段返回，不能与门店静态码混用。
 assert.match(activePath, /const sessionKhqrImageUrl = cleanDisplayImageUrl\(row\.khqrImageUrl\)/)
-assert.match(activePath, /const khqrImageUrl = row\.paymentMethod === 'KHQR' \? \(sessionKhqrImageUrl \?\? storeKhqrImageUrl\) : null/)
+assert.match(activePath, /const khqrImageUrl = row\.paymentMethod === 'KHQR' \? sessionKhqrImageUrl : null/)
 assert.match(activePath, /khqrPayload: row\.khqrPayload/)
 assert.match(activePath, /khqrImageUrl,/)
 
@@ -43,6 +45,11 @@ const tenantWhere = "where: { tenantId, storeId: null, khqrEnabled: true, isActi
 assert.equal(merchantConfig.split(storeWhere).length - 1, 2, 'store-level lookup must be identical in both helpers')
 assert.equal(merchantConfig.split(tenantWhere).length - 1, 2, 'tenant default lookup must be identical in both helpers')
 assert.match(merchantConfig, /const select = \{ id: true, updatedAt: true \} as const/)
+
+// P3 已撤回：PosSession 写入保持原样保存客户端回传的 KHQR 图片。
+const update = fs.readFileSync('app/api/pos/session/update/route.ts', 'utf8')
+assert.doesNotMatch(update, /merchant-config|findKhqrConfig/)
+assert.match(update, /const khqrImageUrl = typeof body\.khqrImageUrl === 'string' && body\.khqrImageUrl \? body\.khqrImageUrl\.slice\(0, 300000\) : null/)
 
 // 顾客屏：仅在缓存版本有效期内带 khqrV；版本未变时保留已显示静态码，否则按响应更新。
 const display = fs.readFileSync('app/desktop/display/page.tsx', 'utf8')
