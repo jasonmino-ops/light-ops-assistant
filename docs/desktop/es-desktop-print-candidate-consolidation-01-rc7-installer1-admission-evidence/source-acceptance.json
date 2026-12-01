@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
-  "status": "FOUNDER_APPROVED_EXACT_SOURCE_AND_RAW_DISPOSITION_REAL_ADMISSION_PENDING",
+  "status": "FROZEN_EXACT_INTERNAL_TEST_BUILD_SOURCE",
   "governancePayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
   "nativeRecordCanonicalPayloadSha256": "a67ff7fe00238e62a72282a4279c4726871db11d2cd5eb26739378e5e3a23464",
   "product": "fc1264a52d23467f3c88066517f1972f653c69ee",
@@ -237,9 +237,9 @@
   "providerSource": "7785be145d5259991038d17839d322e2694e338c",
   "independentPreparationReview": "PASS; fresh source/binding/RAW/preparation reviews retained; registration final-byte review separately required",
   "sourceAccepted": true,
-  "trustedRegistrationComplete": false,
-  "realPolicyPass": false,
-  "frozen": false,
+  "trustedRegistrationComplete": true,
+  "realPolicyPass": true,
+  "frozen": true,
   "desktopInstallerBuilt": false,
   "productCodeMainMergeAuthorized": false,
   "mainMutationPaths": [
@@ -263,5 +263,91 @@
     "production database mutation",
     "security waiver",
     "Desktop build before actual exact successor admission"
-  ]
+  ],
+  "freezeRecord": {
+    "schemaVersion": 1,
+    "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+    "status": "FROZEN_EXACT_INTERNAL_TEST_BUILD_SOURCE",
+    "frozenAt": "2026-12-01T08:25:58Z",
+    "founderPayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
+    "foundationRecordPayloadSha256": "a67ff7fe00238e62a72282a4279c4726871db11d2cd5eb26739378e5e3a23464",
+    "productSource": "fc1264a52d23467f3c88066517f1972f653c69ee",
+    "nativeSourceBinding": "23c61fa5bd8167c150bc96a6c140c9f338e58f52",
+    "admissionCandidate": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+    "actualBuildSource": "e24dca9a7e8befbeeeea6ebda75955530709ee1e",
+    "actualBuildSourceTree": "76a24cd0b6dbe09e4148a28f3e6b19da88eb5dd7",
+    "trustedRegistrationMain": "e5bab6484f95fff76d6714d61c2c573c178a20dd",
+    "realPolicyResult": "PASS",
+    "realPolicyStdoutSha256": "208f78e2ebbfe8611c5f619b0d836bd3fc835ed3ae13f9c089cd68510887eb81",
+    "sourceClean": true,
+    "frozenBoundaryGroups": [
+      {
+        "label": "06A Cloud Activation Contract",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "ActivationRuntime",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "CredentialStore",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "main startup gate",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "WindowManager",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Runtime Core",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Provider Contract",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Prisma",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Payment",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Printer",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "Scanner",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      },
+      {
+        "label": "cashier/customer/mobile business",
+        "status": "PASS",
+        "admission": "EXACT_RC7_FROZEN_SUCCESSOR"
+      }
+    ],
+    "addonInstallerSha256": "de8cbd5cd262fda0479ca2c74b5a69d4193d6df15c8f51c85c8e642956495c55",
+    "rawFailureDisposition": "Exact Founder-approved current6PASS/10RAWFAIL/1SKIP; no reclassification or old approval inheritance",
+    "buildMode": "INTERNAL TEST ONLY / unsigned / win32-x64",
+    "desktopInstallerBuilt": false,
+    "notFieldVerified": true,
+    "notClosed": true
+  },
+  "receiptStateMeaning": "This updates only the actual evidence receipt after registered real policy PASS. Native build-source e24dca retains its registration-time receipt snapshot; no product/admission source code is changed by this truthful governance record."
 }
