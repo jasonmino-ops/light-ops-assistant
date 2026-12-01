@@ -139,6 +139,7 @@ function validRecord(r,at=Date.now()){
  same(Object.keys(r),['schemaVersion','taskId','status','baseMain','baseTree','production','product','productTree','productPathsSha256','productBeforeSha256','governancePathsSha256','preparatoryAuthorizationSha256','integrationManifestSha256','authorization','review','migrationCount','fieldVerified','releaseAuthority','admission','productHasRuntimeChange','successorRegistrationHasRuntimeChange','closed'])
 }
 function readTabletOrderSuccessor(root){
+ if(existsSync(resolve(root,'docs/freezes/ES-TABLET-ORDER-01-RELEASE-BASELINE-SUCCESSOR.json')))return require('./es-tablet-order-01-release-baseline-successor.cjs').readReleaseBaselineSuccessor(root)
  if(Object.keys(process.env).some(k=>/^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|NAMESPACE|GRAFT_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|CONFIG(?:_|$)|REPLACE_REF_BASE|SHALLOW_FILE)/.test(k)))return null
  try{
   assert.equal(resolve(root,SELF),__filename)

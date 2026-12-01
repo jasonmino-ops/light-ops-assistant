@@ -23,9 +23,12 @@ test('security headers are scoped and allow only formal image origins, not arbit
     assert.doesNotMatch(config, /img-src[^;]*https:;|Access-Control-Allow-Origin/);
 });
 test('old test entries are preserved verbatim as objects and new tests are accurately registered', () => {
-    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 110], ['scripts/test/manifests/root-integration-tests.json', 30]] as const) {
+    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 110], ['scripts/test/manifests/root-integration-tests.json', 31]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
         assert.deepEqual(next.tests.slice(0, old.tests.length), old.tests);
+        // New signed release-baseline successor accepts exactly the current31 manifest; no entries removed or weakened.
+        const accepted = JSON.parse(execFileSync('git', ['show', `054b00b75c9776febf029f3026697a0938ed53d7:${p}`], { encoding: 'utf8' }));
+        assert.deepEqual(next, accepted);
         assert.equal(next.expectedCount, count);
         assert.equal(next.tests.length, count);
         assert.equal(new Set(next.tests.map((x: {
