@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -30,7 +32,7 @@ export default function CustomerBottomNav({
   ]
 
   return (
-    <nav style={s.nav} aria-label="customer bottom nav" data-customer-bottom-nav="true">
+    <nav className={responsive.navigation} style={s.nav} aria-label="customer bottom nav" data-customer-bottom-nav="true">
       {tabs.map((t) => {
         const inner = (
           <>

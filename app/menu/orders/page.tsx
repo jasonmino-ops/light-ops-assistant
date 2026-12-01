@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import { useState, useEffect } from 'react'
 import { useDocumentLang } from '@/app/components/useDocumentLang'
 
@@ -432,7 +434,7 @@ export default function MyOrdersPage() {
 
   // ── 正常态 ────────────────────────────────────────────────────────────────
   return (
-    <main style={s.page}>
+    <main className={responsive.customerPage} style={s.page}>
 
       {/* ── 顶部 banner ── */}
       <div style={s.banner}>
@@ -460,7 +462,7 @@ export default function MyOrdersPage() {
       </div>
 
       {/* ── 订单列表 ── */}
-      <div style={s.listWrap}>
+      <div className={responsive.cardGrid} style={s.listWrap}>
         {orders.length === 0 ? (
           <div style={s.emptyWrap}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
