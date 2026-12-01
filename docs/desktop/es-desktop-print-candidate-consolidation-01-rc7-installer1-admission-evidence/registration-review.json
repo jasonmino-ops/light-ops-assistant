@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "status": "PASS",
+  "role": "Independent read-only exact six-path registration review",
+  "signedPayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
+  "candidate": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+  "paths": [
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-approval.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-build-inputs.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/founder-signature.md",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/source-acceptance.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/registration-review.json"
+  ],
+  "scope": "Three exact new Foundation records plus actual Founder signature/source acceptance/registration review receipts only. No product code, workflow, old policy or old record changes.",
+  "approvalTransformation": [
+    "status ACTIVE from actual Founder signature",
+    "formalApproval actual source reference/candidate/receipt time",
+    "truthful statement update"
+  ],
+  "recordAndInputsByteExact": true,
+  "sourceEvidenceReused": "Existing valid exact product, new policy and RAW reviews remain valid; no product re-review",
+  "lineage": "CONTENT_SUBSET_PASS_STRICT_ANCESTRY_NO",
+  "noFreezeBeforeRealPolicyPass": true,
+  "reviewer": "/root/installer1_desktop_admission_review",
+  "verdict": "Exact six-path registration PASS. Signed outer/inner payloads and6candidate/33current/17prior evidence hashes match; raw Founder message preserved verbatim; only approved3approval fields changed; no historical/product/workflow modifications or premature freeze/build.",
+  "reviewedNonReviewFileSha256": {
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation.json": "d968f0216f1b13249091bbf24fd60164a7a58d50bc8856f761870e46eca61bad",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-approval.json": "4a43acee964fe09107cbbab1666ad9cb28a9052bddc1faabfc69042e1cb7a4c7",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-foundation-build-inputs.json": "3b0c3abb9cfa874916b6a28edbfd0911464b9a56f94985bbf0fe92f2fc3e1566",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/founder-signature.md": "e5dda37ec7f3390f9a842d703e76b4bc7f337eecf076438ddd2e6a49109977f4",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/source-acceptance.json": "164720337c86e73c6220f87792aca296e1d374f2d3b29eeaa0fa0176fff5c3ce"
+  },
+  "reviewerDeclaration": "Read-only; no edits, tests, build, commit or external actions. No build/FIELD/Closure approval produced.",
+  "selfHashExcluded": true
+}

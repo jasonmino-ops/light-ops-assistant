@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "version": "0.3.0-rc.7",
+  "status": "ACTIVE",
+  "payloadSha256": "a67ff7fe00238e62a72282a4279c4726871db11d2cd5eb26739378e5e3a23464",
+  "frozenSnapshotSha256": "80a5000bbd6d229d6d878404615ecd241cfc09ad6b63d2202087f19b02eedb4a",
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "signedAt": "2026-12-01T08:18:17Z",
+    "signedAtMeaning": "Actual approval receipt/registration time; original platform message timestamp unavailable",
+    "candidateCommit": "d9dc1ae07a259c22b2e0010d2c2c7bdb6abf5687",
+    "sourceReference": "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer1-admission-evidence/founder-signature.md#founder-original-message; current task Founder personal signature; messageSha256=e0ab4a0b69d08b4778880c8744adae6f0597b0961b5358b08d54e2f868f86aea",
+    "governancePayloadSha256": "02876c49fc0760fd0d219cafddf731022c8a66ece98086596da3c15ac952f297",
+    "sourceMessageSha256": "e0ab4a0b69d08b4778880c8744adae6f0597b0961b5358b08d54e2f868f86aea"
+  },
+  "statement": "Founder personally signed the exact Desktop installer.1 successor and enumerated current RAW disposition. Actual trusted registration/readback and real policy PASS remain prerequisites to freeze/build; no Desktop installer built at registration."
+}
