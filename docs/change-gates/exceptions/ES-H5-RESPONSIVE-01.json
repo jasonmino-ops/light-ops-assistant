@@ -6,7 +6,7 @@
   "baseOriginMainSha": "a6ab68793c390cafd27baf60eab7f76bd4b1092e",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/menu/page.tsx",
     "app/menu/orders/page.tsx"
@@ -26,7 +26,7 @@
       "featureBranch": "codex/es-h5-responsive-01-release-candidate",
       "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
       "baseOriginMainSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "approvedBy": "Founder",
       "createdAt": "2026-12-01T09:34:25Z",
       "approvedAt": "2026-12-01T09:34:25Z",
@@ -39,7 +39,11 @@
         "app/menu/page.tsx": "0da7bdc798c3e44e3d98e454824df3b18eb97716ba9ab55502c2ad75429aa8d0",
         "app/menu/orders/page.tsx": "a3be9cb857cccc257e97d6dc09dbba9655b036bc6a9c1fbbb604172c5de83804"
       },
-      "reason": "ONLY after actual Founder exact payload signature and trusted-main registration: single source c276d50bcb9eb5fece6f351e345c6774dc691b50; exact inactive projection4588836628b5a30f509da6fae9564549a3845649/tree9e3ab26ac75017d5296595e62bda8ad3e71e8a51 basede0b8db62c117e11553117905c91d2e754102a84b. No tablet/migration/global/core/controller blanket permission. Temporary trusted task exception metadata may be copied only to run original Guard on exact release branch and removed before clean candidate/ref publication. Close after authorized preparation with actual source feature main-merge reference; expiry2026-12-08T16:59:59Z. Not deployment or release-branch advancement."
+      "reason": "ONLY after actual Founder exact payload signature and trusted-main registration: single source c276d50bcb9eb5fece6f351e345c6774dc691b50; exact inactive projection4588836628b5a30f509da6fae9564549a3845649/tree9e3ab26ac75017d5296595e62bda8ad3e71e8a51 basede0b8db62c117e11553117905c91d2e754102a84b. No tablet/migration/global/core/controller blanket permission. Temporary trusted task exception metadata may be copied only to run original Guard on exact release branch and removed before clean candidate/ref publication. Close after authorized preparation with actual source feature main-merge reference; expiry2026-12-08T16:59:59Z. Not deployment or release-branch advancement.",
+      "closedAt": "2026-12-01T09:45:52Z",
+      "featureMergeCommitSha": "9eff4c31f1760728c2f17177d10f9c6ef8749ccc"
     }
-  ]
+  ],
+  "closedAt": "2026-12-01T09:45:52Z",
+  "featureMergeCommitSha": "9eff4c31f1760728c2f17177d10f9c6ef8749ccc"
 }
