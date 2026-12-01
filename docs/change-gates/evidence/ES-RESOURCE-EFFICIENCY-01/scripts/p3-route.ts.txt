@@ -1,0 +1,54 @@
+// Route-level P3 check: POST /api/pos/session/update (KHQR + static image) then GET /api/pos/session/current.
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { Client } from 'pg'
+const [label, repoRoot] = process.argv.slice(2)
+const r = (p: string) => path.join(repoRoot, p)
+const admin = new Client({ connectionString: 'postgresql://postgres@127.0.0.1:55432/light_ops_test' })
+async function lsn() { return (await admin.query('select pg_current_wal_lsn() as l')).rows[0].l as string }
+async function walDiff(a: string, b: string) { return Number((await admin.query('select pg_wal_lsn_diff($1,$2) as d', [b, a])).rows[0].d) }
+async function main() {
+  await admin.connect()
+  const { prisma } = await import(r('lib/prisma.ts'))
+  const { NextRequest } = await import('next/server')
+  const { POST } = await import(r('app/api/pos/session/update/route.ts'))
+  const { GET } = await import(r('app/api/pos/session/current/route.ts'))
+  const sfx = crypto.randomBytes(4).toString('hex')
+  const tenant = await prisma.tenant.create({ data: { name: `p3-${sfx}` } })
+  const store = await prisma.store.create({ data: { tenantId: tenant.id, code: `P${sfx}`, name: 'P3 Store' } })
+  const image = 'data:image/png;base64,' + crypto.randomBytes(90_000).toString('base64')
+  await prisma.merchantPaymentConfig.create({ data: { tenantId: tenant.id, storeId: null, isDefault: true, khqrImageUrl: image } })
+  const headers = { 'content-type': 'application/json', 'x-tenant-id': tenant.id, 'x-user-id': 'u-measure', 'x-store-id': store.id, 'x-role': 'STAFF' }
+  const items = [{ productId: 'p1', name: 'Tea', price: 1.5, qty: 2, lineAmount: 3 }]
+  const post = (body: object) => POST(new NextRequest('http://localhost/api/pos/session/update', { method: 'POST', headers, body: JSON.stringify(body) }))
+  const out: Record<string, unknown> = { label }
+  // 1) KHQR awaiting payment, phone sends the same static image (what /api/sales returns)
+  const n = 10
+  const a = await lsn()
+  for (let i = 0; i < n; i++) {
+    const res = await post({ items: [{ ...items[0], qty: 2 + i }], status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', paymentStatus: 'PENDING', khqrPayload: null, khqrImageUrl: image })
+    if (res.status !== 200) throw new Error(`update ${res.status} ${await res.text()}`)
+  }
+  const b = await lsn()
+  const stored = await prisma.posSession.findUnique({ where: { tenantId_storeId: { tenantId: tenant.id, storeId: store.id } } })
+  const cur = await (await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}`))).json()
+  out.khqrSameAsStatic = {
+    upserts: n, walBytesPerUpsert: Math.round(await walDiff(a, b) / n),
+    storedImageBytes: stored?.khqrImageUrl?.length ?? 0,
+    currentSessionKhqrImageEqualsStatic: cur.session?.khqrImageUrl === image,
+    currentStoreKhqrEqualsStatic: cur.storeKhqrImageUrl === image,
+  }
+  // 2) KHQR with an image that differs from the store static code -> stored as before
+  const other = 'data:image/png;base64,' + crypto.randomBytes(1000).toString('base64')
+  await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', paymentStatus: 'PENDING', khqrImageUrl: other })
+  const stored2 = await prisma.posSession.findUnique({ where: { tenantId_storeId: { tenantId: tenant.id, storeId: store.id } } })
+  const cur2 = await (await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}`))).json()
+  out.khqrDifferentImage = { storedUnchanged: stored2?.khqrImageUrl === other, currentReturnsSessionImage: cur2.session?.khqrImageUrl === other }
+  // 3) switch back to CASH -> no session KHQR image
+  await post({ items, status: 'AWAITING_PAYMENT', paymentMethod: 'CASH', paymentStatus: 'PENDING' })
+  const cur3 = await (await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}`))).json()
+  out.cashClearsSessionKhqr = cur3.session?.khqrImageUrl === null && cur3.storeKhqrImageUrl === image
+  console.log(JSON.stringify(out, null, 2))
+  await prisma.$disconnect(); await admin.end()
+}
+main().catch((e) => { console.error(e); process.exit(1) })

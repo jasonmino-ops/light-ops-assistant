@@ -12,6 +12,8 @@ import {
   type DesktopSubscriptionAccess,
 } from './subscription-access'
 
+export const HEARTBEAT_WRITE_INTERVAL_MS = 60_000
+
 export type DesktopDeviceContext = {
   tenantId: string
   storeId: string
@@ -187,10 +189,22 @@ export async function getDesktopDeviceContext(
 
   if (options.updateLastSeen) {
     const now = new Date()
-    await prisma.desktopDevice.update({
-      where: { id: device.id },
-      data: { tokenLastUsedAt: now, lastSeenAt: now },
-    })
+    // ES-RESOURCE-EFFICIENCY-01：上面的撤销 / 过期 / 租户 / 门店 / 订阅校验每次请求照常执行；
+    // 仅把活跃时间写入节流为每台设备每 HEARTBEAT_WRITE_INTERVAL_MS 至多一次（展示与审计精度）。
+    const lastSeenMs = device.lastSeenAt?.getTime() ?? null
+    if (lastSeenMs === null || lastSeenMs > now.getTime() || now.getTime() - lastSeenMs >= HEARTBEAT_WRITE_INTERVAL_MS) {
+      await prisma.desktopDevice.updateMany({
+        where: {
+          id: device.id,
+          OR: [
+            { lastSeenAt: null },
+            { lastSeenAt: { lte: new Date(now.getTime() - HEARTBEAT_WRITE_INTERVAL_MS) } },
+            { lastSeenAt: { gt: now } },
+          ],
+        },
+        data: { tokenLastUsedAt: now, lastSeenAt: now },
+      })
+    }
     serializedDevice.tokenLastUsedAt = now.toISOString()
     serializedDevice.lastSeenAt = now.toISOString()
   }

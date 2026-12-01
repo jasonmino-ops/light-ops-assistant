@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "taskId": "ES-RESOURCE-EFFICIENCY-01",
+  "featureBranch": "codex/es-resource-efficiency-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "e8b1580e140ab92c0b8776615aa92f85e6c33fad",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/desktop/display/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/display/page.tsx": "05561e390aab12c3884ad3d3bf53ebfa8052a3e3b60e8cc3a5a54bde6fe47f94"
+  },
+  "reason": "Customer display caches the store static KHQR image by version (khqrV handshake) so /api/pos/session/current stops resending the inline image on every 800 ms poll. No other display behaviour changes.",
+  "prohibitedChanges": [
+    "Any other display logic, layout, realtime or order/payment state handling",
+    "Production data or checkout",
+    "Database schema or migration",
+    "Feature merge to main",
+    "Preview or Production deployment",
+    "Release branch changes"
+  ],
+  "closeAfter": "FEATURE_MERGE",
+  "createdAt": "2026-12-01T18:08:54Z",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-01T18:08:54Z",
+  "approvalSource": {
+    "source": "Founder explicit authorization in the ES-RESOURCE-EFFICIENCY-01 task message",
+    "statement": "同意 app/desktop/display/page.tsx 在本任务资源效率优化范围内的有限修改例外，按既有治理登记，不扩大授权范围。",
+    "scopeStatement": "Only app/desktop/display/page.tsx at the exact digest above, limited to the static KHQR version cache. No main merge, deploy or migration is authorized by this record.",
+    "approvedAtMeaning": "Registration time for the explicit authorization already received."
+  }
+}

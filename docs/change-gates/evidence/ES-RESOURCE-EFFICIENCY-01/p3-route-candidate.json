@@ -1,0 +1,15 @@
+{
+  "label": "CANDIDATE",
+  "khqrSameAsStatic": {
+    "upserts": 10,
+    "walBytesPerUpsert": 587,
+    "storedImageBytes": 0,
+    "currentSessionKhqrImageEqualsStatic": true,
+    "currentStoreKhqrEqualsStatic": true
+  },
+  "khqrDifferentImage": {
+    "storedUnchanged": true,
+    "currentReturnsSessionImage": true
+  },
+  "cashClearsSessionKhqr": true
+}

@@ -122,17 +122,43 @@ export async function GET(req: NextRequest) {
       : row?.status ?? null
   // 门店静态 KHQR 与订单级二维码严格分离。顾客屏无论在空闲、现金或
   // KHQR 收款状态下都需要同一门店收款码，因此必须在活跃订单的早期返回前读取。
-  const khqrConfig = await import('@/lib/merchant-config').then((mod) => mod.findKhqrConfig(store.tenantId, store.id))
+  // ES-RESOURCE-EFFICIENCY-01：客户端带回 khqrV 且与当前版本一致时不再重复返回大图；
+  // 不带参数的旧客户端行为不变。
+  const knownKhqrVersion = req.nextUrl.searchParams.get('khqrV')?.trim() || null
+  // KHQR 会话未保存图片副本时（见 /api/pos/session/update），session.khqrImageUrl 回退为门店静态码，需读完整配置。
+  const needsStoreImageForSession = Boolean(row
+    && row.paymentMethod === 'KHQR'
+    && !cleanDisplayImageUrl(row.khqrImageUrl))
+  const merchantConfig = await import('@/lib/merchant-config')
+  let khqrConfig: Awaited<ReturnType<typeof merchantConfig.findKhqrConfig>> = null
+  let currentKhqrVersion: string | null
+  if (knownKhqrVersion && !needsStoreImageForSession) {
+    currentKhqrVersion = await merchantConfig.findKhqrConfigVersion(store.tenantId, store.id)
+  } else {
+    khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
+    currentKhqrVersion = khqrConfig ? merchantConfig.khqrConfigVersion(khqrConfig) : null
+  }
+  let staticKhqrFields: Record<string, string | boolean | null>
+  if (knownKhqrVersion && currentKhqrVersion === knownKhqrVersion) {
+    staticKhqrFields = { storeKhqrVersion: currentKhqrVersion, storeKhqrImageUnchanged: true }
+  } else {
+    if (!khqrConfig) khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
+    staticKhqrFields = {
+      storeKhqrImageUrl: cleanDisplayImageUrl(khqrConfig?.khqrImageUrl),
+      storeKhqrVersion: khqrConfig ? merchantConfig.khqrConfigVersion(khqrConfig) : null,
+    }
+  }
+  // 仅在 needsStoreImageForSession 或版本变化时已读取完整配置；其余情况下不会被使用。
   const storeKhqrImageUrl = cleanDisplayImageUrl(khqrConfig?.khqrImageUrl)
 
   if (row && hasActiveItems) {
     const sessionKhqrImageUrl = cleanDisplayImageUrl(row.khqrImageUrl)
-    const khqrImageUrl = row.paymentMethod === 'KHQR' ? sessionKhqrImageUrl : null
+    const khqrImageUrl = row.paymentMethod === 'KHQR' ? (sessionKhqrImageUrl ?? storeKhqrImageUrl) : null
     return json({
       storeCode: store.code,
       storeName: store.name,
       storeBannerUrl: cleanDisplayImageUrl(store.bannerUrl),
-      storeKhqrImageUrl,
+      ...staticKhqrFields,
       displayProducts: [],
       serverNow: now.toISOString(),
       session: {
@@ -257,7 +283,7 @@ export async function GET(req: NextRequest) {
     storeCode: store.code,
     storeName: store.name,
     storeBannerUrl: cleanDisplayImageUrl(store.bannerUrl),
-    storeKhqrImageUrl,
+    ...staticKhqrFields,
     displayProducts,
     serverNow: now.toISOString(),
     session: row ? {

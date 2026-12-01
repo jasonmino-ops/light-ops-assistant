@@ -1,0 +1,41 @@
+{
+  "label": "BASELINE_origin_main_e8b1580",
+  "polls": 200,
+  "imageBytes": 120563,
+  "p1_IDLE": {
+    "responseBytesPerPoll": 120736,
+    "dbToAppBytesPerPoll": 122378,
+    "appToDbBytesPerPoll": 3343,
+    "pollsCarryingImage": 200
+  },
+  "p1_ACTIVE_CASH": {
+    "responseBytesPerPoll": 121102,
+    "dbToAppBytesPerPoll": 122606,
+    "appToDbBytesPerPoll": 3343,
+    "pollsCarryingImage": 200
+  },
+  "p1_configChangeNextPoll": {
+    "returnsNewImage": true,
+    "unchangedFlag": false
+  },
+  "p2_heartbeat": {
+    "requests": 200,
+    "authorized": 200,
+    "rowUpdates": 200,
+    "walBytes": 56264,
+    "lastSeenRecorded": true,
+    "revokedNextRequest": "DESKTOP_DEVICE_REVOKED"
+  },
+  "p3_wal_DRAFT": {
+    "upserts": 20,
+    "walBytesPerUpsert": 440
+  },
+  "p3_wal_KHQR_WITH_STATIC_IMAGE_COPY": {
+    "upserts": 20,
+    "walBytesPerUpsert": 133020
+  },
+  "p3_wal_KHQR_WITHOUT_IMAGE_COPY": {
+    "upserts": 20,
+    "walBytesPerUpsert": 594
+  }
+}

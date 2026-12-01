@@ -1,0 +1,137 @@
+// ES-RESOURCE-EFFICIENCY-01 local measurement. Usage: tsx measure.ts <label> <repoRoot> <counterFile>
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { Client } from 'pg'
+
+const [label, repoRoot, counterFile] = process.argv.slice(2)
+const r = (p: string) => path.join(repoRoot, p)
+const POLLS = 200
+const HEARTBEATS = 200
+const IMAGE_BYTES = 120_563 // audit: average inline KHQR data URL length
+
+const admin = new Client({ connectionString: 'postgresql://postgres@127.0.0.1:55432/light_ops_test' })
+const counters = () => JSON.parse(fs.readFileSync(counterFile, 'utf8')) as { toClient: number; toServer: number }
+const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms))
+async function settled() { await sleep(120); return counters() }
+async function lsn() { return (await admin.query('select pg_current_wal_lsn() as l')).rows[0].l as string }
+async function walDiff(a: string, b: string) { return Number((await admin.query('select pg_wal_lsn_diff($1,$2) as d', [b, a])).rows[0].d) }
+async function updStat(rel: string) {
+  const r = await admin.query('select n from measure_update_counter where rel=$1', [rel])
+  return Number(r.rows[0]?.n ?? 0)
+}
+
+function fakeImage() {
+  const raw = crypto.randomBytes(Math.ceil(IMAGE_BYTES * 3 / 4))
+  return ('data:image/png;base64,' + raw.toString('base64')).slice(0, IMAGE_BYTES)
+}
+
+async function main() {
+  await admin.connect()
+  const { prisma } = await import(r('lib/prisma.ts'))
+  const { NextRequest } = await import('next/server')
+  const { GET } = await import(r('app/api/pos/session/current/route.ts'))
+  const auth = await import(r('lib/desktop-activation/auth.ts'))
+  const cryptoLib = await import(r('lib/desktop-activation/crypto.ts'))
+
+  const suffix = crypto.randomBytes(4).toString('hex')
+  const tenant = await prisma.tenant.create({ data: { name: `m-${suffix}` } })
+  const store = await prisma.store.create({ data: { tenantId: tenant.id, code: `M${suffix}`, name: 'Measure Store' } })
+  await prisma.merchantPaymentConfig.create({ data: { tenantId: tenant.id, storeId: null, isDefault: true, khqrEnabled: true, isActive: true, khqrImageUrl: fakeImage() } })
+
+  const result: Record<string, unknown> = { label, polls: POLLS, imageBytes: IMAGE_BYTES }
+
+  // ---- P1: customer display polling, idle and active-CASH states ----
+  for (const state of ['IDLE', 'ACTIVE_CASH'] as const) {
+    if (state === 'ACTIVE_CASH') {
+      await prisma.posSession.upsert({
+        where: { tenantId_storeId: { tenantId: tenant.id, storeId: store.id } },
+        create: { tenantId: tenant.id, storeId: store.id, storeCode: store.code, status: 'AWAITING_PAYMENT', paymentMethod: 'CASH',
+          itemsJson: JSON.stringify([{ productId: 'p1', name: 'Tea', spec: null, price: 1.5, qty: 2, lineAmount: 3, imageUrl: null }]), totalAmount: 3, itemCount: 2 },
+        update: {},
+      })
+    }
+    // warm-up request (first display load) so steady-state is measured
+    let version: string | null = null
+    {
+      const res = await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}`))
+      const body = await res.json()
+      version = body.storeKhqrVersion ?? null
+      if (!body.storeKhqrImageUrl || body.storeKhqrImageUrl.length < 100000) throw new Error(`${state}: first load must carry full static KHQR: ${res.status} ${JSON.stringify(body).slice(0,300)}`)
+    }
+    const before = await settled()
+    let responseBytes = 0, imageResponses = 0
+    for (let i = 0; i < POLLS; i++) {
+      // candidate display sends khqrV; baseline display has no such parameter (server ignores unknown params)
+      const url = `http://localhost/api/pos/session/current?storeCode=${store.code}${version ? `&khqrV=${encodeURIComponent(version)}` : ''}`
+      const res = await GET(new NextRequest(url))
+      const text = await res.text()
+      responseBytes += Buffer.byteLength(text)
+      const body = JSON.parse(text)
+      if (typeof body.storeKhqrImageUrl === 'string' && body.storeKhqrImageUrl.length > 1000) imageResponses++
+    }
+    const after = await settled()
+    result[`p1_${state}`] = {
+      responseBytesPerPoll: Math.round(responseBytes / POLLS),
+      dbToAppBytesPerPoll: Math.round((after.toClient - before.toClient) / POLLS),
+      appToDbBytesPerPoll: Math.round((after.toServer - before.toServer) / POLLS),
+      pollsCarryingImage: imageResponses,
+    }
+  }
+
+  // ---- P1 freshness: config change must be picked up on the very next poll ----
+  {
+    const res0 = await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}`))
+    const v0 = (await res0.json()).storeKhqrVersion ?? null
+    const newImage = fakeImage()
+    await sleep(5)
+    await prisma.merchantPaymentConfig.updateMany({ where: { tenantId: tenant.id }, data: { khqrImageUrl: newImage } })
+    const res1 = await GET(new NextRequest(`http://localhost/api/pos/session/current?storeCode=${store.code}${v0 ? `&khqrV=${encodeURIComponent(v0)}` : ''}`))
+    const b1 = await res1.json()
+    result.p1_configChangeNextPoll = { returnsNewImage: b1.storeKhqrImageUrl === newImage, unchangedFlag: b1.storeKhqrImageUnchanged ?? false }
+  }
+
+  // ---- P2: desktop device heartbeat writes ----
+  const tok = cryptoLib.createDesktopDeviceToken(new Date())
+  const device = await prisma.desktopDevice.create({ data: {
+    tenantId: tenant.id, storeId: store.id, installationIdHash: `inst-${suffix}`, tokenHash: tok.tokenHash,
+    tokenHashVersion: tok.tokenHashVersion, tokenIssuedAt: tok.tokenIssuedAt, tokenExpiresAt: tok.tokenExpiresAt } })
+  const req = () => new NextRequest('http://localhost/api/desktop/device/status', { headers: { authorization: `Bearer ${tok.token}` } })
+  const u0 = await updStat('DesktopDevice'); const l0 = await lsn()
+  let okCount = 0
+  for (let i = 0; i < HEARTBEATS; i++) { const a = await auth.getDesktopDeviceContext(req(), { updateLastSeen: true }); if (a.ok) okCount++ }
+  const l1 = await lsn(); const u1 = await updStat('DesktopDevice')
+  const row = await prisma.desktopDevice.findUnique({ where: { id: device.id } })
+  // revocation must be honoured on the very next request even inside the throttle window
+  await prisma.desktopDevice.update({ where: { id: device.id }, data: { status: 'REVOKED', revokedAt: new Date() } })
+  const afterRevoke = await auth.getDesktopDeviceContext(req(), { updateLastSeen: true })
+  result.p2_heartbeat = {
+    requests: HEARTBEATS, authorized: okCount, rowUpdates: u1 - u0, walBytes: await walDiff(l0, l1),
+    lastSeenRecorded: row?.lastSeenAt != null, revokedNextRequest: afterRevoke.ok ? 'ALLOWED' : afterRevoke.error,
+  }
+
+  // ---- P3 decision input: WAL per PosSession upsert, DRAFT vs AWAITING_PAYMENT KHQR with static image ----
+  const items = JSON.stringify([{ productId: 'p1', name: 'Tea', spec: null, imageUrl: null, price: 1.5, qty: 2, lineAmount: 3 }])
+  const image = fakeImage()
+  for (const [name, data] of [
+    ['DRAFT', { status: 'DRAFT', paymentMethod: null, khqrImageUrl: null }],
+    ['KHQR_WITH_STATIC_IMAGE_COPY', { status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', khqrImageUrl: image }],
+    ['KHQR_WITHOUT_IMAGE_COPY', { status: 'AWAITING_PAYMENT', paymentMethod: 'KHQR', khqrImageUrl: null }],
+  ] as const) {
+    const n = 20
+    const a = await lsn()
+    for (let i = 0; i < n; i++) {
+      await prisma.posSession.upsert({
+        where: { tenantId_storeId: { tenantId: tenant.id, storeId: store.id } },
+        create: { tenantId: tenant.id, storeId: store.id, storeCode: store.code, ...data, itemsJson: items, totalAmount: 3, itemCount: 2 },
+        update: { ...data, paymentStatus: 'PENDING', itemsJson: items, totalAmount: 3 + i / 100, itemCount: 2, orderNo: null, message: null, completedAt: null },
+      })
+    }
+    const b = await lsn()
+    result[`p3_wal_${name}`] = { upserts: n, walBytesPerUpsert: Math.round((await walDiff(a, b)) / n) }
+  }
+
+  console.log(JSON.stringify(result, null, 2))
+  await prisma.$disconnect(); await admin.end()
+}
+main().catch((e) => { console.error(e); process.exit(1) })

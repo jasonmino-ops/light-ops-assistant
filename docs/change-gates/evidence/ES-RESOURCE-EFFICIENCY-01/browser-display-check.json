@@ -1,0 +1,13 @@
+{
+  "page": "/desktop/display (next dev, local isolated PostgreSQL, synthetic store)",
+  "method": "Resource Timing API decodedBodySize/encodedBodySize of /api/pos/session/current",
+  "idle_first_poll_bytes": 120246,
+  "idle_steady_poll_bytes": 232,
+  "idle_steady_polls_sent_khqrV": true,
+  "static_qr_visible": true,
+  "config_change": { "new_image_shown_within_ms": 508, "first_poll_after_change_bytes": 160618, "following_polls_bytes": 232 },
+  "valid_png_rendered_naturalWidth": 200,
+  "khqr_awaiting_payment_poll_bytes": 160995,
+  "khqr_awaiting_payment_note": "one copy (frozen session.khqrImageUrl field); storeKhqrImageUnchanged=true; baseline returns two copies",
+  "panel_amount_rendered": true
+}

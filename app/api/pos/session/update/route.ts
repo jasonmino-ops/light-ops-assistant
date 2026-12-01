@@ -84,7 +84,16 @@ export async function POST(req: NextRequest) {
   const paymentMethod = typeof body.paymentMethod === 'string' && ALLOWED_PAYMENT_METHOD.has(body.paymentMethod) ? body.paymentMethod : null
   const paymentStatus = typeof body.paymentStatus === 'string' && ALLOWED_PAYMENT_STATUS.has(body.paymentStatus) ? body.paymentStatus : null
   const khqrPayload = typeof body.khqrPayload === 'string' && body.khqrPayload ? body.khqrPayload.slice(0, 1024) : null
-  const khqrImageUrl = typeof body.khqrImageUrl === 'string' && body.khqrImageUrl ? body.khqrImageUrl.slice(0, 300000) : null
+  const requestedKhqrImageUrl = typeof body.khqrImageUrl === 'string' && body.khqrImageUrl ? body.khqrImageUrl.slice(0, 300000) : null
+  // ES-RESOURCE-EFFICIENCY-01：手机端回传的 KHQR 图片就是门店当前静态码（/api/sales 返回的同一配置）。
+  // 与当前静态码逐字相同时不再写入第二份大图副本（每次 upsert 约 130KB WAL）；
+  // /api/pos/session/current 对 KHQR 会话回退读取同一静态码，返回内容不变。不同则照旧保存。
+  let khqrImageUrl = requestedKhqrImageUrl
+  if (requestedKhqrImageUrl && paymentMethod === 'KHQR') {
+    const { findKhqrConfig } = await import('@/lib/merchant-config')
+    const storeConfig = await findKhqrConfig(store.tenantId, store.id)
+    if (storeConfig?.khqrImageUrl?.trim() === requestedKhqrImageUrl.trim()) khqrImageUrl = null
+  }
   const message = typeof body.message === 'string' && body.message ? body.message.slice(0, 200) : null
 
   try {

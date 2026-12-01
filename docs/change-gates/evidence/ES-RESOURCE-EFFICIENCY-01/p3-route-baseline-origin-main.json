@@ -1,0 +1,15 @@
+{
+  "label": "BASELINE",
+  "khqrSameAsStatic": {
+    "upserts": 10,
+    "walBytesPerUpsert": 137109,
+    "storedImageBytes": 120022,
+    "currentSessionKhqrImageEqualsStatic": true,
+    "currentStoreKhqrEqualsStatic": true
+  },
+  "khqrDifferentImage": {
+    "storedUnchanged": true,
+    "currentReturnsSessionImage": true
+  },
+  "cashClearsSessionKhqr": true
+}
