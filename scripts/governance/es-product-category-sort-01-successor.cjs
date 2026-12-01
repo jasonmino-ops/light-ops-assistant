@@ -40,6 +40,7 @@ function readCategorySortSuccessor(root) {
   if (['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_NAMESPACE','GIT_GRAFT_FILE'].some(k=>process.env[k])) return null
   try {
     assert.equal(resolve(root,SELF),__filename)
+    if (existsSync(resolve(root, 'docs/freezes/ES-TABLET-ORDER-01-EXACT-SUCCESSOR.json'))) return require('./es-tablet-order-01-successor.cjs').readTabletOrderSuccessor(root)
     const env={PATH:process.env.PATH,GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_NOSYSTEM:'1',GIT_NO_LAZY_FETCH:'1',GIT_NO_REPLACE_OBJECTS:'1',GIT_OPTIONAL_LOCKS:'0',GIT_TERMINAL_PROMPT:'0'}
     const git=(...a)=>execFileSync('git',['--no-replace-objects','-c','core.fsmonitor=false','-c','core.untrackedCache=false',...a],{cwd:root,env,timeout:10000,maxBuffer:256*1024*1024,stdio:['ignore','pipe','pipe']})
     const text=(...a)=>git(...a).toString().trim(),blob=(r,p)=>git('show',r+':'+p)

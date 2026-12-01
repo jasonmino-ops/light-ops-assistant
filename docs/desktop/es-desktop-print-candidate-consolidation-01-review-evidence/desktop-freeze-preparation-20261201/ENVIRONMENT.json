@@ -1,0 +1,8 @@
+{
+  "manualEntryProfile": "existing test helper removes GIT_* orchestration overrides; no signing/builder overrides added or accepted",
+  "discardedVariableNames": [
+    "GIT_PAGER"
+  ],
+  "components": "existing immutable Provider 33 source files/79 artifacts verified against pinned map",
+  "installerBuilt": false
+}

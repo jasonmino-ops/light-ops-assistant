@@ -1,0 +1,219 @@
+{
+  "taskId": "TASK-VERCEL-DEFAULT-SIN1-01",
+  "source": "1929b1a9eb55f6606460a0b8ebd5ef45d0e6742a",
+  "sourceEvidence": "REUSED_FIXED_UNCHANGED_1929",
+  "projection": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "projectionTree": "a1cfd23fd1751efe15dd222647fee09013392458",
+  "productionBase": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "trustedMain": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
+  "checks": {
+    "strictLineage": {
+      "status": "PASS",
+      "mode": "STRICT",
+      "evidence": "../reconciliation/STRICT-LINEAGE.log",
+      "appliesTo": "Opening base Production302; not a claim of STRICT ancestry for deployed selective projection5e"
+    },
+    "core": {
+      "status": "BLOCKED",
+      "exit": 1,
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "rawLogSha256": "88aeb4ef638383d3f917b279bec6cd277cac24dd49956522dbd40dde0d872833",
+      "summarySHA256": "e7c0c48e4724390bf5a1025aaed394377c54be518612bb8b27bcbd2feb4f647a",
+      "sameFourBaseline302Assertions": true,
+      "rawFailRetained": true,
+      "defaultBaselineChanged": false
+    },
+    "typecheck": {
+      "candidate": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "tree": "a1cfd23fd1751efe15dd222647fee09013392458",
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "exit": 0,
+      "databaseAuthBusinessEnv": "ABSENT",
+      "endedAt": "2026-12-01T14:32:09.565551+00:00"
+    },
+    "build": {
+      "candidate": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "tree": "a1cfd23fd1751efe15dd222647fee09013392458",
+      "argv": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "exit": 0,
+      "startedAt": "2026-12-01T14:35:36.911570+00:00",
+      "endedAt": "2026-12-01T14:36:09.514917+00:00",
+      "environment": "EXPLICIT_DUMMY_LOOPBACK_PORT9_DATABASE_AND_DUMMY_AUTH_ONLY_NO_SERVICE_CREDENTIALS",
+      "actualProductionConnection": false,
+      "cleanAfterBuild": true,
+      "generatedTrackedArtifactRestored": [],
+      "logSHA256": "f4bcb07f6c3c39990dc665e69da67b7484794456a8afa32c252868e18967dc3a"
+    },
+    "scope": {
+      "status": "PASS",
+      "taskScopedException": false,
+      "SHA256": "c4d11eda446cb616d5f9bff7d629f3e5390faca52f5bc83a8e816c2428014022"
+    },
+    "strictDeploymentPolicy": {
+      "status": "PASS",
+      "test": "tests/network-release-deployment-policy.test.cjs",
+      "source": "CORE actual result"
+    }
+  },
+  "candidateSchemaGeneratedIndependently": {
+    "status": "PASS",
+    "offlineNpmCiExit": 0,
+    "prismaGenerateExit": 0,
+    "officialPrismaFormatExit": 0,
+    "ownNodeModules": true,
+    "officialFormattedCandidateSchemaEqualsGeneratedSchemaBytes": true,
+    "schemaSHA256": "41a795c2c0757fe56baf630dfc511fec1a651ffe99921dda4c6f4ee85c2f406b",
+    "generatedSchemaSHA256": "e39819f35ed84405aa432455765cde36bc97df431e24efc8807f0f8286b55d4e",
+    "lockSHA256": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33",
+    "initialGenerate": "ENV_BLOCKED_MISSING_DATABASE_URL_PRESERVED_IN_dependency-setup.log",
+    "generateEnvironment": "EXPLICIT_DUMMY_LOOPBACK_PORT9_ONLY_NOT_A_DATABASE",
+    "initialVerifierCorrection": "Prisma formats whitespace and reorders block attributes; direct raw/token comparisons were too strict. Official same-version formatter on TMP copy now proves exact generated schema bytes. No product/schema edits.",
+    "businessSecretsPresent": false,
+    "productionConnection": false
+  },
+  "reconciliationCI": {
+    "run": 46666833516,
+    "head": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
+    "status": "SUCCESS",
+    "includesTemporaryDBIntegration": true,
+    "notCandidate5eCI": true
+  },
+  "candidateCI": "NOT_TRIGGERED_AT_CANDIDATE_PREPARATION; protected App Actions and Production build are separately recorded below, not full candidate CI",
+  "fullIntegrationSuite": {
+    "status": "NOT_RUN",
+    "count": 28,
+    "reason": "No runtime/business bytes change from Production; use prior scoped determination and actual reconciliation CI only within its own SHA; no full integration PASS claim"
+  },
+  "realProductionRegionAndBusinessPaths": "DEPLOYED_SIN1_TECHNICAL_VERIFIED_FIELD_ACCEPTANCE_PENDING",
+  "physicalPaperMs": "UNKNOWN",
+  "fieldVerified": false,
+  "closed": false,
+  "productionDeployAuthorized": true,
+  "appStatusPublished": true,
+  "defaultGuardChanged": false,
+  "sealedEvidenceIndexSHA256": "d3b9c133427e59162a85b5528f7d2de72d8e2e7b908137babdb2ff033ddcdf82",
+  "independentReviewSHA256": "3646fc4c03a1087e49a4d1142466399cf2aaf32fa0663c66fdc61681fb88ed59",
+  "registrationMeaning": "Pre-release tests remain their original RAW outcomes; post-release addendum reports actual execution without declaring FIELD, freeze or closure",
+  "validationPhase": "PRE_RELEASE_TEST_SNAPSHOT_WITH_POST_RELEASE_ADDENDUM",
+  "postReleaseVerification": {
+    "checkedAtUTC": "2026-12-01T15:50:40.562803+00:00",
+    "productionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+    "deploymentId": "dpl_3VZH7UJYjdBbiLsg1biUFxowWAiv",
+    "readyState": "READY",
+    "readyAtUTC": "2026-12-01T15:21:47.998Z",
+    "aliasesPointToAuthorizedDeployment": true,
+    "appAdmission": {
+      "originalStatusId": 60333979278,
+      "workflowRun": "46677076142",
+      "controlSha": "bb5c5bb0a761710e9edfd5d19d08deeff1a77b68",
+      "recordSha256": "d4a1933b82eebcbd3a410c603d97cfc01d7a6975b1f458e8ae5abc73cde4681f",
+      "originalIdCreatorDigestExpiryReadback": true,
+      "installationTokenRevoked": true
+    },
+    "protectedRelease": {
+      "normalFastForward": true,
+      "from": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "to": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "releaseRulesBypassed": false,
+      "controlBranchUsedExistingRepositoryRole5Policy": true,
+      "rulesModified": false
+    },
+    "actualRegion": {
+      "apiAndSSRFunctionOutputs": 641,
+      "uniqueApiAndSSRFunctionGroups": 8,
+      "apiRouteModules": 250,
+      "allApiAndSSRDeployedTo": [
+        "sin1"
+      ],
+      "globalRoutingMiddlewareUnchanged": true,
+      "runtimeMemoryTimeoutUnchanged": true,
+      "proofSHA256": "1b76e297217e91a073ece48871a8f6cb835e389e6d7cffd68fe3430c18ba5f60"
+    },
+    "productionPreservation": {
+      "otherProductionEntriesByteAndModeIdentical": 2310,
+      "currentH5Preserved": true,
+      "databaseOrClientChanges": false
+    },
+    "readOnlyHealth": {
+      "publicHealthHTTP": 200,
+      "databaseCheck": "PASS",
+      "anonymousAuthWarning": "UNCHANGED_EXPECTED",
+      "diamondPublicMenuHTTP": 200,
+      "diamondH5LandingHTTP": 200,
+      "naturalPaidCheckoutObserved": true,
+      "physicalCompletionKnown": false,
+      "naturalRecoveryCronSuccessObserved": true,
+      "print409ExistedBeforeAndAfter": true,
+      "print409Cause": "UNKNOWN",
+      "printBoundaryReadback": "POST_READY_TIMESTAMP_ENVELOPE_WITHOUT_DEPLOYMENT_TRACE_JOIN",
+      "newDeploymentPrintExecutionCorrelation": "UNKNOWN"
+    },
+    "actualNaturalPerformanceEvidenceSHA256": "4a898b5c89a78ffe24601d640d790a6ae43e42e3932fd51d7f26eefd406d783f",
+    "performanceMeaning": "Matched exposure Vercel server metrics only; traffic mix/cold-hot/DB compute not fully isolated; no overall cashier/UI/paper performance completion claim",
+    "unknownOrPending": [
+      "authenticated real-phone refresh/products/records/inventory/reports",
+      "continuous checkout feedback and next-sale unlock",
+      "physical paper timing",
+      "new deployment natural print-task correlation and physical output acceptance",
+      "natural H5 order submission and active payment/Webhook paths",
+      "next daily scheduled jobs not yet due",
+      "comparable complete billing period and current database compute size"
+    ],
+    "disabledShinhan": "REMAINS_DISABLED_AND_FROZEN_NO_SYNTHETIC_TEST",
+    "postReleaseDevelopmentLineage": {
+      "mode": "CONTENT_SUBSET",
+      "status": "PASS",
+      "productionAncestorOfMain": false,
+      "notStrictPass": true,
+      "logSHA256": "604c4e02fc8e5ff6019b470689780faae0844077b38ad8a0d20db68d858212fe"
+    },
+    "rollback": {
+      "authorizedReadyDeployment": "dpl_GqpBZ9dwqd14EDU1szTEzxkwwRcs",
+      "sha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "executed": false
+    },
+    "rawFourFailRetained": true,
+    "defaultBaselineChanged": false,
+    "guardWeakened": false,
+    "fieldVerified": false,
+    "finalFreeze": false,
+    "closed": false,
+    "acceptanceAuthority": "Founder conditional authorization retained; actual FIELD evidence pending; ACK/CROSSED does not prove physical output",
+    "observationMeaning": "Daily cron and full billing are continued observations, not newly invented Founder gates",
+    "finalErrorCheck": {
+      "errorLevelRows": 0,
+      "http5xxRows": 3,
+      "path": "/api/external/inventory-profit/feed",
+      "status": 503,
+      "samePath503RowsOnPrevious302Deployment": 3,
+      "anonymousCurrentResponse": {
+        "ok": false,
+        "error": "FEED_NOT_CONFIGURED"
+      },
+      "assessment": "Existing unconfigured fail-closed feed; does not establish a new migration regression; no rollback trigger confirmed"
+    }
+  }
+}

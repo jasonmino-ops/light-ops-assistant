@@ -1,0 +1,17 @@
+{
+  "verdict": "PASS",
+  "reviewer": "/root/release_gate_review",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "candidate": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "manifestSha256": "07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed",
+  "controllerSha256": {
+    ".github/release-validator/category-sort-normal.json": "07b1672d50dcc0d6f0831ea852264d83d2361da6d6de9756a4644047eb182bed",
+    ".github/release-validator/category-sort-normal.mjs": "a3f94e36fc012b7c66ac612145e0a113c2a92e74fef51b3877b7f20855d6eedc",
+    ".github/release-validator/category-sort-normal.test.mjs": "6c8a92b98ac307e60c2aab00ed5a6a0dbf450ecd749fc173a2c853eeac7caec5",
+    ".github/workflows/selective-release-validator.yml": "dfed41b7a289d1a9c4d808e1da84a098172d28612cadd2c6ce44155b8c839e5d"
+  },
+  "evidence": "Actual independent fresh-context read-only reviewer /root/release_gate_review PASS of the exact four App controller files. Reviewed original signer/publisher full diff: App5590705, installation178077967, admitted public-key fingerprint, exact repository and protected control ref, minimal metadata-read/statuses-write permissions, rule IDs/timestamps, pinned checkout and protected environment, finite75minute window, single POST and original returned status-ID readback, expiry/no-replay all preserved. Actual verifySource and verifyEvidence PASS independently. Product3d plus six exact governance files only; normal ordered parents and exact source tree; targeted22/22 PASS, five unchanged consumer assertions genuinely restored, original17/3 raw failures retained and RESOLVED_BY_EXACT_SUCCESSOR; oldCORE105 and unaffectedIntegration28 explicitly historical reused. No database/runtime change, no Field/Freeze/Closure claim. Actual App issuance, live refs and Production remain executor gates.",
+  "evidenceSha256": "0a965816ef0fb49f05dac14139b29ede5a4d8458cc0578944d57dfc1a41c3da2"
+}

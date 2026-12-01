@@ -1,4 +1,5 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,6 +21,7 @@ vi.mock('../src/main/config', () => ({
 
 const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
 afterEach(() => {
+  vi.useRealTimers()
   Object.defineProperty(process, 'platform', originalPlatform)
   setV3PrintingRuntimeProvider(() => null)
   ipc.handle.mockClear()
@@ -34,9 +36,9 @@ const read = { action: 'read', storeCode } as const
 const queues = { action: 'queues', storeCode } as const
 const test = { action: 'test', storeCode, revision: 4 } as const
 
-function harness() {
+function harness(scope = storeCode) {
   Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' })
-  const complete = vi.fn(async () => undefined)
+  const complete = vi.fn(async (): Promise<void> => undefined)
   const validateExecution = vi.fn(() => ({ ok: true }))
   const controlPlane = {
     current: vi.fn(() => ({ controlPlane: { mode: 'V3_ACTIVE' }, batch })),
@@ -64,12 +66,22 @@ function harness() {
     return { status: 'CROSSED' }
   })
   const runtime = new (V3PrintingRuntime as any)({}, {}, controlPlane, endpoints, outbox, cloud, 60_000,
-    {}, false, undefined, undefined, runTest, storeCode, discover, runTcp, prove) as V3PrintingRuntime
+    {}, false, undefined, undefined, runTest, scope, discover, runTcp, prove) as V3PrintingRuntime
   Object.assign(runtime, { running: true, settingsReady: true, lifecycleGeneration: 1 })
   return { runtime, controlPlane, endpoints, outbox, cloud, discover, runTest, complete, validateExecution, prove, runTcp }
 }
 
 describe('native device printing settings', () => {
+  it('rejects unsupported owner replacement before settings or lifecycle effects on mainline', async () => {
+    const h = harness()
+    expect(await h.runtime.printSettings({ action: 'prepare-replacement', storeCode })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
+    expect(h.endpoints.readSettings).not.toHaveBeenCalled()
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    expect(h.controlPlane.beginExecutionLifecycle).not.toHaveBeenCalled()
+    expect(h.cloud.receive).not.toHaveBeenCalled()
+    expect(h.cloud.report).not.toHaveBeenCalled()
+  })
+
   it('reads the current roles without provisioning, discovery, claims or execution', async () => {
     const h = harness()
     expect(await h.runtime.printSettings(read)).toMatchObject({
@@ -141,6 +153,212 @@ describe('native device printing settings', () => {
   })
 })
 
+function deferred<T = void>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => { resolve = done })
+  return { promise, resolve }
+}
+
+const saveKitchen = { action: 'save', storeCode, revision: 4, role: 'KITCHEN',
+  target: { kind: 'TCP', host: '10.20.30.40', port: 9100 } } as const
+
+describe('shared product settings admission', () => {
+  it('waits existing USB discovery and rejects new discovery while a save owns admission', async () => {
+    const h = harness(), discovery = deferred<typeof usb[]>()
+    h.discover.mockReturnValueOnce(discovery.promise)
+    const finding = h.runtime.printSettings(queues)
+    const save = h.runtime.printSettings(saveKitchen)
+    expect(await h.runtime.printSettings(queues)).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    discovery.resolve([usb])
+    await finding
+    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect(h.discover).toHaveBeenCalledOnce()
+  })
+
+  it.each(['FRONT_TCP', 'FRONT_USB', 'KITCHEN_TCP'] as const)('serializes %s saves and preserves the other role', async (kind) => {
+    const h = harness(), poll = deferred()
+    Object.assign(h.runtime, { pumpPromise: poll.promise })
+    const role = kind.startsWith('FRONT') ? 'FRONT' : 'KITCHEN'
+    const target = kind === 'FRONT_USB' ? { kind: 'USB' as const, queueName: usb.queueName, portName: usb.portName,
+      key: createHash('sha256').update(windowsUsbEndpointKey(usb)).digest('hex') } : saveKitchen.target
+    const save = h.runtime.printSettings({ ...saveKitchen, role, target })
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    poll.resolve()
+    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect(h.endpoints.provision).toHaveBeenCalledWith({ revision: 5, endpoints: role === 'FRONT'
+      ? { FRONT: kind === 'FRONT_USB' ? usb : { host: target.kind === 'TCP' ? target.host : '', port: 9100 }, KITCHEN: kitchen }
+      : { FRONT: usb, KITCHEN: { host: saveKitchen.target.host, port: 9100 } } },
+    expect.objectContaining({ expectedRevision: 4, beforeCommit: expect.any(Function) }))
+  })
+
+  it('reserves before an empty pump drains, prevents new polls, and resumes polling after save', async () => {
+    const h = harness()
+    const receive = deferred<{ ok: true; job: null }>()
+    h.cloud.receive.mockReturnValue(receive.promise)
+    Object.assign(h.runtime, { roleReadiness: { FRONT: true, KITCHEN: false },
+      roleReadinessRefreshAt: Date.now() + 60_000,
+      proveRoleReadiness: vi.fn(async () => ({ endpointKey: '10.0.0.2:9100' })) })
+    const pump = (h.runtime as any).pump()
+    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
+    const save = h.runtime.printSettings(saveKitchen)
+    await (h.runtime as any).pump()
+    expect(h.cloud.receive).toHaveBeenCalledOnce()
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    receive.resolve({ ok: true, job: null })
+    await pump
+    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect((h.runtime as any).settingsPromise).toBeNull()
+    Object.assign(h.runtime, { roleReadiness: { FRONT: true, KITCHEN: false }, roleReadinessRefreshAt: Date.now() + 60_000 })
+    h.cloud.receive.mockResolvedValue({ ok: true, job: null })
+    await (h.runtime as any).pump()
+    expect(h.cloud.receive).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['FRONT', 'KITCHEN'] as const)('waits for an already-started %s execution through lifecycle completion', async (role) => {
+    const h = harness()
+    const crossing = deferred<{ status: 'CROSSED' }>()
+    const completion = deferred()
+    const coordinator = { execute: vi.fn(() => crossing.promise) }
+    h.complete.mockReturnValue(completion.promise)
+    h.cloud.holdLocal.mockResolvedValue('DURABLY_HELD')
+    Object.assign(h.runtime, { coordinator, proveRoleReadiness: vi.fn(async () => ({ endpointKey: '10.0.0.2:9100' })) })
+    const input = { source: 'LOCAL_DESKTOP' as const, role, orderNo: 'SYNTHETIC-ORDER',
+      identity: { printJobId: `synthetic-${role}`, requestHash: 'a'.repeat(64), rendererVersion: 'test', expiresAt: '2099-01-01T00:00:00Z' }, payload: new Uint8Array([1]) }
+    const executing = h.runtime.execute(input)
+    await vi.waitFor(() => expect(coordinator.execute).toHaveBeenCalledOnce())
+    const save = h.runtime.printSettings(saveKitchen)
+    const held = await h.runtime.execute({ ...input, identity: { ...input.identity, printJobId: 'next-job' } })
+    expect(held).toMatchObject({ status: 'HELD' })
+    expect(h.cloud.holdLocal).toHaveBeenCalledWith(expect.objectContaining({ printJobId: 'next-job', role }))
+    crossing.resolve({ status: 'CROSSED' })
+    await vi.waitFor(() => expect(h.complete).toHaveBeenCalledOnce())
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    completion.resolve()
+    await executing
+    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect(coordinator.execute).toHaveBeenCalledOnce()
+  })
+
+  it('rejects simultaneous saves without changing the first request or another merchant', async () => {
+    const a = harness('SHOP-A'), b = harness('SHOP-B')
+    const poll = deferred()
+    Object.assign(a.runtime, { pumpPromise: poll.promise })
+    const requestA = { ...saveKitchen, storeCode: 'SHOP-A' }
+    const first = a.runtime.printSettings(requestA)
+    expect(await a.runtime.printSettings({ ...requestA, role: 'FRONT' })).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
+    expect(await b.runtime.printSettings(requestA)).toEqual({ ok: false, code: 'PRINT_SETTINGS_STORE_MISMATCH' })
+    expect(await b.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B' })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    poll.resolve()
+    expect(await first).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect(a.endpoints.provision).toHaveBeenCalledOnce()
+    expect(b.endpoints.provision).toHaveBeenCalledOnce()
+    expect(await a.runtime.printSettings(requestA)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+  })
+
+  it.each(['owner', 'revision', 'caller'] as const)('rechecks %s after draining without writing stale configuration', async (changed) => {
+    const h = harness(), poll = deferred()
+    Object.assign(h.runtime, { pumpPromise: poll.promise })
+    let authorized = true
+    const save = h.runtime.printSettings(saveKitchen, undefined, () => authorized)
+    if (changed === 'owner') h.validateExecution.mockReturnValue({ ok: false })
+    if (changed === 'revision') h.endpoints.readSettings.mockResolvedValue({ ok: true, revision: 5, endpoints: { FRONT: usb, KITCHEN: kitchen } })
+    if (changed === 'caller') authorized = false
+    poll.resolve()
+    expect(await save).toEqual({ ok: false, code: changed === 'owner' ? 'PRINT_SETTINGS_AUTHORITY_REQUIRED' :
+      changed === 'revision' ? 'ENDPOINT_CONFIG_REVISION_STALE' : 'PRINT_SETTINGS_ACCESS_DENIED' })
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    expect((h.runtime as any).settingsPromise).toBeNull()
+  })
+
+  it('times out waiting without interrupting an old operation or allowing a late save', async () => {
+    vi.useFakeTimers()
+    const h = harness(), poll = deferred()
+    Object.assign(h.runtime, { pumpPromise: poll.promise })
+    const save = h.runtime.printSettings(saveKitchen)
+    await vi.advanceTimersByTimeAsync(30_001)
+    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
+    expect((h.runtime as any).settingsPromise).toBeNull()
+    expect((h.runtime as any).pumpPromise).toBe(poll.promise)
+    poll.resolve()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    Object.assign(h.runtime, { pumpPromise: null })
+    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+  })
+
+  it('keeps a begun commit serialized until its actual completion, then releases after failure', async () => {
+    vi.useFakeTimers()
+    const h = harness(), disk = deferred()
+    h.endpoints.provision.mockImplementationOnce(async (_input, options) => { options.beforeCommit(); await disk.promise; throw new Error('DISK') })
+    const save = h.runtime.printSettings(saveKitchen)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(h.endpoints.provision).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
+    disk.resolve()
+    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_CHANGE_FAILED' })
+    expect((h.runtime as any).settingsPromise).toBeNull()
+    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+  })
+
+  it('cancels a queued save on stop, waits started local work, and starts a new instance without a stale reservation', async () => {
+    const h = harness(), local = deferred()
+    const closed = vi.fn(async () => ({ ok: true }))
+    Object.assign(h.runtime, { ledger: { close: closed }, networkRenderer: { dispose: vi.fn() },
+      executeWithCurrentEndpoints: vi.fn(() => local.promise) })
+    const input = { source: 'LOCAL_DESKTOP' as const, role: 'FRONT' as const,
+      identity: { printJobId: 'synthetic-stop', requestHash: 'a'.repeat(64), rendererVersion: 'test', expiresAt: '2099-01-01T00:00:00Z' }, payload: new Uint8Array([1]) }
+    const execution = h.runtime.execute(input)
+    const save = h.runtime.printSettings(saveKitchen)
+    await Promise.resolve()
+    const stopping = h.runtime.close()
+    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_AUTHORITY_REQUIRED' })
+    expect(closed).not.toHaveBeenCalled()
+    local.resolve()
+    await execution
+    await stopping
+    expect(closed).toHaveBeenCalledOnce()
+    expect(h.endpoints.provision).not.toHaveBeenCalled()
+    expect(await harness().runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+  })
+
+  it('rechecks sender authorization immediately before filesystem commit', async () => {
+    const h = harness()
+    let authorized = true
+    h.endpoints.provision.mockImplementationOnce(async (_input, options) => { authorized = false; options.beforeCommit() })
+    expect(await h.runtime.printSettings(saveKitchen, undefined, () => authorized)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
+    expect((h.runtime as any).settingsPromise).toBeNull()
+  })
+})
+
+it('keeps successive settings revisions and encrypted documents isolated for two merchant/device bindings', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'eshop-settings-merchants-'))
+  const protector = { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(value),
+    decryptString: (value: Buffer) => value.toString() }
+  const a = harness('SHOP-A'), b = harness('SHOP-B')
+  const endpointA = new LocalEndpointAuthority(join(root, 'A'), { storeId: 'store-A', deviceId: 'device-A' }, protector)
+  const endpointB = new LocalEndpointAuthority(join(root, 'B'), { storeId: 'store-B', deviceId: 'device-B' }, protector)
+  try {
+    await endpointA.provision({ revision: 1, endpoints: { FRONT: usb, KITCHEN: kitchen } })
+    await endpointB.provision({ revision: 1, endpoints: { FRONT: { host: '10.8.0.9', port: 9200 }, KITCHEN: kitchen } })
+    Object.assign(a.runtime, { endpoints: endpointA })
+    Object.assign(b.runtime, { endpoints: endpointB })
+    const originalB = await readFile(join(root, 'B/v3-printing/endpoints.json'))
+    for (const revision of [1, 2, 3]) {
+      expect(await a.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-A', revision })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+      expect(await endpointA.readSettings()).toMatchObject({ revision: revision + 1,
+        endpoints: { FRONT: usb, KITCHEN: { host: saveKitchen.target.host, port: saveKitchen.target.port } } })
+      expect(await readFile(join(root, 'B/v3-printing/endpoints.json'))).toEqual(originalB)
+    }
+    expect(await a.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B', revision: 4 })).toEqual({ ok: false, code: 'PRINT_SETTINGS_STORE_MISMATCH' })
+    expect(await b.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B', revision: 1 })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
+    expect(await endpointB.readSettings()).toMatchObject({ revision: 2, endpoints: { FRONT: { host: '10.8.0.9', port: 9200 } } })
+    expect(a.cloud.receive).not.toHaveBeenCalled()
+    expect(b.cloud.receive).not.toHaveBeenCalled()
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
 describe('settings IPC', () => {
   it('accepts only the employee management main frame and exact payload', async () => {
     const h = harness()
@@ -161,6 +379,7 @@ describe('settings IPC', () => {
     expect(await invoke(management, read, true)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
     getRole.mockReturnValueOnce('customer')
     expect(await invoke(management, read)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
+    expect(await invoke(management, { action: 'prepare-replacement', storeCode })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
     expect(await invoke(management, { ...test, payload: 'raw bytes' })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
     expect(await invoke(management, { action: 'save', storeCode, revision: 4, role: 'FRONT',
       target: { kind: 'TCP', host: '8.8.8.8', port: 9100 } })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })

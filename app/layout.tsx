@@ -7,6 +7,7 @@ import LangProvider from './components/LangProvider'
 import WorkModeProvider from './components/WorkModeProvider'
 import DelegateBanner from './components/DelegateBanner'
 import { verifySession } from '@/lib/session'
+import TabletDocument from './tablet/TabletDocument'
 import ElectronicMenuDocument from './electronic-menu/ElectronicMenuDocument'
 import { isElectronicMenuPath } from '@/lib/electronic-menu'
 
@@ -29,6 +30,7 @@ function isProtectedMerchantPath(path: string) {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = (await headers()).get('x-current-path') ?? ''
+  if (pathname === '/tablet' || pathname.startsWith('/tablet/')) return <TabletDocument>{children}</TabletDocument>
   // A child layout cannot remove ancestor cookies/providers; only the display delegates its document.
   if (isElectronicMenuPath(pathname)) return <ElectronicMenuDocument>{children}</ElectronicMenuDocument>
 

@@ -1,0 +1,2158 @@
+diff --git a/app/management/PrintSettingsPanel.tsx b/app/management/PrintSettingsPanel.tsx
+index 64df6275c..bb0893e32 100644
+--- a/app/management/PrintSettingsPanel.tsx
++++ b/app/management/PrintSettingsPanel.tsx
+@@ -1,6 +1,6 @@
+ 'use client'
+ 
+-import { useEffect, useState } from 'react'
++import { useEffect, useRef, useState } from 'react'
+ import { useLocale } from '@/app/components/LangProvider'
+ import type { PrintSettingsReply, PrintSettingsRequest, PrintSettingsState, UsbQueueChoice } from '../../desktop/src/shared/v3PrintSettings'
+ 
+@@ -77,6 +77,10 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
+   const [needsRefresh, setNeedsRefresh] = useState(false)
+   const [unknownCode, setUnknownCode] = useState<string | null>(null)
+   const [testLocked, setTestLocked] = useState<Partial<Record<Role, boolean>>>({})
++  const requestVersion = useRef(0)
++  const currentStore = useRef(storeCode)
++  const operationBusy = useRef(false)
++  currentStore.current = storeCode
+ 
+   const savedFront = state?.front
+   const savedKitchen = state?.kitchen
+@@ -111,30 +115,96 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
+ 
+   useEffect(() => {
+     const bridge = window.eshopDesktopV3PrintSettings
++    const version = ++requestVersion.current
++    operationBusy.current = false
++    setBusy(false)
++    setState(null)
++    setStatus(null)
++    setPreparedDevice(null)
++    setQueues(null)
++    setDraftQueue(null)
++    setSaveFeedback({})
++    setNeedsRefresh(false)
++    setUnknownCode(null)
++    setTestLocked({})
+     if (!storeCode || !bridge) return
+     let active = true
+     bridge.request({ action: 'read', storeCode }).then((reply) => {
+-      if (!active) return
++      if (!active || version !== requestVersion.current || currentStore.current !== storeCode) return
+       if (reply.ok && 'state' in reply) apply(reply.state)
+       else if (!reply.ok) setStatus(statusCode(reply.code))
+-    }).catch(() => { if (active) setStatus('PRINT_SETTINGS_UNAVAILABLE') })
+-    return () => { active = false }
++    }).catch(() => {
++      if (active && version === requestVersion.current && currentStore.current === storeCode) setStatus('PRINT_SETTINGS_UNAVAILABLE')
++    })
++    return () => { active = false; requestVersion.current++ }
+   }, [storeCode])
+ 
++  useEffect(() => {
++    const bridge = window.eshopDesktopV3PrintSettings
++    const authorityBlocked = (state?.blockedCode && statusKeys[state.blockedCode] === 'authority') ||
++      (status && statusKeys[status] === 'authority')
++    if (!bridge || !storeCode || !authorityBlocked || busy || unknownCode) return
++    let active = true
++    let timer: ReturnType<typeof setTimeout>
++    const refresh = async () => {
++      const version = requestVersion.current
++      try {
++        const reply = await bridge.request({ action: 'read', storeCode })
++        if (!active || operationBusy.current || version !== requestVersion.current || currentStore.current !== storeCode) return
++        if (reply.ok && 'state' in reply) {
++          const next = reply.state
++          if (state?.mode !== 'V3') {
++            apply(next)
++          } else if (next.mode !== 'V3') {
++            // Keep the displayed configuration and both drafts while authority is unavailable.
++            setState({ ...state, blockedCode: next.blockedCode ?? 'PRINT_SETTINGS_AUTHORITY_REQUIRED' })
++          } else if (next.revision !== state.revision || JSON.stringify([next.front, next.kitchen]) !== JSON.stringify([state.front, state.kitchen])) {
++            setState({ ...state, blockedCode: next.blockedCode })
++            setNeedsRefresh(true)
++            setStatus('ENDPOINT_CONFIG_REVISION_STALE')
++          } else {
++            setState(next)
++            setNeedsRefresh(false)
++            if (!next.blockedCode || statusKeys[next.blockedCode] !== 'authority') {
++              setSaveFeedback((previous) => {
++                const updated = { ...previous }
++                for (const role of ['FRONT', 'KITCHEN'] as const) {
++                  if (statusKeys[updated[role]?.code ?? ''] === 'authority') delete updated[role]
++                }
++                return updated
++              })
++            }
++          }
++          if (next.mode !== 'V3' || next.revision === state?.revision || state?.mode !== 'V3') {
++            setStatus((previous) => previous && statusKeys[previous] === 'authority' ? null : previous)
++          }
++        }
++      } catch { /* A transient read failure must not alter drafts or unlock UNKNOWN. */ }
++      finally { if (active) timer = setTimeout(refresh, 3_000) }
++    }
++    timer = setTimeout(refresh, 3_000)
++    return () => { active = false; clearTimeout(timer) }
++  }, [storeCode, state, status, busy, unknownCode])
++
+   async function run(request: PrintSettingsRequest) {
+     const bridge = window.eshopDesktopV3PrintSettings
+-    if (!bridge || busy) return
++    if (!bridge || operationBusy.current) return
++    const version = ++requestVersion.current
++    const isCurrent = () => version === requestVersion.current && currentStore.current === request.storeCode
++    operationBusy.current = true
+     setBusy(true)
+     setStatus(null)
+     if (request.action === 'save') updateSave(request.role)
+     const testRole = request.action === 'test-role' ? request.role : request.action === 'test' ? 'FRONT' : null
+     try {
+       const reply = await bridge.request(request)
++      if (!isCurrent()) return
+       if (!reply.ok) {
+         const code = statusCode(reply.code)
+         if (request.action === 'read' || code === 'ENDPOINT_CONFIG_REVISION_STALE' || statusKeys[code] === 'authority') {
+           setNeedsRefresh(true)
+         }
++        if (statusKeys[code] === 'authority') setStatus(code)
+         if (code === 'LOCAL_EFFECT_AMBIGUITY' || (testRole &&
+           ['USB_TEST_EXECUTION_UNVERIFIABLE', 'PRINT_SETTINGS_UNAVAILABLE'].includes(code))) {
+           setUnknownCode(code)
+@@ -161,6 +231,7 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
+       }
+       if (request.action === 'save' && 'code' in reply && reply.code === 'SETTINGS_SAVED') {
+         const refreshed = await bridge.request({ action: 'read', storeCode: request.storeCode }).catch(() => null)
++        if (!isCurrent()) return
+         if (refreshed?.ok && 'state' in refreshed) {
+           const keepDraft = request.role === 'FRONT' ? (kitchenDirty ? 'KITCHEN' : undefined) : (frontDirty ? 'FRONT' : undefined)
+           apply(refreshed.state, keepDraft)
+@@ -171,6 +242,7 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
+         }
+       }
+     } catch {
++      if (!isCurrent()) return
+       if (testRole) {
+         setUnknownCode('LOCAL_EFFECT_AMBIGUITY')
+       } else if (request.action === 'save') {
+@@ -182,7 +254,10 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
+         setStatus(request.action === 'queues' ? 'USB_QUEUE_DISCOVERY_FAILED' : 'PRINT_SETTINGS_UNAVAILABLE')
+       }
+     } finally {
+-      setBusy(false)
++      if (isCurrent()) {
++        operationBusy.current = false
++        setBusy(false)
++      }
+     }
+   }
+ 
+diff --git a/desktop/src/main/ipcRouter.ts b/desktop/src/main/ipcRouter.ts
+index 5ed432866..5470d63a3 100644
+--- a/desktop/src/main/ipcRouter.ts
++++ b/desktop/src/main/ipcRouter.ts
+@@ -165,6 +165,7 @@ export function registerIpcHandlers(windowManager: WindowManager) {
+     const request = parsed.action === 'test'
+       ? { ...parsed, action: 'test-role', role: 'FRONT', transport: 'USB' } as const
+       : parsed
++    if (request.action === 'prepare-replacement') return { ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' }
+     const runtime = v3PrintingRuntimeProvider()
+     if (!runtime) return { ok: false, code: 'PRINT_SETTINGS_UNAVAILABLE' }
+     try {
+@@ -182,7 +183,7 @@ export function registerIpcHandlers(windowManager: WindowManager) {
+         const stillAuthorized = () => {
+           const frame = event.senderFrame
+           return authorize(windowManager, event, IPC_CHANNELS.V3_PRINT_SETTINGS, 'invoke') === 'employee' &&
+-            !employee.isDestroyed() && frame && frame === event.sender.mainFrame &&
++            !employee.isDestroyed() && !!frame && frame === event.sender.mainFrame &&
+             isAllowedNavigation(frame.url, config) && new URL(frame.url).pathname === '/management' &&
+             runtime === v3PrintingRuntimeProvider()
+         }
+@@ -190,7 +191,7 @@ export function registerIpcHandlers(windowManager: WindowManager) {
+         const { response } = await dialog.showMessageBox(employee, printSettingsConfirmation(request, config.lang, prepared?.test.display))
+         if (response !== 1) return { ok: false, code: 'PRINT_SETTINGS_CANCELLED' }
+         if (!stillAuthorized()) return { ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' }
+-        return await runtime.printSettings(request, prepared?.test)
++        return await runtime.printSettings(request, prepared?.test, stillAuthorized)
+       } finally {
+         settingsConfirmationOpen = false
+       }
+diff --git a/desktop/src/main/printing/claimEvidence.ts b/desktop/src/main/printing/claimEvidence.ts
+new file mode 100644
+index 000000000..749ad1399
+--- /dev/null
++++ b/desktop/src/main/printing/claimEvidence.ts
+@@ -0,0 +1,157 @@
++import { createHash } from 'node:crypto'
++import { promises as fs } from 'node:fs'
++import path from 'node:path'
++import type { ExecutionBatchProjection } from './controlPlaneClient'
++
++const KINDS = ['RECEIVE_ATTEMPT', 'RECEIVE_UNCONFIRMED', 'RECEIVE_EMPTY', 'CLAIM_IDENTIFIED',
++  'NOT_HANDED_TO_EXECUTION', 'EXECUTION_HANDOFF', 'EXECUTION_RESULT', 'EXECUTION_INTERRUPTED'] as const
++export type ClaimObservation = {
++  kind: typeof KINDS[number]
++  attemptId: string
++  role: 'FRONT' | 'KITCHEN'
++  printJobId?: string
++  reason?: string
++  result?: string
++  executionId?: string
++  ledgerState?: string
++}
++type Scope = { tenantId: string; storeId: string; deviceId: string }
++export type ClaimEvidenceFact = ClaimObservation & Scope & {
++  schemaVersion: 1
++  at: string
++  batchId: string
++  ownerEpoch: number
++  leaseId: string
++  batchExpiresAt: string
++}
++const ID = /^[A-Za-z0-9:._-]{1,256}$/
++const ATTEMPT = /^[A-Za-z0-9_-]{1,80}$/
++const CODE = /^[A-Z0-9_]{1,96}$/
++const MAX_ATTEMPT_BYTES = 64 * 1024
++const KEYS = new Set(['schemaVersion', 'at', 'tenantId', 'storeId', 'deviceId', 'batchId', 'ownerEpoch',
++  'leaseId', 'batchExpiresAt', 'kind', 'attemptId', 'role', 'printJobId', 'reason', 'result', 'executionId', 'ledgerState'])
++
++function valid(fact: ClaimEvidenceFact, scope: Scope): boolean {
++  return Boolean(fact && typeof fact === 'object' && !Array.isArray(fact)
++    && Object.keys(fact).every(key => KEYS.has(key)) && fact.schemaVersion === 1
++    && fact.tenantId === scope.tenantId && fact.storeId === scope.storeId && fact.deviceId === scope.deviceId
++    && [fact.tenantId, fact.storeId, fact.deviceId, fact.batchId, fact.leaseId, fact.attemptId].every(v => typeof v === 'string' && ID.test(v))
++    && ATTEMPT.test(fact.attemptId)
++    && Number.isSafeInteger(fact.ownerEpoch) && fact.ownerEpoch > 0
++    && typeof fact.at === 'string' && Number.isFinite(Date.parse(fact.at))
++    && typeof fact.batchExpiresAt === 'string' && Number.isFinite(Date.parse(fact.batchExpiresAt))
++    && KINDS.includes(fact.kind) && (fact.role === 'FRONT' || fact.role === 'KITCHEN')
++    && [fact.printJobId, fact.executionId].every(v => v === undefined || (typeof v === 'string' && ID.test(v)))
++    && (fact.ledgerState === undefined || ['NOT_CROSSED', 'CROSSING_UNKNOWN', 'CROSSED', 'FAILED_NOT_CROSSED', 'CANCELLED'].includes(fact.ledgerState))
++    && [fact.reason, fact.result].every(v => v === undefined || (typeof v === 'string' && CODE.test(v))))
++}
++
++/** Local diagnostic facts only. Never an execution permit, terminal, recovery proof or replay queue. */
++export class ClaimEvidence {
++  private queue: Promise<void> = Promise.resolve()
++  private unavailable = false
++
++  constructor(private readonly root: string, private readonly binding: { storeId: string; deviceId: string }) {}
++
++  private directory(scope: Scope): string {
++    const identity = createHash('sha256').update(JSON.stringify([scope.tenantId, scope.storeId, scope.deviceId])).digest('hex')
++    return path.join(this.root, 'v3-claim-evidence', identity)
++  }
++
++  public file(scope: Scope, attemptId: string): string {
++    if (!ATTEMPT.test(attemptId)) throw new Error('CLAIM_EVIDENCE_INVALID_ATTEMPT')
++    return path.join(this.directory(scope), `attempt-${attemptId}.jsonl`)
++  }
++
++  private async readAttempt(scope: Scope, attemptId: string): Promise<ClaimEvidenceFact[]> {
++    if (scope.storeId !== this.binding.storeId || scope.deviceId !== this.binding.deviceId) throw new Error('CLAIM_EVIDENCE_IDENTITY_MISMATCH')
++    let text: string
++    try {
++      const file = this.file(scope, attemptId)
++      if ((await fs.stat(file)).size > MAX_ATTEMPT_BYTES) throw new Error('CLAIM_EVIDENCE_CORRUPT')
++      text = await fs.readFile(file, 'utf8')
++    } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
++      throw new Error('CLAIM_EVIDENCE_UNAVAILABLE')
++    }
++    // Preserve truncated/corrupt evidence. Do not discard a tail, reset, or infer no claim.
++    if (!text.endsWith('\n')) throw new Error('CLAIM_EVIDENCE_CORRUPT')
++    try {
++      return text.slice(0, -1).split('\n').map(line => {
++        const fact = JSON.parse(line) as ClaimEvidenceFact
++        if (!valid(fact, scope) || fact.attemptId !== attemptId) throw new Error()
++        return fact
++      })
++    } catch { throw new Error('CLAIM_EVIDENCE_CORRUPT') }
++  }
++
++  /** Explicit offline diagnostics only; the Runtime never scans historical attempts. */
++  public async read(scope: Scope): Promise<ClaimEvidenceFact[]> {
++    if (scope.storeId !== this.binding.storeId || scope.deviceId !== this.binding.deviceId) throw new Error('CLAIM_EVIDENCE_IDENTITY_MISMATCH')
++    let files: string[]
++    try { files = await fs.readdir(this.directory(scope)) } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
++      throw new Error('CLAIM_EVIDENCE_UNAVAILABLE')
++    }
++    const facts: ClaimEvidenceFact[] = []
++    for (const file of files.sort()) if (file.startsWith('attempt-') && file.endsWith('.jsonl')) {
++      facts.push(...await this.readAttempt(scope, file.slice(8, -6)))
++    }
++    return facts.sort((a, b) => a.at.localeCompare(b.at))
++  }
++
++  private async syncDirectories(scope: Scope): Promise<void> {
++    if (process.platform === 'win32') return
++    for (const target of [this.directory(scope), path.dirname(this.directory(scope)), this.root]) {
++      const handle = await fs.open(target, 'r')
++      try { await handle.sync() } finally { await handle.close() }
++    }
++  }
++
++  public append(batch: ExecutionBatchProjection, observation: ClaimObservation): Promise<void> {
++    const operation = this.queue.then(async () => {
++      if (this.unavailable) throw new Error('CLAIM_EVIDENCE_UNAVAILABLE')
++      const scope = { tenantId: batch.tenantId, storeId: batch.storeId, deviceId: batch.ownerDeviceId }
++      const fact: ClaimEvidenceFact = { ...observation, ...scope, schemaVersion: 1, at: new Date().toISOString(),
++        batchId: batch.id, ownerEpoch: batch.ownerEpoch, leaseId: batch.leaseId, batchExpiresAt: batch.expiresAt }
++      if (!valid(fact, scope) || scope.storeId !== this.binding.storeId || scope.deviceId !== this.binding.deviceId) {
++        throw new Error('CLAIM_EVIDENCE_IDENTITY_MISMATCH')
++      }
++      const file = this.file(scope, observation.attemptId)
++      const previous = await this.readAttempt(scope, observation.attemptId)
++      const fixed = ['tenantId', 'storeId', 'deviceId', 'batchId', 'ownerEpoch', 'leaseId', 'batchExpiresAt', 'role'] as const
++      if (previous.some(old => fixed.some(key => old[key] !== fact[key]))) throw new Error('CLAIM_EVIDENCE_IDENTITY_MISMATCH')
++      if (Buffer.byteLength(JSON.stringify(fact)) + 1 + (previous.length ? (await fs.stat(file)).size : 0) > MAX_ATTEMPT_BYTES) {
++        throw new Error('CLAIM_EVIDENCE_CAPACITY')
++      }
++      const directory = path.dirname(file)
++      await fs.mkdir(directory, { recursive: true, mode: 0o700 })
++      const handle = await fs.open(file, 'a', 0o600)
++      try { await handle.writeFile(`${JSON.stringify(fact)}\n`); await handle.sync() } finally { await handle.close() }
++      await this.syncDirectories(scope)
++    })
++    this.queue = operation.catch(() => { this.unavailable = true })
++    return operation.catch(() => { throw new Error('CLAIM_EVIDENCE_UNAVAILABLE') })
++  }
++
++  /** Only discard a proven empty poll's diagnostic file, never a known/uncertain remote claim. */
++  public discardEmpty(batch: ExecutionBatchProjection, attemptId: string, role: 'FRONT' | 'KITCHEN'): Promise<void> {
++    const operation = this.queue.then(async () => {
++      if (this.unavailable) throw new Error('CLAIM_EVIDENCE_UNAVAILABLE')
++      const scope = { tenantId: batch.tenantId, storeId: batch.storeId, deviceId: batch.ownerDeviceId }
++      const facts = await this.readAttempt(scope, attemptId)
++      if (facts.length !== 2 || facts[0].kind !== 'RECEIVE_ATTEMPT' || facts[1].kind !== 'RECEIVE_EMPTY'
++        || facts.some(f => f.printJobId !== undefined || f.executionId !== undefined || f.ledgerState !== undefined
++          || f.result !== undefined || f.reason !== undefined || f.role !== role || f.batchId !== batch.id
++          || f.ownerEpoch !== batch.ownerEpoch || f.leaseId !== batch.leaseId || f.batchExpiresAt !== batch.expiresAt)) {
++        throw new Error('CLAIM_EVIDENCE_NOT_EMPTY')
++      }
++      await fs.unlink(this.file(scope, attemptId))
++      await this.syncDirectories(scope)
++    })
++    this.queue = operation.catch(() => { this.unavailable = true })
++    return operation.catch(() => { throw new Error('CLAIM_EVIDENCE_UNAVAILABLE') })
++  }
++
++  public drain(): Promise<void> { return this.queue }
++}
+diff --git a/desktop/src/main/printing/v3PrintJobClient.ts b/desktop/src/main/printing/v3PrintJobClient.ts
+index b03138372..46746f8ff 100644
+--- a/desktop/src/main/printing/v3PrintJobClient.ts
++++ b/desktop/src/main/printing/v3PrintJobClient.ts
+@@ -50,13 +50,15 @@ export class V3PrintJobClient {
+           return this.invalidReceiveResponse(response.status)
+         }
+         const delivered = { ...base, payloadKind: 'RAW_BYTES' as const, payload: new Uint8Array(payload) }
+-        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED', source: delivered.source, role: delivered.role })
++        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED',
++          printJobId: delivered.printJobId, batchId: batch.id, source: delivered.source, role: delivered.role })
+         return { ok: true, job: delivered }
+       }
+       if (intent.payloadKind === 'NETWORK_REQUEST' && intent.networkRequest && typeof intent.networkRequest === 'object' &&
+         createHash('sha256').update(JSON.stringify(intent.networkRequest)).digest('hex') === intent.payloadHash) {
+         const delivered = { ...base, payloadKind: 'NETWORK_REQUEST' as const, networkRequest: intent.networkRequest }
+-        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED', source: delivered.source, role: delivered.role })
++        logger.info('v3-print-jobs.receive-claimed', { operation: 'RECEIVE', status: 'CLAIMED',
++          printJobId: delivered.printJobId, batchId: batch.id, source: delivered.source, role: delivered.role })
+         return { ok: true, job: delivered }
+       }
+       return this.invalidReceiveResponse(response.status)
+@@ -101,11 +103,20 @@ export class V3PrintJobClient {
+         headers: { Accept: 'application/json', Authorization: `Bearer ${this.token}` },
+       })
+       const body = record(await response.json().catch(() => null))
+-      return response.ok && body?.ok === true && typeof body.proof === 'string' &&
+-        /^v3orp1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/.test(body.proof)
+-        ? body.proof
+-        : null
++      if (!response.ok) {
++        logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
++          category: 'HTTP', code: safeCode(body?.error, 'V3_OPERATOR_PROOF_HTTP_ERROR'), httpStatus: response.status })
++        return null
++      }
++      if (body?.ok === true && typeof body.proof === 'string' && /^v3orp1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/.test(body.proof)) {
++        return body.proof
++      }
++      logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
++        category: 'PROTOCOL', code: 'V3_OPERATOR_PROOF_INVALID_RESPONSE', httpStatus: response.status })
++      return null
+     } catch {
++      logger.info('v3-print-jobs.recovery-proof-unavailable', { originalJobId: input.originalJobId, role: input.role,
++        category: 'NETWORK', code: 'V3_OPERATOR_PROOF_NETWORK_ERROR' })
+       return null
+     }
+   }
+diff --git a/desktop/src/main/printing/v3PrintingRuntime.ts b/desktop/src/main/printing/v3PrintingRuntime.ts
+index 509327b93..ac16f208c 100644
+--- a/desktop/src/main/printing/v3PrintingRuntime.ts
++++ b/desktop/src/main/printing/v3PrintingRuntime.ts
+@@ -5,6 +5,7 @@ import type { PrintIntentSource } from './localFirstPrintCoordinator'
+ import { LocalFirstPrintCoordinator } from './localFirstPrintCoordinator'
+ import { createExecutionLedger, type ExecutionLedger } from './executionLedger'
+ import { ExecutionOutbox } from './executionOutbox'
++import { ClaimEvidence, type ClaimObservation } from './claimEvidence'
+ import { EndpointMutex } from './endpointMutex'
+ import { RawTcpEffectBoundary } from './rawTcpEffectBoundary'
+ import { WindowsUsbPrintBoundary } from './windowsUsbPrintBoundary'
+@@ -12,7 +13,7 @@ import { discoverWindowsUsbQueues } from './windowsUsbQueueDiscovery'
+ import { isWindowsUsbEndpointKey, windowsUsbEndpointKey, type WindowsUsbEndpoint } from './windowsUsbEndpoint'
+ import { executeUsbFrontTest, readUsbFrontTestRequest, usbFrontTestLedgerPath, type UsbFrontTestRequest } from './windowsUsbFrontTest'
+ import { SharedPrintingCore, type ExecutionSafetyCheck, type SharedExecutionResult, type SharedPrintIdentity } from './sharedPrintingCore'
+-import type { V3ControlPlaneRuntime } from './controlPlaneRuntime'
++import type { V3ControlPlaneRuntime, V3ExecutionLifecycleGuard } from './controlPlaneRuntime'
+ import type { ExecutionBatchProjection } from './controlPlaneClient'
+ import { proveProcessDead } from './processLiveness'
+ import { LocalEndpointAuthority, type PrinterRole } from './localEndpointAuthority'
+@@ -26,6 +27,7 @@ import { logger } from '../logger'
+ import type { PrintSettingsEndpoint, PrintSettingsReply, PrintSettingsRequest, PrintRoleTestRequest } from '../../shared/v3PrintSettings'
+ 
+ const PRINT_ROLES: readonly PrinterRole[] = ['FRONT', 'KITCHEN']
++const SETTINGS_DRAIN_TIMEOUT_MS = 30_000
+ type RunUsbFrontTest = (request: UsbFrontTestRequest, endpointKey: string, validate: ExecutionSafetyCheck) => Promise<SharedExecutionResult>
+ 
+ type RunTcpTest = (role: PrinterRole, target: TcpDiagnosticTarget, revision: number,
+@@ -49,6 +51,11 @@ function matchesConfirmedEndpoint(endpoint: LocalEndpoint | undefined, test: Pre
+ 
+ const NO_ROLES_READY: RoleReadinessMask = Object.freeze({ FRONT: false, KITCHEN: false })
+ 
++function admittedAuthority(batch: ExecutionBatchProjection) {
++  return { batchId: batch.id, storeId: batch.storeId, deviceId: batch.ownerDeviceId,
++    ownerEpoch: batch.ownerEpoch, leaseId: batch.leaseId, batchExpiresAt: batch.expiresAt }
++}
++
+ function rejectSettings(code: string): Extract<PrintSettingsReply, { ok: false }> {
+   return { ok: false, code }
+ }
+@@ -69,6 +76,7 @@ const SAFE_SETTINGS_ERRORS = new Set([
+   'ENDPOINT_CONFIG_CORRUPT', 'ENDPOINT_CONFIG_INVALID', 'ENDPOINT_CONFIG_REVISION_STALE',
+   'ENDPOINT_CONFIG_UNAVAILABLE', 'ENDPOINT_IDENTITY_MISMATCH', 'ENDPOINT_SECURE_STORAGE_UNAVAILABLE',
+   'PRINT_SETTINGS_AUTHORITY_REQUIRED', 'PRINT_SETTINGS_PENDING_REPORTS', 'LOCAL_EFFECT_AMBIGUITY',
++  'PRINT_SETTINGS_ACCESS_DENIED',
+ ])
+ 
+ function releaseSafeExecutionResult(result: { status: string; record?: { state?: string } }): boolean {
+@@ -98,6 +106,8 @@ export class V3PrintingRuntime {
+   private settingsReady = false
+   private settingsPromise: Promise<PrintSettingsReply> | null = null
+   private localExecutions = 0
++  private readonly localExecutionIdle = new Set<() => void>()
++  private cancelSettingsDrain: (() => void) | null = null
+   private queueDiscoveryPromise: Promise<WindowsUsbEndpoint[]> | null = null
+   private running = false
+   private started = false
+@@ -122,6 +132,7 @@ export class V3PrintingRuntime {
+     private readonly listUsbQueues = discoverWindowsUsbQueues,
+     private readonly tcpTest?: RunTcpTest,
+     private readonly proveTcpTarget: ProveTcpDiagnosticTarget = proveTcpDiagnosticTarget,
++    private readonly claimEvidence?: ClaimEvidence,
+   ) {}
+ 
+   public static async open(options: {
+@@ -192,7 +203,8 @@ export class V3PrintingRuntime {
+       new LocalEndpointAuthority(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }), outbox,
+       options.cloud ?? null, options.cloudPollIntervalMs ?? 2_000, new V3NetworkRenderer(), releaseBlocked,
+       new NoPayloadEndpointReadiness(undefined, undefined, (key) => usb.isReady(key)), undefined,
+-      usbFrontTest, options.storeCode, undefined, tcpTest)
++      usbFrontTest, options.storeCode, undefined, tcpTest, undefined,
++      new ClaimEvidence(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }))
+     return runtime
+   }
+ 
+@@ -359,9 +371,12 @@ export class V3PrintingRuntime {
+     }
+   }
+ 
+-  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest): Promise<PrintSettingsReply> {
++  public async printSettings(request: PrintSettingsRequest, prepared?: PreparedPrintTest,
++    callerStillAuthorized: () => boolean = () => true): Promise<PrintSettingsReply> {
+     if (!this.settingsReady || process.platform !== 'win32') return rejectSettings('PRINT_SETTINGS_UNAVAILABLE')
+     if (!this.settingsStoreCode || request.storeCode !== this.settingsStoreCode) return rejectSettings('PRINT_SETTINGS_STORE_MISMATCH')
++    // This mainline variant does not implement the native replacement flow.
++    if (request.action === 'prepare-replacement') return rejectSettings('PRINT_SETTINGS_INPUT_INVALID')
+     const mode = this.controlPlane.current().controlPlane?.mode
+     if (request.action === 'read') {
+       if (mode !== 'V3_ACTIVE') return { ok: true, state: {
+@@ -384,16 +399,54 @@ export class V3PrintingRuntime {
+       try { return { ok: true, queues: (await this.queueDiscoveryPromise).map(usbQueueChoice) } }
+       catch { return rejectSettings('USB_QUEUE_DISCOVERY_FAILED') }
+     }
+-    if (this.settingsPromise || this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise) {
++    if (this.settingsPromise || (request.action !== 'save' &&
++        (this.usbTestPromise || this.queueDiscoveryPromise || this.localExecutions || this.pumpPromise))) {
+       return rejectSettings('PRINT_SETTINGS_BUSY')
+     }
+-    const blocked = this.settingsBlockedCode()
+-    if (blocked) return rejectSettings(blocked)
+     const generation = this.lifecycleGeneration
+-    this.settingsPromise = this.changePrintSettings(request, generation, prepared)
++    // Publish the reservation before draining. Existing work may finish, but
++    // the next pump/local admission must not steal the configuration window.
++    this.settingsPromise = Promise.resolve().then(async () => {
++      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
++      if (request.action === 'save') {
++        const drained = await this.drainForSettings()
++        if (drained) return rejectSettings(drained)
++      }
++      if (!this.running || generation !== this.lifecycleGeneration) return rejectSettings('PRINT_SETTINGS_AUTHORITY_REQUIRED')
++      if (!callerStillAuthorized()) return rejectSettings('PRINT_SETTINGS_ACCESS_DENIED')
++      const blocked = this.settingsBlockedCode()
++      if (blocked) return rejectSettings(blocked)
++      return this.changePrintSettings(request, generation, prepared, callerStillAuthorized)
++    })
+     try { return await this.settingsPromise } finally { this.settingsPromise = null }
+   }
+ 
++  private async drainForSettings(): Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED' | null> {
++    let localIdle: (() => void) | undefined
++    const local = this.localExecutions ? new Promise<void>((resolve) => {
++      localIdle = resolve
++      this.localExecutionIdle.add(resolve)
++    }) : Promise.resolve()
++    let timer: ReturnType<typeof setTimeout> | undefined
++    const cancelled = new Promise<'PRINT_SETTINGS_BUSY' | 'PRINT_SETTINGS_AUTHORITY_REQUIRED'>((resolve) => {
++      timer = setTimeout(() => resolve('PRINT_SETTINGS_BUSY'), SETTINGS_DRAIN_TIMEOUT_MS)
++      this.cancelSettingsDrain = () => resolve('PRINT_SETTINGS_AUTHORITY_REQUIRED')
++    })
++    try {
++      return await Promise.race([
++        Promise.allSettled([this.pumpPromise, this.usbTestPromise, this.queueDiscoveryPromise,
++          this.roleReadinessPromise, local]).then(() => null),
++        cancelled,
++      ])
++    } finally {
++      clearTimeout(timer)
++      this.cancelSettingsDrain = null
++      if (localIdle) this.localExecutionIdle.delete(localIdle)
++    }
++    // Only draining is timed out. A started fsync/rename is never abandoned:
++    // its real completion owns the reservation until printSettings's finally.
++  }
++
+   private settingsBlockedCode(): string | null {
+     if (this.releaseBlocked) return 'LOCAL_EFFECT_AMBIGUITY'
+     const pending = this.outbox.list()
+@@ -404,9 +457,11 @@ export class V3PrintingRuntime {
+ 
+   private async changePrintSettings(
+     request: Extract<PrintSettingsRequest, { action: 'save' | 'test' | 'test-role' }>, generation: number, prepared?: PreparedPrintTest,
++    callerStillAuthorized: () => boolean = () => true,
+   ): Promise<PrintSettingsReply> {
+     const validate = () => {
+       if (!this.running || generation !== this.lifecycleGeneration) throw new Error('PRINT_SETTINGS_AUTHORITY_REQUIRED')
++      if (!callerStillAuthorized()) throw new Error('PRINT_SETTINGS_ACCESS_DENIED')
+       const blocked = this.settingsBlockedCode()
+       if (blocked) throw new Error(blocked)
+     }
+@@ -456,21 +511,27 @@ export class V3PrintingRuntime {
+   }
+ 
+   public async execute(input: { source: PrintIntentSource; orderNo?: string; identity: SharedPrintIdentity; role: PrinterRole; payload: Uint8Array }) {
+-    if (this.settingsPromise && input.source === 'LOCAL_DESKTOP' &&
+-        this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') return this.holdLocal(input)
++    if (this.settingsPromise && this.controlPlane.current().controlPlane?.mode !== 'V2_ACTIVE') {
++      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input, 'PRINT_SETTINGS_BUSY')
++      return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: 'PRINT_SETTINGS_BUSY' }
++    }
+     this.localExecutions++
+-    try { return await this.executeWithCurrentEndpoints(input) } finally { this.localExecutions-- }
++    try { return await this.executeWithCurrentEndpoints(input) } finally {
++      if (--this.localExecutions === 0) for (const idle of this.localExecutionIdle) idle()
++    }
+   }
+ 
+   private async executeWithCurrentEndpoints(input: Parameters<V3PrintingRuntime['execute']>[0]) {
+     const mode = this.controlPlane.current().controlPlane?.mode ?? 'BLOCKED_UNKNOWN'
+     if (input.source === 'LOCAL_DESKTOP' && mode === 'V2_ACTIVE') return { status: 'V2_FALLBACK_REQUIRED' as const }
+     const batch = this.controlPlane.current().batch
+-    if (input.source === 'LOCAL_DESKTOP' && (mode !== 'V3_ACTIVE' || !batch)) return this.holdLocal(input)
++    if (input.source === 'LOCAL_DESKTOP' && (mode !== 'V3_ACTIVE' || !batch)) {
++      return this.holdLocal(input, mode !== 'V3_ACTIVE' ? 'MODE_NOT_V3_ACTIVE' : 'NO_OWNER_SCOPED_BATCH')
++    }
+     if (!batch) return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: 'NO_OWNER_SCOPED_BATCH' }
+     const readiness = await this.proveRoleReadiness(input.role, this.lifecycleGeneration)
+     if (!readiness) {
+-      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input)
++      if (input.source === 'LOCAL_DESKTOP') return this.holdLocal(input, `ENDPOINT_${input.role}_UNAVAILABLE`)
+       return { status: 'AUTHORITY_REJECTED' as const, mode: 'ADMISSION_CLOSED' as const, reason: `ENDPOINT_${input.role}_UNAVAILABLE` }
+     }
+     return this.executeAtReadyEndpoint(input, batch, readiness.endpointKey)
+@@ -486,11 +547,20 @@ export class V3PrintingRuntime {
+       if (input.source === 'LOCAL_DESKTOP' && lifecycle.error.durablyHoldLocal) return this.holdLocal(input, lifecycle.error.code)
+       return { status: 'AUTHORITY_REJECTED' as const, mode: 'FENCED' as const, reason: lifecycle.error.code }
+     }
++    return this.executeAdmitted(input, batch, endpointKey, lifecycle.guard)
++  }
++
++  private async executeAdmitted(
++    input: { source: PrintIntentSource; orderNo?: string; identity: SharedPrintIdentity; role: PrinterRole; payload: Uint8Array },
++    batch: ExecutionBatchProjection,
++    endpointKey: string,
++    guard: V3ExecutionLifecycleGuard,
++  ) {
+     let releaseSafe = false
+     try {
+       const result = await this.coordinator.execute({
+         mode: 'V3_ACTIVE', source: input.source, role: input.role,
+-        authority: { batchId: batch.id, storeId: batch.storeId, deviceId: batch.ownerDeviceId, ownerEpoch: batch.ownerEpoch, leaseId: batch.leaseId, batchExpiresAt: batch.expiresAt },
++        authority: admittedAuthority(batch),
+         identity: input.identity, endpointKey, payload: input.payload,
+       })
+       releaseSafe = releaseSafeExecutionResult(result)
+@@ -498,7 +568,7 @@ export class V3PrintingRuntime {
+         ? result
+         : { ...result, admission: 'DURABLY_ACCEPTED' as const }
+     } finally {
+-      await lifecycle.guard.complete({ releaseSafe })
++      await guard.complete({ releaseSafe })
+     }
+   }
+ 
+@@ -506,7 +576,7 @@ export class V3PrintingRuntime {
+     if (input.source === 'LOCAL_DESKTOP') {
+       // This is a durable admission, not an execution retry. The original
+       // print identity remains the only identity the cloud may later deliver.
+-      logger.info('v3-print-local-held', { role: input.role, reason })
++      logger.info('v3-print-local-held', { printJobId: input.identity.printJobId, role: input.role, reason })
+     }
+     if (!this.cloud || !input.orderNo) return { status: 'REJECTED' as const, reason: 'V3_DURABLE_ADMISSION_UNAVAILABLE' }
+     const status = await this.cloud.holdLocal({ orderNo: input.orderNo, printJobId: input.identity.printJobId, role: input.role,
+@@ -521,21 +591,29 @@ export class V3PrintingRuntime {
+     originalJobId: string
+     role: PrinterRole
+   }): Promise<{ state: 'DEFINITELY_NOT_PRINTED'; recoveryProof: string } | { state: 'AMBIGUOUS' }> {
+-    if (!this.running || !this.cloud || this.pumpPromise) return { state: 'AMBIGUOUS' }
+-    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(input.orderNo)) return { state: 'AMBIGUOUS' }
++    const ambiguous = (reason: string) => {
++      logger.info('v3-print-recovery-proof.checked', { originalJobId: input.originalJobId, role: input.role, reason })
++      return { state: 'AMBIGUOUS' as const }
++    }
++    if (!this.running) return ambiguous('RUNTIME_STOPPED')
++    if (!this.cloud) return ambiguous('CLOUD_UNAVAILABLE')
++    if (this.pumpPromise) return ambiguous('PUMP_ACTIVE')
++    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(input.orderNo)) return ambiguous('ORDER_ID_INVALID')
+     const canonicalKey = `cashier-network-v2:${input.orderNo}:${input.role}`
+     const expectedJobId = `network:${createHash('sha256').update(canonicalKey).digest('hex')}`
+-    if (input.originalJobId !== expectedJobId) return { state: 'AMBIGUOUS' }
++    if (input.originalJobId !== expectedJobId) return ambiguous('CANONICAL_ID_MISMATCH')
+ 
+     // Ledger absence is checked while no cloud pump is active. Once a V3 job is
+     // durably reserved the server will not redeliver it, so an absent ledger here
+     // proves that this runtime never admitted the transport effect.
+     const local = await this.ledger.get(input.originalJobId)
+-    if (!local.ok || local.value.found || this.pumpPromise) return { state: 'AMBIGUOUS' }
++    if (!local.ok) return ambiguous('LEDGER_READ_FAILED')
++    if (local.value.found) return ambiguous('LEDGER_PRESENT')
++    if (this.pumpPromise) return ambiguous('PUMP_STARTED_DURING_READ')
+     const recoveryProof = await this.cloud.readOperatorRecoveryProof(input)
+-    return recoveryProof
+-      ? { state: 'DEFINITELY_NOT_PRINTED', recoveryProof }
+-      : { state: 'AMBIGUOUS' }
++    if (!recoveryProof) return ambiguous('REMOTE_PROOF_UNAVAILABLE')
++    logger.info('v3-print-recovery-proof.checked', { originalJobId: input.originalJobId, role: input.role, reason: 'FORMAL_PROOF_AVAILABLE' })
++    return { state: 'DEFINITELY_NOT_PRINTED', recoveryProof }
+   }
+ 
+   public provisionEndpoints(input: { revision: number; endpoints: Partial<Record<PrinterRole, LocalEndpoint>> }): Promise<void> {
+@@ -547,12 +625,17 @@ export class V3PrintingRuntime {
+     this.running = false
+     this.started = false
+     this.lifecycleGeneration += 1
++    this.cancelSettingsDrain?.()
+     if (this.timer) clearInterval(this.timer)
+     this.timer = null
+     await this.usbTestPromise
+     await this.settingsPromise
+     await this.pumpPromise
++    await this.claimEvidence?.drain()
+     await this.roleReadinessPromise
++    if (this.localExecutions) await new Promise<void>((resolve) => {
++      this.localExecutionIdle.add(resolve)
++    }).finally(() => { this.localExecutionIdle.clear() })
+     this.networkRenderer.dispose()
+     const closed = await this.ledger.close()
+     if (!closed.ok) throw new Error(closed.error.code)
+@@ -591,17 +674,20 @@ export class V3PrintingRuntime {
+     const configured = await this.endpoints.configuredForRecovery()
+     if (!this.running || generation !== this.lifecycleGeneration) return null
+     if (!configured.ok) {
++      logger.info('v3-print-readiness.rejected', { role, reason: configured.code })
+       this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: false })
+       return null
+     }
+     const endpoint = configured.endpoints.find((candidate) => candidate.role === role)
+     if (!endpoint) {
++      logger.info('v3-print-readiness.rejected', { role, reason: 'ENDPOINT_MISSING' })
+       this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: false })
+       return null
+     }
+     const ready = await this.endpointReadiness.check([endpoint])
+     if (!this.running || generation !== this.lifecycleGeneration) return null
+     const available = ready.ok && ready.roles[role]
++    if (!available) logger.info('v3-print-readiness.rejected', { role, reason: ready.ok ? 'ENDPOINT_NOT_READY' : ready.code })
+     this.roleReadiness = Object.freeze({ ...this.roleReadiness, [role]: available })
+     return available ? { endpointKey: endpoint.endpointKey } : null
+   }
+@@ -609,37 +695,133 @@ export class V3PrintingRuntime {
+   private async pump(): Promise<void> {
+     if (!this.running || !this.cloud || this.pumpPromise || this.settingsPromise) return
+     this.pumpPromise = (async () => {
++      const generation = this.lifecycleGeneration
+       await this.flushReports()
+-      await this.refreshRoleReadiness(this.lifecycleGeneration)
++      await this.refreshRoleReadiness(generation)
+       for (const role of PRINT_ROLES) {
+         if (!this.running || !this.roleReadiness[role]) continue
+-        const readiness = await this.proveRoleReadiness(role, this.lifecycleGeneration)
++        const readiness = await this.proveRoleReadiness(role, generation)
+         if (!readiness) continue
+         const batch = this.controlPlane.current().batch
+-        if (!batch || !this.controlPlane.validateExecution().ok) return
+-        const delivered = await this.cloud!.receive(batch, role)
+-        if (!delivered.ok || !delivered.job) continue
+-        const job = delivered.job
+-        const payload = job.payloadKind === 'RAW_BYTES' ? job.payload : await this.networkRenderer.render(job.networkRequest)
+-        const executionBatch = this.controlPlane.current().batch
+-        if (!executionBatch || !this.controlPlane.validateExecution().ok) return
+-        await this.executeAtReadyEndpoint({
+-          source: job.source,
+-          role: job.role,
+-          identity: {
+-            printJobId: job.printJobId,
+-            requestHash: createHash('sha256').update(payload).digest('hex'),
+-            rendererVersion: job.rendererVersion,
+-            expiresAt: job.expiresAt,
+-          },
+-          payload,
+-        }, executionBatch, readiness.endpointKey)
+-        await this.flushReports()
++        if (!batch || !this.controlPlane.validateExecution().ok) {
++          logger.info('v3-print-pump.admission-closed', { role, generation,
++            reason: !batch ? 'NO_OWNER_SCOPED_BATCH' : 'CONTROL_PLANE_FENCED' })
++          return
++        }
++        // Reserve the existing lifecycle before receive can claim a job. Normal
++        // renewal may then rotate the *next* batch, while this exact admitted
++        // batch keeps all existing lineage/expiry/effect checks. Never re-receive
++        // a claimed job or substitute a newer batch after an await.
++        const lifecycle = this.controlPlane.beginExecutionLifecycle(batch)
++        if (!lifecycle.ok) {
++          logger.info('v3-print-pump.admission-closed', { role, batchId: batch.id, reason: lifecycle.error.code })
++          continue
++        }
++        let handedToExecution = false
++        let printJobId: string | undefined
++        const attemptId = randomUUID()
++        const observe = (fact: Omit<ClaimObservation, 'attemptId' | 'role' | 'printJobId'>) =>
++          this.claimEvidence?.append(batch, { ...fact, attemptId, role, ...(printJobId ? { printJobId } : {}) })
++        let stage = 'RECEIVE'
++        try {
++          // Persist a local correlation anchor before a request can reserve a remote claim.
++          // An incomplete attempt NEVER proves absence of a remote claim or a local effect.
++          await observe({ kind: 'RECEIVE_ATTEMPT' })
++          if (!this.running || generation !== this.lifecycleGeneration ||
++            !this.controlPlane.validateAdmittedExecution(admittedAuthority(batch)).ok) {
++            await observe({ kind: 'NOT_HANDED_TO_EXECUTION', reason: 'ADMISSION_CHANGED_BEFORE_RECEIVE' })
++            continue
++          }
++          const delivered = await this.cloud!.receive(batch, role)
++          if (!delivered.ok) {
++            await observe({ kind: 'RECEIVE_UNCONFIRMED', reason: 'RECEIVE_REJECTED' })
++            logger.warn('v3-print-pump.receive-unconfirmed', { role, batchId: batch.id, reason: 'RECEIVE_REJECTED',
++              code: delivered.error.code, claimState: 'UNCONFIRMED' })
++            continue
++          }
++          if (!delivered.job) {
++            await observe({ kind: 'RECEIVE_EMPTY' })
++            await this.claimEvidence?.discardEmpty(batch, attemptId, role)
++            logger.debug('v3-print-pump.receive-empty', { role, batchId: batch.id, reason: 'RECEIVE_NO_JOB' })
++            continue
++          }
++          const job = delivered.job
++          printJobId = job.printJobId
++          await observe({ kind: 'CLAIM_IDENTIFIED' })
++          logger.info('v3-print-pump.claimed', { printJobId, role, batchId: batch.id, generation })
++          stage = 'RENDER'
++          const payload = job.payloadKind === 'RAW_BYTES' ? job.payload : await this.networkRenderer.render(job.networkRequest)
++          stage = 'PRE_EXECUTION'
++          const validation = this.controlPlane.validateAdmittedExecution(admittedAuthority(batch))
++          if (!this.running || generation !== this.lifecycleGeneration || !validation.ok) {
++            await observe({ kind: 'NOT_HANDED_TO_EXECUTION',
++              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch) })
++            logger.warn('v3-print-pump.claim-unexecuted', { printJobId, role, batchId: batch.id, stage,
++              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch),
++              runtimeStatus: this.controlPlane.current().status, batchExpiresAt: batch.expiresAt })
++            continue
++          }
++          stage = 'EXECUTION'
++          // This is a handoff observation, not proof that the physical boundary was crossed.
++          // A crash after this fact must be reconciled with the existing Ledger/Outbox.
++          await observe({ kind: 'EXECUTION_HANDOFF' })
++          // Evidence fsync is another await; stop/Fence can change while it is pending.
++          if (!this.running || generation !== this.lifecycleGeneration ||
++            !this.controlPlane.validateAdmittedExecution(admittedAuthority(batch)).ok) {
++            await observe({ kind: 'NOT_HANDED_TO_EXECUTION',
++              reason: !this.running || generation !== this.lifecycleGeneration ? 'RUNTIME_STOPPED' : this.claimedAuthorityRejection(batch) })
++            continue
++          }
++          handedToExecution = true
++          const result = await this.executeAdmitted({
++            source: job.source, role: job.role,
++            identity: { printJobId, requestHash: createHash('sha256').update(payload).digest('hex'),
++              rendererVersion: job.rendererVersion, expiresAt: job.expiresAt },
++            payload,
++          }, batch, readiness.endpointKey, lifecycle.guard)
++          const execution = 'execution' in result ? result.execution : result
++          const record = 'record' in execution ? execution.record : undefined
++          await observe({ kind: 'EXECUTION_RESULT', result: result.status,
++            ...(record ? { executionId: record.executionId, ledgerState: record.state } : {}) })
++          logger.info('v3-print-pump.execution-result', { printJobId, role, batchId: batch.id, status: result.status,
++            ...('reason' in result ? { reason: result.reason } : {}),
++            ...('error' in result ? { reason: result.error.code } : {}) })
++          stage = 'REPORT'
++          await this.flushReports()
++        } catch {
++          // Diagnostic failure cannot create a terminal, ACK, Ledger entry or recovery proof.
++          try {
++            await observe({ kind: handedToExecution ? 'EXECUTION_INTERRUPTED'
++              : printJobId ? 'NOT_HANDED_TO_EXECUTION' : 'RECEIVE_UNCONFIRMED',
++            reason: handedToExecution ? 'EXECUTION_RESULT_UNKNOWN' : `${stage}_FAILED` })
++          } catch { logger.error('v3-print-claim-evidence.unavailable', { attemptId, role, batchId: batch.id, printJobId }) }
++          logger.warn('v3-print-pump.claim-interrupted', { printJobId, role, batchId: batch.id, stage,
++            reason: stage === 'EXECUTION' ? 'EXECUTION_RESULT_UNKNOWN' : `${stage}_FAILED`,
++            ...(stage === 'RECEIVE' ? { claimState: 'UNCONFIRMED' } : {}),
++            effectMayHaveStarted: handedToExecution })
++        } finally {
++          // Before executeAdmitted there is no local effect. Once transferred,
++          // only its guarded result may decide whether release is safe.
++          if (!handedToExecution) await lifecycle.guard.complete({ releaseSafe: true })
++        }
+       }
+-    })().finally(() => { this.pumpPromise = null })
++    })().catch(() => {
++      logger.warn('v3-print-pump.failed', { reason: 'PUMP_OPERATION_FAILED' })
++    }).finally(() => { this.pumpPromise = null })
+     await this.pumpPromise
+   }
+ 
++  private claimedAuthorityRejection(batch: ExecutionBatchProjection): string {
++    if (Date.parse(batch.expiresAt) <= Date.now()) return 'ADMITTED_BATCH_EXPIRED'
++    const current = this.controlPlane.current().controlPlane
++    if (!current) return 'CONTROL_PLANE_UNAVAILABLE'
++    if (current.mode !== 'V3_ACTIVE') return 'MODE_NOT_V3_ACTIVE'
++    if (current.ownerDeviceId !== batch.ownerDeviceId) return 'OWNER_CHANGED'
++    if (current.ownerEpoch !== batch.ownerEpoch) return 'OWNER_EPOCH_CHANGED'
++    if (current.leaseId !== batch.leaseId) return 'LEASE_CHANGED'
++    return 'ADMITTED_AUTHORITY_REJECTED'
++  }
++
+   private async flushReports(): Promise<void> {
+     if (!this.cloud) return
+     for (const entry of this.outbox.listReportable()) {
+diff --git a/desktop/tests/claim-evidence.test.ts b/desktop/tests/claim-evidence.test.ts
+new file mode 100644
+index 000000000..f807f2b01
+--- /dev/null
++++ b/desktop/tests/claim-evidence.test.ts
+@@ -0,0 +1,128 @@
++import { promises as fs } from 'node:fs'
++import path from 'node:path'
++import os from 'node:os'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { ClaimEvidence } from '../src/main/printing/claimEvidence'
++
++const roots: string[] = []
++afterEach(async () => { vi.restoreAllMocks(); for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true }) })
++const scope = { tenantId: 'tenant-a', storeId: 'store-a', deviceId: 'device-a' }
++const batch = { id: 'batch-a', controlPlaneId: 'plane-a', tenantId: 'tenant-a', storeId: 'store-a',
++  ownerDeviceId: 'device-a', ownerEpoch: 1, stateVersion: 7, leaseId: 'lease-a', mode: 'V3_ACTIVE' as const,
++  expiresAt: '2099-01-01T00:00:00Z', revokedAt: null, createdAt: '2026-11-30T00:00:00Z' }
++async function harness() {
++  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'claim-facts-')); roots.push(root)
++  return { root, evidence: new ClaimEvidence(root, scope) }
++}
++describe('claim diagnostic facts, not print states', () => {
++  it('serializes concurrent facts with original batch identity and reopens without mutation', async () => {
++    const { root, evidence } = await harness()
++    await Promise.all(Array.from({ length: 20 }, (_, i) => evidence.append(batch, {
++      kind: 'RECEIVE_ATTEMPT', attemptId: `attempt-${i}`, role: i % 2 ? 'KITCHEN' : 'FRONT',
++    })))
++    await evidence.drain()
++    const before = await fs.readFile(evidence.file(scope, 'attempt-0'))
++    const facts = await new ClaimEvidence(root, scope).read(scope)
++    expect(facts).toHaveLength(20)
++    expect(new Set(facts.map(f => f.attemptId))).toEqual(new Set(Array.from({ length: 20 }, (_, i) => `attempt-${i}`)))
++    expect(facts.every(f => f.batchId === 'batch-a' && f.leaseId === 'lease-a' && f.ownerEpoch === 1)).toBe(true)
++    expect(await fs.readFile(evidence.file(scope, 'attempt-0'))).toEqual(before)
++  })
++  it('keeps tenant/store/device evidence in distinct files and rejects an incorrect binding', async () => {
++    const { root, evidence } = await harness()
++    await evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt-a', role: 'FRONT' })
++    const other = { tenantId: 'tenant-b', storeId: 'store-b', deviceId: 'device-b' }
++    const second = new ClaimEvidence(root, other)
++    await second.append({ ...batch, tenantId: other.tenantId, storeId: other.storeId, ownerDeviceId: other.deviceId },
++      { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt-b', role: 'KITCHEN' })
++    expect(evidence.file(scope, 'attempt-a')).not.toBe(second.file(other, 'attempt-b'))
++    await expect(evidence.read(other)).rejects.toThrow('IDENTITY_MISMATCH')
++    expect((await second.read(other))[0].attemptId).toBe('attempt-b')
++    expect((await evidence.read(scope))[0].attemptId).toBe('attempt-a')
++  })
++  it.each(['truncated', 'wrong-scope', 'schema'] as const)('preserves %s evidence and refuses to append or reset it', async kind => {
++    const { root, evidence } = await harness()
++    await evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt-a', role: 'FRONT' })
++    const file = evidence.file(scope, 'attempt-a'), text = await fs.readFile(file, 'utf8')
++    const broken = kind === 'truncated' ? text.slice(0, -3)
++      : text.replace(kind === 'schema' ? '"schemaVersion":1' : '"storeId":"store-a"', kind === 'schema' ? '"schemaVersion":2' : '"storeId":"store-b"')
++    await fs.writeFile(file, broken)
++    const reopened = new ClaimEvidence(root, scope)
++    await expect(reopened.read(scope)).rejects.toThrow('CORRUPT')
++    await expect(reopened.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt-a', role: 'FRONT' })).rejects.toThrow('UNAVAILABLE')
++    expect(await fs.readFile(file, 'utf8')).toBe(broken)
++  })
++  it('does not persist arbitrary payload fields or error messages', async () => {
++    const { evidence } = await harness()
++    await expect(evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt', role: 'FRONT',
++      payload: 'PRIVATE', reason: 'private text' } as any)).rejects.toThrow('UNAVAILABLE')
++    expect(await evidence.read(scope)).toEqual([])
++  })
++  it('does not accumulate normal empty polls or scan historical attempts for a new append', async () => {
++    const { evidence } = await harness()
++    await evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'historical', role: 'FRONT' })
++    await evidence.append(batch, { kind: 'CLAIM_IDENTIFIED', attemptId: 'historical', role: 'FRONT', printJobId: 'old-job' })
++    const before = await fs.readFile(evidence.file(scope, 'historical'))
++    const read = vi.spyOn(fs, 'readFile')
++    for (let i = 0; i < 30; i++) {
++      const fact = { attemptId: `empty-${i}`, role: 'KITCHEN' as const }
++      await evidence.append(batch, { ...fact, kind: 'RECEIVE_ATTEMPT' })
++      await evidence.append(batch, { ...fact, kind: 'RECEIVE_EMPTY' })
++      await evidence.discardEmpty(batch, fact.attemptId, fact.role)
++    }
++    expect(read.mock.calls.every(([file]) => String(file) !== evidence.file(scope, 'historical'))).toBe(true)
++    expect(await fs.readFile(evidence.file(scope, 'historical'))).toEqual(before)
++    expect(await fs.readdir(path.dirname(evidence.file(scope, 'historical')))).toEqual(['attempt-historical.jsonl'])
++  })
++  it.each(['identified', 'unknown', 'wrong-role', 'wrong-batch', 'contradictory-effect'] as const)('cannot discard %s evidence as an empty poll', async kind => {
++    const { evidence } = await harness(), fact = { attemptId: 'attempt', role: 'FRONT' as const }
++    await evidence.append(batch, { ...fact, kind: 'RECEIVE_ATTEMPT' })
++    await evidence.append(batch, { ...fact, kind: kind === 'identified' ? 'CLAIM_IDENTIFIED'
++      : kind === 'unknown' ? 'RECEIVE_UNCONFIRMED' : 'RECEIVE_EMPTY',
++      ...(kind === 'identified' ? { printJobId: 'job-a' } : {}),
++      ...(kind === 'contradictory-effect' ? { executionId: 'execution-a', ledgerState: 'CROSSING_UNKNOWN' } : {}) })
++    const before = await fs.readFile(evidence.file(scope, fact.attemptId))
++    await expect(evidence.discardEmpty(kind === 'wrong-batch' ? { ...batch, id: 'batch-other' } : batch,
++      fact.attemptId, kind === 'wrong-role' ? 'KITCHEN' : 'FRONT')).rejects.toThrow('UNAVAILABLE')
++    expect(await fs.readFile(evidence.file(scope, fact.attemptId))).toEqual(before)
++  })
++  it('does not substitute a new epoch or batch into an existing attempt', async () => {
++    const { evidence } = await harness()
++    await evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt', role: 'FRONT' })
++    await expect(evidence.append({ ...batch, id: 'new-batch', ownerEpoch: 2 },
++      { kind: 'CLAIM_IDENTIFIED', attemptId: 'attempt', role: 'FRONT', printJobId: 'job' })).rejects.toThrow('UNAVAILABLE')
++    expect((await evidence.read(scope))[0].batchId).toBe('batch-a')
++  })
++  it('uses safe Windows basenames even for reserved words and rejects path punctuation', async () => {
++    const { evidence } = await harness()
++    expect(path.basename(evidence.file(scope, 'CON'))).toBe('attempt-CON.jsonl')
++    await expect(evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'a:b', role: 'FRONT' })).rejects.toThrow('UNAVAILABLE')
++    expect(await evidence.read(scope)).toEqual([])
++  })
++  it('bounds a single attempt read without discarding oversized evidence', async () => {
++    const { root, evidence } = await harness()
++    await evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'large', role: 'FRONT' })
++    const file = evidence.file(scope, 'large')
++    await fs.writeFile(file, 'x'.repeat(70 * 1024))
++    const read = vi.spyOn(fs, 'readFile')
++    await expect(new ClaimEvidence(root, scope).append(batch,
++      { kind: 'RECEIVE_UNCONFIRMED', attemptId: 'large', role: 'FRONT' })).rejects.toThrow('UNAVAILABLE')
++    expect(read).not.toHaveBeenCalled()
++    expect((await fs.stat(file)).size).toBe(70 * 1024)
++  })
++  it('fails a sync rather than claiming durable success and stops further writes', async () => {
++    const { evidence } = await harness(), open = fs.open.bind(fs)
++    let syncCalls = 0
++    vi.spyOn(fs, 'open').mockImplementation(async (...args: Parameters<typeof fs.open>) => {
++      const handle = await open(...args)
++      if (String(args[0]).endsWith('.jsonl')) vi.spyOn(handle, 'sync').mockImplementation(async () => {
++        syncCalls++; throw new Error('SYNTHETIC_FSYNC_FAILURE')
++      })
++      return handle
++    })
++    await expect(evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'attempt', role: 'FRONT' })).rejects.toThrow('UNAVAILABLE')
++    await expect(evidence.append(batch, { kind: 'RECEIVE_ATTEMPT', attemptId: 'another', role: 'FRONT' })).rejects.toThrow('UNAVAILABLE')
++    expect(syncCalls).toBe(1)
++    await evidence.drain()
++  })
++})
+diff --git a/desktop/tests/print-settings-panel-recovery.test.ts b/desktop/tests/print-settings-panel-recovery.test.ts
+new file mode 100644
+index 000000000..a10c8d1a0
+--- /dev/null
++++ b/desktop/tests/print-settings-panel-recovery.test.ts
+@@ -0,0 +1,175 @@
++import path from 'node:path'
++import { build } from 'esbuild'
++import { chromium, type Browser, type Page } from '@playwright/test'
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++
++let browser: Browser
++let bundle: string
++beforeAll(async () => {
++  const result = await build({
++    stdin: { contents: `
++      import React from 'react'; import { createRoot } from 'react-dom/client';
++      import { PrintSettingsPanel } from './app/management/PrintSettingsPanel';
++      window.calls = []; window.reads = 0;
++      window.eshopDesktopV3PrintSettings = { request: async input => {
++        window.calls.push(input); window.reads++;
++        if (input.action === 'save' && window.saveFailure) return {ok:false,code:window.saveFailure};
++        if (window.reads === 1 && window.initialError) return {ok:false,code:window.initialError};
++        if (input.action === 'queues') return {ok:true,queues:window.queueChoices};
++        if (window.holdRead) { window.holdRead = false; return await new Promise(r => window.finishRead = r); }
++        return {ok:true,state:structuredClone(window.snapshot)};
++      }};
++      const root = createRoot(document.getElementById('root'));
++      window.mountStore = store => root.render(<PrintSettingsPanel storeCode={store} onLegacy={()=>{}} legacyBusy={false}/>);
++      window.unmountPanel = () => root.unmount(); window.mountStore('SHOP-A');`,
++      resolveDir: path.resolve(__dirname, '../..'), loader: 'tsx',
++    },
++    bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
++    plugins: [{ name: 'test-locale', setup(builder) {
++      builder.onResolve({ filter: /LangProvider$/ }, () => ({ path: 'locale', namespace: 'test' }))
++      builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export const useLocale=()=>({t:key=>key})' }))
++    } }],
++  })
++  bundle = result.outputFiles[0].text
++  browser = await chromium.launch({ headless: true })
++}, 30_000)
++afterAll(async () => { await browser?.close() })
++
++const state = (blockedCode: string | null = 'PRINT_SETTINGS_AUTHORITY_REQUIRED') => ({
++  mode: 'V3', revision: 4, blockedCode, usbSupported: true,
++  front: { kind: 'TCP', host: '10.0.0.11', port: 9100 },
++  kitchen: { kind: 'TCP', host: '10.0.0.12', port: 9100 },
++})
++async function panel(snapshot: unknown = state(), initialError: string | null = null) {
++  const page = await browser.newPage()
++  page.on('pageerror', (error) => console.error('settings fixture page error:', error.message))
++  await page.clock.install()
++  await page.setContent('<div id="root"></div>')
++  await page.evaluate(({ value, error }) => { (window as any).snapshot = value; (window as any).initialError = error }, { value: snapshot, error: initialError })
++  await page.addScriptTag({ content: bundle })
++  await page.locator('[data-print-settings-ui]').waitFor()
++  await page.waitForFunction(() => (window as any).reads > 0)
++  await page.evaluate(() => new Promise(r => requestAnimationFrame(r)))
++  return page
++}
++async function tick(page: Page) { await page.clock.runFor(3_100); await page.evaluate(() => new Promise(r => requestAnimationFrame(r))) }
++
++describe('product settings authority recovery UI', () => {
++  it('recovers authority lost during a save and clears only its stale rejection feedback', async () => {
++    const page = await panel(state(null))
++    try {
++      await page.locator('input').nth(2).fill('10.4.5.6')
++      await page.evaluate(() => { (window as any).saveFailure = 'PRINT_SETTINGS_AUTHORITY_REQUIRED' })
++      await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).click()
++      await page.getByText('printSettings.saveFailedTitle', { exact: true }).waitFor()
++      await tick(page)
++      expect(await page.locator('input').nth(2).inputValue()).toBe('10.4.5.6')
++      expect(await page.getByText('printSettings.saveFailedTitle', { exact: true }).count()).toBe(0)
++      expect(await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).isEnabled()).toBe(true)
++      expect(await page.evaluate(() => (window as any).calls.filter((c: any) => c.action === 'save').length)).toBe(1)
++    } finally { await page.close() }
++  })
++
++  it('recovers an initial authority rejection without requiring a manual page refresh', async () => {
++    const page = await panel(state(null), 'PRINT_SETTINGS_AUTHORITY_REQUIRED')
++    try {
++      await tick(page)
++      expect(await page.locator('fieldset').count()).toBe(2)
++      expect(await page.getByText('printSettings.authority', { exact: true }).count()).toBe(0)
++    } finally { await page.close() }
++  })
++
++  it('refreshes recovered authority while preserving both role drafts and never saving or testing automatically', async () => {
++    const page = await panel()
++    try {
++      const fields = page.locator('input')
++      await fields.nth(0).fill('10.1.2.3')
++      await fields.nth(2).fill('10.4.5.6')
++      await page.evaluate(value => { (window as any).snapshot = value }, state(null))
++      await tick(page)
++      expect(await fields.nth(0).inputValue()).toBe('10.1.2.3')
++      expect(await fields.nth(2).inputValue()).toBe('10.4.5.6')
++      expect(await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).isEnabled()).toBe(true)
++      expect(await page.evaluate(() => (window as any).calls.every((c: any) => c.action === 'read'))).toBe(true)
++    } finally { await page.close() }
++  })
++
++  it('requires explicit refresh on revision drift and preserves the edited address', async () => {
++    const page = await panel()
++    try {
++      await page.locator('input').nth(2).fill('10.4.5.6')
++      await page.evaluate(value => { (window as any).snapshot = { ...value, revision: 5 } }, state(null))
++      await tick(page)
++      expect(await page.locator('input').nth(2).inputValue()).toBe('10.4.5.6')
++      expect(await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).isDisabled()).toBe(true)
++      expect(await page.getByText('printSettings.stale', { exact: true }).count()).toBe(1)
++    } finally { await page.close() }
++  })
++
++  it('ignores a delayed recovery read from another store', async () => {
++    const page = await panel()
++    try {
++      await page.evaluate(() => { (window as any).holdRead = true })
++      await tick(page)
++      await page.evaluate(value => { (window as any).snapshot = { ...value, revision: 9 }; (window as any).mountStore('SHOP-B') }, state(null))
++      await page.waitForFunction(() => (window as any).calls.some((c: any) => c.storeCode === 'SHOP-B'))
++      await page.evaluate(value => { (window as any).finishRead({ ok: true, state: value }) }, state())
++      await page.evaluate(() => new Promise(r => requestAnimationFrame(r)))
++      expect(await page.getByText('10.0.0.12:9100', { exact: true }).count()).toBe(1)
++      expect(await page.getByText('printSettings.authority', { exact: true }).count()).toBe(0)
++    } finally { await page.close() }
++  })
++
++  it('does not refresh or unlock a physical UNKNOWN', async () => {
++    const page = await panel(state('LOCAL_EFFECT_AMBIGUITY'))
++    try {
++      await page.evaluate(value => { (window as any).snapshot = value }, state(null))
++      await tick(page)
++      expect(await page.evaluate(() => (window as any).reads)).toBe(1)
++      expect(await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).isDisabled()).toBe(true)
++    } finally { await page.close() }
++  })
++
++  it('keeps an undiscovered USB selection independent from the saved endpoint while recovering authority', async () => {
++    const usb = { ...state(), front: { kind: 'USB', queueName: 'Synthetic USB', portName: 'USB007' } }
++    const page = await panel(usb)
++    try {
++      await page.locator('input').nth(0).fill('10.4.5.6')
++      await page.evaluate(value => { (window as any).snapshot = { ...value, blockedCode: null } }, usb)
++      await tick(page)
++      expect(await page.getByText('Synthetic USB (USB007)', { exact: true }).count()).toBe(1)
++      expect(await page.locator('select').nth(1).inputValue()).toBe('')
++      expect(await page.locator('input').nth(0).inputValue()).toBe('10.4.5.6')
++      expect(await page.getByRole('button', { name: 'printSettings.save', exact: true }).nth(1).isEnabled()).toBe(true)
++    } finally { await page.close() }
++  })
++
++  it('preserves a discovered USB choice and the kitchen draft on authority recovery', async () => {
++    const snapshot = { ...state(), front: { kind: 'USB', queueName: 'Synthetic front', portName: 'USB003' } }
++    const page = await panel(snapshot)
++    try {
++      await page.evaluate(() => { (window as any).queueChoices = [
++        { queueName: 'Synthetic front', portName: 'USB003', key: 'a'.repeat(64) },
++        { queueName: 'Synthetic alternate', portName: 'USB007', key: 'b'.repeat(64) },
++      ] })
++      await page.getByRole('button', { name: 'printSettings.findQueues', exact: true }).click()
++      await page.getByRole('combobox').nth(1).selectOption('b'.repeat(64))
++      await page.locator('input').first().fill('10.99.0.7')
++      await page.evaluate(value => { (window as any).snapshot = { ...value, blockedCode: null } }, snapshot)
++      await tick(page)
++      expect(await page.getByRole('combobox').nth(1).inputValue()).toBe('b'.repeat(64))
++      expect(await page.locator('input').first().inputValue()).toBe('10.99.0.7')
++      expect(await page.evaluate(() => (window as any).calls.filter((c: any) => c.action === 'queues').length)).toBe(1)
++    } finally { await page.close() }
++  })
++
++  it('cancels recovery scheduling when the panel unmounts', async () => {
++    const page = await panel()
++    try {
++      await page.evaluate(() => (window as any).unmountPanel())
++      const count = await page.evaluate(() => (window as any).reads)
++      await tick(page)
++      expect(await page.evaluate(() => (window as any).reads)).toBe(count)
++    } finally { await page.close() }
++  })
++})
+diff --git a/desktop/tests/v3-claimed-execution.test.ts b/desktop/tests/v3-claimed-execution.test.ts
+new file mode 100644
+index 000000000..5ffab6e48
+--- /dev/null
++++ b/desktop/tests/v3-claimed-execution.test.ts
+@@ -0,0 +1,557 @@
++import { createHash } from 'node:crypto'
++import { mkdtemp, readFile, rm } from 'node:fs/promises'
++import * as fileSystem from 'node:fs/promises'
++import os from 'node:os'
++import path from 'node:path'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import { logger } from '../src/main/logger'
++import type { ControlPlaneProjection, ExecutionBatchProjection } from '../src/main/printing/controlPlaneClient'
++import { V3ControlPlaneRuntime } from '../src/main/printing/controlPlaneRuntime'
++import { createExecutionLedger } from '../src/main/printing/executionLedger'
++import { ExecutionOutbox } from '../src/main/printing/executionOutbox'
++import { LocalEndpointAuthority } from '../src/main/printing/localEndpointAuthority'
++import { LocalFirstPrintCoordinator } from '../src/main/printing/localFirstPrintCoordinator'
++import { SharedPrintingCore, type EffectBoundaryResult } from '../src/main/printing/sharedPrintingCore'
++import { V3PrintingRuntime } from '../src/main/printing/v3PrintingRuntime'
++import { ClaimEvidence } from '../src/main/printing/claimEvidence'
++
++vi.mock('node:fs/promises', async (importOriginal) => {
++  const actual = await importOriginal<typeof import('node:fs/promises')>()
++  return { ...actual, rename: vi.fn(actual.rename) }
++})
++
++const cleanups: Array<() => Promise<void>> = []
++beforeEach(() => {
++  vi.spyOn(logger, 'info').mockImplementation(() => undefined)
++  vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
++})
++afterEach(async () => {
++  vi.restoreAllMocks()
++  for (const cleanup of cleanups.splice(0)) await cleanup()
++})
++
++function deferred<T>() {
++  let resolve!: (value: T) => void
++  const promise = new Promise<T>((done) => { resolve = done })
++  return { promise, resolve }
++}
++
++async function harness() {
++  const root = await mkdtemp(path.join(os.tmpdir(), 'v3-claim-lifecycle-'))
++  const plane: ControlPlaneProjection = {
++    id: 'plane-a', tenantId: 'tenant-a', storeId: 'store-a', ownerDeviceId: 'device-a',
++    ownerEpoch: 1, leaseId: 'lease-a', leaseExpiresAt: new Date(Date.now() + 120_000).toISOString(),
++    mode: 'V3_ACTIVE', stateVersion: 7, updatedAt: new Date().toISOString(),
++  }
++  const batch: ExecutionBatchProjection = {
++    id: 'batch-a', controlPlaneId: plane.id, tenantId: plane.tenantId, storeId: plane.storeId,
++    ownerDeviceId: plane.ownerDeviceId!, ownerEpoch: 1, stateVersion: 7, leaseId: 'lease-a',
++    mode: 'V3_ACTIVE', expiresAt: new Date(Date.now() + 60_000).toISOString(), revokedAt: null,
++    createdAt: new Date().toISOString(),
++  }
++  const api = {
++    read: vi.fn(async () => ({ ok: true as const, controlPlane: plane })),
++    renew: vi.fn(async () => ({ ok: true as const, controlPlane: plane })),
++    issueBatch: vi.fn(async () => ({ ok: true as const, batch })),
++    release: vi.fn(async () => ({ ok: true as const, controlPlane: plane })),
++  }
++  const controlPlane = new V3ControlPlaneRuntime(api as any, 'device-a', 600_000)
++  await controlPlane.start()
++  await controlPlane.markExecutionLifecycleReady()
++  const ledger = createExecutionLedger({ userDataPath: root })
++  expect((await ledger.open()).ok).toBe(true)
++  const outbox = new ExecutionOutbox(root)
++  await outbox.open()
++  const boundary = { cross: vi.fn(async (): Promise<EffectBoundaryResult> => ({
++    outcome: 'CROSSED', allBytesWritten: true, flushAndFinConfirmed: true,
++  })) }
++  const mutex = { runExclusive: vi.fn(async (_key: string, operation: () => Promise<any>) => operation()) }
++  const core = new SharedPrintingCore<Uint8Array>(ledger, boundary, mutex)
++  const coordinator = new LocalFirstPrintCoordinator<Uint8Array>({
++    canAdmit: (candidate) => controlPlane.validateAdmittedExecution(candidate).ok
++      ? { allowed: true, mode: 'CONNECTED' }
++      : { allowed: false, mode: 'FENCED', reason: 'AUTHORITATIVE_CONTROL_PLANE_MISMATCH' },
++  }, core, outbox, { current: () => 'V3_ACTIVE' })
++  const bytes = new Uint8Array([1, 2, 3])
++  const orderNo = 'ISOLATED-CLAIM-001'
++  const printJobId = `network:${createHash('sha256').update(`cashier-network-v2:${orderNo}:FRONT`).digest('hex')}`
++  const identity = { printJobId, requestHash: createHash('sha256').update(bytes).digest('hex'),
++    rendererVersion: 'test-renderer-1', expiresAt: '2099-01-01T00:00:00.000Z' }
++  const job = { printJobId, source: 'LOCAL_DESKTOP' as const, role: 'FRONT' as const,
++    rendererVersion: identity.rendererVersion, expiresAt: identity.expiresAt,
++    payloadKind: 'RAW_BYTES' as const, payload: bytes }
++  let delivered = false
++  const cloud = {
++    receive: vi.fn(async (_batch: ExecutionBatchProjection, _role: 'FRONT' | 'KITCHEN') => {
++      if (delivered) return { ok: true as const, job: null }
++      delivered = true
++      return { ok: true as const, job }
++    }),
++    report: vi.fn(async () => true),
++    readOperatorRecoveryProof: vi.fn(async (): Promise<string | null> => null),
++  }
++  const renderer = { render: vi.fn(async () => bytes), dispose: vi.fn() }
++  const runtime = new (V3PrintingRuntime as any)(ledger, coordinator, controlPlane, {
++    configuredForRecovery: vi.fn(async () => ({ ok: true, endpoints: [{ role: 'FRONT', endpointKey: '127.0.0.1:9100' }] })),
++  }, outbox, cloud, 60_000, renderer, false, {
++    check: vi.fn(async () => ({ ok: true, roles: { FRONT: true, KITCHEN: false } })),
++  }) as V3PrintingRuntime
++  ;(runtime as any).running = true
++  ;(runtime as any).lifecycleGeneration = 1
++  const evidence = new ClaimEvidence(root, { storeId: plane.storeId, deviceId: 'device-a' })
++  Object.assign(runtime, { claimEvidence: evidence })
++  cleanups.push(async () => {
++    if ((runtime as any).running) await runtime.close()
++    await controlPlane.stop()
++    await rm(root, { recursive: true, force: true })
++  })
++  const pump = () => (runtime as any).pump() as Promise<void>
++  const reconcile = () => (controlPlane as any).reconcile() as Promise<void>
++  return { root, runtime, controlPlane, api, ledger, outbox, boundary, mutex, cloud, renderer,
++    plane, batch, job, identity, orderNo, pump, reconcile, evidence }
++}
++
++const evidenceScope = { tenantId: 'tenant-a', storeId: 'store-a', deviceId: 'device-a' }
++describe('future abnormal claims have diagnostic facts, never recovery authority', () => {
++  it('persists an identity-unknown attempt before receive and preserves it across reopen on response loss', async () => {
++    const h = await harness()
++    h.cloud.receive.mockImplementationOnce(async () => {
++      expect(await h.evidence.read(evidenceScope)).toEqual([expect.objectContaining({ kind: 'RECEIVE_ATTEMPT', batchId: h.batch.id })])
++      throw new Error('sensitive response content')
++    })
++    await h.pump()
++    const reopened = new ClaimEvidence(h.root, evidenceScope)
++    const facts = await reopened.read(evidenceScope)
++    expect(facts.map(f => f.kind)).toEqual(['RECEIVE_ATTEMPT', 'RECEIVE_UNCONFIRMED'])
++    expect(facts.every(f => f.printJobId === undefined)).toBe(true)
++    expect(facts[0].attemptId).toBe(facts[1].attemptId)
++    expect(JSON.stringify(facts)).not.toContain('sensitive response content')
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(h.cloud.report).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++  })
++
++  it.each(['render', 'owner', 'stop'] as const)('durably identifies an unexecuted claim after %s without a fake Ledger terminal', async kind => {
++    const h = await harness()
++    h.cloud.receive.mockImplementationOnce(async () => {
++      if (kind === 'owner') {
++        h.api.read.mockResolvedValueOnce({ ok: true, controlPlane: { ...h.plane, ownerDeviceId: 'other-device' } })
++        await h.reconcile()
++      }
++      if (kind === 'stop') (h.runtime as any).running = false
++      return { ok: true, job: kind === 'render' ? { ...h.job, payloadKind: 'NETWORK_REQUEST', networkRequest: {} } : h.job } as any
++    })
++    if (kind === 'render') h.renderer.render.mockRejectedValueOnce(new Error('private content'))
++    await h.pump()
++    const facts = await h.evidence.read(evidenceScope)
++    expect(facts).toContainEqual(expect.objectContaining({ kind: 'CLAIM_IDENTIFIED', printJobId: h.job.printJobId }))
++    expect(facts.at(-1)).toMatchObject({ kind: 'NOT_HANDED_TO_EXECUTION', printJobId: h.job.printJobId,
++      reason: kind === 'render' ? 'RENDER_FAILED' : kind === 'owner' ? 'OWNER_CHANGED' : 'RUNTIME_STOPPED' })
++    expect(h.boundary.cross).not.toHaveBeenCalled(); expect(h.cloud.report).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++    if (kind === 'stop') { (h.runtime as any).running = true }
++  })
++
++  it('retains handoff and the real UNKNOWN ledger fact across restart; evidence does not resume work', async () => {
++    const h = await harness()
++    h.boundary.cross.mockResolvedValueOnce({ outcome: 'UNKNOWN', reason: 'SYNTHETIC_UNKNOWN' })
++    await h.pump(); await h.pump()
++    const before = await h.evidence.read(evidenceScope)
++    expect(before).toContainEqual(expect.objectContaining({ kind: 'EXECUTION_HANDOFF', printJobId: h.job.printJobId }))
++    expect(before.at(-1)).toMatchObject({ kind: 'EXECUTION_RESULT', ledgerState: 'CROSSING_UNKNOWN' })
++    await h.runtime.close()
++    expect(await new ClaimEvidence(h.root, evidenceScope).read(evidenceScope)).toEqual(before)
++    expect(h.boundary.cross).toHaveBeenCalledOnce(); expect(h.cloud.receive).toHaveBeenCalledOnce()
++    expect(h.cloud.readOperatorRecoveryProof).not.toHaveBeenCalled()
++  })
++
++  it('does not issue receive when the durable diagnostic anchor fails', async () => {
++    const h = await harness()
++    vi.spyOn(h.evidence, 'append').mockRejectedValue(new Error('SYNTHETIC_DISK_FAILURE'))
++    await h.pump()
++    expect(h.cloud.receive).not.toHaveBeenCalled(); expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++  })
++
++  it('does not start execution if persisting the received identity fails', async () => {
++    const h = await harness(), append = h.evidence.append.bind(h.evidence)
++    vi.spyOn(h.evidence, 'append').mockImplementation(async (batch, fact) => {
++      if (fact.kind !== 'RECEIVE_ATTEMPT') throw new Error('SYNTHETIC_DISK_FAILURE')
++      await append(batch, fact)
++    })
++    await h.pump()
++    expect(h.cloud.receive).toHaveBeenCalledOnce(); expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.evidence.read(evidenceScope)).toEqual([expect.objectContaining({ kind: 'RECEIVE_ATTEMPT' })])
++    expect(h.cloud.report).not.toHaveBeenCalled()
++  })
++
++  it('records a handoff exception as unknown rather than as proof of zero effect', async () => {
++    const h = await harness()
++    vi.spyOn((h.runtime as any).coordinator, 'execute').mockRejectedValueOnce(new Error('SYNTHETIC_EXCEPTION'))
++    await h.pump()
++    expect((await h.evidence.read(evidenceScope)).at(-1)).toMatchObject({ kind: 'EXECUTION_INTERRUPTED', reason: 'EXECUTION_RESULT_UNKNOWN' })
++    expect((h.controlPlane as any).releaseBlocked).toBe(true)
++    expect(h.cloud.report).not.toHaveBeenCalled()
++  })
++
++  it('rechecks shutdown after the new handoff fsync await', async () => {
++    const h = await harness(), append = h.evidence.append.bind(h.evidence)
++    vi.spyOn(h.evidence, 'append').mockImplementation(async (batch, fact) => {
++      await append(batch, fact)
++      if (fact.kind === 'EXECUTION_HANDOFF') (h.runtime as any).running = false
++    })
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled(); expect(h.cloud.report).not.toHaveBeenCalled()
++    expect((await h.evidence.read(evidenceScope)).at(-1)).toMatchObject({ kind: 'NOT_HANDED_TO_EXECUTION', reason: 'RUNTIME_STOPPED' })
++    ;(h.runtime as any).running = true
++  })
++})
++
++describe('V3 claimed job lifecycle', () => {
++  it('admits before receive and executes the exact admitted batch while normal renewal is in flight', async () => {
++    const h = await harness()
++    const renewal = deferred<{ ok: true; controlPlane: ControlPlaneProjection }>()
++    h.api.renew.mockImplementationOnce(() => renewal.promise)
++    let rotating!: Promise<void>
++    h.cloud.receive.mockImplementationOnce(async () => {
++      expect((h.controlPlane as any).activeExecutions).toBe(1)
++      rotating = h.reconcile()
++      await vi.waitFor(() => expect(h.api.renew).toHaveBeenCalledTimes(2))
++      expect(h.controlPlane.validateExecution().ok).toBe(false)
++      return { ok: true, job: h.job }
++    })
++    await h.pump()
++    expect(h.boundary.cross).toHaveBeenCalledTimes(1)
++    expect(h.cloud.receive).toHaveBeenCalledTimes(1)
++    expect(h.cloud.report).toHaveBeenCalledWith(expect.objectContaining({ batchId: h.batch.id, ownerEpoch: h.batch.ownerEpoch }))
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: true, record: { state: 'CROSSED' } } })
++    renewal.resolve({ ok: true, controlPlane: h.plane })
++    await rotating
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++  })
++
++  it('keeps the admitted batch when renewal finishes before receive returns, then adopts the next batch', async () => {
++    const h = await harness()
++    const next = { ...h.plane, stateVersion: 8 }
++    h.api.renew.mockResolvedValueOnce({ ok: true, controlPlane: next })
++    h.api.issueBatch.mockResolvedValueOnce({ ok: true, batch: { ...h.batch, id: 'batch-next', stateVersion: 8 } })
++    h.cloud.receive.mockImplementationOnce(async () => { await h.reconcile(); return { ok: true, job: h.job } })
++    await h.pump()
++    expect(h.boundary.cross).toHaveBeenCalledTimes(1)
++    expect(h.cloud.report).toHaveBeenCalledWith(expect.objectContaining({ batchId: 'batch-a' }))
++    expect(h.controlPlane.current().batch?.id).toBe('batch-next')
++  })
++
++  it.each(['empty', 'rejected', 'throw'] as const)('releases a preclaim guard for %s receive without inventing local evidence', async (kind) => {
++    const h = await harness()
++    h.cloud.receive.mockImplementationOnce(async () => {
++      if (kind === 'throw') throw new Error('sensitive transport failure')
++      return (kind === 'empty' ? { ok: true, job: null } : { ok: false, error: { code: 'V3_BATCH_STALE' } }) as any
++    })
++    await h.pump()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++    expect((h.controlPlane as any).releaseBlocked).toBe(false)
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++    expect(JSON.stringify((logger.warn as any).mock.calls)).not.toContain('sensitive transport failure')
++  })
++
++  it('records a claimed render failure without retrying the claim or faking a Ledger terminal', async () => {
++    const h = await harness()
++    h.renderer.render.mockRejectedValueOnce(new Error('private payload detail'))
++    h.cloud.receive.mockResolvedValueOnce({ ok: true, job: { ...h.job, payloadKind: 'NETWORK_REQUEST', networkRequest: {} } } as any)
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++    expect(logger.warn).toHaveBeenCalledWith('v3-print-pump.claim-interrupted', expect.objectContaining({
++      printJobId: h.job.printJobId, stage: 'RENDER', reason: 'RENDER_FAILED', effectMayHaveStarted: false,
++    }))
++    expect(h.cloud.report).not.toHaveBeenCalled()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++    expect(JSON.stringify((logger.warn as any).mock.calls)).not.toContain('private payload detail')
++  })
++
++  it.each(['owner', 'epoch', 'lease', 'mode'] as const)('rejects a real %s Fence after claim, remains traceable and never uses a newer identity', async (kind) => {
++    const h = await harness()
++    const changed = { ...h.plane, ...(kind === 'owner' ? { ownerDeviceId: 'other-device' }
++      : kind === 'epoch' ? { ownerEpoch: 2 } : kind === 'lease' ? { leaseId: 'other-lease' }
++      : { mode: 'V3_DRAINING' as const }) }
++    h.cloud.receive.mockImplementationOnce(async () => {
++      h.api.read.mockResolvedValueOnce({ ok: true, controlPlane: changed })
++      await h.reconcile()
++      return { ok: true, job: h.job }
++    })
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++    expect(logger.warn).toHaveBeenCalledWith('v3-print-pump.claim-unexecuted', expect.objectContaining({
++      printJobId: h.job.printJobId, reason: kind === 'owner' ? 'OWNER_CHANGED' : kind === 'epoch' ? 'OWNER_EPOCH_CHANGED'
++        : kind === 'lease' ? 'LEASE_CHANGED' : 'MODE_NOT_V3_ACTIVE', stage: 'PRE_EXECUTION',
++    }))
++    expect(h.cloud.report).not.toHaveBeenCalled()
++    expect(h.cloud.receive).toHaveBeenCalledTimes(1)
++  })
++
++  it('rejects expiry reached during receive without extending the batch deadline', async () => {
++    const h = await harness()
++    h.cloud.receive.mockImplementationOnce(async () => {
++      vi.spyOn(Date, 'now').mockReturnValue(Date.parse(h.batch.expiresAt) + 1)
++      return { ok: true, job: h.job }
++    })
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(logger.warn).toHaveBeenCalledWith('v3-print-pump.claim-unexecuted', expect.objectContaining({ printJobId: h.job.printJobId }))
++  })
++
++  it('does not execute after shutdown begins while receive is pending', async () => {
++    const h = await harness()
++    const received = deferred<{ ok: true; job: typeof h.job }>()
++    h.cloud.receive.mockImplementationOnce(() => received.promise)
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledTimes(1))
++    const closing = h.runtime.close()
++    received.resolve({ ok: true, job: h.job })
++    await pumping
++    await closing
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    const stored = JSON.parse(await readFile(path.join(h.root, '.execution-ledger.json'), 'utf8').catch((error) => {
++      if (error.code === 'ENOENT') return '{"records":{}}'
++      throw error
++    }))
++    expect(stored.records[h.job.printJobId]).toBeUndefined()
++    expect(logger.warn).toHaveBeenCalledWith('v3-print-pump.claim-unexecuted', expect.objectContaining({ reason: 'RUNTIME_STOPPED' }))
++  })
++
++  it('rechecks real authority after endpoint mutex wait and logs the rejection without executing', async () => {
++    const h = await harness()
++    h.mutex.runExclusive.mockImplementationOnce(async (_key, operation) => {
++      h.api.read.mockResolvedValueOnce({ ok: true, controlPlane: { ...h.plane, ownerDeviceId: 'other-device' } })
++      await h.reconcile()
++      return operation()
++    })
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: false } })
++    expect(logger.info).toHaveBeenCalledWith('v3-print-pump.execution-result', expect.objectContaining({ printJobId: h.job.printJobId, status: 'REJECTED' }))
++  })
++
++  it('executes one delivered identity at most once without invoking operator recovery', async () => {
++    const h = await harness()
++    h.cloud.receive.mockResolvedValueOnce({ ok: true, job: h.job }).mockResolvedValueOnce({ ok: true, job: h.job })
++    await h.pump()
++    await h.pump()
++    expect(h.boundary.cross).toHaveBeenCalledTimes(1)
++    expect(h.cloud.readOperatorRecoveryProof).not.toHaveBeenCalled()
++    expect(h.cloud.receive.mock.calls.every((args) => args.length === 2)).toBe(true)
++  })
++
++  it('keeps UNKNOWN durable and blocks subsequent claims or automatic proof/replay', async () => {
++    const h = await harness()
++    h.boundary.cross.mockResolvedValueOnce({ outcome: 'UNKNOWN', reason: 'ISOLATED_EFFECT_UNKNOWN' })
++    await h.pump()
++    await h.pump()
++    expect(h.boundary.cross).toHaveBeenCalledTimes(1)
++    expect(h.cloud.receive).toHaveBeenCalledTimes(1)
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: true, record: { state: 'CROSSING_UNKNOWN' } } })
++    expect((h.controlPlane as any).releaseBlocked).toBe(true)
++    expect(h.cloud.readOperatorRecoveryProof).not.toHaveBeenCalled()
++  })
++
++  it('records an outbox durability failure as UNKNOWN before any transport effect', async () => {
++    const h = await harness()
++    vi.spyOn(h.outbox, 'enqueue').mockRejectedValueOnce(new Error('isolated disk failure'))
++    await h.pump()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ ok: true, value: { found: true, record: { state: 'CROSSING_UNKNOWN' } } })
++    expect((h.controlPlane as any).releaseBlocked).toBe(true)
++  })
++
++  it('diagnoses PUMP_ACTIVE while preserving the exact AMBIGUOUS response and no proof request', async () => {
++    const h = await harness()
++    ;(h.runtime as any).pumpPromise = Promise.resolve()
++    await expect(h.runtime.readOperatorRecoveryProof({ orderNo: h.orderNo, originalJobId: h.job.printJobId, role: 'FRONT' })).resolves.toEqual({ state: 'AMBIGUOUS' })
++    expect(logger.info).toHaveBeenCalledWith('v3-print-recovery-proof.checked', expect.objectContaining({ reason: 'PUMP_ACTIVE' }))
++    expect(h.cloud.readOperatorRecoveryProof).not.toHaveBeenCalled()
++    ;(h.runtime as any).pumpPromise = null
++  })
++
++  it('only reads formal recovery evidence for an absent historical canonical job and never executes it', async () => {
++    const h = await harness()
++    const orderNo = 'ISOLATED-HISTORICAL-0017'
++    const originalJobId = `network:${createHash('sha256').update(`cashier-network-v2:${orderNo}:FRONT`).digest('hex')}`
++    await expect(h.runtime.readOperatorRecoveryProof({ orderNo, originalJobId, role: 'FRONT' })).resolves.toEqual({ state: 'AMBIGUOUS' })
++    expect(h.cloud.readOperatorRecoveryProof).toHaveBeenCalledWith({ orderNo, originalJobId, role: 'FRONT' })
++    expect(h.cloud.receive).not.toHaveBeenCalled()
++    expect(h.cloud.report).not.toHaveBeenCalled()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(originalJobId)).toMatchObject({ ok: true, value: { found: false } })
++    expect(logger.info).toHaveBeenCalledWith('v3-print-recovery-proof.checked', expect.objectContaining({ reason: 'REMOTE_PROOF_UNAVAILABLE' }))
++  })
++})
++
++const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
++afterEach(() => { Object.defineProperty(process, 'platform', originalPlatform); vi.useRealTimers() })
++function enableSettings(h: Awaited<ReturnType<typeof harness>>) {
++  Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' })
++  const provision = vi.fn(async (_input: any, options: any) => { options.beforeCommit() })
++  Object.assign((h.runtime as any).endpoints, {
++    readSettings: vi.fn(async () => ({ ok: true, revision: 1, endpoints: { FRONT: { host: '127.0.0.1', port: 9100 } } })),
++    provision,
++  })
++  Object.assign(h.runtime, { settingsReady: true, settingsStoreCode: 'ISOLATED' })
++  const save = () => h.runtime.printSettings({ action: 'save', storeCode: 'ISOLATED', revision: 1,
++    role: 'KITCHEN', target: { kind: 'TCP', host: '127.0.0.2', port: 9100 } })
++  return { provision, save }
++}
++
++describe('consolidated claim and settings admission', () => {
++  it.each(['FRONT', 'KITCHEN'] as const)('uses the committed endpoint and revision for the next %s job while preserving the other role', async (role) => {
++    const h = await harness()
++    enableSettings(h)
++    const protector = { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(value),
++      decryptString: (value: Buffer) => value.toString() }
++    const endpoints = new LocalEndpointAuthority(h.root, { storeId: 'store-a', deviceId: 'device-a' }, protector)
++    const initial = { FRONT: { host: '10.0.0.11', port: 9100 }, KITCHEN: { host: '10.0.0.12', port: 9100 } }
++    await endpoints.provision({ revision: 1, endpoints: initial })
++    Object.assign(h.runtime, { endpoints, endpointReadiness: {
++      check: vi.fn(async () => ({ ok: true, roles: { FRONT: true, KITCHEN: true } })),
++    } })
++    const target = { host: '10.0.0.21', port: 9200 }
++    expect(await h.runtime.printSettings({ action: 'save', storeCode: 'ISOLATED', revision: 1, role,
++      target: { kind: 'TCP', ...target } })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(await endpoints.readSettings()).toEqual({ ok: true, revision: 2, endpoints: { ...initial, [role]: target } })
++    await h.runtime.execute({ source: 'LOCAL_DESKTOP', role, identity: h.identity, payload: h.job.payload })
++    expect(h.boundary.cross).toHaveBeenCalledOnce()
++    expect(h.boundary.cross).toHaveBeenCalledWith(expect.objectContaining({ endpointKey: '10.0.0.21:9200' }))
++    expect(h.cloud.receive).not.toHaveBeenCalled()
++    expect(h.cloud.readOperatorRecoveryProof).not.toHaveBeenCalled()
++  })
++
++  it('retains the old document on an injected rename failure and persists a later successful save across reopen', async () => {
++    const h = await harness()
++    enableSettings(h)
++    const protector = { isEncryptionAvailable: () => true,
++      encryptString: (value: string) => Buffer.from(value),
++      decryptString: (value: Buffer) => value.toString() }
++    const binding = { storeId: 'store-a', deviceId: 'device-a' }
++    const endpoints = new LocalEndpointAuthority(h.root, binding, protector)
++    const initial = { FRONT: { host: '10.0.0.11', port: 9100 }, KITCHEN: { host: '10.0.0.12', port: 9100 } }
++    await endpoints.provision({ revision: 1, endpoints: initial })
++    Object.assign(h.runtime, { endpoints })
++    const file = path.join(h.root, 'v3-printing/endpoints.json')
++    const before = await readFile(file)
++    const request = { action: 'save', storeCode: 'ISOLATED', revision: 1, role: 'FRONT',
++      target: { kind: 'TCP', host: '10.0.0.21', port: 9200 } } as const
++    vi.spyOn(fileSystem, 'rename').mockRejectedValueOnce(Object.assign(new Error('SYNTHETIC_DISK_FAILURE'), { code: 'EIO' }))
++    expect(await h.runtime.printSettings(request)).toEqual({ ok: false, code: 'PRINT_SETTINGS_CHANGE_FAILED' })
++    expect(await readFile(file)).toEqual(before)
++    expect((h.runtime as any).settingsPromise).toBeNull()
++    expect(await h.runtime.printSettings(request)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    await h.runtime.close()
++    const reopened = new LocalEndpointAuthority(h.root, binding, protector)
++    expect(await reopened.readSettings()).toEqual({ ok: true, revision: 2,
++      endpoints: { ...initial, FRONT: { host: '10.0.0.21', port: 9200 } } })
++    expect(await new LocalEndpointAuthority(h.root, { ...binding, storeId: 'other-store' }, protector).readSettings())
++      .toEqual({ ok: false, code: 'ENDPOINT_IDENTITY_MISMATCH' })
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++  })
++
++  it('drains an admitted claim through renewal and terminal report before saving; no second poll', async () => {
++    const h = await harness(), s = enableSettings(h)
++    const receiving = deferred<{ok:true;job:typeof h.job}>()
++    h.cloud.receive.mockImplementationOnce(() => receiving.promise)
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    expect((h.controlPlane as any).activeExecutions).toBe(1)
++    const saving = s.save()
++    await h.pump()
++    expect(h.cloud.receive).toHaveBeenCalledOnce()
++    expect(s.provision).not.toHaveBeenCalled()
++    for (const source of ['CLOUD_H5', 'CLOUD_THIRD_PARTY', 'CLOUD_REMOTE_REPRINT'] as const) {
++      expect(await h.runtime.execute({ source, role: 'FRONT', identity: h.identity, payload: h.job.payload }))
++        .toEqual({ status: 'AUTHORITY_REJECTED', mode: 'ADMISSION_CLOSED', reason: 'PRINT_SETTINGS_BUSY' })
++    }
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    const next = { ...h.plane, stateVersion: 8 }
++    h.api.renew.mockResolvedValueOnce({ok:true,controlPlane:next})
++    h.api.issueBatch.mockResolvedValueOnce({ok:true,batch:{...h.batch,id:'batch-next',stateVersion:8}})
++    await h.reconcile()
++    receiving.resolve({ok:true,job:h.job})
++    await pumping
++    expect(await saving).toEqual({ok:true,code:'SETTINGS_SAVED'})
++    expect(h.boundary.cross).toHaveBeenCalledOnce()
++    expect(h.cloud.report).toHaveBeenCalledWith(expect.objectContaining({batchId:'batch-a'}))
++    expect(h.controlPlane.current().batch?.id).toBe('batch-next')
++    expect(s.provision).toHaveBeenCalledOnce()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++    expect((h.runtime as any).pumpPromise).toBeNull()
++    expect((h.runtime as any).settingsPromise).toBeNull()
++  })
++  it('does not save or clear UNKNOWN after a claimed job reaches ambiguous output', async () => {
++    const h = await harness(), s = enableSettings(h)
++    const receiving = deferred<{ok:true;job:typeof h.job}>()
++    h.cloud.receive.mockImplementationOnce(() => receiving.promise)
++    h.boundary.cross.mockResolvedValueOnce({outcome:'UNKNOWN',reason:'synthetic-ambiguity'})
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    const saving = s.save()
++    receiving.resolve({ok:true,job:h.job})
++    await pumping
++    expect(await saving).toEqual({ok:false,code:'LOCAL_EFFECT_AMBIGUITY'})
++    expect(s.provision).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ok:true,value:{found:true,record:{state:'CROSSING_UNKNOWN'}}})
++    expect((h.controlPlane as any).releaseBlocked).toBe(true)
++  })
++  it.each(['owner', 'lease', 'epoch'] as const)('rejects claimed output and queued save on a real %s fence', async (kind) => {
++    const h = await harness(), s = enableSettings(h)
++    const receiving = deferred<{ok:true;job:typeof h.job}>()
++    h.cloud.receive.mockImplementationOnce(() => receiving.promise)
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    const saving = s.save()
++    h.api.read.mockResolvedValueOnce({ok:true,controlPlane:{...h.plane,...(kind === 'owner' ? {ownerDeviceId:'device-b'} : kind === 'lease' ? {leaseId:'lease-b'} : {ownerEpoch:2})}})
++    await h.reconcile()
++    receiving.resolve({ok:true,job:h.job})
++    await pumping
++    expect(await saving).toEqual({ok:false,code:'PRINT_SETTINGS_AUTHORITY_REQUIRED'})
++    expect(s.provision).not.toHaveBeenCalled()
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(await h.ledger.get(h.job.printJobId)).toMatchObject({ok:true,value:{found:false}})
++  })
++  it('times out only the save while preserving the admitted claim, with no late configuration commit', async () => {
++    const h = await harness(), s = enableSettings(h)
++    const receiving = deferred<{ok:true;job:typeof h.job}>()
++    h.cloud.receive.mockImplementationOnce(() => receiving.promise)
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    vi.useFakeTimers()
++    const saving = s.save()
++    await vi.advanceTimersByTimeAsync(30_001)
++    expect(await saving).toEqual({ok:false,code:'PRINT_SETTINGS_BUSY'})
++    expect((h.controlPlane as any).activeExecutions).toBe(1)
++    expect((h.runtime as any).pumpPromise).not.toBeNull()
++    receiving.resolve({ok:true,job:h.job})
++    await pumping
++    vi.useRealTimers()
++    expect(h.boundary.cross).toHaveBeenCalledOnce()
++    expect(s.provision).not.toHaveBeenCalled()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++  })
++  it('cancels the queued save on shutdown and does not execute a late receive', async () => {
++    const h = await harness(), s = enableSettings(h)
++    const receiving = deferred<{ok:true;job:typeof h.job}>()
++    h.cloud.receive.mockImplementationOnce(() => receiving.promise)
++    const pumping = h.pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    const saving = s.save()
++    await Promise.resolve()
++    const closing = h.runtime.close()
++    expect(await saving).toEqual({ok:false,code:'PRINT_SETTINGS_AUTHORITY_REQUIRED'})
++    receiving.resolve({ok:true,job:h.job})
++    await pumping
++    await closing
++    expect(h.boundary.cross).not.toHaveBeenCalled()
++    expect(s.provision).not.toHaveBeenCalled()
++    expect((h.controlPlane as any).activeExecutions).toBe(0)
++  })
++})
+diff --git a/desktop/tests/v3-print-job-client.test.ts b/desktop/tests/v3-print-job-client.test.ts
+index b9cca9512..fb863f8d1 100644
+--- a/desktop/tests/v3-print-job-client.test.ts
++++ b/desktop/tests/v3-print-job-client.test.ts
+@@ -150,4 +150,22 @@ describe('V3PrintJobClient operator recovery proof', () => {
+       orderNo: 'ORDER-1', originalJobId: `network:${'a'.repeat(64)}`, role: 'FRONT',
+     })).resolves.toBeNull()
+   })
++
++  it.each(['HTTP', 'PROTOCOL', 'NETWORK'] as const)('diagnoses %s proof unavailability without changing null semantics or logging secrets', async (category) => {
++    const info = vi.spyOn(logger, 'info').mockImplementation(() => undefined)
++    const client = new V3PrintJobClient('https://example.test', 'credential-value', async () => {
++      if (category === 'NETWORK') throw new Error('private-network-detail')
++      return new Response(JSON.stringify(category === 'HTTP'
++        ? { ok: false, error: 'V3_OPERATOR_RECOVERY_NOT_PROVABLE', detail: 'private-business-detail' }
++        : { ok: true, proof: 'unsigned-private-value' }), { status: category === 'HTTP' ? 409 : 200 })
++    })
++    try {
++      await expect(client.readOperatorRecoveryProof({ orderNo: 'ORDER-1', originalJobId: `network:${'a'.repeat(64)}`, role: 'FRONT' })).resolves.toBeNull()
++      expect(info).toHaveBeenCalledWith('v3-print-jobs.recovery-proof-unavailable', expect.objectContaining({ category }))
++      const logged = JSON.stringify(info.mock.calls)
++      for (const sensitive of ['credential-value', 'private-network-detail', 'private-business-detail', 'unsigned-private-value']) {
++        expect(logged).not.toContain(sensitive)
++      }
++    } finally { info.mockRestore() }
++  })
+ })
+diff --git a/desktop/tests/v3-print-settings.test.ts b/desktop/tests/v3-print-settings.test.ts
+index f0c0dce95..cea994320 100644
+--- a/desktop/tests/v3-print-settings.test.ts
++++ b/desktop/tests/v3-print-settings.test.ts
+@@ -1,4 +1,5 @@
+ import { mkdtemp, readFile, rm } from 'node:fs/promises'
++import { createHash } from 'node:crypto'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+@@ -20,6 +21,7 @@ vi.mock('../src/main/config', () => ({
+ 
+ const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
+ afterEach(() => {
++  vi.useRealTimers()
+   Object.defineProperty(process, 'platform', originalPlatform)
+   setV3PrintingRuntimeProvider(() => null)
+   ipc.handle.mockClear()
+@@ -34,9 +36,9 @@ const read = { action: 'read', storeCode } as const
+ const queues = { action: 'queues', storeCode } as const
+ const test = { action: 'test', storeCode, revision: 4 } as const
+ 
+-function harness() {
++function harness(scope = storeCode) {
+   Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' })
+-  const complete = vi.fn(async () => undefined)
++  const complete = vi.fn(async (): Promise<void> => undefined)
+   const validateExecution = vi.fn(() => ({ ok: true }))
+   const controlPlane = {
+     current: vi.fn(() => ({ controlPlane: { mode: 'V3_ACTIVE' }, batch })),
+@@ -64,12 +66,22 @@ function harness() {
+     return { status: 'CROSSED' }
+   })
+   const runtime = new (V3PrintingRuntime as any)({}, {}, controlPlane, endpoints, outbox, cloud, 60_000,
+-    {}, false, undefined, undefined, runTest, storeCode, discover, runTcp, prove) as V3PrintingRuntime
++    {}, false, undefined, undefined, runTest, scope, discover, runTcp, prove) as V3PrintingRuntime
+   Object.assign(runtime, { running: true, settingsReady: true, lifecycleGeneration: 1 })
+   return { runtime, controlPlane, endpoints, outbox, cloud, discover, runTest, complete, validateExecution, prove, runTcp }
+ }
+ 
+ describe('native device printing settings', () => {
++  it('rejects unsupported owner replacement before settings or lifecycle effects on mainline', async () => {
++    const h = harness()
++    expect(await h.runtime.printSettings({ action: 'prepare-replacement', storeCode })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
++    expect(h.endpoints.readSettings).not.toHaveBeenCalled()
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    expect(h.controlPlane.beginExecutionLifecycle).not.toHaveBeenCalled()
++    expect(h.cloud.receive).not.toHaveBeenCalled()
++    expect(h.cloud.report).not.toHaveBeenCalled()
++  })
++
+   it('reads the current roles without provisioning, discovery, claims or execution', async () => {
+     const h = harness()
+     expect(await h.runtime.printSettings(read)).toMatchObject({
+@@ -141,6 +153,212 @@ describe('native device printing settings', () => {
+   })
+ })
+ 
++function deferred<T = void>() {
++  let resolve!: (value: T) => void
++  const promise = new Promise<T>((done) => { resolve = done })
++  return { promise, resolve }
++}
++
++const saveKitchen = { action: 'save', storeCode, revision: 4, role: 'KITCHEN',
++  target: { kind: 'TCP', host: '10.20.30.40', port: 9100 } } as const
++
++describe('shared product settings admission', () => {
++  it('waits existing USB discovery and rejects new discovery while a save owns admission', async () => {
++    const h = harness(), discovery = deferred<typeof usb[]>()
++    h.discover.mockReturnValueOnce(discovery.promise)
++    const finding = h.runtime.printSettings(queues)
++    const save = h.runtime.printSettings(saveKitchen)
++    expect(await h.runtime.printSettings(queues)).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    discovery.resolve([usb])
++    await finding
++    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(h.discover).toHaveBeenCalledOnce()
++  })
++
++  it.each(['FRONT_TCP', 'FRONT_USB', 'KITCHEN_TCP'] as const)('serializes %s saves and preserves the other role', async (kind) => {
++    const h = harness(), poll = deferred()
++    Object.assign(h.runtime, { pumpPromise: poll.promise })
++    const role = kind.startsWith('FRONT') ? 'FRONT' : 'KITCHEN'
++    const target = kind === 'FRONT_USB' ? { kind: 'USB' as const, queueName: usb.queueName, portName: usb.portName,
++      key: createHash('sha256').update(windowsUsbEndpointKey(usb)).digest('hex') } : saveKitchen.target
++    const save = h.runtime.printSettings({ ...saveKitchen, role, target })
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    poll.resolve()
++    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(h.endpoints.provision).toHaveBeenCalledWith({ revision: 5, endpoints: role === 'FRONT'
++      ? { FRONT: kind === 'FRONT_USB' ? usb : { host: target.kind === 'TCP' ? target.host : '', port: 9100 }, KITCHEN: kitchen }
++      : { FRONT: usb, KITCHEN: { host: saveKitchen.target.host, port: 9100 } } },
++    expect.objectContaining({ expectedRevision: 4, beforeCommit: expect.any(Function) }))
++  })
++
++  it('reserves before an empty pump drains, prevents new polls, and resumes polling after save', async () => {
++    const h = harness()
++    const receive = deferred<{ ok: true; job: null }>()
++    h.cloud.receive.mockReturnValue(receive.promise)
++    Object.assign(h.runtime, { roleReadiness: { FRONT: true, KITCHEN: false },
++      roleReadinessRefreshAt: Date.now() + 60_000,
++      proveRoleReadiness: vi.fn(async () => ({ endpointKey: '10.0.0.2:9100' })) })
++    const pump = (h.runtime as any).pump()
++    await vi.waitFor(() => expect(h.cloud.receive).toHaveBeenCalledOnce())
++    const save = h.runtime.printSettings(saveKitchen)
++    await (h.runtime as any).pump()
++    expect(h.cloud.receive).toHaveBeenCalledOnce()
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    receive.resolve({ ok: true, job: null })
++    await pump
++    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect((h.runtime as any).settingsPromise).toBeNull()
++    Object.assign(h.runtime, { roleReadiness: { FRONT: true, KITCHEN: false }, roleReadinessRefreshAt: Date.now() + 60_000 })
++    h.cloud.receive.mockResolvedValue({ ok: true, job: null })
++    await (h.runtime as any).pump()
++    expect(h.cloud.receive).toHaveBeenCalledTimes(2)
++  })
++
++  it.each(['FRONT', 'KITCHEN'] as const)('waits for an already-started %s execution through lifecycle completion', async (role) => {
++    const h = harness()
++    const crossing = deferred<{ status: 'CROSSED' }>()
++    const completion = deferred()
++    const coordinator = { execute: vi.fn(() => crossing.promise) }
++    h.complete.mockReturnValue(completion.promise)
++    h.cloud.holdLocal.mockResolvedValue('DURABLY_HELD')
++    Object.assign(h.runtime, { coordinator, proveRoleReadiness: vi.fn(async () => ({ endpointKey: '10.0.0.2:9100' })) })
++    const input = { source: 'LOCAL_DESKTOP' as const, role, orderNo: 'SYNTHETIC-ORDER',
++      identity: { printJobId: `synthetic-${role}`, requestHash: 'a'.repeat(64), rendererVersion: 'test', expiresAt: '2099-01-01T00:00:00Z' }, payload: new Uint8Array([1]) }
++    const executing = h.runtime.execute(input)
++    await vi.waitFor(() => expect(coordinator.execute).toHaveBeenCalledOnce())
++    const save = h.runtime.printSettings(saveKitchen)
++    const held = await h.runtime.execute({ ...input, identity: { ...input.identity, printJobId: 'next-job' } })
++    expect(held).toMatchObject({ status: 'HELD' })
++    expect(h.cloud.holdLocal).toHaveBeenCalledWith(expect.objectContaining({ printJobId: 'next-job', role }))
++    crossing.resolve({ status: 'CROSSED' })
++    await vi.waitFor(() => expect(h.complete).toHaveBeenCalledOnce())
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    completion.resolve()
++    await executing
++    expect(await save).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(coordinator.execute).toHaveBeenCalledOnce()
++  })
++
++  it('rejects simultaneous saves without changing the first request or another merchant', async () => {
++    const a = harness('SHOP-A'), b = harness('SHOP-B')
++    const poll = deferred()
++    Object.assign(a.runtime, { pumpPromise: poll.promise })
++    const requestA = { ...saveKitchen, storeCode: 'SHOP-A' }
++    const first = a.runtime.printSettings(requestA)
++    expect(await a.runtime.printSettings({ ...requestA, role: 'FRONT' })).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
++    expect(await b.runtime.printSettings(requestA)).toEqual({ ok: false, code: 'PRINT_SETTINGS_STORE_MISMATCH' })
++    expect(await b.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B' })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    poll.resolve()
++    expect(await first).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(a.endpoints.provision).toHaveBeenCalledOnce()
++    expect(b.endpoints.provision).toHaveBeenCalledOnce()
++    expect(await a.runtime.printSettings(requestA)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++  })
++
++  it.each(['owner', 'revision', 'caller'] as const)('rechecks %s after draining without writing stale configuration', async (changed) => {
++    const h = harness(), poll = deferred()
++    Object.assign(h.runtime, { pumpPromise: poll.promise })
++    let authorized = true
++    const save = h.runtime.printSettings(saveKitchen, undefined, () => authorized)
++    if (changed === 'owner') h.validateExecution.mockReturnValue({ ok: false })
++    if (changed === 'revision') h.endpoints.readSettings.mockResolvedValue({ ok: true, revision: 5, endpoints: { FRONT: usb, KITCHEN: kitchen } })
++    if (changed === 'caller') authorized = false
++    poll.resolve()
++    expect(await save).toEqual({ ok: false, code: changed === 'owner' ? 'PRINT_SETTINGS_AUTHORITY_REQUIRED' :
++      changed === 'revision' ? 'ENDPOINT_CONFIG_REVISION_STALE' : 'PRINT_SETTINGS_ACCESS_DENIED' })
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    expect((h.runtime as any).settingsPromise).toBeNull()
++  })
++
++  it('times out waiting without interrupting an old operation or allowing a late save', async () => {
++    vi.useFakeTimers()
++    const h = harness(), poll = deferred()
++    Object.assign(h.runtime, { pumpPromise: poll.promise })
++    const save = h.runtime.printSettings(saveKitchen)
++    await vi.advanceTimersByTimeAsync(30_001)
++    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
++    expect((h.runtime as any).settingsPromise).toBeNull()
++    expect((h.runtime as any).pumpPromise).toBe(poll.promise)
++    poll.resolve()
++    await vi.advanceTimersByTimeAsync(1)
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    Object.assign(h.runtime, { pumpPromise: null })
++    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++  })
++
++  it('keeps a begun commit serialized until its actual completion, then releases after failure', async () => {
++    vi.useFakeTimers()
++    const h = harness(), disk = deferred()
++    h.endpoints.provision.mockImplementationOnce(async (_input, options) => { options.beforeCommit(); await disk.promise; throw new Error('DISK') })
++    const save = h.runtime.printSettings(saveKitchen)
++    await vi.advanceTimersByTimeAsync(1)
++    expect(h.endpoints.provision).toHaveBeenCalledOnce()
++    await vi.advanceTimersByTimeAsync(31_000)
++    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: false, code: 'PRINT_SETTINGS_BUSY' })
++    disk.resolve()
++    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_CHANGE_FAILED' })
++    expect((h.runtime as any).settingsPromise).toBeNull()
++    expect(await h.runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++  })
++
++  it('cancels a queued save on stop, waits started local work, and starts a new instance without a stale reservation', async () => {
++    const h = harness(), local = deferred()
++    const closed = vi.fn(async () => ({ ok: true }))
++    Object.assign(h.runtime, { ledger: { close: closed }, networkRenderer: { dispose: vi.fn() },
++      executeWithCurrentEndpoints: vi.fn(() => local.promise) })
++    const input = { source: 'LOCAL_DESKTOP' as const, role: 'FRONT' as const,
++      identity: { printJobId: 'synthetic-stop', requestHash: 'a'.repeat(64), rendererVersion: 'test', expiresAt: '2099-01-01T00:00:00Z' }, payload: new Uint8Array([1]) }
++    const execution = h.runtime.execute(input)
++    const save = h.runtime.printSettings(saveKitchen)
++    await Promise.resolve()
++    const stopping = h.runtime.close()
++    expect(await save).toEqual({ ok: false, code: 'PRINT_SETTINGS_AUTHORITY_REQUIRED' })
++    expect(closed).not.toHaveBeenCalled()
++    local.resolve()
++    await execution
++    await stopping
++    expect(closed).toHaveBeenCalledOnce()
++    expect(h.endpoints.provision).not.toHaveBeenCalled()
++    expect(await harness().runtime.printSettings(saveKitchen)).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++  })
++
++  it('rechecks sender authorization immediately before filesystem commit', async () => {
++    const h = harness()
++    let authorized = true
++    h.endpoints.provision.mockImplementationOnce(async (_input, options) => { authorized = false; options.beforeCommit() })
++    expect(await h.runtime.printSettings(saveKitchen, undefined, () => authorized)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
++    expect((h.runtime as any).settingsPromise).toBeNull()
++  })
++})
++
++it('keeps successive settings revisions and encrypted documents isolated for two merchant/device bindings', async () => {
++  const root = await mkdtemp(join(tmpdir(), 'eshop-settings-merchants-'))
++  const protector = { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(value),
++    decryptString: (value: Buffer) => value.toString() }
++  const a = harness('SHOP-A'), b = harness('SHOP-B')
++  const endpointA = new LocalEndpointAuthority(join(root, 'A'), { storeId: 'store-A', deviceId: 'device-A' }, protector)
++  const endpointB = new LocalEndpointAuthority(join(root, 'B'), { storeId: 'store-B', deviceId: 'device-B' }, protector)
++  try {
++    await endpointA.provision({ revision: 1, endpoints: { FRONT: usb, KITCHEN: kitchen } })
++    await endpointB.provision({ revision: 1, endpoints: { FRONT: { host: '10.8.0.9', port: 9200 }, KITCHEN: kitchen } })
++    Object.assign(a.runtime, { endpoints: endpointA })
++    Object.assign(b.runtime, { endpoints: endpointB })
++    const originalB = await readFile(join(root, 'B/v3-printing/endpoints.json'))
++    for (const revision of [1, 2, 3]) {
++      expect(await a.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-A', revision })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++      expect(await endpointA.readSettings()).toMatchObject({ revision: revision + 1,
++        endpoints: { FRONT: usb, KITCHEN: { host: saveKitchen.target.host, port: saveKitchen.target.port } } })
++      expect(await readFile(join(root, 'B/v3-printing/endpoints.json'))).toEqual(originalB)
++    }
++    expect(await a.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B', revision: 4 })).toEqual({ ok: false, code: 'PRINT_SETTINGS_STORE_MISMATCH' })
++    expect(await b.runtime.printSettings({ ...saveKitchen, storeCode: 'SHOP-B', revision: 1 })).toEqual({ ok: true, code: 'SETTINGS_SAVED' })
++    expect(await endpointB.readSettings()).toMatchObject({ revision: 2, endpoints: { FRONT: { host: '10.8.0.9', port: 9200 } } })
++    expect(a.cloud.receive).not.toHaveBeenCalled()
++    expect(b.cloud.receive).not.toHaveBeenCalled()
++  } finally { await rm(root, { recursive: true, force: true }) }
++})
++
+ describe('settings IPC', () => {
+   it('accepts only the employee management main frame and exact payload', async () => {
+     const h = harness()
+@@ -161,6 +379,7 @@ describe('settings IPC', () => {
+     expect(await invoke(management, read, true)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
+     getRole.mockReturnValueOnce('customer')
+     expect(await invoke(management, read)).toEqual({ ok: false, code: 'PRINT_SETTINGS_ACCESS_DENIED' })
++    expect(await invoke(management, { action: 'prepare-replacement', storeCode })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
+     expect(await invoke(management, { ...test, payload: 'raw bytes' })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
+     expect(await invoke(management, { action: 'save', storeCode, revision: 4, role: 'FRONT',
+       target: { kind: 'TCP', host: '8.8.8.8', port: 9100 } })).toEqual({ ok: false, code: 'PRINT_SETTINGS_INPUT_INVALID' })
+diff --git a/desktop/tests/v3-printing-runtime.test.ts b/desktop/tests/v3-printing-runtime.test.ts
+index bc85463f6..c5ddb25b7 100644
+--- a/desktop/tests/v3-printing-runtime.test.ts
++++ b/desktop/tests/v3-printing-runtime.test.ts
+@@ -59,6 +59,7 @@ function rolePumpHarness(
+   const controlPlane = {
+     current: vi.fn(() => ({ status: 'V3_OWNER', controlPlane: { mode: 'V3_ACTIVE' }, batch })),
+     validateExecution: vi.fn(() => ({ ok: true as const })),
++    validateAdmittedExecution: vi.fn(() => ({ ok: true as const })),
+     beginExecutionLifecycle: vi.fn(() => ({ ok: true as const, guard: { complete: vi.fn(async () => undefined) } })),
+   }
+   const endpoints = {
+@@ -106,6 +107,7 @@ describe('V3PrintingRuntime execution lifecycle', () => {
+     const controlPlane = {
+       current: vi.fn(() => ({ status: 'V3_OWNER', controlPlane: { mode: 'V3_ACTIVE' }, batch })),
+       validateExecution: vi.fn(() => ({ ok: true as const })),
++      validateAdmittedExecution: vi.fn(() => ({ ok: true as const })),
+       markExecutionLifecycleReady: vi.fn(async (inputValue: any) => { readiness = inputValue.expiredSelfRecoveryReadiness }),
+       beginExecutionLifecycle: vi.fn(() => ({ ok: true as const, guard: { complete } })),
+     }
+diff --git a/scripts/test/manifests/root-integration-tests.json b/scripts/test/manifests/root-integration-tests.json
+index 066d06a48..460eb73b4 100644
+--- a/scripts/test/manifests/root-integration-tests.json
++++ b/scripts/test/manifests/root-integration-tests.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "lane": "INTEGRATION",
+-  "expectedCount": 30,
++  "expectedCount": 31,
+   "tests": [
+     {
+       "file": "tests/native-inventory-control.test.ts",
+@@ -212,6 +212,13 @@
+       "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
+       "dependencyType": "POSTGRES",
+       "evidence": "tests/tablet-order-migration.test.ts:1"
++    },
++    {
++      "file": "tests/print-reprint-incident.test.ts",
++      "lane": "INTEGRATION",
++      "reason": "Real Chromium/html2canvas synthetic historical receipt completeness and truthful operator print labels, no database or printer access.",
++      "dependencyType": "LOCAL_UI_BROWSER",
++      "evidence": "tests/print-reprint-incident.test.ts"
+     }
+   ]
+ }
+diff --git a/tests/print-reprint-incident.test.ts b/tests/print-reprint-incident.test.ts
+new file mode 100644
+index 000000000..60441fc8c
+--- /dev/null
++++ b/tests/print-reprint-incident.test.ts
+@@ -0,0 +1,67 @@
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { build } from 'esbuild'
++import { chromium } from '@playwright/test'
++
++async function main() {
++  const bundled = await build({
++    stdin: {
++      contents: `import { buildPrintHTML } from './app/components/OrderShareCard';
++        import { renderTicketHtmlToEscPosRaw } from './lib/qzHtmlBitmapRenderer';
++        Object.assign(window, { buildPrintHTML, renderTicketHtmlToEscPosRaw });`,
++      resolveDir: process.cwd(), loader: 'tsx',
++    }, bundle: true, write: false, platform: 'browser', format: 'iife',
++  })
++  const browser = await chromium.launch({ headless: true })
++  try {
++    const page = await browser.newPage()
++    await page.setContent('<!doctype html><html><body></body></html>')
++    await page.addScriptTag({ content: bundled.outputFiles[0].text })
++    const result = await page.evaluate(async () => {
++      const api = window as unknown as {
++        buildPrintHTML(data: unknown, labels: unknown): string
++        renderTicketHtmlToEscPosRaw(html: string): Promise<Uint8Array>
++      }
++      // Synthetic lines use only the incident's public reference number/count/total.
++      const data = {
++        orderNo: 'S-20261130-STD9E5497D-0001', storeName: 'Synthetic Store <&>',
++        operatorDisplayName: 'Synthetic Operator', createdAt: '2026-11-30T13:30:00Z',
++        saleStatus: 'COMPLETED', paymentMethod: 'CASH', paymentStatus: 'PAID', paidAt: null,
++        items: Array.from({ length: 21 }, (_, index) => ({ id: String(index),
++          productNameSnapshot: `Historical item ${index} <&>`, specSnapshot: index === 20 ? 'large <&>' : null,
++          quantity: index === 20 ? 3 : 1, unitPrice: index === 20 ? 33.1666666667 : 10,
++          lineAmount: index === 20 ? 99.50 : 10 })), totalAmount: 299.50,
++      }
++      const before = JSON.stringify(data)
++      const labels = Object.fromEntries(['orderNo', 'time', 'operator', 'products', 'qty', 'unitPrice',
++        'subtotal', 'total', 'payMethod', 'payStatus', 'cash', 'khqr', 'noPayment', 'completed',
++        'pending', 'cancelled', 'paid', 'unpaidHint'].map(key => [key, key]))
++      const html = api.buildPrintHTML(data, labels)
++      const doc = new DOMParser().parseFromString(html, 'text/html')
++      const root = doc.body.firstElementChild!
++      const bytes = await api.renderTicketHtmlToEscPosRaw(html)
++      return { root: root.getAttribute('data-receipt-root'), children: doc.body.children.length,
++        rows: Array.from(root.querySelectorAll('tbody tr')).map(row => row.textContent),
++        text: root.textContent, unchanged: before === JSON.stringify(data), byteLength: bytes.length,
++        bands: Array.from(bytes).filter((value, i) => value === 0x1b && bytes[i + 1] === 0x2a && bytes[i + 2] === 0x21).length,
++      }
++    })
++    assert.equal(result.root, '')
++    assert.equal(result.children, 1)
++    assert.equal(result.rows.length, 21)
++    for (let i = 0; i < 21; i++) assert.ok(result.rows[i]?.includes(`Historical item ${i} <&>`))
++    assert.ok(result.rows[20]?.includes('×3'))
++    assert.ok(result.rows[20]?.includes('$99.50'))
++    assert.ok(result.text?.includes('S-20261130-STD9E5497D-0001'))
++    assert.ok(result.text?.includes('$299.50'))
++    assert.ok(result.text?.includes('large <&>'))
++    assert.equal(result.unchanged, true)
++    assert.ok(result.byteLength > 3481 && result.bands > 2, 'full content must produce more than the truncated heading')
++    const detail = readFileSync(resolve('app/components/OrderDetailSheet.tsx'), 'utf8')
++    assert.match(detail, /status\.state === 'PRINTED'.*label: '已提交打印，出纸待确认'/)
++    assert.doesNotMatch(detail, /label: '已打印'/)
++    console.log('PASS complete historical receipt: 21 lines, quantities, $299.50, escaped text, unchanged input, real bitmap rendering; truthful status label', result.byteLength)
++  } finally { await browser.close() }
++}
++main().catch(error => { console.error(error); process.exitCode = 1 })

@@ -1,0 +1,44 @@
+{
+  "source": "4b7c7f209c45814f51e3a8dc41e7865446ef97f5",
+  "trustedMain": "3213c681744c4855c76b7bbbd6beb667862bf3fc",
+  "checks": [
+    {
+      "path": "tests/cashier-realtime-integration.test.ts",
+      "exit": 1,
+      "log": "cashier-realtime-integration.test.ts.log",
+      "sha256": "2075216970b69016a88ac97098827bd724f2b2a320c5d054a0dfb800f72f8696"
+    },
+    {
+      "path": "tests/dine-in-m1-contract.test.ts",
+      "exit": 1,
+      "log": "dine-in-m1-contract.test.ts.log",
+      "sha256": "92be923e1552df2d0de877b3a274f0ce9804ce74f67d4ee0c3b13981aebb2549"
+    },
+    {
+      "path": "tests/es-tray-device-print-contract.test.ts",
+      "exit": 1,
+      "log": "es-tray-device-print-contract.test.ts.log",
+      "sha256": "ee0d56d54fd7309e7cd6ec8b3ef85fc0414e077c59d037d59dc8a2aab0294cdc"
+    },
+    {
+      "path": "tests/v3-reprint-recovery.test.ts",
+      "exit": 1,
+      "log": "v3-reprint-recovery.test.ts.log",
+      "sha256": "a4633300699e4ce7ef3e4ec576167b3be04f13544ede165ca84c03dc97693c27"
+    },
+    {
+      "path": "tests/tablet-order-document.test.ts",
+      "exit": 1,
+      "log": "tablet-order-document.test.ts.log",
+      "sha256": "76a12dab0788b9f2f1ea379610f8d9df7fd0a5644feb0f6ef38e0ba286504239"
+    },
+    {
+      "path": "tests/tablet-order-successor.test.cjs",
+      "exit": 1,
+      "log": "tablet-order-successor.test.cjs.log",
+      "sha256": "b2b8206cad38c62d3b74f89ef3e0f66cdc3c592becdc348e78459a7b6c0da053"
+    }
+  ],
+  "notFullCoreRerun": true,
+  "profile": "remove GIT_* orchestration overrides; official trusted refs and full objects, no Desktop dependency link"
+}

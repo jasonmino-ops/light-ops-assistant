@@ -1,0 +1,40 @@
+
+ RUN  v2.1.9 /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop
+
+ ✓ tests/rc7-foundation-policy.test.ts (25 tests) 13533ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > accepts only the exact synthetic sealed source and original component bytes without building 803ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > keeps Git executable modes exact without requiring POSIX bits on Windows 967ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects runtime changes despite rebinding trusted records 446ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects committed admission code drift 377ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects unknown added source 616ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects ignored compiler input even with clean git status 572ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects a changed dependency lock instead of treating it as governance 493ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects missing or expanded source-hash scope 361ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects an input sourceBase substitution even after resealing 746ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects false provider provenance even if all records are resealed 826ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects Provider artifact drift 768ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects an altered Add-on manifest or artifact rather than rebuilding it 695ms
+
+ Test Files  1 passed (1)
+      Tests  25 passed (25)
+   Start at  00:09:15
+   Duration  13.82s (transform 56ms, setup 0ms, collect 54ms, tests 13.53s, environment 0ms, prepare 34ms)
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: EPERM: operation not permitted, open '/private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/node_modules/.vite/vitest/results.json'
+ ❯ open node:internal/fs/promises:637:25
+ ❯ Object.writeFile node:internal/fs/promises:1239:14
+ ❯ ResultsCache.writeToCache ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/resolveConfig.rBxzbVsl.js:4280:5
+ ❯ ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10827:7
+ ❯ Vitest.runFiles ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10840:12
+ ❯ Vitest.start ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10682:7
+ ❯ startVitest ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:11848:7
+ ❯ start ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cac.CB_9Zo9Q.js:1506:17
+ ❯ CAC.run ../../../../../Users/jason/.codex/worktrees/8af0/light-ops-assistant/desktop/node_modules/vitest/dist/chunks/cac.CB_9Zo9Q.js:1486:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -1, code: 'EPERM', syscall: 'open', path: '/private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/node_modules/.vite/vitest/results.json' }
+
+
+

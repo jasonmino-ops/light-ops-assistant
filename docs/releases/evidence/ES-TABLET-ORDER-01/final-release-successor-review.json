@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "sourceMainSha": "e8b1580e140ab92c0b8776615aa92f85e6c33fad",
+  "productionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "fieldVerified": false,
+  "codeSha256": {
+    "scripts/governance/es-tablet-order-01-release-baseline-successor.cjs": "e9ea77a06564a6734c0ecad24cab651f27fd0ce27f4140f58599c2aaf973659b",
+    "scripts/governance/es-tablet-order-01-final-release-successor.cjs": "96575183698037dcd5f60234ee58e46bbcc1d0513718f598702e551575994512"
+  },
+  "reviewer": "/root/dec02_exact_successor_review",
+  "scope": "Two exact successor source files. Original dispatch only; reviewed old signed J preservation, N/J time and contents, R ordered parents and tree, Q and terminal protections; rejected missing/contradictory fields corrected and short rechecked. No write or authority."
+}

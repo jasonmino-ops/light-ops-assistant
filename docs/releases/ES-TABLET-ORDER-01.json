@@ -1,0 +1,65 @@
+{
+  "releaseId": "ES-TABLET-ORDER-01",
+  "taskIds": [
+    "ES-TABLET-ORDER-01"
+  ],
+  "releaseMode": "NORMAL",
+  "releaseSha": "d748d086a5a0245ee600516cc57b4abf453f5fc3",
+  "releaseTree": "85a6dbbcefa53413243d70b0066248b30f55a32c",
+  "sourceMainSha": "b404bc400141ed0c98ac13021cfbed7be6f23889",
+  "baseProductionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
+  "migrationCount": 1,
+  "fieldVerified": false,
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "status": "AUTHORIZED_FIELD_PENDING",
+  "control": "3fab3a0ae263ec71da924f031525c53af0510142",
+  "manifestSha256": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
+  "expiresAt": "2026-12-01T21:20:00Z",
+  "controllerSha256": {
+    ".github/release-validator/tablet-order-normal.json": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
+    ".github/release-validator/tablet-order-normal.mjs": "1e77d32b58abebb3bf68925d8bc3bdbbd15e7f73706a4d6960e78844e3102458",
+    ".github/release-validator/tablet-order-normal.test.mjs": "2a6f6995bfcb238b53cf004af8aa8e7ce90dbd8637ec8bb457299359a6cf68b4",
+    ".github/workflows/selective-release-validator.yml": "6d22c06196c9274c78c138e69938a629f902ffe4affe2972cbe5596d3e4ed4cb"
+  },
+  "controllerDigest": "d3ce810682cb1d47fda3a66bea5398d833f79018392549909a54fa4d365dc3f9",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-TABLET-ORDER-01/release-authorization.md",
+    "approvedAt": "2026-12-01T18:20:00Z",
+    "validUntil": "2026-12-01T21:20:00Z",
+    "revokedAt": null
+  },
+  "signatureLifetimeSeconds": 4500,
+  "validationEvidenceSha256": "20aab73c59b6b242e79710864d3260e10234c41814b8447e2773cc4a0ee406ae",
+  "evidenceSha256": {
+    "docs/releases/evidence/ES-TABLET-ORDER-01/release-authorization.md": "b7736d2ba38b8396e0efda62566fb16ff715f27feebf10c1f517c313788467dc",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/controller-review.json": "8013a71d131095ed9e851d5d795bef1a1d5ccee293dc2fcdc3ddb3000e878c42",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/validation-evidence.json": "20aab73c59b6b242e79710864d3260e10234c41814b8447e2773cc4a0ee406ae"
+  },
+  "core": {
+    "executed": 110,
+    "passed": 110,
+    "failed": 0,
+    "skipped": 0,
+    "environmentFailures": 0
+  },
+  "preparationCoreMeaning": "ISOLATED_LOCAL_N_PROJECTION_ONLY_ACTUAL_MAIN_CORE_REQUIRED_BEFORE_APP_SIGNING",
+  "actualMainCoreRequiredBeforeSigning": true,
+  "integration": {
+    "expected": 31,
+    "profileEntries": 31,
+    "rawAggregate": "HISTORICAL_30_FAIL_6_PASS_24_FAIL_NOT_CURRENT31_AGGREGATE",
+    "status": "EXPLICIT_PROFILES_WITH_VALID_REUSE_NOT_AGGREGATE_PASS"
+  },
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "migrationAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false
+}

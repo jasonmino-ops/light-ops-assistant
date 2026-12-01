@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "scope": "Exact Add-on source/build grant and three receipt files only; no product main merge or Desktop NSIS",
+  "productCommit": "fc1264a52d23467f3c88066517f1972f653c69ee",
+  "productTree": "c32ccd1a038fa73009198adb2a7f931f25bc5795",
+  "payloadSha256": "7415c4b510b089e5024e9e1f2fa6a1ab39299a10d7ebf4d553ef4c2d32d38fd9",
+  "signatureMessageSha256": "08bd404449dbc305f0cbdbb51a2235046f6b1ede64ddabff953c4296dca90d1e",
+  "signedMainBase": "a6ab68793c390cafd27baf60eab7f76bd4b1092e",
+  "actualGovernanceHead": "8cf3cc7ee12db7c84fcd4764e1d4d802d92a19f0",
+  "production": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "productionReady": true,
+  "lineage": "CONTENT_SUBSET_PASS_STRICT_ANCESTRY_NO",
+  "sourceReview": {
+    "product": "PASS",
+    "candidate": "fc1264a52d23467f3c88066517f1972f653c69ee",
+    "initialCandidate": "9ab4c52b664e26e58961077aeb57d0f9b0472f51",
+    "initialReview": "FAIL retained",
+    "blockersClosed": [
+      "metadata round trip",
+      "Desktop TS import diagnostics"
+    ],
+    "sourceScope": 9,
+    "declaration": "Reviewer fresh context /root/installer_compatibility_independent_review; no implementation history or edits; actual candidate and changed-scope rereview; no NSIS or remote actions",
+    "formalGrantAndActualWindows": "MISSING, not included in product approval"
+  },
+  "preparationReview": {
+    "result": "PASS_PREPARATION_ONLY",
+    "canonicalPayloadSha256": "7415c4b510b089e5024e9e1f2fa6a1ab39299a10d7ebf4d553ef4c2d32d38fd9",
+    "reviewer": "/root/installer_compatibility_independent_review",
+    "checks": [
+      "canonical bytes/pretty JSON agree",
+      "all evidence attachment hashes match",
+      "candidate tree and9 changed path hashes matchGit",
+      "50grant paths exactly44compiler union9delta",
+      "no self-signature/active permission or inherited approval",
+      "104PASS1RAWFAIL retained; draftJS notinstaller",
+      "conditional normal uninstall to trustedRC6 plan only"
+    ],
+    "grantSignatureTrustedRegistrationBuildAndWindowsStillMissing": true,
+    "readOnly": true
+  },
+  "registrationReview": {
+    "status": "PASS",
+    "reviewer": "/root/installer1_signature_registration_review",
+    "mode": "Independent read-only exact registration diff review; no candidate edits or external operations",
+    "reviewScope": "Exactly four paths; append-one grant preserving old bytes, exact Founder message and canonical payload, current main/H5 governance delta interpretation, lineage and automatic-build/deploy triggers",
+    "findings": "No blocking issues. Initial incidental old registry formatting changes corrected; final registry delta139insertions/0deletions. Original33additional authorizations unchanged; new34thmatches signed50input mapping/profile.",
+    "reviewedNonReviewFileSha256": {
+      "docs/change-gates/exceptions/ES-PRINT-NETWORK-FIRST-01.json": "d4b213a29ccc5ee8adf8b9cba836c7e50aa8586e6da197b95e611b359c99e7e0",
+      "docs/desktop/es-desktop-print-candidate-consolidation-01-installer1-admission-evidence/addon-source-signature.md": "a5c2a99366029c70566ec365984e0b6a04e512e6179ee9bd4c310e28212687ef",
+      "docs/desktop/es-desktop-print-candidate-consolidation-01-installer1-admission-evidence/addon-source-payload.json": "7415c4b510b089e5024e9e1f2fa6a1ab39299a10d7ebf4d553ef4c2d32d38fd9"
+    },
+    "selfHashExcluded": "Review records verdict without recursively approving its own digest.",
+    "admissionInterpretation": "PASS: signed a6 product baseline remains unchanged; 8cf records only independently authorized existing governance additions. Current task only mutates its own four approved registration paths."
+  },
+  "evidenceVerification": {
+    "payloadByteHash": "PASS",
+    "evidenceHashes": 17,
+    "grantSourceHashes": 50,
+    "productPaths": 9,
+    "productTree": "PASS",
+    "oldRegistryEntriesUnchanged": true
+  },
+  "rawResult": {
+    "desktopPass": 104,
+    "desktopFail": 1,
+    "disposition": "Only exact candidate-limited failed historical Runtime SHA assertion in signed Payload; RAW FAIL retained; no historical baseline or rule change"
+  },
+  "limits": [
+    "No product source merged",
+    "No Desktop NSIS before later exact frozen-successor admission",
+    "No release or Production deployment",
+    "No merchant operation performed by this registration"
+  ]
+}
