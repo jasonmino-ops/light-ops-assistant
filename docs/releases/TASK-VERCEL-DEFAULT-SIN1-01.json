@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "TASK-VERCEL-DEFAULT-SIN1-01",
+  "taskIds": [
+    "TASK-VERCEL-DEFAULT-SIN1-01"
+  ],
+  "status": "EXACT_FAILURES_ACCEPTED_RELEASE_ADMISSION_PENDING",
+  "baseProductionSha": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "sourceMainSha": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
+  "includedSourceCommits": [
+    "1929b1a9eb55f6606460a0b8ebd5ef45d0e6742a"
+  ],
+  "releaseSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "releaseTree": "a1cfd23fd1751efe15dd222647fee09013392458",
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "authorizationId": "CURRENT-CHAT-DEFAULT-SIN1-EXACT-5E0597B4F",
+    "approvedAt": "2026-12-01T14:52:43.853937+00:00",
+    "approvedAtMeaning": "AGENT_RECEIPT_TIME_NOT_EXACT_FOUNDER_SIGNATURE_TIME",
+    "includedSourceCommits": [
+      "1929b1a9eb55f6606460a0b8ebd5ef45d0e6742a"
+    ],
+    "authorizedCandidateSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312"
+  },
+  "approvedGateSHA256": "c684b6e8570469d8ad3f4d5af5e21d4cd0854392bfcc49968160e56b1f5e58f6",
+  "failureDispositionSha256": "bd1226f2fd7ecf8645cfeab3350fa3856f59c21c72f8f46220d90b65e1106776",
+  "authorizationReceiptSha256": "7c61bdb0d7d521b6b94f42b9de994afb7207345ec33092889f2beee00caf7c82",
+  "validationSha256": "83a37a5af03d1da2076530a367465fc24135efb6c60c53257fca47e413b8f86f",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "defaultBaselineChanged": false,
+  "guardWeakened": false,
+  "appStatusPublished": false,
+  "releaseExecutionComplete": false
+}

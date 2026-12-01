@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "task_id": "TASK-VERCEL-DEFAULT-SIN1-01",
+  "source": "1929b1a9eb55f6606460a0b8ebd5ef45d0e6742a",
+  "projection": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "raw_status": "BLOCKED",
+  "old_exact_approval_inherited": false,
+  "failures": [
+    {
+      "test_id": "tests/cashier-realtime-integration.test.ts",
+      "signature": [
+        "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "actual: 0,",
+        "expected: 1,",
+        "operator: 'strictEqual',"
+      ],
+      "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+      "raw_status": "FAIL",
+      "attribution": "baseline_reproduced",
+      "baseline_production": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "disposition": "PENDING_FOUNDER_FOR_EXACT_NEW_PROJECTION"
+    },
+    {
+      "test_id": "tests/dine-in-m1-contract.test.ts",
+      "signature": [
+        "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+        "actual: false,",
+        "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+        "expected: true,",
+        "operator: '==',"
+      ],
+      "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+      "raw_status": "FAIL",
+      "attribution": "baseline_reproduced",
+      "baseline_production": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "disposition": "PENDING_FOUNDER_FOR_EXACT_NEW_PROJECTION"
+    },
+    {
+      "test_id": "tests/es-tray-device-print-contract.test.ts",
+      "signature": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+      "raw_status": "FAIL",
+      "attribution": "baseline_reproduced",
+      "baseline_production": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "disposition": "PENDING_FOUNDER_FOR_EXACT_NEW_PROJECTION"
+    },
+    {
+      "test_id": "tests/v3-reprint-recovery.test.ts",
+      "signature": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+      "raw_status": "FAIL",
+      "attribution": "baseline_reproduced",
+      "baseline_production": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+      "disposition": "PENDING_FOUNDER_FOR_EXACT_NEW_PROJECTION"
+    }
+  ],
+  "failure_set_sha256": "6928ff69a52ddb56718e0e658ac6f0e559529ff75c5806b0d22b90a3480f21ee",
+  "failure_set_algorithm": "SHA256 canonical sorted-key compact UTF8 JSON of failures array",
+  "invalidate_on": [
+    "candidate/tree/base/input/failure/result change",
+    "expiry",
+    "new confirmed duplicate sale"
+  ],
+  "status": "FOUNDER_APPROVED_FOR_EXACT_PROJECTION_ONLY",
+  "projectionTree": "a1cfd23fd1751efe15dd222647fee09013392458",
+  "productionBase": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "rawCoreStatus": "BLOCKED",
+  "defaultBaselineChanged": false,
+  "guardWeakened": false,
+  "authorityReceiptSha256": "7c61bdb0d7d521b6b94f42b9de994afb7207345ec33092889f2beee00caf7c82",
+  "approvedGateSHA256": "c684b6e8570469d8ad3f4d5af5e21d4cd0854392bfcc49968160e56b1f5e58f6",
+  "retainedOriginalDispositionLabels": true,
+  "labelMeaning": "Per-entry PENDING labels retain sealed Gate history; current disposition is approved top-level status for exact5e only. RAW FAIL never becomes PASS."
+}

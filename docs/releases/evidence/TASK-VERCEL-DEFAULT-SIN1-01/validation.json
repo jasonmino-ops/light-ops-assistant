@@ -1,0 +1,119 @@
+{
+  "taskId": "TASK-VERCEL-DEFAULT-SIN1-01",
+  "source": "1929b1a9eb55f6606460a0b8ebd5ef45d0e6742a",
+  "sourceEvidence": "REUSED_FIXED_UNCHANGED_1929",
+  "projection": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "projectionTree": "a1cfd23fd1751efe15dd222647fee09013392458",
+  "productionBase": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "trustedMain": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
+  "checks": {
+    "strictLineage": {
+      "status": "PASS",
+      "mode": "STRICT",
+      "evidence": "../reconciliation/STRICT-LINEAGE.log"
+    },
+    "core": {
+      "status": "BLOCKED",
+      "exit": 1,
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "rawLogSha256": "88aeb4ef638383d3f917b279bec6cd277cac24dd49956522dbd40dde0d872833",
+      "summarySHA256": "e7c0c48e4724390bf5a1025aaed394377c54be518612bb8b27bcbd2feb4f647a",
+      "sameFourBaseline302Assertions": true,
+      "rawFailRetained": true,
+      "defaultBaselineChanged": false
+    },
+    "typecheck": {
+      "candidate": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "tree": "a1cfd23fd1751efe15dd222647fee09013392458",
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "exit": 0,
+      "databaseAuthBusinessEnv": "ABSENT",
+      "endedAt": "2026-12-01T14:32:09.565551+00:00"
+    },
+    "build": {
+      "candidate": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+      "tree": "a1cfd23fd1751efe15dd222647fee09013392458",
+      "argv": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "exit": 0,
+      "startedAt": "2026-12-01T14:35:36.911570+00:00",
+      "endedAt": "2026-12-01T14:36:09.514917+00:00",
+      "environment": "EXPLICIT_DUMMY_LOOPBACK_PORT9_DATABASE_AND_DUMMY_AUTH_ONLY_NO_SERVICE_CREDENTIALS",
+      "actualProductionConnection": false,
+      "cleanAfterBuild": true,
+      "generatedTrackedArtifactRestored": [],
+      "logSHA256": "f4bcb07f6c3c39990dc665e69da67b7484794456a8afa32c252868e18967dc3a"
+    },
+    "scope": {
+      "status": "PASS",
+      "taskScopedException": false,
+      "SHA256": "c4d11eda446cb616d5f9bff7d629f3e5390faca52f5bc83a8e816c2428014022"
+    },
+    "strictDeploymentPolicy": {
+      "status": "PASS",
+      "test": "tests/network-release-deployment-policy.test.cjs",
+      "source": "CORE actual result"
+    }
+  },
+  "candidateSchemaGeneratedIndependently": {
+    "status": "PASS",
+    "offlineNpmCiExit": 0,
+    "prismaGenerateExit": 0,
+    "officialPrismaFormatExit": 0,
+    "ownNodeModules": true,
+    "officialFormattedCandidateSchemaEqualsGeneratedSchemaBytes": true,
+    "schemaSHA256": "41a795c2c0757fe56baf630dfc511fec1a651ffe99921dda4c6f4ee85c2f406b",
+    "generatedSchemaSHA256": "e39819f35ed84405aa432455765cde36bc97df431e24efc8807f0f8286b55d4e",
+    "lockSHA256": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33",
+    "initialGenerate": "ENV_BLOCKED_MISSING_DATABASE_URL_PRESERVED_IN_dependency-setup.log",
+    "generateEnvironment": "EXPLICIT_DUMMY_LOOPBACK_PORT9_ONLY_NOT_A_DATABASE",
+    "initialVerifierCorrection": "Prisma formats whitespace and reorders block attributes; direct raw/token comparisons were too strict. Official same-version formatter on TMP copy now proves exact generated schema bytes. No product/schema edits.",
+    "businessSecretsPresent": false,
+    "productionConnection": false
+  },
+  "reconciliationCI": {
+    "run": 46666833516,
+    "head": "f48ebd491f84d1abae491200a9516c6453e1c1ac",
+    "status": "SUCCESS",
+    "includesTemporaryDBIntegration": true,
+    "notCandidate5eCI": true
+  },
+  "candidateCI": "NOT_TRIGGERED_LOCAL_NONDEPLOYED_CANDIDATE_NOT_PUSHED",
+  "fullIntegrationSuite": {
+    "status": "NOT_RUN",
+    "count": 28,
+    "reason": "No runtime/business bytes change from Production; use prior scoped determination and actual reconciliation CI only within its own SHA; no full integration PASS claim"
+  },
+  "realProductionRegionAndBusinessPaths": "NOT_DEPLOYED_PENDING_AUTHORIZED_RELEASE",
+  "physicalPaperMs": "UNKNOWN",
+  "fieldVerified": false,
+  "closed": false,
+  "productionDeployAuthorized": false,
+  "appStatusPublished": false,
+  "defaultGuardChanged": false,
+  "sealedEvidenceIndexSHA256": "d3b9c133427e59162a85b5528f7d2de72d8e2e7b908137babdb2ff033ddcdf82",
+  "independentReviewSHA256": "3646fc4c03a1087e49a4d1142466399cf2aaf32fa0663c66fdc61681fb88ed59",
+  "registrationMeaning": "Passive exact evidence registration; no tests rerun or raw result changed; no App status/deployment/field yet"
+}

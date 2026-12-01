@@ -1,0 +1,29 @@
+批准新投影 `5e0597b4f` 的精确四项历史失败处置。
+
+- 保留原始 RAW FAIL，不修改默认基线及治理守卫。
+- 授权完成 App 准入、受保护 release 及 Production 发布。
+- 确保完整保留当前生产 H5 能力。
+- 新增异常时，授权回退至 READY 部署 `dpl_GqpBZ9dwqd14EDU1szTEzxkwwRcs`。
+- 发布后核实默认 Functions 实际运行于 sin1，并完成必要的业务健康检查及性能取证。
+- 若生产基线再次变化，停止发布，不沿用本次精确授权。
+- 满足验收条件后完成冻结及 Obsidian 同步。
+
+授权范围内自主完成，不重复审查，不扩大开发范围。
+
+Recorded metadata (not original human signing time):
+{
+  "authorizationId": "CURRENT-CHAT-DEFAULT-SIN1-EXACT-5E0597B4F",
+  "recordedAt": "2026-12-01T14:52:43.853937+00:00",
+  "recordedAtMeaning": "AGENT_RECEIPT_TIME_NOT_EXACT_FOUNDER_SIGNATURE_TIME",
+  "source": "CURRENT_USER_MESSAGE",
+  "originalSHA256": "7ddcc16da86449b52a2a297b6bf595ff5616037a8d1fb05894c76cc69e257386",
+  "approvedGateSHA256": "c684b6e8570469d8ad3f4d5af5e21d4cd0854392bfcc49968160e56b1f5e58f6",
+  "projection": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "projectionTree": "a1cfd23fd1751efe15dd222647fee09013392458",
+  "productionBase": "302cf5d359a6fa6ac35305619a62b50c82bc2c77",
+  "rawFailRetained": true,
+  "defaultBaselineChanged": false,
+  "guardRelaxed": false,
+  "rollbackDeployment": "dpl_GqpBZ9dwqd14EDU1szTEzxkwwRcs",
+  "productionReleaseAuthorized": true
+}
