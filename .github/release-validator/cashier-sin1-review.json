@@ -1,0 +1,37 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "scope": "EXACT_CASHIER_SIN1_APP_CONTROL_ONLY",
+  "candidate": "86e3b66bd06f1a46504d41cb82a6995a8259ec17",
+  "main": "9217dc3c6046f64190de96370a71ee8de2ed6f4c",
+  "manifestSha256": "db1f068ee391ed065e7f20056c0fec8c0ab6ce3b11cb75799957211dbb3668e7",
+  "reviewedControlParent": "2266542fc4f030625f7d61aa21ad3ec64e93208a",
+  "controllerSha256": {
+    ".github/release-validator/cashier-sin1.json": "db1f068ee391ed065e7f20056c0fec8c0ab6ce3b11cb75799957211dbb3668e7",
+    ".github/release-validator/cashier-sin1.mjs": "3865795a1aa18e88f28e8e09c4305b2bb6de808a9bd84ba55eadc8a8530e1d40",
+    ".github/release-validator/cashier-sin1.test.mjs": "096b224d304176f6f2bb65764907efb702ed2e3b2e3c379114281891322b9c31",
+    ".github/workflows/selective-release-validator.yml": "e7915a05ac4939c7f71f11fc9951aa04d849851d2a2025f6ea0326ccf9d0568e"
+  },
+  "releaseExecutionAuthorized": false,
+  "defaultGuardChanged": false,
+  "reviewer": "/root/review_sin1_app_control",
+  "recordedAt": "2026-12-01T13:14:56.142396+00:00",
+  "verificationFacts": [
+    "Independent source/authorization/evidence verification PASS",
+    "19 embedded evidence items equal retained originals",
+    "Original selective validator replay from clean main PASS",
+    "Scope five exact paths without task-id PASS",
+    "Old H5 assets and signer IO tail byte-identical",
+    "Local full 13/13 PASS read back; reviewer pure-read 12/12 PASS",
+    "Reviewer initial worktree creation attempt ENV blocked; no candidate change; subsequent read-only validator replay PASS"
+  ],
+  "notVerified": [
+    "Final controller commit",
+    "Actions execution",
+    "Real App status",
+    "Production deployment",
+    "Diamond FIELD"
+  ]
+}

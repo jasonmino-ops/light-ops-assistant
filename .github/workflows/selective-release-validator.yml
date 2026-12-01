@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify exact H5 App-only authority, mapping and retained RAW failures
+      - name: Verify exact cashier sin1 App-only authority, mapping and retained RAW failures
         id: pos
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,12 +27,12 @@ jobs:
             "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
             *) echo 'Unexpected checkout origin'; exit 1 ;;
           esac
-          node --test .github/release-validator/h5-responsive-admission.test.mjs
-          node .github/release-validator/h5-responsive-admission.mjs preflight
+          node --test .github/release-validator/cashier-sin1.test.mjs
+          node .github/release-validator/cashier-sin1.mjs preflight
       - name: Publish once and verify the original App response ID
         env:
           ADMISSION_MAIN: ${{ steps.pos.outputs.main }}
           ADMISSION_DIGEST: ${{ steps.pos.outputs.digest }}
           GH_TOKEN: ${{ github.token }}
           ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
-        run: node .github/release-validator/h5-responsive-admission.mjs publish
+        run: node .github/release-validator/cashier-sin1.mjs publish
