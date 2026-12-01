@@ -138,3 +138,59 @@ PAYLOAD SHA-256：
 - 剩余真实阻塞
 
 若全部准入条件满足，直接提交最终 Production 部署授权请求。
+
+
+## Actual one-line App amendment receipt
+
+# H5 App 冻结后继一行修正 — 最小精确签认请求
+
+**修订 PAYLOAD SHA-256：`fdffcf8c6622dbd224ec96d9376cb36130c24a4bc460689f0e1ac61e6b07251d`**
+
+原签认 `1218d15b3411df81bdd9d2f2178246ac361b9af4f95981c3a6d68a85a5a5ef64`、固定P、R、四项CORE限定处置、Scope及main合入均保持有效，不重复申请。产品已main合入，当前main b2ec145eaa598f1b5038a0416e2cc2f574373a28；R4588836628b5a30f509da6fae9564549a3845649 仍只含七产品文件+一测试，无tablet/migration。
+
+## 新发现的真实阻塞
+
+我在模板准备时漏掉了一个预期数组排序错误。原材料化测试16/17，Scope真实绑定比较排序后的actual路径与未排序expected常量，导致有效两路径集合也被拒绝。草案阶段没有进入这条实际绑定分支。没有修改断言、重排授权数据或发布失败控制后继。原失败日志保留。
+
+唯一语义修正：
+
+```diff
+-const protectedPaths=['app/menu/page.tsx','app/menu/orders/page.tsx'];
++const protectedPaths=['app/menu/page.tsx','app/menu/orders/page.tsx'].sort();
+```
+
+原相同17项断言在外置未生效修正副本17/17PASS，含真实post-main/Scope/原defaultvalidator路径。独立只读审查PASS限修订请求准备。两路径/两哈希的严格全集、身份、分支、祖先、权限及publisher单次POST/UNKNOWN/originalID边界都保持。
+
+修正模板SHA256：`acb21449434374fa2c9fe4a4bda5132a4d2fb9c783cbb0e3d35647b28aee790b`。其余语义代码、测试、workflow及原21封存输入不变。已签slot只允许manifest摘要替换，故不能自行把这一行修正写入受保护控制线。
+
+## 请求本人只签这一项修订
+
+> Founder 本人批准修订 PAYLOAD SHA-256 `fdffcf8c6622dbd224ec96d9376cb36130c24a4bc460689f0e1ac61e6b07251d`：仅批准H5 App冻结后继预期两路径常量的这一行排序修正及其必要的封闭材料化、实际receipt登记和最终独立审查/受保护App准入。原P、R、CORE处置、Scope及main授权不变，不重复申请。原App窗口仍有效时沿用；若批准后续行时已过期，仅允许一次新的4500秒App-only窗口替代未使用旧窗，不重叠、不自动续期，外层截止仍为2026-12-08T16:59:59Z，状态TTL及单次POST/UNKNOWN规则不变。本修订不授权正式release推进、任何部署、DB或tablet。
+
+App尚未签发，controller ref仍b401；本修订与本地17/17都不是实际App PASS。收到精确本人签认后才能更新这一个语义行并完成真实剩余门禁。新receipt登记仅追加原ownedAUTH路径，其他已关闭Scope不重开；实际main/证据slot按原封闭规则更新。
+
+Actual Founder response (verbatim actual current chat message):
+
+Founder 本人正式签认本次最小 App 冻结修订请求。
+
+PAYLOAD SHA-256：
+fdffcf8c6622dbd224ec96d9376cb36130c24a4bc460689f0e1ac61e6b07251d
+
+仅批准封存请求中列明的一行 .sort() 修正，保持原有精确路径校验语义、测试标准及其他强制门禁不变。
+
+保持产品候选及 Production 精确投影不变：
+
+* Product：c276d50bcb9eb5fece6f351e345c6774dc691b50
+* Release：4588836628b5a30f509da6fae9564549a3845649
+
+此前已生效的产品、main、CORE 限定处置及 Scope 授权继续有效，无需重复申请。
+
+自主完成最终材料化、独立审查、强制检查及真实 App 准入。
+
+不扩大修改范围，不弱化测试，不纳入平板点菜增量，不执行数据库迁移。
+
+本次签认不包含 Production 部署或正式 release 推进授权。
+
+全部准入通过后，直接提交最终 Production 发布授权请求。除真实新增阻塞外，不再增加中间审批或冗余治理材料。
+
+Operational recording (not Founder signature timestamp): 2026-12-01T10:53:44Z; deadlineExclusive: 2026-12-01T12:08:44Z. This is the sole new 4500-second App-only window approved by the fdffcf8c amendment, superseding/cancelling the unused expired 09:34:25–10:49:25Z window. No prior H5 App status exists. No overlap, automatic renewal, uncertain POST retry or duplicate status. Outer expiry 2026-12-08T16:59:59Z remains. Product P/R, CLOSED Scope records, raw FAIL/BLOCKED and unexecuted assertions unchanged; 不授权 Production 部署 or formal release advancement.
