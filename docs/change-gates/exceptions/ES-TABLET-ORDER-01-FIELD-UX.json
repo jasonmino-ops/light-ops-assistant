@@ -6,7 +6,7 @@
   "baseOriginMainSha": "73ea8aedcea0a8a45976db45cab3b0c356e7c067",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/cashier/page.tsx"
   ],
@@ -17,5 +17,8 @@
   "createdAt": "2026-12-01T21:23:00Z",
   "approvedAt": "2026-12-01T21:23:00Z",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Exact Field UX cashier content only. Requires actual Founder approval of the bound admission package."
+  "reason": "Exact Field UX cashier content only. Requires actual Founder approval of the bound admission package.",
+  "featureMergeCommitSha": "32782430d269bd8b3e58cc81cb39b75d8cd8117e",
+  "closedAt": "2026-12-01T21:27:00Z",
+  "closeReason": "Close only the exact Field UX cashier Scope after product admission. No release or FIELD authority."
 }
