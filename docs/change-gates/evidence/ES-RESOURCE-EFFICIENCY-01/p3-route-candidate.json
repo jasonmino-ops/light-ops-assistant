@@ -1,9 +1,9 @@
 {
-  "label": "CANDIDATE",
+  "label": "CANDIDATE_R2",
   "khqrSameAsStatic": {
     "upserts": 10,
-    "walBytesPerUpsert": 587,
-    "storedImageBytes": 0,
+    "walBytesPerUpsert": 133105,
+    "storedImageBytes": 120022,
     "currentSessionKhqrImageEqualsStatic": true,
     "currentStoreKhqrEqualsStatic": true
   },

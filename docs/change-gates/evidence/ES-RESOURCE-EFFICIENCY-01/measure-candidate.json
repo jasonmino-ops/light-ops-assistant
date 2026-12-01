@@ -1,5 +1,5 @@
 {
-  "label": "CANDIDATE",
+  "label": "CANDIDATE_R2",
   "polls": 200,
   "imageBytes": 120563,
   "p1_IDLE": {
@@ -10,7 +10,7 @@
   },
   "p1_ACTIVE_CASH": {
     "responseBytesPerPoll": 608,
-    "dbToAppBytesPerPoll": 1160,
+    "dbToAppBytesPerPoll": 1158,
     "appToDbBytesPerPoll": 2109,
     "pollsCarryingImage": 0
   },
@@ -22,20 +22,20 @@
     "requests": 200,
     "authorized": 200,
     "rowUpdates": 1,
-    "walBytes": 1456,
+    "walBytes": 1488,
     "lastSeenRecorded": true,
     "revokedNextRequest": "DESKTOP_DEVICE_REVOKED"
   },
   "p3_wal_DRAFT": {
     "upserts": 20,
-    "walBytesPerUpsert": 512
+    "walBytesPerUpsert": 453
   },
   "p3_wal_KHQR_WITH_STATIC_IMAGE_COPY": {
     "upserts": 20,
-    "walBytesPerUpsert": 133434
+    "walBytesPerUpsert": 133458
   },
   "p3_wal_KHQR_WITHOUT_IMAGE_COPY": {
     "upserts": 20,
-    "walBytesPerUpsert": 644
+    "walBytesPerUpsert": 594
   }
 }

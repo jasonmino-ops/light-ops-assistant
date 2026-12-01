@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify
+
+0 !== 1
+
+    at main (<probe-worktree>/tests/cashier-realtime-integration.test.ts:173:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

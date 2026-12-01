@@ -1,0 +1,56 @@
+✔ notice state: every combination of page report and print-job evidence (1.338958ms)
+✔ bridge answers map onto the closed report set; page-only outcomes cannot be forged by the bridge (0.103208ms)
+✔ kitchen awareness across a notice and its manual re-notifications (0.063583ms)
+✔ print identity fits the existing contract slot; notices expire in thirty minutes (0.079666ms)
+✔ request key, digest and money helpers (0.653375ms)
+✔ wording: three complete languages with matching placeholders (1.711291ms)
+✔ kitchen ticket: table, batch, void and re-send marks are on the paper; content is escaped (10.462458ms)
+✔ boundary: the module reads print evidence but never produces, changes or re-submits print work (2.003ms)
+✔ boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so (0.63925ms)
+✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded (51.2125ms)
+✔ payment and kitchen: no notice gates money; after the meal ends only a void notice is deliverable; re-sending is one manual entry (1.300709ms)
+✔ r4: line voids stop under a live external payment; "sent" has one source; the recovery list is paged and has no time window (1.2585ms)
+✔ cashier entry: one button, one read-only question, nothing else (0.815791ms)
+✔ dining reads: repeated polls join the actual slow page read and its first success is applied (53.123417ms)
+✔ dining reads: mutation invalidates an old poll and a fresh check waits for a separate post-mutation GET (16.223833ms)
+✔ dining reads: rapid A-B-A navigation does not reuse or apply the first visit response (16.07575ms)
+✔ dining reads: stale versions, mismatched meal IDs and unmounted replies are not usable as fresh checks (11.469416ms)
+✔ dining reads: scope/header changes cannot apply or reuse old meal/catalog reads (18.582417ms)
+✔ dining reads: catalog single-flight, existing memory reuse, failures retry and store changes isolate results (9.169375ms)
+✔ dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses (10.143583ms)
+✔ dining reads: latest gate result wins; ineligible gate never prefetches; changed role invalidates cache (9.643417ms)
+✔ dining reads: old tables completion queues a refresh for the current store, not its captured store (8.810209ms)
+✔ dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization (10.136875ms)
+✔ dining read queue: rejection releases the key and a queued newer revision still runs once (0.253875ms)
+✔ exact cross-device successor rejects excluded orders before payment effects (36.48825ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.831042
+
+✖ failing tests:
+
+test at tests/dine-in-m1-contract.test.ts:2:24874
+✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded (51.2125ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
+  
+      at TestContext.<anonymous> (<probe-worktree>/tests/dine-in-m1-contract.test.ts:384:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

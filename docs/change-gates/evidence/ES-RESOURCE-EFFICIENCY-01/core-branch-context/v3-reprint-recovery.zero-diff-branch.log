@@ -1,0 +1,49 @@
+PASS strict V3 reprint contract accepts an explicit role-specific operator confirmation
+PASS an original canonical print identity cannot be submitted as a reprint identity
+PASS request identity is cryptographically separated by role
+PASS FRONT and KITCHEN manual actions receive independent new identities
+PASS a retry of one unresolved role retains its exact identity and bytes
+PASS an uncommitted retry keeps its identity and bytes but refreshes an expired Desktop proof
+PASS server persists one schema-3 remote reprint and its operator audit in one transaction
+PASS CROSSING_UNKNOWN original execution fails closed before creating a reprint
+PASS a non-terminal original execution cannot race an intentional reprint
+PASS operator states require complete terminal evidence and keep cloud reservation ambiguous
+PASS authenticated Desktop ledger absence atomically terminalizes original and enqueues exactly one role reprint
+PASS response loss after committed recovery retries the same request without another job or terminalization
+PASS same request identity with mismatched bytes fails closed after transaction rollback
+PASS different request identities remain distinct after one recovery commits
+PASS P2002 on an unrelated constraint is never recovered as idempotent success
+PASS cloud reservation without a valid Desktop proof remains ambiguous and creates no reprint
+PASS Browser/account cannot submit a Desktop recovery proof
+PASS mismatched Desktop identity cannot use another device proof
+PASS Desktop recovery proof is bound to the exact tenant, store, order, role, and claim
+PASS tampered or expired Desktop proof fails closed
+PASS transaction failure rolls back original terminalization and creates no reprint or audit
+PASS reprint submission is rejected outside V3_ACTIVE without falling back to V2
+PASS KITCHEN reprint requires the store kitchen-ticket contract
+PASS account route derives tenant/store/user from the authenticated account session
+PASS account route rejects an opaque Desktop proof before enqueue
+PASS device route derives scope and audit actor from the delegated device principal
+PASS Desktop-issued device recovery derives its audit actor from the verified DesktopDevice
+PASS device status GET binds local-proof eligibility to the authenticated DesktopDevice
+PASS Desktop records route is device-authenticated only with an explicit desktop store context
+PASS an unavailable V3 mode check stays unknown and cannot fail open to legacy print
+PASS only authoritative V2_ACTIVE permits the legacy print path
+PASS availability maps independent FRONT and KITCHEN states without exposing claim internals
+PASS role status includes reprint outcomes so pending recovery cannot offer another effect
+PASS the client exposes legacy printing only from an explicit authoritative V2 response
+PASS record detail refreshes authoritative mode at action time before any legacy browser reprint
+PASS Order Detail exposes simple role states and blocks ambiguous/BOTH recovery choices
+PASS Cashier auto-admission is independent of preview and cannot be discarded before acceptance
+PASS Records preserves canonical order identity and delegates recovery without direct printing
+AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout
+    at <anonymous> (<probe-worktree>/tests/v3-reprint-recovery.test.ts:853:12)
+    at test (<probe-worktree>/tests/v3-reprint-recovery.test.ts:198:9)
+    at main (<probe-worktree>/tests/v3-reprint-recovery.test.ts:838:9) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: true,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
