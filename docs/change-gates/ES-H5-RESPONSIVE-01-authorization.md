@@ -194,3 +194,38 @@ fdffcf8c6622dbd224ec96d9376cb36130c24a4bc460689f0e1ac61e6b07251d
 全部准入通过后，直接提交最终 Production 发布授权请求。除真实新增阻塞外，不再增加中间审批或冗余治理材料。
 
 Operational recording (not Founder signature timestamp): 2026-12-01T10:53:44Z; deadlineExclusive: 2026-12-01T12:08:44Z. This is the sole new 4500-second App-only window approved by the fdffcf8c amendment, superseding/cancelling the unused expired 09:34:25–10:49:25Z window. No prior H5 App status exists. No overlap, automatic renewal, uncertain POST retry or duplicate status. Outer expiry 2026-12-08T16:59:59Z remains. Product P/R, CLOSED Scope records, raw FAIL/BLOCKED and unexecuted assertions unchanged; 不授权 Production 部署 or formal release advancement.
+
+
+## FIELD Corrective Fix01 — bounded presentation successor (ACTUAL PERSONALLY APPROVED)
+
+Same Task ES-H5-RESPONSIVE-01, product L2 UI Fast Path; necessary one-path/frozen registration L3. Current Productc276 and Production458883 remain immutable historical accepted candidates. This correction makes a new candidate; old exact CORE/App/source/release grants do not transfer.
+
+Founder current FIELD feedback approves product goals; exact protected-byte authorization and trusted ACTIVE registration remain pending. Signed request identity: dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8; manifest: f4c5b7333da4d5ec5b2d5ca1173c93da95fc2953d1f4197ede6f9d866d51db88. Agent operational recording 2026-12-01T12:15:18Z is not an invented Founder signature timestamp.
+
+Exact three product/test paths: app/menu/page.tsx; app/components/customer-responsive.module.css; tests/customer-responsive.spec.ts. Protectedmenu afterSHA: c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a. Independent preparation review and diagnostic screenshots are attachments, not runtime activation.
+
+Presentation successor covers image click/background/close/ESC dismissal, temporary preview scroll lock with exact body-inline-style/offset restoration, widecategory anchor/highlight/independentrailscroll, viewport/available-column composition with original product/category membership and phonefilter preserved, ratio-preservingFOOD4:3cover/nonFOODcontain thumbnails/originalcontain preview, native-fullscreen capability/request/exit event handling and denied/unsupported page-immersion fallback. UI states do not remount or reset business states. CSS constrained to existing local module; min-width fix at360 preserves all controls and stronger overflow validation. No globalCSSfile/API/model/amount/inventory/checkout/payment/printing/LocalFirst/dependency/database/tablet/Desktop changes.
+
+On personal signature, only bootstrap changes are this AUTH append and one additional FIELD-CORRECTIVE-FIX-01 phase in existing registry, on trusted main through ordinary branch/PR/check/review. Do not reopen/alter two CLOSED historical phases. Allow only actual signature/time/payload closed slots below. Current main a197 may advance by these own2registrationpaths after realsemantic review with Product/Production/trustedrules unchanged; any unrecognized drift HOLD.
+
+After ACTIVE trusted registration: autonomously materialize exact protectedbytes on codex/es-h5-responsive-01-field-fix-01, perform nativeScope/type/build/relevantbusiness/browser checks and actualfresh-contextreview, localcommit and controlledlocal synthetic candidate viewing entry. Ordinary unprotected CSS/test repairs remain within these exact paths and scope, updating finalmanifest/review; protectedhash drift requires exactnewauthorization. No productmainmerge/push to deploymentrefs, formalrelease/Preview/Production deploy/DBmigration/instanceupgrade/tablet/physicalorder/pay/print/waiver/FIELD/CLOSED included. Newcandidate CORE failures are not covered by Pc276/R4588 exact olddisposition. Validuntil2026-12-08T16:59:59Z, no automaticrenewal.
+
+Actual Founder response, verbatim after real signature: Founder 本人正式签认本次 FIELD Corrective Fix 01 封存请求。
+
+PAYLOAD SHA-256：
+
+dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8
+
+批准列明的单个 menu 保护路径及两份既有治理记录登记。
+
+在授权生效后，自主完成三文件 UI 修正、正式工程测试、独立审查、本地 commit 及候选验收准备。
+
+产品风险按 L2 UI Fast Path 管理，必要受保护路径治理遵循既有规则。
+
+不扩大产品范围，不修改 H5 订单履约、打印、数据库、Local First 或平板点菜专项。
+
+不重复申请已有效的授权，不生成冗余治理材料。
+
+本次不包含产品 main 合入或 Production 部署授权。
+
+完成后提供实际调整效果、候选验收入口、测试结果及剩余发布 Gate。
