@@ -318,3 +318,7 @@ PAYLOAD SHA-256：
 除出现真实新增阻塞、授权实质变化或强制门禁失败外，不再增加中间审批。
 
 完成后直接报告 Production SHA、Deployment ID、READY 状态、精确增量核验、线上健康检查及最终真机验收入口。
+
+## FIELD Corrective Fix01 — actual source merge and preparation Scope closure
+
+Actual product PR91 merged 494c14efc2df8a359eb3f52063700ebe8ba40e6d; fixed Product faf75a ancestry and three after-blobs preserved. Source FIELD phase closes only after this actual feature merge. Exact projection302cf/tree d58895c66f347dd7ec27943b4225d328480fce89 has actual nativeScope PASS on its approved branch using trustedACTIVE registry c4c6627b34b3eed673f7afb1acb07036c5114972f77b97d583e1a3d9b42c0c5a at 494c14efc2df8a359eb3f52063700ebe8ba40e6d, then temporarymetadata removed and clean exactcandidate ref published. New projectionphase now closes with the same actual source featuremerge reference under signed contract. Operational closure 2026-12-01T13:57:07Z. Old two CLOSED phases unchanged. These are Scope authorization closures, not producttask CLOSED or Production FIELD. RAW source106of110/projection102of106 withfourFAIL remainBLOCKED under signed qualified disposition. App/defaultvalidator/finalreview/deployment gates still mandatory; Production remains86e3 until authorized livewindowrelease.
