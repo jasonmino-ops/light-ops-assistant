@@ -19,5 +19,27 @@
   "approvedAt": "2026-12-01T07:04:43Z",
   "approvedBy": "Founder",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Founder adopted exact sealed request SHA256 8f288f1e744f07b47cc878656a3bcaea0b5a96ad6a4a57c5ac2849f7b35a6bd7 and then explicitly prioritized H5 P0, paused the tablet exact release candidate and directed this two-file trusted-main registration. approvedAt is agent recording time of that actual current-conversation grant, not a fabricated message timestamp. Only exact menu presentation bytes bound below on codex/es-h5-responsive-01; no behavior, global layout/CSS, tablet/Desktop/database/API/dependency/release-controller changes. Product main merge, deployment and FIELD remain unauthorized. See docs/change-gates/ES-H5-RESPONSIVE-01-authorization.md. Candidate manifest SHA256 44fa34e676dc90f0f9f710962e7a5a7458dcbc532055f5cd19277c8b62378bed."
+  "reason": "Founder adopted exact sealed request SHA256 8f288f1e744f07b47cc878656a3bcaea0b5a96ad6a4a57c5ac2849f7b35a6bd7 and then explicitly prioritized H5 P0, paused the tablet exact release candidate and directed this two-file trusted-main registration. approvedAt is agent recording time of that actual current-conversation grant, not a fabricated message timestamp. Only exact menu presentation bytes bound below on codex/es-h5-responsive-01; no behavior, global layout/CSS, tablet/Desktop/database/API/dependency/release-controller changes. Product main merge, deployment and FIELD remain unauthorized. See docs/change-gates/ES-H5-RESPONSIVE-01-authorization.md. Candidate manifest SHA256 44fa34e676dc90f0f9f710962e7a5a7458dcbc532055f5cd19277c8b62378bed.",
+  "additionalAuthorizations": [
+    {
+      "authorizationId": "PRODUCTION-H5-PROJECTION",
+      "featureBranch": "codex/es-h5-responsive-01-release-candidate",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "baseOriginMainSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+      "status": "ACTIVE",
+      "approvedBy": "Founder",
+      "createdAt": "2026-12-01T09:34:25Z",
+      "approvedAt": "2026-12-01T09:34:25Z",
+      "closeAfter": "FEATURE_MERGE",
+      "authorizedPaths": [
+        "app/menu/page.tsx",
+        "app/menu/orders/page.tsx"
+      ],
+      "authorizedPathSha256": {
+        "app/menu/page.tsx": "0da7bdc798c3e44e3d98e454824df3b18eb97716ba9ab55502c2ad75429aa8d0",
+        "app/menu/orders/page.tsx": "a3be9cb857cccc257e97d6dc09dbba9655b036bc6a9c1fbbb604172c5de83804"
+      },
+      "reason": "ONLY after actual Founder exact payload signature and trusted-main registration: single source c276d50bcb9eb5fece6f351e345c6774dc691b50; exact inactive projection4588836628b5a30f509da6fae9564549a3845649/tree9e3ab26ac75017d5296595e62bda8ad3e71e8a51 basede0b8db62c117e11553117905c91d2e754102a84b. No tablet/migration/global/core/controller blanket permission. Temporary trusted task exception metadata may be copied only to run original Guard on exact release branch and removed before clean candidate/ref publication. Close after authorized preparation with actual source feature main-merge reference; expiry2026-12-08T16:59:59Z. Not deployment or release-branch advancement."
+    }
+  ]
 }

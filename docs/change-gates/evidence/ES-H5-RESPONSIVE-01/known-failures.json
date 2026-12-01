@@ -1,0 +1,2516 @@
+{
+  "schema_version": 1,
+  "status": "INACTIVE_EXACT_SOURCE_AND_PROJECTION_DISPOSITION_DRAFT_REQUIRES_FOUNDER_SIGNATURE",
+  "raw_status": "BLOCKED",
+  "lanes": {
+    "source": {
+      "sha": "c276d50bcb9eb5fece6f351e345c6774dc691b50",
+      "tree": "a77ada46a8ef79476cdfc52ee208b75dae645b3c",
+      "counts": {
+        "expected": 110,
+        "collected": 110,
+        "executed": 110,
+        "passed": 106,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-IMPLEMENTATION/core-final-commit/core/root-core-suite.log",
+        "sha256": "2fb6b7bddd652cdb7c5b27702e2ecbb7ac57a48aee0dc8f2d80ccbe9ef264e12"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-IMPLEMENTATION/core-final-commit/core/summary.json",
+        "sha256": "9f38a9e54eb18c81f3dc27c5e10f4c22671c32b385cb207a5e1881c4658d2625"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-document.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "sourceBaseline": {
+      "sha": "8cf3cc7ee12db7c84fcd4764e1d4d802d92a19f0",
+      "tree": "0b051a375489c3ee23d49c5391594c5d84ca715c",
+      "counts": {
+        "expected": 110,
+        "collected": 110,
+        "executed": 110,
+        "passed": 106,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-IMPLEMENTATION/core-baseline/core/root-core-suite.log",
+        "sha256": "f57adb1586baee16b677e0bba90a1cd66fa70c942fc7aeb5149af3a6aaad2d75"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-IMPLEMENTATION/core-baseline/core/summary.json",
+        "sha256": "443916c73530ce351d787377ba4cf7152ca5411ffc5007d543e054cdf1aab59c"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-document.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/tablet-order-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "production": {
+      "sha": "e0b8db62c117e11553117905c91d2e754102a84b",
+      "tree": "c7e810a3fee996cc56f5311f96194e9456e85741",
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-RELEASE-ADMISSION/production-core/core/root-core-suite.log",
+        "sha256": "e6ae328c12388a75e4ad7735c5ff640cf529171e2e69e61cbed95d585e218a4c"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-RELEASE-ADMISSION/production-core/core/summary.json",
+        "sha256": "fcaa5f6e26947215ee02b7a751f098d6d1f967dbf2182953a79bcaecc5749bfe"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    },
+    "projection": {
+      "sha": "4588836628b5a30f509da6fae9564549a3845649",
+      "tree": "9e3ab26ac75017d5296595e62bda8ad3e71e8a51",
+      "counts": {
+        "expected": 106,
+        "collected": 106,
+        "executed": 106,
+        "passed": 102,
+        "failed": 4,
+        "knownFailures": 0,
+        "newFailures": 4,
+        "recoveredFailures": 1,
+        "knownEnvironmentBlocked": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environmentFailures": 0
+      },
+      "raw_status": "BLOCKED",
+      "rawLog": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-RELEASE-ADMISSION/projection-core/core/root-core-suite.log",
+        "sha256": "beeb0847d8a62247011d9b1e674ed4209c9132e54e12eb18b80fbb2ce751b754"
+      },
+      "summary": {
+        "path": "/private/tmp/ES-H5-RESPONSIVE-01-RELEASE-ADMISSION/projection-core/core/summary.json",
+        "sha256": "d9f583bba425b0b9525eee317eb48f72bd5d60719526e243b919bafb2ff60188"
+      },
+      "failures": [
+        {
+          "test_id": "tests/cashier-realtime-integration.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',"
+          ],
+          "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/dine-in-m1-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "actual: false,",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "expected: true,",
+            "operator: '==',"
+          ],
+          "fingerprint": "a3c55b23189d3dac05ae988ed6da7504d5e2586bf275e3adff45a1eb873c2dac",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/es-tray-device-print-contract.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        },
+        {
+          "test_id": "tests/v3-reprint-recovery.test.ts",
+          "assertion_signature": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',"
+          ],
+          "fingerprint": "1231b5c065318c04dc3c4ce6400bafdefc207d442512692d504a6b9e5fa8cc0e",
+          "raw_status": "FAIL",
+          "attribution": "baseline_reproduced",
+          "unexecutedAfterFailure": "retained; no downstream PASS claim"
+        }
+      ],
+      "completeResults": [
+        {
+          "file": "tests/bd-ops-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-order-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-pos-customer-display-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-print-readiness.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/browser-transaction-security.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cash-helper.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-inline-style-conflicts-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-network-confirmation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-gateway-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/cashier-realtime-integration.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/computer-console-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-cart-sync-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-panel-state.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-persistent-panel-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-public-entry-url.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-realtime-channel.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-display-session-current-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-landing-journey-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-fulfillment.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-payment-intent.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-recovery.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-renderer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/customer-order-submission.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-concurrency-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-crypto.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-security-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-activation-subscription.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-operator-boundary-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-owner-web-session.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/desktop-print-child-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/diamond-founder-recovery-readout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/dine-in-m1-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/electronic-menu-data.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-layout.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/electronic-menu-media.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-compatibility.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-desktop-pos-entry.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-device-print-contract.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        },
+        {
+          "file": "tests/es-tray-relay-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/es-tray-relay-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/governance-delivery-classification.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/hrt-contract.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-apps-script.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-feed.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-provider-access.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/inventory-profit-ui.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/kitchen-ticket-print-window.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/management-legacy-navigation-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/mino-bos-cashier-realtime-observation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/native-inventory-m1-successor.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/network-release-deployment-policy.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-auth.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-release-status-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/ops-subscription-renewal-summary.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/owner-multi-store-hub.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/print-settings-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-bulk-import-core.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-category-reorder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-discount-v01-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-recommendation-v01.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-api.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-print.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sales-report.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/product-sku-search.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-async-store-transition.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-cashier-raw-handoff-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-dual-queue.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-escpos-bit-image.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-printer-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-raw-scope-alignment-runtime.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-receipt-content.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-runtime-boundaries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing-static.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-signing.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/qz-store-isolation.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-data-layer.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-ops-guard.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-public-invite.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-config.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-support-context.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-lead-telegram-claim.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-onboarding-webhook.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-permission-closure.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-unlinked-inquiries.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-conversion.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace-ux.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/sales-workspace.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/settings-center-static.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-expiry-reminder.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/subscription-lifecycle.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/telegram-start-param.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-extension-points.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-frozen-files.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v2-invariance-service-regions.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-contract.test.cjs",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-control-plane-service.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-execution-start.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-print-job-adapter.test.ts",
+          "status": "PASS",
+          "exitStatus": 0
+        },
+        {
+          "file": "tests/v3-reprint-recovery.test.ts",
+          "status": "FAIL",
+          "exitStatus": 1
+        }
+      ]
+    }
+  },
+  "causality": "H5 product increment introduces no new observed failed file/reached signature in respective baselines; H5 governance8cf is an out-of-enumeration admission boundary, not wholly unrelated task history. Source110 and Production/projection106 retain separate inventories.",
+  "nonProductionAcceptance": "PASS actual current Founder statement bindingc276, no invented device details",
+  "scope": "Only exact four reached assertions per lane; no runtime behavior/general frozen baseline waiver, no changed tests/KTF/runner/readers/validator",
+  "expires_at": "2026-12-08T16:59:59Z",
+  "invalidate_on": [
+    "changed_source_or_projection_or_Production",
+    "failed_identity_or_result_change",
+    "new_skip_unexecuted_file",
+    "input_or_toolchain_change",
+    "expiry_or_revocation",
+    "relevant_runtime_overlap"
+  ],
+  "productionDeploymentAuthorized": false
+}
