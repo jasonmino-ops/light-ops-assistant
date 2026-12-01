@@ -1,0 +1,13 @@
+{
+  "scope": "ISOLATED_DRAFT_ONLY_NO_ACTIVATION_NO_BUILD",
+  "mechanismSource": "776130e9e52b98e1b77da6fdebdb692c38300258",
+  "paths": [
+    "desktop/scripts/build-single-installer.mjs",
+    "desktop/scripts/release-foundation.mjs",
+    "desktop/scripts/rc7-foundation-policy.mjs",
+    "desktop/tests/rc7-foundation-policy.test.ts",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-approval.json",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-build-inputs.json"
+  ]
+}

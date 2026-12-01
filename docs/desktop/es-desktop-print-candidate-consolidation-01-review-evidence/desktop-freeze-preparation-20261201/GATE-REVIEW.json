@@ -1,0 +1,13 @@
+{
+  "status": "PASS_PREPARATION_ONLY",
+  "reviewer": "/root/desktop_freeze_admission_review",
+  "readOnly": true,
+  "originalGate": "b5a9f3f54da891a8b57d73cdf34ddcf2142e7b12ee022a104bcef247960fe05e",
+  "finding": "Unchanged RAW wording too broad; native ten titles match but first2 outputs differ. Original packet not unconditionally accepted.",
+  "correction": "Record exact baseline unsupported vs candidate unsafe-env and manual clean-profile trusted-record refusal. Preserve RAW and no identical Native fingerprint claim.",
+  "productOrAdmissionCodeChanged": false,
+  "testsRerunRequired": false,
+  "correctedGateSha256": "ef53c7d3d3d2f8c7097f3ab5c9e6b57a6ddfa88598a73c430b9270ba0d6852bc",
+  "reviewerFinalReadback": "Native refusal-output distinction corrected,17proof/42checksums matched before this review receipt update; original rejected packet/raw hashes preserved. No signature/activation, no build or main-reconciliation grant.",
+  "reviewerRanTestsOrWroteFiles": false
+}

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB",
+  "taskIds": [
+    "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+    "ES-PRINT-REPRINT-INCIDENT-01"
+  ],
+  "status": "EXACT_WEB_SUCCESSOR_PERSONALLY_SIGNED_RELEASE_PREPARATION_ONLY",
+  "releaseMode": "SELECTIVE_PROPOSED_NOT_AUTHORIZED",
+  "baseProductionSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+  "sourceMainSha": "6df5d3425a2b6b04177a50ca2407d94f982dfb00",
+  "sourceMainIsActuallyAdmitted": false,
+  "includedSourceCommits": [
+    "6df5d3425a2b6b04177a50ca2407d94f982dfb00"
+  ],
+  "productCandidateSha": "6df5d3425a2b6b04177a50ca2407d94f982dfb00",
+  "productCandidateTree": "34dfa64650b0799aa20cf2e6851b5700c023fd79",
+  "releaseSha": "e0b8db62c117e11553117905c91d2e754102a84b",
+  "releaseTree": "c7e810a3fee996cc56f5311f96194e9456e85741",
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING",
+  "founderAuthorization": null,
+  "formalReleaseApproval": null,
+  "frozenSuccessorAuthorization": {
+    "approvedBy": "Founder",
+    "status": "PERSONALLY_APPROVED_EXACT_PAYLOAD",
+    "sourceReference": "Latest personal Founder message in this task conversation; verbatim original words in receipt",
+    "receipt": "docs/releases/evidence/ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB/founder-web-successor.md",
+    "payloadSha256": "6f9748c4035dafb4b2268a43242676da385812c28c26063b56a82044c4c5fe7d",
+    "recordedAt": "2026-11-30T16:12:38Z",
+    "timestampMeaning": "AGENT_RECEIPT_REGISTRATION_TIME_NOT_FOUNDER_SIGNATURE_TIME",
+    "signedAt": null,
+    "validUntil": "2026-12-01T16:00:00Z",
+    "revokedAt": null,
+    "scope": "Exact Web frozen successor and candidate-scoped failure disposition only; faithful registration and continued local admission preparation",
+    "releaseAuthority": false
+  },
+  "failureDisposition": {
+    "status": "PERSONALLY_ACCEPTED_FOR_EXACT_CANDIDATES_ONLY",
+    "acceptedDraftPath": "docs/desktop/es-desktop-print-candidate-consolidation-01-review-evidence/release-closure-20261130/FAILURE-DISPOSITION.DRAFT.json",
+    "acceptedDraftSha256": "21b5ae7354c8902b543571dacbc20fba5e1cdcbd7dbc1daf5b42729f6b736195",
+    "failureSetSha256": "b48f2b38fb3682150d6095ddb4cbcaa61d6bc7128f4804447b2395648d9f048d",
+    "environmentToolchainConfigSha256": "1ca6dfbdabfc0834c4d2a096dc409b7ae04ab95f046a514f927d5f6314ed905b",
+    "source": {
+      "sha": "6df5d3425a2b6b04177a50ca2407d94f982dfb00",
+      "rawStatus": "BLOCKED",
+      "passed": 106,
+      "failed": 4,
+      "attribution": "candidate_triggered_admission",
+      "fingerprints": {
+        "tests/cashier-realtime-integration.test.ts": "226083b406a8b2d055fa30155fcab3102f7a42fa2d5e60b94cd468e5ae2cdec3",
+        "tests/dine-in-m1-contract.test.ts": "2c87cd253f718a30ae661870441b63623918e246993ac3f49742b81b7bd03b78",
+        "tests/es-tray-device-print-contract.test.ts": "9c85ab5609c221542433e221644dbda2e799b26a1ee47dd7d2c4daacf57c3a5b",
+        "tests/v3-reprint-recovery.test.ts": "d0848d494fafb6fefc803a127a9e3efaf8ec5d7c331c744c2a4f927e9e339ff8"
+      }
+    },
+    "projection": {
+      "sha": "e0b8db62c117e11553117905c91d2e754102a84b",
+      "rawStatus": "BLOCKED",
+      "passed": 102,
+      "failed": 4,
+      "attribution": "baseline_reproduced",
+      "fingerprints": {
+        "tests/cashier-realtime-integration.test.ts": "226083b406a8b2d055fa30155fcab3102f7a42fa2d5e60b94cd468e5ae2cdec3",
+        "tests/dine-in-m1-contract.test.ts": "2c87cd253f718a30ae661870441b63623918e246993ac3f49742b81b7bd03b78",
+        "tests/es-tray-device-print-contract.test.ts": "9c85ab5609c221542433e221644dbda2e799b26a1ee47dd7d2c4daacf57c3a5b",
+        "tests/v3-reprint-recovery.test.ts": "d0848d494fafb6fefc803a127a9e3efaf8ec5d7c331c744c2a4f927e9e339ff8"
+      }
+    },
+    "rawFailuresChangedToPass": false,
+    "historicalKnownFailureBaselineModified": false,
+    "newSourceRecognizerOrSafetyException": false,
+    "appliedToCIOrApp": false,
+    "doesNotApproveUnifiedDesktopFailures": true
+  },
+  "mainAdmissionPreparation": {
+    "targetBaseMain": "6ca9877e9ea4ed1061258842f3f0707a5fc5c5ce",
+    "fixedSource": "6df5d3425a2b6b04177a50ca2407d94f982dfb00",
+    "fixedSourceTree": "34dfa64650b0799aa20cf2e6851b5700c023fd79",
+    "sourcePaths": [
+      "app/components/OrderDetailSheet.tsx",
+      "app/components/OrderShareCard.tsx",
+      "tests/browser-print-readiness.test.ts",
+      "tests/v3-reprint-recovery.test.ts"
+    ],
+    "mappingFingerprint": "f2e921fc77ad0044f2bfca8bb19c17661e8e0db512a9c7df318fe4e485ed4e1b",
+    "allowedPassiveGovernancePaths": [
+      "docs/releases/evidence/ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB/founder-web-successor.md",
+      "docs/releases/ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB.json"
+    ],
+    "preparedLocalBranch": "codex/es-rc7-web-closure-admission",
+    "candidateFormation": "One local governance child of fixedSource containing only the two signed-permitted passive receipt/record paths; total four source paths plus two docs against targetBaseMain. Product SHA/tree stay fixed; actual governance commit reported separately to avoid recursive identity.",
+    "actualMainMerge": false,
+    "mainMergeAuthorized": false,
+    "projectionStillMapsOnlyFixedSource": true,
+    "postRegistrationAffectedChecksRequiredBeforeControlledAction": true
+  },
+  "preparationGovernanceHead": "708ee679d78476c8f007d8bc892f44299b9459bd",
+  "evidenceSha256": {
+    "docs/releases/evidence/ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB/founder-web-successor.md": "6b7e45bed0008edfe7d6b06bd5410476e4b0110343c52624b282b0bdcd75321a",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-review-evidence/release-closure-20261130/PAYLOAD.json": "6f9748c4035dafb4b2268a43242676da385812c28c26063b56a82044c4c5fe7d",
+    "docs/desktop/es-desktop-print-candidate-consolidation-01-review-evidence/release-closure-20261130/INDEPENDENT-REVIEW.json": "6187cacf8619f515889b10248f0807cb1d618f64f0ffcb7f877261d51ac79cc0"
+  },
+  "signaturePredicatesAtRegistration": {
+    "clockWithinWindow": true,
+    "payloadAnd14ProofsAnd23SealInputsUnchanged": true,
+    "mainUnchanged": "6ca9877e9ea4ed1061258842f3f0707a5fc5c5ce",
+    "productionUnchanged": "8df770088ef130ddf8d2d09adcc02566e5c77523",
+    "productionDeployment": "dpl_849ENxujP48UurdcnVCCEXfGtP72",
+    "productionState": "READY",
+    "effectiveMainAndReleaseRulesUnchanged": true,
+    "controlRefUnchanged": "dd672b9bee4ef36bd5d11344c583b90f974ba2be",
+    "developmentLineage": "STRICT_PASS_CLEAN",
+    "releaseRequiredApp": 5590705,
+    "releaseRequiredContext": "eshop/selective-release-validator",
+    "newAppStatus": "NOT_ISSUED"
+  },
+  "remainingReleaseBlockers": [
+    "Actual main-first source admission is not yet authorized or performed",
+    "New exact App control/status admission and corresponding release authorization are not granted",
+    "Read back actual post-registration inputs, failures, scope, platform and lineage before any later controlled action"
+  ],
+  "permissions": {
+    "push": false,
+    "createPR": false,
+    "mainMerge": false,
+    "releaseAdvance": false,
+    "productionDeploy": false,
+    "appInstall": false,
+    "appStatusIssue": false,
+    "desktopInstallerBuild": false,
+    "deviceInstall": false,
+    "migration": false,
+    "productionDataMutation": false,
+    "merchantConfigMutation": false,
+    "historicalPendingCleanup": false,
+    "realReprint": false
+  },
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "closed": false,
+  "obsidianSynced": false,
+  "nativeProjectionAuthorityInherited": false,
+  "originalPayloadModified": false,
+  "invalidateOn": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry",
+    "revocation",
+    "Production_change",
+    "main_source_change",
+    "platform_rule_change",
+    "missing_evidence"
+  ],
+  "expiresAt": "2026-12-01T16:00:00Z",
+  "registrationReview": {
+    "verdict": "PASS",
+    "reviewer": "/root/web_closure_review",
+    "freshContext": true,
+    "readOnly": true,
+    "scope": "Only faithful signature/passive record registration; no product review repeated, no release admission granted",
+    "reviewedReceiptSha256": "6b7e45bed0008edfe7d6b06bd5410476e4b0110343c52624b282b0bdcd75321a",
+    "reviewedRecordDraftSha256": "b0848b53c781c135892e77a79801ff01730439ec5a7655648c736e6660b25451",
+    "administrativeAdvance": "This truthful review registration is added after the actual review; product, original signed payload, failure dispositions, permissions and receipt unchanged. Final identical two-file governance child is read back separately.",
+    "findings": "Exact personal quote,14proofs,23seal inputs,failure sets/fingerprints unchanged; RAWFAIL preserved; timestamp UNKNOWN; only2permitted files; no release authority.",
+    "remainingBlockers": [
+      "main admission",
+      "App control/status",
+      "separate later release authorization"
+    ]
+  }
+}

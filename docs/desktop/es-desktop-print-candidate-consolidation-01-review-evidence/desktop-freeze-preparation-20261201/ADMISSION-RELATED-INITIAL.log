@@ -1,0 +1,390 @@
+
+ RUN  v2.1.9 /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop
+
+ ❯ tests/single-installer-packaging.test.ts (2 tests | 1 failed) 11ms
+   × single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package 9ms
+     → expected 'import { createHash } from \'node:cry…' to contain 'PRODUCT_CANDIDATE_COMMIT = \'11b268d4…'
+ ✓ tests/desktop-nsis-profile.test.ts (17 tests) 14ms
+ ✓ tests/single-installer-version-admission.test.ts (1 test) 171ms
+RC7_UNSAFE_BUILD_ENVIRONMENT
+RC7_UNSAFE_BUILD_ENVIRONMENT
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+scope exception is not the exact active authorization for ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+unregistered source acceptance task: ES-UNREGISTERED-SOURCE-TASK
+source commit does not match registered task ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION
+Production SHA is not an ancestor of origin/main: 3110af05a4e38b433bb4e1bd5b1bbea80dfe0ae6
+ ❯ tests/release-foundation.test.ts (15 tests | 9 failed | 1 skipped) 1286ms
+   × EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source 72ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs policy
+RC7_UNSAFE_BUILD_ENVIRONMENT
+
+   × EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes 67ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs policy
+RC7_UNSAFE_BUILD_ENVIRONMENT
+
+   × EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets 63ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-1qjByQ
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   × EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1 62ms
+     → expected [Function] to throw error matching /unsigned-internal/ but got 'Command failed: /opt/homebrew/Cellar/…'
+   × EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches 60ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-BUP6YP
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   × EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset 63ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-joIABR
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   × EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets 63ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-WTJkk1
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   × EP-MB3-07A release foundation policy > rejects missing allowlisted published assets 70ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-Mwr5Fq
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   × EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories 75ms
+     → Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-MTkFPz
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+   ✓ risk-based source acceptance policy > rejects a historical P2 source pilot after its exact authorization is closed 317ms
+ ❯ tests/rc1-foundation-policy.test.ts (59 tests | 59 skipped) 5427ms
+ ❯ tests/rc2-foundation-policy.test.ts (72 tests | 72 skipped) 6242ms
+ ❯ tests/rc3-foundation-policy.test.ts (76 tests | 76 skipped) 6587ms
+ ❯ tests/rc4-foundation-policy.test.ts (76 tests | 76 skipped) 6847ms
+ ❯ tests/rc5-foundation-policy.test.ts (76 tests | 76 skipped) 7222ms
+ ❯ tests/rc6-foundation-policy.test.ts (76 tests | 76 skipped) 7234ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rc1-foundation-policy.test.ts [ tests/rc1-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc1-policy-tests-9fEecH/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc1-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  tests/rc2-foundation-policy.test.ts [ tests/rc2-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc2-policy-tests-uet16k/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc2-foundation-policy.test.ts:87:3
+     85|   const provider = join(sandbox, 'eshop-windows-provider')
+     86|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     87|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     88|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     89|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  tests/rc3-foundation-policy.test.ts [ tests/rc3-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc3-policy-tests-3rD3x4/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc3-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  tests/rc4-foundation-policy.test.ts [ tests/rc4-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc4-policy-tests-OAQHdN/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc4-foundation-policy.test.ts:86:3
+     84|   const provider = join(sandbox, 'eshop-windows-provider')
+     85|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     86|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     87|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     88|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  tests/rc5-foundation-policy.test.ts [ tests/rc5-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc5-policy-tests-Vyh1aB/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc5-foundation-policy.test.ts:92:3
+     90|   const provider = join(sandbox, 'eshop-windows-provider')
+     91|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     92|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     93|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     94|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  tests/rc6-foundation-policy.test.ts [ tests/rc6-foundation-policy.test.ts ]
+Error: Command failed: git clone --shared --no-checkout /private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider /private/var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/es-rc6-policy-tests-JbdSuN/eshop-windows-provider
+fatal: repository '/private/tmp/es-rc7-desktop-freeze-20261201/eshop-windows-provider' does not exist
+
+ ❯ tests/rc6-foundation-policy.test.ts:93:3
+     91|   const provider = join(sandbox, 'eshop-windows-provider')
+     92|   const providerActual = resolve(actual, '../eshop-windows-provider')
+     93|   execFileSync('git', ['clone', '--shared', '--no-checkout', providerA…
+       |   ^
+     94|   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e269…
+     95|   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > keeps desktop/package.json as the unique Desktop version source
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs policy
+RC7_UNSAFE_BUILD_ENVIRONMENT
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:87:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > accepts only the exact authorized frozen-boundary successor bytes
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs policy
+RC7_UNSAFE_BUILD_ENVIRONMENT
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:101:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > writes and verifies release provenance plus SHA manifest without secrets
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-1qjByQ
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:160:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects signed-commercial claims during Phase 1
+AssertionError: expected [Function] to throw error matching /unsigned-internal/ but got 'Command failed: /opt/homebrew/Cellar/…'
+
+- Expected: 
+/unsigned-internal/
+
++ Received: 
+"Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-PAorpe --distribution-class signed-commercial
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+"
+
+ ❯ tests/release-foundation.test.ts:187:7
+    185|     expect(() =>
+    186|       runReleaseFoundation(['write', '--release-dir', releaseDir, '--d…
+    187|     ).toThrow(/unsigned-internal/)
+       |       ^
+    188|   })
+    189| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects tampered assets when SHA manifest no longer matches
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-BUP6YP
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:192:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects builder-debug.yml as an unexpected published asset
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-joIABR
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:199:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects arbitrary extra files as unexpected published assets
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-WTJkk1
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:221:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects missing allowlisted published assets
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-Mwr5Fq
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:230:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  tests/release-foundation.test.ts > EP-MB3-07A release foundation policy > rejects duplicate asset filenames in release directories
+Error: Command failed: /opt/homebrew/Cellar/node@24/24.14.0_1/bin/node /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop/scripts/release-foundation.mjs write --release-dir /var/folders/3l/pg3dsqqn46jbcghl6dzpm5xw0000gn/T/ep-mb3-07a-release-MTkFPz
+unsupported prerelease channel for Desktop version 0.3.0-rc.7
+
+ ❯ runReleaseFoundation tests/release-foundation.test.ts:53:10
+     51| 
+     52| function runReleaseFoundation(args: string[], options: { cwd?: string …
+     53|   return execFileSync(process.execPath, [script, ...args], {
+       |          ^
+     54|     cwd: options.cwd ?? desktopRoot,
+     55|     encoding: 'utf8',
+ ❯ tests/release-foundation.test.ts:241:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  tests/single-installer-packaging.test.ts > single installer packaging contract > embeds the exact Add-on payload and keeps merchant delivery single-package
+AssertionError: expected 'import { createHash } from \'node:cry…' to contain 'PRODUCT_CANDIDATE_COMMIT = \'11b268d4…'
+
+- Expected
++ Received
+
+- PRODUCT_CANDIDATE_COMMIT = '11b268d436da12015c97390dc38ab97230db3607'
++ import { createHash } from 'node:crypto'
++ import { lstat, readFile } from 'node:fs/promises'
++ import path from 'node:path'
++
++ export const DESKTOP_VERSION = '0.3.0-rc.7'
++ export const ADDON_VERSION = '0.1.0-commercial-rc.15'
++ export const ADDON_INSTALLER_FILENAME = `E-Shop-Network-Print-Addon-TEST-${ADDON_VERSION}-x64.exe`
++ export const ADDON_MANIFEST_FILENAME = 'network-print-addon-manifest.json'
++ export const PRODUCT_CANDIDATE_COMMIT = 'b3800d35fe70f3c89fdebbd63da0a9751e717a8a'
++ export const GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0e61606dcd6bcb37cc83862abdb30'
++
++ export function sha256(bytes) {
++   return createHash('sha256').update(bytes).digest('hex')
++ }
++
++ export async function readRegularFile(file, label) {
++   const info = await lstat(file)
++   if (!info.isFile() || info.isSymbolicLink()) throw new Error(`${label}_MUST_BE_REGULAR_FILE`)
++   return readFile(file)
++ }
++
++ export function assertManifest(manifest, installerHash) {
++   if (!manifest || manifest.schemaVersion !== 1 || manifest.product !== 'E-Shop Network Print Add-on (TEST ONLY)'
++     || manifest.version !== ADDON_VERSION || manifest.testOnly !== true || manifest.releaseReady !== false
++     || manifest.published !== false || !/^[a-f0-9]{40}$/.test(manifest.sourceCommit)
++     || manifest.sourceCommit !== GOVERNANCE_HEAD_COMMIT
++     || manifest.buildClass !== 'unsigned-test-candidate' || manifest.installer !== true || manifest.runtimeIncluded !== true
++     || manifest.installerFile !== ADDON_INSTALLER_FILENAME
++     || manifest.artifactsSha256?.[ADDON_INSTALLER_FILENAME] !== installerHash) {
++     throw new Error('SINGLE_INSTALLER_ADDON_MANIFEST_MISMATCH')
++   }
++   return {
++     version: manifest.version,
++     sourceCommit: manifest.sourceCommit,
++     testOnly: manifest.testOnly,
++     releaseReady: manifest.releaseReady,
++     installerFile: manifest.installerFile,
++     installerSha256: installerHash,
++   }
++ }
++
++ export async function verifyAddonInput(installerPath, manifestPath) {
++   const installer = await readRegularFile(installerPath, 'SINGLE_INSTALLER_ADDON_INSTALLER')
++   const installerHash = sha256(installer)
++   const manifest = JSON.parse((await readRegularFile(manifestPath, 'SINGLE_INSTALLER_ADDON_MANIFEST')).toString('utf8'))
++   return { ...assertManifest(manifest, installerHash), installerBytes: installer.length,
++     installerPath: path.resolve(installerPath), manifestPath: path.resolve(manifestPath) }
++ }
++
++ export function createEmbeddedManifest({ desktopSourceCommit, addon }) {
++   if (!/^[a-f0-9]{40}$/.test(desktopSourceCommit)) throw new Error('SINGLE_INSTALLER_DESKTOP_SOURCE_INVALID')
++   if (addon.sourceCommit !== GOVERNANCE_HEAD_COMMIT) throw new Error('SINGLE_INSTALLER_GOVERNANCE_SOURCE_MISMATCH')
++   return {
++     schemaVersion: 1,
++     product: 'E-Shop Desktop Single Installer',
++     desktopVersion: DESKTOP_VERSION,
++     desktopSourceCommit,
++     productCandidateCommit: PRODUCT_CANDIDATE_COMMIT,
++     governanceHeadCommit: GOVERNANCE_HEAD_COMMIT,
++     addon: {
++       product: 'E-Shop Network Print Add-on (TEST ONLY)',
++       version: addon.version,
++       sourceCommit: addon.sourceCommit,
++       installerFile: addon.installerFile,
++       installerSha256: addon.installerSha256,
++       testOnly: true,
++       releaseReady: false,
++       published: false,
++     },
++     merchantDelivery: 'single-desktop-installer',
++     addonRuntime: 'separate-process',
++   }
++ }
++
+
+ ❯ tests/single-installer-packaging.test.ts:71:22
+     69|     expect(contract).not.toContain('304a341f43fa633ce70699917c12bade0f…
+     70|     expect(contract).toContain("merchantDelivery: 'single-desktop-inst…
+     71|     expect(contract).toContain("PRODUCT_CANDIDATE_COMMIT = '11b268d436…
+       |                      ^
+     72|     expect(contract).toContain("GOVERNANCE_HEAD_COMMIT = 'e4563bbf0dd0…
+     73|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+ Test Files  8 failed | 2 passed (10)
+      Tests  10 failed | 24 passed | 436 skipped (470)
+   Start at  00:11:14
+   Duration  7.55s (transform 579ms, setup 0ms, collect 969ms, tests 41.04s, environment 1ms, prepare 523ms)
+

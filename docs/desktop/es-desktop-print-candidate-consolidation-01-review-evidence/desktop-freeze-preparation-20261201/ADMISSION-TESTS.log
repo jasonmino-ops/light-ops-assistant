@@ -1,0 +1,23 @@
+
+ RUN  v2.1.9 /private/tmp/es-rc7-desktop-freeze-20261201/admission-draft/desktop
+
+ ✓ tests/rc7-foundation-policy.test.ts (25 tests) 14837ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > accepts only the exact synthetic sealed source and original component bytes without building 825ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > keeps Git executable modes exact without requiring POSIX bits on Windows 1012ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects an unrelated signed candidate lineage 314ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects runtime changes despite rebinding trusted records 479ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects committed admission code drift 382ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects unknown added source 667ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects ignored compiler input even with clean git status 635ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects a changed dependency lock instead of treating it as governance 487ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects missing or expanded source-hash scope 399ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects an input sourceBase substitution even after resealing 876ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects false provider provenance even if all records are resealed 891ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects Provider artifact drift 808ms
+   ✓ exact rc7 pre-build admission, isolated synthetic authority only > rejects an altered Add-on manifest or artifact rather than rebuilding it 777ms
+
+ Test Files  1 passed (1)
+      Tests  25 passed (25)
+   Start at  00:09:41
+   Duration  15.05s (transform 24ms, setup 0ms, collect 24ms, tests 14.84s, environment 0ms, prepare 35ms)
+

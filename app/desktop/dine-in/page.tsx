@@ -39,6 +39,8 @@ import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/l
 import { bytesToBase64, renderDiningKitchenNoticeHtml } from '@/lib/dine-in/ticket-renderer'
 import DiningMealBill from './components/DiningMealBill'
 import DiningProductPicker, { type DiningCategory, type DiningProduct } from './components/DiningProductPicker'
+import TabletPendingPanel from '../tablet/TabletPendingPanel'
+import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
 import { DiningReadRequests } from './readRequests'
 
@@ -432,7 +434,7 @@ export default function DineInPage() {
   }, [router, storeCode])
 
   // ── Kitchen notice: claim → one bridge call → report ──────────────────────
-  const submitNotice = useCallback(async (mealId: string, batchId: string) => {
+  const submitNotice = useCallback(async (mealId: string, batchId: string, effectAllowed?: () => Promise<boolean>) => {
     if (!storeCode || noticeLocks.current.has(batchId)) return
     // Without a print bridge the content is left with the server, still unclaimed,
     // so that a real Desktop window can make the first and only submit later.
@@ -441,6 +443,7 @@ export default function DineInPage() {
     setSubmittingNotices(new Set(noticeLocks.current))
     const base = `sessions/${encodeURIComponent(mealId)}/kitchen`
     try {
+      if (effectAllowed && !await effectAllowed()) return
       const claim = await api<ClaimNoticeResult>(storeCode, `${base}/claim`, { batchId })
       if (claim.kind !== 'ok') {
         // If the claim was taken but its answer was lost, the content is gone for
@@ -450,6 +453,7 @@ export default function DineInPage() {
       }
       applyMeal(claim.data.meal)
       if (!claim.data.claimed) return
+      if (effectAllowed && !await effectAllowed()) return
 
       const { notice: ticket } = claim.data
       let outcome: DiningNoticeReportOutcome
@@ -466,6 +470,10 @@ export default function DineInPage() {
           outcome = 'RENDER_FAILED'
         } else {
           try {
+            // Tablet-only capability is checked after the final async render,
+            // immediately before crossing the existing bridge. No capability
+            // changes the original employee command or print semantics.
+            if (effectAllowed && !await effectAllowed()) return
             // The single submit for this identity. No retry, here or anywhere.
             outcome = bridgeResultToReportOutcome(await bridge.submit({
               orderNo: ticket.printOrderNo,
@@ -494,9 +502,9 @@ export default function DineInPage() {
     }
   }, [storeCode, gate?.store.name, lang, applyMeal, refreshMeal, sayRefusal])
 
-  const submitNoticeIfPending = useCallback((result: BatchResult) => {
+  const submitNoticeIfPending = useCallback((result: BatchResult, effectAllowed?: () => Promise<boolean>) => {
     const batch = result.meal.batches.find((entry) => entry.id === result.batchId)
-    if (batch?.notice.canClaim) void submitNotice(result.meal.mealId, batch.id)
+    if (batch?.notice.canClaim) void submitNotice(result.meal.mealId, batch.id, effectAllowed)
   }, [submitNotice])
 
   // ── Payment receipt (identity = bill number, role FRONT) ──────────────────
@@ -853,6 +861,10 @@ export default function DineInPage() {
             <button type="button" style={s.bannerBtn} onClick={() => setNotice(null)}>{t.close}</button>
           </div>
         )}
+        {storeCode && gate?.recoveryAvailable && <>
+          <TabletPendingPanel effectGuardProtocol={1} storeCode={storeCode} tables={tables ?? []} onOpenMeal={showMeal} onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }} onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(storeCode); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
+          <TabletDeviceManager storeCode={storeCode} tables={tables ?? []} />
+        </>}
         {body}
       </main>
 
