@@ -10,7 +10,7 @@ release records). Production `5e0597b4` — Release Lineage CONTENT_SUBSET PASS.
 |---|---|---|
 | Withdraw P3 | `app/api/pos/session/update/route.ts` is byte-identical to origin/main again. `/current` active KHQR session returns only its own `session.khqrImageUrl` (no static fallback); `needsStoreImageForSession` is back to the original non-active-only condition. | a6b393ce6 |
 | Duplicate lookup when no KHQR is configured | When the version lookup returns null, `/current` returns `storeKhqrImageUrl: null, storeKhqrVersion: null` without a second full lookup. Runtime test counts `merchantPaymentConfig.findFirst`: 2 calls (store + tenant), previously 4. | a6b393ce6 |
-| CORE failures | The 4 failures (dine-in-m1-contract, cashier-realtime-integration, es-tray-device-print-contract, v3-reprint-recovery) fail identically on clean e8b1580e1 and PASS on origin/main 67434ac41, which adds the tablet release governance records they check. Resolved by merging origin/main; no Known Failure entry needed. | 24d8bd140 |
+| CORE failures | The 4 failures (dine-in-m1-contract, cashier-realtime-integration, es-tray-device-print-contract, v3-reprint-recovery) also fail on a zero-diff branch cut from origin/main 67434ac41 and pass only on detached origin/main: the frozen-successor readers depend on branch identity. Candidate causation = NO. Registered as KTF-20261202-01..04 in `docs/change-gates/ES-PRINT-RC7-KNOWN-TEST-FAILURES.md` per its calibration rule (raw outputs + SHA-256, attribution, disposition RETAIN OPEN, review by 2026-12-09). origin/main 67434ac41 also merged into the candidate. | 24d8bd140, f02eeeba4 |
 | Exception registration | Governance-only branch `codex/es-resource-efficiency-01-exception-registration` (d7f26ac32, on top of 67434ac41) adds only the exception JSON. Simulated with that commit as origin/main: Scope Guard `--task-id ES-RESOURCE-EFFICIENCY-01` → PASS; without task id → BLOCKED (expected). | d7f26ac32 |
 
 ## Retained changes
@@ -44,7 +44,7 @@ release records). Production `5e0597b4` — Release Lineage CONTENT_SUBSET PASS.
   Negative controls: FAILS on origin/main (no P1) and on round-1 candidate 798783a7a (duplicate lookup, 4 ≠ 2).
 - `tests/desktop-activation-runtime.test.ts` (real DB): PASS.
 - `tests/customer-display-session-current-static.test.ts` (asserts P3 withdrawal and update route unchanged): PASS.
-- `npm run test:core`: see final report.
+- `npm run test:core` on f02eeeba4 (after registering KTF-20261202-01..04): Collected/Executed 110, Passed 106, Known 4, **New Failures 0, Blocking Reasons NONE**, exit 0 (`core-branch-context/candidate-core-summary.json`).
 
 ## Not changed (deliberately)
 

@@ -3,19 +3,19 @@
   "suite": "root-core",
   "metadata": {
     "lane": "CORE",
-    "runIdentity": "20261201T184132Z-24d8bd1400f2",
-    "timestamp": "2026-12-01T18:41:32.870Z",
-    "headSha": "24d8bd1400f2fbe37b0e398e85d31643bb6373d2",
+    "runIdentity": "20261201T184820Z-f02eeeba490c",
+    "timestamp": "2026-12-01T18:48:20.888Z",
+    "headSha": "f02eeeba490cd91a036c19e504061f29a1085b1d",
     "manifestPath": "scripts/test/manifests/root-core-tests.json",
     "manifestSha256": "f86daada46b1dfb4f9c599a0b3ff311be83b03134d0de7d3f3f02797d76c4020",
     "manifestSnapshotPath": "core/manifest.json",
     "baselinePath": "docs/change-gates/ES-PRINT-RC7-KNOWN-TEST-FAILURES.md",
-    "baselineSha256": "7276b7901c643299abda73e10c6d24465909a7a2790bad63edf40dfbce67ee99",
+    "baselineSha256": "352dd26c26350d5439628c5e6a4c695807175907c8593eb654d3d1346d60774e",
     "baselineEvidencePath": "docs/change-gates/evidence/TASK-PRINT-RC7-PREFLIGHT-01/root-full-suite.log",
     "baselineEvidenceSha256": "103b2f581a87e611bc6a021017cbab0c18a46f51869addf89f49365dc8a8f06f",
-    "evidenceDirectory": "test-results/test-evidence/root-lanes/20261201T184132Z-24d8bd1400f2",
+    "evidenceDirectory": "test-results/test-evidence/root-lanes/20261201T184820Z-f02eeeba490c",
     "laneEvidenceDirectory": "core/",
-    "rawLogSha256": "15471587ea807be8669f710f3ddab950e74afcc44437c55e9adf5d08311e34b8"
+    "rawLogSha256": "03e6770da8064e1ab5cf9a14180dfd5205f4139948e7852bb8c90d1fb8eac15e"
   },
   "counts": {
     "expected": 110,
@@ -23,8 +23,8 @@
     "executed": 110,
     "passed": 106,
     "failed": 4,
-    "knownFailures": 0,
-    "newFailures": 4,
+    "knownFailures": 4,
+    "newFailures": 0,
     "recoveredFailures": 1,
     "knownEnvironmentBlocked": 0,
     "skipped": 0,
@@ -1246,25 +1246,44 @@
         "environmentFingerprint": null
       }
     ],
-    "knownFailures": [],
-    "newFailures": [
+    "knownFailures": [
       {
-        "file": "tests/cashier-realtime-integration.test.ts",
-        "reason": "NOT_IN_ACTIVE_BASELINE"
-      },
-      {
-        "file": "tests/dine-in-m1-contract.test.ts",
-        "reason": "NOT_IN_ACTIVE_BASELINE"
-      },
-      {
-        "file": "tests/es-tray-device-print-contract.test.ts",
-        "reason": "NOT_IN_ACTIVE_BASELINE"
-      },
-      {
+        "id": "KTF-20261202-01",
         "file": "tests/v3-reprint-recovery.test.ts",
-        "reason": "NOT_IN_ACTIVE_BASELINE"
+        "failureIdentity": "merged shift report freeze successor does not match the checkout",
+        "failureFingerprints": [
+          "merged shift report freeze successor does not match the checkout",
+          "notStrictEqual"
+        ]
+      },
+      {
+        "id": "KTF-20261202-02",
+        "file": "tests/es-tray-device-print-contract.test.ts",
+        "failureIdentity": "merged shift report freeze successor does not match the checkout",
+        "failureFingerprints": [
+          "merged shift report freeze successor does not match the checkout"
+        ]
+      },
+      {
+        "id": "KTF-20261202-03",
+        "file": "tests/cashier-realtime-integration.test.ts",
+        "failureIdentity": "app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "failureFingerprints": [
+          "app/api/orders/[orderNo]/checkout/route.ts: one notify",
+          "0 !== 1"
+        ]
+      },
+      {
+        "id": "KTF-20261202-04",
+        "file": "tests/dine-in-m1-contract.test.ts",
+        "failureIdentity": "boundary: the new tables store no money, the migration only adds, the legacy entries are guarded",
+        "failureFingerprints": [
+          "DINING_CHECKOUT_REQUIRED",
+          "The expression evaluated to a falsy value"
+        ]
       }
     ],
+    "newFailures": [],
     "recoveredFailures": [
       {
         "id": "KTF-20260912-07",
@@ -1288,14 +1307,8 @@
   "testEnvironmentHealth": "PASS",
   "environmentReasons": [],
   "authority": "LANE_ONLY",
-  "laneStatus": "BLOCKED",
-  "overallStatus": "BLOCKED",
-  "blockingReasons": [
-    {
-      "category": "TEST_FAILURE",
-      "code": "NEW_FAILURES",
-      "message": "tests/cashier-realtime-integration.test.ts (NOT_IN_ACTIVE_BASELINE), tests/dine-in-m1-contract.test.ts (NOT_IN_ACTIVE_BASELINE), tests/es-tray-device-print-contract.test.ts (NOT_IN_ACTIVE_BASELINE), tests/v3-reprint-recovery.test.ts (NOT_IN_ACTIVE_BASELINE)"
-    }
-  ],
-  "exitCode": 1
+  "laneStatus": "PASS",
+  "overallStatus": "PASS",
+  "blockingReasons": [],
+  "exitCode": 0
 }
