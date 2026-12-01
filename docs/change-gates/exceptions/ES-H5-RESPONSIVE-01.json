@@ -48,7 +48,7 @@
       "featureBranch": "codex/es-h5-responsive-01-field-fix-01",
       "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
       "baseOriginMainSha": "a197f35f82eb87371d4cf140da8c011b8f2e835e",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "approvedBy": "Founder",
       "createdAt": "2026-12-01T12:15:18Z",
       "approvedAt": "2026-12-01T12:15:18Z",
@@ -59,14 +59,16 @@
       "authorizedPathSha256": {
         "app/menu/page.tsx": "c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a"
       },
-      "reason": "Original ES-H5-RESPONSIVE-01 FIELD Corrective Fix01 only. Exact protected menu presentation bytes; manifest f4c5b7333da4d5ec5b2d5ca1173c93da95fc2953d1f4197ede6f9d866d51db88; signed payload dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8. Product L2UIFastPath, necessaryScope/frozenregistrationL3. Preserve both old CLOSED phases. Existing business handlers/data/cart/submission/persistence/QR/table/NFC/3langs/print/LocalFirst untouched. Valid until2026-12-08T16:59:59Z; no automatic extension; closeAfter actual featuremerge only. No productmain/release/Preview/Production/DB/tablet or CORE waiver authority."
+      "reason": "Original ES-H5-RESPONSIVE-01 FIELD Corrective Fix01 only. Exact protected menu presentation bytes; manifest f4c5b7333da4d5ec5b2d5ca1173c93da95fc2953d1f4197ede6f9d866d51db88; signed payload dd9e7539d0c9f137ae248010089aed9f846ed2bb5c329dec5cabf60aae59d1a8. Product L2UIFastPath, necessaryScope/frozenregistrationL3. Preserve both old CLOSED phases. Existing business handlers/data/cart/submission/persistence/QR/table/NFC/3langs/print/LocalFirst untouched. Valid until2026-12-08T16:59:59Z; no automatic extension; closeAfter actual featuremerge only. No productmain/release/Preview/Production/DB/tablet or CORE waiver authority.",
+      "closedAt": "2026-12-01T13:57:07Z",
+      "featureMergeCommitSha": "494c14efc2df8a359eb3f52063700ebe8ba40e6d"
     },
     {
       "authorizationId": "FIELD-FIX01-PRODUCTION-PROJECTION",
       "featureBranch": "codex/es-h5-responsive-01-field-fix01-release-candidate",
       "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
       "baseOriginMainSha": "8df770088ef130ddf8d2d09adcc02566e5c77523",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "approvedBy": "Founder",
       "createdAt": "2026-12-01T13:51:14Z",
       "approvedAt": "2026-12-01T13:51:14Z",
@@ -77,7 +79,9 @@
       "authorizedPathSha256": {
         "app/menu/page.tsx": "c9df8601a91befdacbc2fb0fbe8273cd3737c05d597f0b5d93eb1197901ee04a"
       },
-      "reason": "Only exact corrective source faf75a04207b524bb8dfbc00d041fdeb2d268c13 and INACTIVE projection 302cf5d359a6fa6ac35305619a62b50c82bc2c77/treed58895c66f347dd7ec27943b4225d328480fce89 based on actualProduction 86e3b66bd06f1a46504d41cb82a6995a8259ec17. Signed successor payload 7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d. Preserve SIN1 config/policy and2309otherProductionentries. Scope anchor is shared ancestor only, not Production/main baseline. Only temporary trusted exception blob for unchanged nativeScope, remove before candidate publish. Close after preparation with actual accepted source feature main reference. Expires2026-12-08T16:59:59Z, no renewal. No business/schema/tablet expansion."
+      "reason": "Only exact corrective source faf75a04207b524bb8dfbc00d041fdeb2d268c13 and INACTIVE projection 302cf5d359a6fa6ac35305619a62b50c82bc2c77/treed58895c66f347dd7ec27943b4225d328480fce89 based on actualProduction 86e3b66bd06f1a46504d41cb82a6995a8259ec17. Signed successor payload 7be8e53aabdc4b2addce3b806ea69aff49a58d1239eebb411175134d6cd5ba6d. Preserve SIN1 config/policy and2309otherProductionentries. Scope anchor is shared ancestor only, not Production/main baseline. Only temporary trusted exception blob for unchanged nativeScope, remove before candidate publish. Close after preparation with actual accepted source feature main reference. Expires2026-12-08T16:59:59Z, no renewal. No business/schema/tablet expansion.",
+      "closedAt": "2026-12-01T13:57:07Z",
+      "featureMergeCommitSha": "494c14efc2df8a359eb3f52063700ebe8ba40e6d"
     }
   ],
   "closedAt": "2026-12-01T09:45:52Z",
