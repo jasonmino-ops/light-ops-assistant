@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import CustomerBottomNav from '@/app/components/CustomerBottomNav'
@@ -1354,7 +1356,7 @@ export default function MenuPage() {
 
   return (
     <>
-      <main style={s.page}>
+      <main className={responsive.menuPage} style={s.page}>
         {submissionRecovery}
 
         {/* ── Sticky 顶部条：仅搜索 + 语言切换（门店名只在下方门头展示一次） ── */}
@@ -1499,10 +1501,10 @@ export default function MenuPage() {
         </div>
 
         {/* ── 3. 商品展示区（左分类栏 / 右商品） ── */}
-        <div style={hasL1Cats ? s.catRightLayout : { marginTop: 4 }}>
+        <div className={responsive.catalog} data-has-categories={hasL1Cats} style={hasL1Cats ? s.catRightLayout : { marginTop: 4 }}>
           {/* 左侧竖向分类栏 */}
           {hasL1Cats && (
-            <div style={s.catLeftSidebar}>
+            <div className={responsive.categories} style={s.catLeftSidebar}>
               <button
                 type="button"
                 style={{ ...s.catLeftItem, ...(activeCatId === null ? s.catLeftItemOn : {}) }}
@@ -1532,15 +1534,17 @@ export default function MenuPage() {
               displayGroups.map(({ gid, title, items }) => (
                 <div key={gid}>
                   <div style={s.catHeading}>{title}</div>
+                  <div className={responsive.productGrid}>
                   {items.map((product, idx) => {
                     const qty   = cart.filter((c) => c.id === product.id).reduce((s, c) => s + c.quantity, 0)
                     const color = CARD_COLORS[idx % CARD_COLORS.length]
                     const emoji = CARD_EMOJIS[idx % CARD_EMOJIS.length]
                     const images = productImages(product)
                     return (
-                      <div key={product.id} style={s.productCard}>
+                      <div className={responsive.productCard} key={product.id} style={s.productCard}>
                         {images.length > 0 ? (
                           <div
+                            className={responsive.productImage}
                             style={{ ...s.productImg, background: '#f5f5f5', overflow: 'hidden', cursor: 'zoom-in' }}
                             onClick={(e) => {
                               e.stopPropagation()
@@ -1560,11 +1564,11 @@ export default function MenuPage() {
                             )}
                           </div>
                         ) : (
-                          <div style={{ ...s.productImg, background: color }}>
+                          <div className={responsive.productImage} style={{ ...s.productImg, background: color }}>
                             <span style={s.productEmoji}>{emoji}</span>
                           </div>
                         )}
-                        <div style={s.productMeta}>
+                        <div className={responsive.productMeta} style={s.productMeta}>
                           <div style={s.productName}>
                             {pName(product, lang)}
                             {shouldShowRecommendationBadge(product) && <span style={s.recommendBadge}>{ui.recommendBadge}</span>}
@@ -1594,10 +1598,87 @@ export default function MenuPage() {
                       </div>
                     )
                   })}
+                  </div>
                 </div>
               ))
             )}
           </div>
+          <aside className={responsive.cartHost}>
+      {/* ── 购物车展开面板（仅在 cart 非空且 cartExpand 为 true 时显示） ── */}
+      {(
+        <div className={responsive.cartMask} data-expanded={cartExpand && cart.length > 0} style={s.cartExpandMask} onClick={() => setCartExpand(false)}>
+          <div className={responsive.cartPanel} style={s.cartExpandPanel} onClick={(e) => e.stopPropagation()}>
+            <div style={s.cartExpandHeader}>
+              <span style={s.cartExpandTitle}>
+                {lang === 'zh' ? `已选 ${cartCount} 件` : lang === 'en' ? `${cartCount} item(s)` : `${cartCount} មុខ`}
+              </span>
+              <button type="button" style={s.cartExpandClear} onClick={() => setCart([])}>
+                {lang === 'zh' ? '清空' : lang === 'en' ? 'Clear' : 'សម្អាត'}
+              </button>
+            </div>
+            <div style={s.cartExpandList}>
+              {cart.map((c) => {
+                const p = apiProducts.find((ap) => ap.id === c.id)
+                if (!p) return null
+                const itemKey = c.id + (c.sugar ?? '')
+                const specParts = [p.spec, c.sugar ? sugarLabel(c.sugar) : null].filter(Boolean)
+                return (
+                  <div key={itemKey} style={s.cartItemRow}>
+                    <div style={s.cartItemInfo}>
+                      <div style={s.cartItemName}>{pName(p, lang)}</div>
+                      {specParts.length > 0 && <div style={s.cartItemSpec}>{specParts.join(' · ')}</div>}
+                    </div>
+                    <div style={s.cartItemRight}>
+                      <span style={s.cartItemPrice}>{money(p.price * c.quantity)}</span>
+                      <div style={s.cartItemQtyRow}>
+                        <button style={s.qtyMinus} onClick={() => removeFromCart(c.id, c.sugar)}>−</button>
+                        <span style={s.qtyNum}>{c.quantity}</span>
+                        <button style={s.qtyPlus} onClick={() => needsSugar(c.id) ? (setPendingSugar(c.sugar ?? '50'), setSugarModal(c.id)) : addToCart(c.id, c.sugar)}>+</button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 底部购物车浮层 ── */}
+      <div className={responsive.cartBar} style={s.cartBar}>
+        <div style={{ ...s.cartLeft, cursor: cart.length > 0 ? 'pointer' : 'default' }}
+             onClick={() => cart.length > 0 && setCartExpand((v) => !v)}>
+          <div style={s.cartIconBox}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" color="#fff">
+              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+            {cartCount > 0 && (
+              <span style={s.cartBadge}>{cartCount > 99 ? '99+' : cartCount}</span>
+            )}
+          </div>
+          <div>
+            <div style={{ ...s.cartAmount, color: cartCount > 0 ? PRIMARY : '#bbb' }}>
+              {money(cartTotal)}
+            </div>
+            <div style={{ ...s.cartHint, color: submitError ? '#ff4d4f' : '#c0c0c0' }}>
+              {submitError || (cartCount === 0 ? ui.notSelected : ui.itemCount(cartCount))}
+              {cartCount > 0 && !submitError && (
+                <span style={s.discountInline}> · {ui.discountLabel} {money(productDiscountAmount)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <button
+          style={{ ...s.checkoutBtn, ...(canCheckout && !submitting ? s.checkoutBtnOn : {}) }}
+          disabled={!canCheckout || submitting}
+          onClick={() => { setCartExpand(false); setShowConfirm(true) }}
+        >
+          {submitting ? ui.submitting : canCheckout ? ui.checkout : ui.selectFirst}
+        </button>
+      </div>
+
+          </aside>
         </div>
       </main>
 
@@ -1759,7 +1840,7 @@ export default function MenuPage() {
       {/* ── 下单确认弹层 ── */}
       {!orderResult && showConfirm && (
         <div style={s.successOverlay}>
-          <div style={s.confirmModal}>
+          <div className={responsive.dialog} style={s.confirmModal}>
             {/* 固定头部 */}
             <div style={s.confirmHeader}>
               <span style={s.confirmHeaderIcon}>📋</span>
@@ -2017,7 +2098,7 @@ export default function MenuPage() {
       {/* ── 下单成功覆盖弹层 ── */}
       {orderResult && (
         <div style={s.successOverlay}>
-          <div style={s.successModal}>
+          <div className={responsive.resultDialog} style={s.successModal}>
             <div style={s.successCheckCircle}>✓</div>
             <div style={s.successModalStoreName}>{storeName}</div>
             <div style={s.successModalTitle}>{ui.orderSubmitted}</div>
@@ -2102,80 +2183,6 @@ export default function MenuPage() {
           </div>
         </div>
       )}
-
-      {/* ── 购物车展开面板（仅在 cart 非空且 cartExpand 为 true 时显示） ── */}
-      {cartExpand && cart.length > 0 && (
-        <div style={s.cartExpandMask} onClick={() => setCartExpand(false)}>
-          <div style={s.cartExpandPanel} onClick={(e) => e.stopPropagation()}>
-            <div style={s.cartExpandHeader}>
-              <span style={s.cartExpandTitle}>
-                {lang === 'zh' ? `已选 ${cartCount} 件` : lang === 'en' ? `${cartCount} item(s)` : `${cartCount} មុខ`}
-              </span>
-              <button type="button" style={s.cartExpandClear} onClick={() => setCart([])}>
-                {lang === 'zh' ? '清空' : lang === 'en' ? 'Clear' : 'សម្អាត'}
-              </button>
-            </div>
-            <div style={s.cartExpandList}>
-              {cart.map((c) => {
-                const p = apiProducts.find((ap) => ap.id === c.id)
-                if (!p) return null
-                const itemKey = c.id + (c.sugar ?? '')
-                const specParts = [p.spec, c.sugar ? sugarLabel(c.sugar) : null].filter(Boolean)
-                return (
-                  <div key={itemKey} style={s.cartItemRow}>
-                    <div style={s.cartItemInfo}>
-                      <div style={s.cartItemName}>{pName(p, lang)}</div>
-                      {specParts.length > 0 && <div style={s.cartItemSpec}>{specParts.join(' · ')}</div>}
-                    </div>
-                    <div style={s.cartItemRight}>
-                      <span style={s.cartItemPrice}>{money(p.price * c.quantity)}</span>
-                      <div style={s.cartItemQtyRow}>
-                        <button style={s.qtyMinus} onClick={() => removeFromCart(c.id, c.sugar)}>−</button>
-                        <span style={s.qtyNum}>{c.quantity}</span>
-                        <button style={s.qtyPlus} onClick={() => needsSugar(c.id) ? (setPendingSugar(c.sugar ?? '50'), setSugarModal(c.id)) : addToCart(c.id, c.sugar)}>+</button>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 底部购物车浮层 ── */}
-      <div style={s.cartBar}>
-        <div style={{ ...s.cartLeft, cursor: cart.length > 0 ? 'pointer' : 'default' }}
-             onClick={() => cart.length > 0 && setCartExpand((v) => !v)}>
-          <div style={s.cartIconBox}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" color="#fff">
-              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-            </svg>
-            {cartCount > 0 && (
-              <span style={s.cartBadge}>{cartCount > 99 ? '99+' : cartCount}</span>
-            )}
-          </div>
-          <div>
-            <div style={{ ...s.cartAmount, color: cartCount > 0 ? PRIMARY : '#bbb' }}>
-              {money(cartTotal)}
-            </div>
-            <div style={{ ...s.cartHint, color: submitError ? '#ff4d4f' : '#c0c0c0' }}>
-              {submitError || (cartCount === 0 ? ui.notSelected : ui.itemCount(cartCount))}
-              {cartCount > 0 && !submitError && (
-                <span style={s.discountInline}> · {ui.discountLabel} {money(productDiscountAmount)}</span>
-              )}
-            </div>
-          </div>
-        </div>
-        <button
-          style={{ ...s.checkoutBtn, ...(canCheckout && !submitting ? s.checkoutBtnOn : {}) }}
-          disabled={!canCheckout || submitting}
-          onClick={() => { setCartExpand(false); setShowConfirm(true) }}
-        >
-          {submitting ? ui.submitting : canCheckout ? ui.checkout : ui.selectFirst}
-        </button>
-      </div>
 
       {/* ── 顾客底部导航（首页/点单/订单/消息/我的） ── */}
       <CustomerBottomNav code={storeCode} lang={lang} />

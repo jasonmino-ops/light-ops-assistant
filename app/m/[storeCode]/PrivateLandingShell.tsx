@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useDocumentLang } from '@/app/components/useDocumentLang'
@@ -310,7 +312,7 @@ export default function PrivateLandingShell({
 
   if (errorKind || !store) {
     return (
-      <main style={s.page}>
+      <main className={responsive.landingPage} style={s.page}>
         <section style={s.errorCard}>
           <div style={s.errorBadge}>⚠️</div>
           <div style={s.errorTitle}>{t.errorTitle}</div>
@@ -324,7 +326,7 @@ export default function PrivateLandingShell({
   }
 
   return (
-    <main style={s.page}>
+    <main className={responsive.landingPage} style={s.page}>
       <section style={s.shell}>
         <div style={s.topBar}>
           <div style={s.topMain}>
@@ -367,7 +369,7 @@ export default function PrivateLandingShell({
           </div>
         </section>
 
-        <div style={s.actions}>
+        <div className={responsive.landingActions} style={s.actions}>
           {CUSTOMER_BOT && (
             <a
               href={`https://t.me/${CUSTOMER_BOT}?start=bind_${encodeURIComponent(storeCode)}`}
