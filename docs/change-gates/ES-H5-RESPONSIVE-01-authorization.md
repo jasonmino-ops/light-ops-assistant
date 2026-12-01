@@ -41,3 +41,100 @@ After trusted registration: apply exact protected content in isolated product br
 No tablet/global layout/global CSS/database/Desktop/core business/release-controller changes. No forced/reset main integration, old grant resurrection, unsafe retry, test weakening or fabricated CI/FIELD result. New final candidate and actual raw results must be recorded separately from baseline and authorization preparation.
 
 Independent H5 release planning may evaluate the trusted Production tree plus the approved H5 increment to exclude unmigrated tablet code. Constructing a proposed source projection is not selective-release authorization, protected-release admission, deployment approval or Closure. All existing release gates remain.
+
+## Founder non-production visual/device acceptance and conditional main authorization
+
+Actual current Founder decision: “Founder 已确认非生产真机及视觉验收合格。正式接受产品候选：c276d50bcb9eb5fece6f351e345c6774dc691b50”；“在满足既有强制门禁的前提下，完成必要治理记录及产品 main 合入”；“基于重新核验的可信 Production 基线，精确收编本次 H5 产品增量，构建独立发布候选”；“四项历史 CORE 失败按现有治理规则处理，不擅自豁免”；“未获正式部署授权前执行 Production 部署”被禁止。
+
+Accepted fixed Product c276d50bcb9eb5fece6f351e345c6774dc691b50; non-production real-device/visual PASS by Founder. Device model/OS details were not separately supplied and are not invented. This is not Production business FIELD VERIFIED. Agent receipt recording time 2026-12-01T09:23:49.906996+00:00, not an invented Founder message timestamp. Current authority explicitly covers conditional main integration and preparation; it does not sign the not-yet-approved exact source/R frozen failure disposition, phaseScope or App successor. Those remain INACTIVE/HOLD pending the sealed request below.
+
+## Exact admission successor — INACTIVE receipt slot
+
+Only after Founder personally signs the exact payload: append the verbatim sealed request scope and actual Founder response, clearly identifying each, the exact approved payload SHA256, P/R/base, PERSONALLY_APPROVED_EXACT_PAYLOAD status, actual operational receipt/window, revocation and no-deploy boundary. Do not fabricate response, signature time, raw PASS or closure. The signed request and actual response together form authorizationReceipt; preserve original authorization prefix and the real acceptance paragraph above. Final materialization rules are closed in MATERIALIZATION-RULES.json.
+
+## Operative exact Founder signature — PERSONALLY_APPROVED_EXACT_PAYLOAD
+
+{"status": "PERSONALLY_APPROVED_EXACT_PAYLOAD", "payloadSha256": "1218d15b3411df81bdd9d2f2178246ac361b9af4f95981c3a6d68a85a5a5ef64", "revokedAt": null}
+
+Operational recording: 2026-12-01T09:34:25Z; exclusive App deadline: 2026-12-01T10:49:25Z. These are agent operational timestamps, not a fabricated Founder message timestamp. One activation only. Source/main and projection qualified admission exceptions cover only the signed reached failures. No deploy/release advance/migration/tablet authority.
+
+# ES-H5-RESPONSIVE-01 一次精确准入签认请求
+
+状态：SEALED / INACTIVE。当前条件 main 合入授权已收到，不重复请求产品实施、视觉验收或 main 动作本身。没有合入 main、没有正式 release ref、没有 App 签发、没有部署。
+
+**需本人签认的封存 PAYLOAD SHA-256：1218d15b3411df81bdd9d2f2178246ac361b9af4f95981c3a6d68a85a5a5ef64**
+
+## 已经固定的事实
+
+- 产品 P：`c276d50bcb9eb5fece6f351e345c6774dc691b50`，保持不变；Founder 已明确确认非生产真机及视觉 PASS。不虚构设备型号、系统版本或 Production FIELD。
+- 当前观察 main：`db50b040717060eddb8fc5eb8b533a8ae61e90d3`；Production/release：`e0b8db62c117e11553117905c91d2e754102a84b`、READY；CONTENT_SUBSET PASS，非 STRICT PASS。
+- 独立投影 R：`4588836628b5a30f509da6fae9564549a3845649`，tree `9e3ab26ac75017d5296595e62bda8ad3e71e8a51`，唯一父为 Production，唯一源映射 P。它目前只是未准入的外置诊断草案，不是可发布 ref。
+- R 仅七个 H5 产品文件及一个原浏览器测试；2304 个其他 Production 路径和模式保全，零平板／迁移增量。默认原 path fingerprint P/R 完全相同。
+- Source／SourceBaseline：各110执行，106PASS4FAIL；Production／R：各106执行，102PASS4FAIL。每对完整文件结果及四个已到达失败指纹均一致，0SKIP／环境失败。原始 BLOCKED、knownFailures0/newFailures4保留，未执行的后续断言不算PASS。
+- R实际本地Build、独立TypeScript exit0；App模板17/17准备测试PASS；nativeScope实际拒绝detachedHEAD，defaultselective实际AUTHORIZATION_MISSING。没有把这些阻断涂成PASS。
+
+## 一次本人精确决定的最小范围
+
+1. 对本 payload 绑定的 P及R，分别按各自基线签认四个 reached assertions 的限定冻结基线准入处置。其效力仅为本次源码／主线及独立投影的 qualified Acceptance，不是 CORE机器PASS、全局KTF或其他业务正确性证明；原RAW FAIL/BLOCKED及后续未执行项保持。
+2. 批准外置精确 Scope 模板：同一任务新增 `codex/es-h5-responsive-01-release-candidate` phase，只绑定原两项 protected after哈希；共同祖先anchor只是原Guard双侧祖先检查参数，不冒充Production或开发基线。可信main实际ACTIVE登记后才能依赖。原PRIMARY在P真实合入后CLOSED，新phase在准备完毕后关闭。允许只为原Guard临时复制一个可信exception blob、核对原字节、记录实际Scope、随后删除，绝不进入8文件Production增量，不改Guard/config。
+3. 批准列明五路径的有限H5 App后继模板及封闭材料化规则；前任control固定为 `b4014b312c88c3c5b381fe25fb53e3280c29e86c`。只准真实receipt／实际main/tree／Scope及实际检查证据等明列slots；产品、R、八路径、原始日志、失败指纹、语义代码、测试、publisher均不变，module只有一个最终JSON摘要替换。最终材料化仍须新的精确只读独审与实际全部门禁，通过后才允许原受保护App签发一次准入状态。旧RC7授权和旧SUCCESS不继承。
+4. 允许这四个本任务治理路径的必要登记／关闭推进，满足现有门禁后执行已经授权的本次P main合入。六项列明其他Desktop治理资料只可按V2§5.5独立核查其推进适用性，不允许本任务修改，更不纳入Production。自己登记不得递归改变批准身份；发生未列路径／产品／Production／失败变化则HOLD。
+
+本签认**不授权 Production 部署**、不授权正式release推进、Preview部署、迁移、实例升级、平板产品、其他运行时代码、测试减弱、扩大权限或绕过requiredApp。唯一App操作窗口为实际新grant记录后4500秒、且不超过2026-12-08T16:59:59Z；状态TTL不超过4500秒，未知POST不重试。无当前或未来虚构签认。
+
+## 建议本人签认文字
+
+> Founder 本人正式签认 PAYLOAD SHA-256 `1218d15b3411df81bdd9d2f2178246ac361b9af4f95981c3a6d68a85a5a5ef64` 所绑定的H5 source、Production精确投影及各自四项失败限定准入处置；批准列明release-phase Scope和有限H5 App后继模板按封闭slot规则登记及准入。原RAW FAIL/BLOCKED、未执行边界和所有其他强制门禁保留。满足条件后执行此前已授权main合入。本签认不授权 Production 部署、正式release推进、迁移或平板增量。
+
+## 为什么需要这一项新签认
+
+旧60a处置明确只覆盖非生产fixture，不可扩成主线／发布例外。原ACTIVE只授权产品分支；现RC7App硬绑定旧候选。仓库WorkflowV2§6要求“新L3冻结后继须取得绑定该候选的本人正式签认”，AGENTS§8要求可信main精确ACTIVE身份。本请求解决这三个精确边界，不重复已经有效的实施、视觉或条件main授权。
+
+准备独审均仅INACTIVE准备PASS，不是生效批准。各文件哈希、原始证据及未来必须取得的actualScope/defaultvalidator/CI/App结果在PAYLOAD及材料化规则中分别保留。
+
+
+---
+Actual Founder response (verbatim actual current chat message):
+
+Founder 本人正式签认：
+
+PAYLOAD SHA-256：
+
+1218d15b3411df81bdd9d2f2178246ac361b9af4f95981c3a6d68a85a5a5ef64
+
+批准该封存 PAYLOAD 所绑定的：
+
+1. H5 Source 产品候选及 Production 精确投影。
+2. Source 与 Production 投影各自四项历史失败的任务限定准入处置。
+3. 列明的 release-phase Scope 精确授权。
+4. 有限 H5 App 冻结后继模板及封闭 slot 材料化规则。
+5. 列明的必要治理登记、关闭及此前已授权的产品 main 合入。
+
+保留原始 RAW FAIL / BLOCKED、未执行断言及所有其他强制门禁。
+
+不得扩大授权范围，不得修改产品候选、弱化测试、绕过守卫或纳入平板点菜增量。
+
+满足签认条件后，自主完成必要登记、main 合入、实际门禁检查、独立审查及发布准入。
+
+不重复申请已经有效的授权，不增加冗余治理材料。
+
+本次签认不包含：
+
+- Production 部署
+- 正式 release 推进
+- Preview 部署
+- 数据库迁移
+- Supabase 实例升级
+- 平板点菜专项发布
+
+完成后直接报告：
+
+- main 合入结果
+- 最终精确发布候选
+- 实际强制门禁及 App 准入结果
+- Production 增量范围
+- 平板专项隔离结果
+- READY FOR PRODUCTION：YES / NO
+- 剩余真实阻塞
+
+若全部准入条件满足，直接提交最终 Production 部署授权请求。
