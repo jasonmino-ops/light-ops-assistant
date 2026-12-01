@@ -39,8 +39,9 @@ import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/l
 import { bytesToBase64, renderDiningKitchenNoticeHtml } from '@/lib/dine-in/ticket-renderer'
 import DiningMealBill from './components/DiningMealBill'
 import DiningProductPicker, { type DiningCategory, type DiningProduct } from './components/DiningProductPicker'
-import TabletPendingPanel from '../tablet/TabletPendingPanel'
+import TabletPendingPanel, { type TabletActivity } from '../tablet/TabletPendingPanel'
 import TabletDeviceManager from '../tablet/TabletDeviceManager'
+import { staffRequest } from '../tablet/staff-ledger'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
 import { DiningReadRequests } from './readRequests'
 
@@ -165,6 +166,11 @@ export default function DineInPage() {
   const [tableBusy, setTableBusy] = useState(false)
   const [submittingNotices, setSubmittingNotices] = useState<ReadonlySet<string>>(new Set())
   const [receipt, setReceipt] = useState<{ mealId: string; text: string } | null>(null)
+  const [tabletOpen, setTabletOpen] = useState(false)
+  const [tabletActivity, setTabletActivity] = useState<TabletActivity>({ count: 0, hasUnresolved: false, configured: false, enabled: false })
+  const [tabletRecovery, setTabletRecovery] = useState(false)
+  const [tabletOperations, setTabletOperations] = useState(false)
+  const [tabletActionBusy, setTabletActionBusy] = useState(false)
   const [receiptBusy, setReceiptBusy] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
@@ -192,17 +198,71 @@ export default function DineInPage() {
   /** One table refresh at a time; a request made meanwhile runs once the current one is done. */
   const tablesBusy = useRef<'idle' | 'busy' | 'again'>('idle')
   const noticeLocks = useRef(new Set<string>())
+  const tabletDialog = useRef<HTMLElement>(null)
 
   const currencyCode = gate?.store.currencyCode ?? 'USD'
   const isOwner = gate?.role === 'OWNER'
   const canNew = Boolean(gate?.eligible) && online
+  const tabletStore = storeCode && gate?.store.code === storeCode && gate.recoveryAvailable &&
+    gate.operatorSource !== 'STORE_CODE' && gate.store.currencyCode === 'USD' &&
+    Array.isArray(gate.reasons) && !gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD') ? storeCode : null
+  const tabletLabel = lang === 'en' ? 'Tablet orders' : lang === 'km' ? 'ការកុម្ម៉ង់តាមថេប្លេត' : '平板待确认'
+  const tabletIdleEnabled = online && tabletActivity.enabled
+  const canShowTabletWork = tabletActivity.count > 0 || tabletActivity.hasUnresolved || tabletIdleEnabled || tabletRecovery
+  const tabletWorkOpen = tabletOpen && (canShowTabletWork || tabletActionBusy || submittingNotices.size > 0)
+  useEffect(() => {
+    if (!tabletStore || !tabletWorkOpen || !tabletDialog.current) return
+    const previousFocus = document.activeElement
+    tabletDialog.current.focus()
+    return () => {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
+    }
+  }, [tabletStore, tabletWorkOpen])
+  useEffect(() => {
+    setTabletRecovery(false)
+    if (!tabletStore) {
+      setTabletOperations(false)
+      setTabletActionBusy(false)
+      setTabletActivity({ count: 0, hasUnresolved: false, configured: false, enabled: false })
+      return
+    }
+
+    if (!tabletActivity.configured || tabletActivity.enabled) return
+    const controller = new AbortController()
+    let reading = false
+    async function readTabletAvailability() {
+      if (!tabletStore || reading || controller.signal.aborted) return
+      reading = true
+      try {
+        const reply = await staffRequest<{ devices: { sessionState: string; recoverableSessions?: unknown[] }[] }>(
+          tabletStore, 'devices', undefined, undefined, 'GET', controller.signal,
+        )
+        if (!controller.signal.aborted && reply.outcome === 'OK') {
+          setTabletRecovery(reply.data.devices.some(device =>
+            device.sessionState === 'IN_USE' || (device.recoverableSessions?.length ?? 0) > 0,
+          ))
+        }
+      } catch {
+        // Keep last verified recovery visibility during a transport fault.
+      } finally {
+        reading = false
+      }
+    }
+    void readTabletAvailability()
+    const focus = () => { void readTabletAvailability() }
+    window.addEventListener('focus', focus)
+    return () => { controller.abort(); window.removeEventListener('focus', focus) }
+  }, [tabletStore, tabletActivity.configured, tabletActivity.enabled, gate?.operatorSource])
+
   const say = useCallback((tone: 'info' | 'warn' | 'error', text: string) => setNotice({ tone, text }), [])
   const sayRefusal = useCallback((code: string) => setNotice({ tone: 'error', text: diningErrorText(lang, code) }), [lang])
 
   // ── Boot ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     mounted.current = true
-    setStoreCode(new URLSearchParams(window.location.search).get('storeCode')?.trim() ?? '')
+    const query = new URLSearchParams(window.location.search)
+    setStoreCode(query.get('storeCode')?.trim() ?? '')
+    setTabletOpen(query.get('tablet') === 'pending')
     setHasBridge(printBridge() !== null)
     const update = () => setOnline(navigator.onLine)
     update()
@@ -848,6 +908,11 @@ export default function DineInPage() {
         <span style={s.topTitle}>{t.title}</span>
         <span style={s.topStore}>{gate?.store.name ?? storeCode ?? ''}</span>
         <span style={s.spacer} />
+        {tabletStore && canShowTabletWork && (
+          <button type="button" style={s.topBtn} aria-expanded={tabletOpen} onClick={() => setTabletOpen(true)}>
+            {tabletLabel}{tabletActivity.count > 0 ? ` · ${tabletActivity.count}` : ''}
+          </button>
+        )}
         {storeCode && gate?.recoveryAvailable && (
           <button type="button" style={s.topBtn} onClick={() => { void loadGate(storeCode); if (view.kind === 'tables') void refreshTables(storeCode); else void refreshMeal(storeCode, view.mealId) }}>{t.refresh}</button>
         )}
@@ -861,10 +926,44 @@ export default function DineInPage() {
             <button type="button" style={s.bannerBtn} onClick={() => setNotice(null)}>{t.close}</button>
           </div>
         )}
-        {storeCode && gate?.recoveryAvailable && <>
-          <TabletPendingPanel effectGuardProtocol={1} storeCode={storeCode} tables={tables ?? []} onOpenMeal={showMeal} onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }} onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(storeCode); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
-          <TabletDeviceManager storeCode={storeCode} tables={tables ?? []} />
-        </>}
+        {tabletStore && (
+          <div hidden={!tabletWorkOpen}>
+            <section ref={tabletDialog} tabIndex={-1} style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}
+              onKeyDown={event => {
+                if (event.key !== 'Tab') return
+                const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]'))
+                  .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0)
+                const first = focusable[0], last = focusable.at(-1)
+                if (!first || !last) { event.preventDefault(); return }
+                const active = document.activeElement
+                if (event.shiftKey && (active === first || active === event.currentTarget)) {
+                  event.preventDefault()
+                  last.focus()
+                } else if (!event.shiftKey && active === last) {
+                  event.preventDefault()
+                  first.focus()
+                }
+              }}>
+              <div style={{ ...s.dialog, width: 'min(880px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
+                <button type="button" style={s.ghost} disabled={tabletActionBusy || submittingNotices.size > 0}
+                  onClick={() => { setTabletOpen(false); setTabletOperations(false) }}>{t.close}</button>
+                <TabletPendingPanel key={tabletStore} effectGuardProtocol={1} storeCode={tabletStore}
+                  open={tabletWorkOpen} onActivity={setTabletActivity} onBusyChange={setTabletActionBusy} tables={tables ?? []}
+                  onOpenMeal={(id) => { if (tabletActionBusy || noticeLocks.current.size > 0) return; setTabletOpen(false); setTabletOperations(false); showMeal(id) }}
+                  onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }}
+                  onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(tabletStore); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
+                {tabletOpen && canShowTabletWork && (
+                  <button type="button" style={s.ghost} aria-expanded={tabletOperations} onClick={() => setTabletOperations(open => !open)}>
+                    {lang === 'en' ? 'Table assignment and session recovery' : lang === 'km' ? 'កំណត់តុ និងស្ដារវគ្គ' : '桌台预绑定与异常会话'}
+                  </button>
+                )}
+                {tabletOpen && canShowTabletWork && tabletOperations && (
+                  <TabletDeviceManager key={tabletStore} storeCode={tabletStore} surface="operations" allowPrebind={tabletIdleEnabled} tables={tables ?? []} />
+                )}
+              </div>
+            </section>
+          </div>
+        )}
         {body}
       </main>
 

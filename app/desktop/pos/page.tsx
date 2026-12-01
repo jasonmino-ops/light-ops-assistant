@@ -7,7 +7,6 @@
  */
 
 import { useEffect, useState } from 'react'
-import TabletPendingReminder from './TabletPendingReminder'
 import CashierPage from '@/app/cashier/page'
 import DesktopModePage from '@/app/desktop/page'
 import UsbCustomerDisplayBridge from './UsbCustomerDisplayBridge'
@@ -113,6 +112,7 @@ function OperatorBoundary() {
           try {
             sessionStorage.removeItem(`cashier:desktopOperatorSelection:${storeCode}`)
           } catch {}
+          if (existing) window.dispatchEvent(new Event('desktop-operator-selection-changed'))
           setSelected(null)
           setOpen(Boolean(body.deviceAvailable || body.account))
         } else {
@@ -134,6 +134,7 @@ function OperatorBoundary() {
   const choose = (next: DesktopOperatorSelection) => {
     if (!online || (next === 'DEVICE' && !state.deviceAvailable) || (next === 'ACCOUNT' && !state.account)) return
     saveDesktopOperatorSelection(storeCode, next)
+    window.dispatchEvent(new Event('desktop-operator-selection-changed'))
     setSelected(next)
     setOpen(false)
   }
@@ -222,7 +223,6 @@ export default function DesktopPosPage() {
   if (mode === 'checking') return null
   return mode === 'pos' ? (
     <>
-      <TabletPendingReminder />
       <CashierPage />
       <OperatorBoundary />
       <UsbCustomerDisplayBridge />

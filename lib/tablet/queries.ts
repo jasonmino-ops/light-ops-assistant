@@ -52,10 +52,14 @@ export async function staffSummary(s: Staff) {
         oldestReceivedAt: Date | null;
         revision: string;
         configured: boolean;
+        tabletOrderingEnabled: boolean;
         notices: NoticeRow[];
     }[]> `
     WITH pending AS (
       SELECT * FROM "TabletSubmission" WHERE "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId} AND state='PENDING'
+    ), policy AS (
+      SELECT ("entryEnabled" OR "acceptanceEnabled") AS enabled
+      FROM "TabletStorePolicy" WHERE "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId}
     ), notices AS (
       SELECT su.id AS "submissionId",m.id AS "mealId",b.id AS "batchId",m."billNo",t.name AS "tableName",b."createdAt",
         jsonb_agg(jsonb_build_object('batch',jsonb_build_object('id',c.id,'seq',c.seq,'createdAt',c."createdAt",'noticeRequired',c."noticeRequired",'noticeClaimedAt',c."noticeClaimedAt",'noticeWithdrawnAt',c."noticeWithdrawnAt",'noticeReportedOutcome',c."noticeReportedOutcome"),
@@ -72,10 +76,12 @@ export async function staffSummary(s: Staff) {
       GROUP BY su.id,m.id,b.id,t.name
     ) SELECT clock_timestamp() AS now,(SELECT count(*) FROM pending) AS "pendingCount",(SELECT count(*) FROM pending WHERE "overdueAt"<=clock_timestamp()) AS "overdueCount",(SELECT min("receivedAt") FROM pending) AS "oldestReceivedAt",
       (SELECT coalesce(md5(string_agg(id::text,',' ORDER BY id)),'empty') FROM pending) AS revision,
-      EXISTS(SELECT 1 FROM "TabletStorePolicy" WHERE "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId}) AS configured,
+      EXISTS(SELECT 1 FROM policy) AS configured,
+      coalesce((SELECT enabled FROM policy), false) AS "tabletOrderingEnabled",
       coalesce((SELECT jsonb_agg(to_jsonb(notices) ORDER BY "createdAt","batchId") FROM notices),'[]'::jsonb) AS notices`;
     const notices = r.notices.map(n => noticeDisposition(n, r.now)).filter(n => n !== null);
-    return { pendingCount: Number(r.pendingCount), overdueCount: Number(r.overdueCount), oldestReceivedAt: r.oldestReceivedAt, noticeUnsentCount: notices.filter(n => n.kind === 'UNSENT').length, noticeAttentionCount: notices.filter(n => n.kind === 'ATTENTION').length, revision: r.revision, serverNow: r.now.toISOString(), configured: r.configured, csrfToken: staffCsrf(s), operatorContext: staffActorContext(s), notices };
+    const tabletOrderingEnabled = s.store.businessType === 'FOOD' && s.store.currencyCode === 'USD' && r.tabletOrderingEnabled;
+    return { pendingCount: Number(r.pendingCount), overdueCount: Number(r.overdueCount), oldestReceivedAt: r.oldestReceivedAt, noticeUnsentCount: notices.filter(n => n.kind === 'UNSENT').length, noticeAttentionCount: notices.filter(n => n.kind === 'ATTENTION').length, revision: r.revision, serverNow: r.now.toISOString(), configured: r.configured, tabletOrderingEnabled, csrfToken: staffCsrf(s), operatorContext: staffActorContext(s), notices };
 }
 export async function listSubmissions(scope: Scope, view: string, cursor?: string, tableId?: string) {
     invariant(['pending', 'overdue', 'processed'].includes(view), 'INVALID_VIEW', 400);
