@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import CustomerBottomNav from '@/app/components/CustomerBottomNav'
@@ -368,7 +370,7 @@ export default function MePage() {
   }
 
   return (
-    <main style={s.page}>
+    <main className={responsive.customerPage} style={s.page}>
       {/* Header */}
       <div style={s.header}>
         <Link href={`/menu${qs}`} style={s.headerBack}>‹ {ui.backToMenu}</Link>

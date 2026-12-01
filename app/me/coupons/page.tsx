@@ -1,5 +1,7 @@
 'use client'
 
+import responsive from '@/app/components/customer-responsive.module.css'
+
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import CustomerBottomNav from '@/app/components/CustomerBottomNav'
@@ -137,7 +139,7 @@ export default function MyCouponsPage() {
   }, [data, tab])
 
   return (
-    <main style={s.page}>
+    <main className={responsive.customerPage} style={s.page}>
       <div style={s.header}>
         <Link href={`/me${qs}`} style={s.headerBack}>‹ {ui.back}</Link>
         <span style={s.headerTitle}>{ui.title}</span>
@@ -178,7 +180,7 @@ export default function MyCouponsPage() {
         )}
 
         {!loading && !errMsg && list.length > 0 && (
-          <div style={s.list}>
+          <div className={responsive.cardGrid} style={s.list}>
             {list.map((c) => <CouponCard key={c.id} c={c} ui={ui} storeCode={storeCode} canUse={tab === 'available'} />)}
           </div>
         )}
