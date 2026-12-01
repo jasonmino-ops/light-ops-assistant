@@ -654,6 +654,84 @@ export default function MenuPage() {
   const [customerBound, setCustomerBound] = useState(false)
   const [lightbox,  setLightbox] = useState<{ productId: string; name: string; images: string[]; index: number } | null>(null)
   const lightboxCarouselRef = useRef<HTMLDivElement | null>(null)
+  // Presentation state only: business selection, cart and submission stay mounted.
+  const [wideMenu, setWideMenu] = useState(false)
+  const [visibleCategory, setVisibleCategory] = useState<string | null>(null)
+  const [immersive, setImmersive] = useState(false)
+  const catalogRef = useRef<HTMLDivElement | null>(null)
+  const categoryRailRef = useRef<HTMLDivElement | null>(null)
+  const nativeFullscreenRef = useRef(false)
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px) and (min-height: 600px), (min-width: 1024px)')
+    const sync = () => setWideMenu(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    const sync = () => {
+      if (document.fullscreenElement) {
+        nativeFullscreenRef.current = true
+        setImmersive(true)
+      } else if (nativeFullscreenRef.current) {
+        nativeFullscreenRef.current = false
+        setImmersive(false)
+      }
+    }
+    document.addEventListener('fullscreenchange', sync)
+    document.addEventListener('webkitfullscreenchange', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('webkitfullscreenchange', sync)
+    }
+  }, [])
+
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (lightbox) setLightbox(null)
+      else if (!document.fullscreenElement) setImmersive(false)
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [lightbox])
+
+  const previewOpen = lightbox !== null
+  useEffect(() => {
+    if (!previewOpen) return
+    const body = document.body, x = window.scrollX, y = window.scrollY
+    const saved = { position: body.style.position, top: body.style.top, left: body.style.left, width: body.style.width, overflow: body.style.overflow }
+    Object.assign(body.style, { position: 'fixed', top: `-${y}px`, left: `-${x}px`, width: '100%', overflow: 'hidden' })
+    return () => {
+      Object.assign(body.style, saved)
+      window.scrollTo(x, y)
+    }
+  }, [previewOpen])
+
+  async function toggleFullscreen() {
+    if (immersive) {
+      if (document.fullscreenElement) {
+        try { await document.exitFullscreen() } catch { return }
+      }
+      setImmersive(false)
+      return
+    }
+    setImmersive(true)
+    if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+      nativeFullscreenRef.current = true
+      try { await document.documentElement.requestFullscreen() } catch { nativeFullscreenRef.current = false /* Keep page immersion when unavailable or denied. */ }
+    }
+  }
+
+  function navigateCategory(id: string | null) {
+    if (!wideMenu) { setActiveCatId(id); return }
+    const sections = Array.from(catalogRef.current?.querySelectorAll<HTMLElement>('[data-menu-category]') ?? [])
+    const target = id === null ? sections[0] : sections.find(section => section.dataset.menuCategory === id)
+    setVisibleCategory(id)
+    target?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
   // 搜索 + 购物车展开
   const [searchKeyword, setSearchKeyword] = useState('')
   const [cartExpand,    setCartExpand]    = useState(false)
@@ -796,7 +874,7 @@ export default function MenuPage() {
         : []
     }
 
-    if (activeCatId === null) {
+    if (activeCatId === null || wideMenu) {
       const groups: Group[] = []
       for (const l1 of l1Cats) {
         const l2Ids = new Set((l2ByParent.get(l1.id) ?? []).map((c) => c.id))
@@ -823,6 +901,42 @@ export default function MenuPage() {
       return groups
     }
   })()
+
+  useEffect(() => {
+    if (!wideMenu || loading) return
+    let frame = 0
+    const sync = () => {
+      frame = 0
+      const sections = Array.from(catalogRef.current?.querySelectorAll<HTMLElement>('[data-menu-category]') ?? [])
+      const threshold = 84
+      let current = sections[0]?.dataset.menuCategory ?? null
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > threshold) break
+        current = section.dataset.menuCategory ?? null
+      }
+      setVisibleCategory(current)
+    }
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(sync) }
+    sync()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [wideMenu, loading, apiProducts, categories, searchKeyword, lang])
+
+  useEffect(() => {
+    if (!wideMenu) return
+    const rail = categoryRailRef.current
+    const button = Array.from(rail?.querySelectorAll<HTMLButtonElement>('button[data-category-id]') ?? [])
+      .find(item => item.dataset.categoryId === visibleCategory)
+    if (!rail || !button) return
+    const bounds = rail.getBoundingClientRect(), target = button.getBoundingClientRect()
+    if (target.top < bounds.top + 8) rail.scrollTop += target.top - bounds.top - 8
+    else if (target.bottom > bounds.bottom - 8) rail.scrollTop += target.bottom - bounds.bottom + 8
+  }, [wideMenu, visibleCategory])
 
   // ── Telegram Mini App 适配 ───────────────────────────────────────────────
   // TelegramInit.tsx 对 /menu 路径早返回，不会调用 expand()，需要自行初始化
@@ -1356,11 +1470,11 @@ export default function MenuPage() {
 
   return (
     <>
-      <main className={responsive.menuPage} style={s.page}>
+      <main className={responsive.menuPage} data-food={storeData?.businessType === 'FOOD'} data-immersive={immersive} style={s.page}>
         {submissionRecovery}
 
         {/* ── Sticky 顶部条：仅搜索 + 语言切换（门店名只在下方门头展示一次） ── */}
-        <div style={s.stickyTopWrap}>
+        <div className={responsive.menuSearch} style={s.stickyTopWrap}>
           <div style={s.searchRow}>
             <span style={s.searchIcon}>🔍</span>
             <input
@@ -1373,6 +1487,12 @@ export default function MenuPage() {
             {searchKeyword && (
               <button type="button" style={s.searchClear} onClick={() => setSearchKeyword('')}>×</button>
             )}
+            <button type="button" className={responsive.fullscreenButton} onClick={() => void toggleFullscreen()}
+              aria-pressed={immersive}
+              aria-label={lang === 'zh' ? (immersive ? '退出全屏' : '进入全屏') : lang === 'en' ? (immersive ? 'Exit fullscreen' : 'Enter fullscreen') : (immersive ? 'ចាកចេញពីពេញអេក្រង់' : 'ពេញអេក្រង់')}>
+              <span aria-hidden="true">{immersive ? '↙' : '⛶'}</span>
+              <span>{lang === 'zh' ? (immersive ? '退出全屏' : '全屏') : lang === 'en' ? (immersive ? 'Exit fullscreen' : 'Fullscreen') : (immersive ? 'ចាកចេញ' : 'ពេញអេក្រង់')}</span>
+            </button>
             <div style={s.stickyLangs}>
               {(['zh', 'en', 'km'] as Lang[]).map((l) => (
                 <button
@@ -1388,7 +1508,7 @@ export default function MenuPage() {
         </div>
 
         {/* ── 1. 顶部门店头图 ── */}
-        <div style={{
+        <div className={responsive.menuBanner} style={{
           ...s.banner,
           ...(storeData?.bannerUrl ? {
             backgroundImage: `url(${storeData.bannerUrl})`,
@@ -1415,7 +1535,7 @@ export default function MenuPage() {
         )}
 
         {/* ── 2. 门店信息卡片 ── */}
-        <div style={s.storeCard}>
+        <div className={responsive.menuStore} style={s.storeCard}>
           <div style={{
             ...s.storeLogo,
             ...(storeData?.bannerUrl ? {
@@ -1501,14 +1621,16 @@ export default function MenuPage() {
         </div>
 
         {/* ── 3. 商品展示区（左分类栏 / 右商品） ── */}
-        <div className={responsive.catalog} data-has-categories={hasL1Cats} style={hasL1Cats ? s.catRightLayout : { marginTop: 4 }}>
+        <div ref={catalogRef} className={responsive.catalog} data-has-categories={hasL1Cats} style={hasL1Cats ? s.catRightLayout : { marginTop: 4 }}>
           {/* 左侧竖向分类栏 */}
           {hasL1Cats && (
-            <div className={responsive.categories} style={s.catLeftSidebar}>
+            <div ref={categoryRailRef} className={responsive.categories} style={s.catLeftSidebar}>
               <button
                 type="button"
+                data-selected={(wideMenu ? visibleCategory : activeCatId) === null}
+                aria-pressed={(wideMenu ? visibleCategory : activeCatId) === null}
                 style={{ ...s.catLeftItem, ...(activeCatId === null ? s.catLeftItemOn : {}) }}
-                onClick={() => setActiveCatId(null)}
+                onClick={() => navigateCategory(null)}
               >
                 {gl(ALL_CAT, lang)}
               </button>
@@ -1516,8 +1638,11 @@ export default function MenuPage() {
                 <button
                   key={cat.id}
                   type="button"
+                  data-category-id={cat.id}
+                  data-selected={(wideMenu ? visibleCategory : activeCatId) === cat.id}
+                  aria-pressed={(wideMenu ? visibleCategory : activeCatId) === cat.id}
                   style={{ ...s.catLeftItem, ...(activeCatId === cat.id ? s.catLeftItemOn : {}) }}
-                  onClick={() => setActiveCatId(cat.id)}
+                  onClick={() => navigateCategory(cat.id)}
                 >
                   {categoryLabel(cat.name, lang)}
                 </button>
@@ -1532,7 +1657,7 @@ export default function MenuPage() {
               </div>
             ) : (
               displayGroups.map(({ gid, title, items }) => (
-                <div key={gid}>
+                <div key={gid} className={responsive.categorySection} data-menu-category={gid}>
                   <div style={s.catHeading}>{title}</div>
                   <div className={responsive.productGrid}>
                   {items.map((product, idx) => {
@@ -1733,10 +1858,11 @@ export default function MenuPage() {
       {/* ── 商品图放大查看 ── */}
       {lightbox && (
         <div
+          role="dialog" aria-modal="true" aria-label={lightbox.name}
           style={s.lightboxMask}
           onClick={closeProductPreview}
         >
-          <div style={s.lightboxPanel} onClick={(e) => e.stopPropagation()}>
+          <div style={s.lightboxPanel}>
             <div style={s.lightboxTitle}>{lightbox.name}</div>
             <div
               ref={lightboxCarouselRef}
@@ -1759,7 +1885,8 @@ export default function MenuPage() {
                     alt={`${lightbox.name} ${idx + 1}`}
                     loading={idx === lightbox.index ? 'eager' : 'lazy'}
                     decoding="async"
-                    style={s.lightboxImg}
+                    style={{ ...s.lightboxImg, cursor: 'zoom-out' }}
+                    onClick={(event) => { event.stopPropagation(); closeProductPreview() }}
                   />
                 </div>
               ))}
