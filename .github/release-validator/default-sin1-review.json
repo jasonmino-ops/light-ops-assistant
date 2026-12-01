@@ -1,0 +1,38 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "scope": "EXACT_DEFAULT_SIN1_APP_CONTROL_ONLY",
+  "candidate": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "main": "a763b58ef2c9bd0d1ffbe03e81e2fcda6c81564f",
+  "manifestSha256": "d4a1933b82eebcbd3a410c603d97cfc01d7a6975b1f458e8ae5abc73cde4681f",
+  "reviewedControlParent": "097caaec509fdc8349316c07ee4798e954acec5e",
+  "controllerSha256": {
+    ".github/release-validator/default-sin1.json": "d4a1933b82eebcbd3a410c603d97cfc01d7a6975b1f458e8ae5abc73cde4681f",
+    ".github/release-validator/default-sin1.mjs": "62dcef6aa80e1ad91493e114cd52f29544efcdfa469a02c6f3cdb4aca202ce19",
+    ".github/release-validator/default-sin1.test.mjs": "676d26b9b1890fabcdaa8c7ce451a1497b8cd4aa25311bd0daeac81f1197315e",
+    ".github/workflows/selective-release-validator.yml": "ff6f39bacd454aa7adb8241cc4dbcac42efccb387bff116639e4af0aa83d1687"
+  },
+  "releaseExecutionAuthorized": false,
+  "defaultGuardChanged": false,
+  "productCodeReviewedAgain": false,
+  "reviewer": "/root/review_default_sin1_issuer",
+  "recordedAt": "2026-12-01T15:14:13.912453+00:00",
+  "verificationFacts": [
+    "Exact authorized candidate/source/trees/parent/main receipts and finite expiry independently verified",
+    "Privacy increment only:37 required public evidence unchanged;26 hardcoded indexed payloads plus complete67index/seal,authority,source,postmain proofs retained",
+    "74 remove/tamper evidence negatives and3 index omission/addition negatives all rejected",
+    "All critical direct evidence reads remain mandatory; CURRENT6928/KNOWNe761/attachment4cad and raw106/110 counts verified",
+    "Unused ZIP/private business/fees payload removed; prior local8ce draft preserved NEVER published, new parent remains097c",
+    "Private billing/order fingerprint scan reviewed; only false-positiveUSD-invalid-input-unit-test numeric constant; no actual business/fee payload",
+    "Signer HTTP/JWT/POSTonce/originalIDreadback/revoke7618bytes retains SHA06ecebbc68fd3c0b0950b711b4f592e818131aea486e8e2de33ee37a75d7ec35",
+    "New actual worktree full13/13PASS observed; real defaultSelective localPASS included",
+    "Prior reviewer accidental temp-worktree test was sandbox-denied before mutation; then only pure-read checks; recorded honestly"
+  ],
+  "notVerified": [
+    "Finalfivepathcommit",
+    "ActualActions/AppstatusID",
+    "Productionrelease/businessFIELD"
+  ]
+}
