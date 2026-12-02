@@ -24,7 +24,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://fixture@127.0.0.1:9/unused
         run: npm ci
-      - name: Verify exact cashier regression normal release and actual main CORE110
+      - name: Verify exact Local First recovery normal release and actual main CORE110
         id: pos
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,9 +34,11 @@ jobs:
             "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
             *) echo 'Unexpected checkout origin'; exit 1 ;;
           esac
-          git show origin/main:docs/releases/evidence/ES-CASHIER-REGRESSION-01/validation-evidence.json > "$RUNNER_TEMP/cashier-validation.json"
-          NORMAL_EVIDENCE_BUNDLE="$RUNNER_TEMP/cashier-validation.json" node --test .github/release-validator/cashier-regression-normal.test.mjs
-          node .github/release-validator/cashier-regression-normal.mjs preflight
+          git show HEAD:docs/releases/evidence/ES-V727-LOCAL-FIRST-RECOVERY-01/validation-evidence.json > "$RUNNER_TEMP/local-first-validation.json"
+          node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('docs/releases/ES-V727-LOCAL-FIRST-RECOVERY-01.json'));fs.writeFileSync(process.env.RUNNER_TEMP+'/founder-source.md',r.founderSource)"
+          FOUNDER_SOURCE_FILE="$RUNNER_TEMP/founder-source.md" node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('docs/releases/ES-V727-LOCAL-FIRST-RECOVERY-01.json'));fs.writeFileSync(process.env.RUNNER_TEMP+'/founder-source.md',r.founderSource)"
+          FOUNDER_SOURCE_FILE="$RUNNER_TEMP/founder-source.md" NORMAL_EVIDENCE_BUNDLE="$RUNNER_TEMP/local-first-validation.json" node --test .github/release-validator/local-first-recovery-normal.test.mjs
+          node .github/release-validator/local-first-recovery-normal.mjs preflight
       - name: Publish once and verify the original App response ID
         env:
           ADMISSION_MAIN: ${{ steps.pos.outputs.main }}
@@ -44,11 +46,11 @@ jobs:
           ADMISSION_CORE_SHA256: ${{ steps.pos.outputs.core_digest }}
           GH_TOKEN: ${{ github.token }}
           ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
-        run: node .github/release-validator/cashier-regression-normal.mjs publish
+        run: node .github/release-validator/local-first-recovery-normal.mjs publish
       - name: Retain actual-main CORE evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: cashier-actual-main-core
-          path: ${{ runner.temp }}/cashier-actual-main-core-*
+          name: local-first-actual-main-core
+          path: ${{ runner.temp }}/local-first-actual-main-core-*
           if-no-files-found: warn
