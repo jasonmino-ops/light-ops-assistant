@@ -15,6 +15,7 @@ type Ctx = {
   tier: string
   storeName: string | null
   storeCode: string | null
+  businessType: string | null
   refreshStoreContext: () => void
   tenantName: string | null
   checkoutMode: string
@@ -30,6 +31,7 @@ const WorkModeContext = createContext<Ctx>({
   tier: 'LITE',
   storeName: null,
   storeCode: null,
+  businessType: null,
   refreshStoreContext() {},
   tenantName: null,
   checkoutMode: 'DIRECT_PAYMENT',
@@ -49,8 +51,9 @@ export default function WorkModeProvider({ role, children }: { role: string; chi
   const [tier, setTier] = useState('LITE')
   const [storeName, setStoreName] = useState<string | null>(null)
   const [sessionRevision, refreshStoreContext] = useReducer((revision: number) => revision + 1, 0)
-  const [verifiedStore, setVerifiedStore] = useState<{ revision: number; code: string | null } | null>(null)
+  const [verifiedStore, setVerifiedStore] = useState<{ revision: number; code: string | null; businessType: string | null } | null>(null)
   const storeCode = verifiedStore?.revision === sessionRevision ? verifiedStore.code : null
+  const businessType = verifiedStore?.revision === sessionRevision ? verifiedStore.businessType : null
   const [tenantName, setTenantName] = useState<string | null>(null)
   const [checkoutMode, setCheckoutMode] = useState('DIRECT_PAYMENT')
   const [currencyCode, setCurrencyCode] = useState('USD')
@@ -69,7 +72,7 @@ export default function WorkModeProvider({ role, children }: { role: string; chi
         if (request.signal.aborted) return
         setTier(d.tier ?? 'LITE')
         setStoreName(d.storeName ?? null)
-        setVerifiedStore({ revision: sessionRevision, code: d.storeCode ?? null })
+        setVerifiedStore({ revision: sessionRevision, code: d.storeCode ?? null, businessType: d.businessType ?? null })
         setTenantName(d.tenantName ?? null)
         setCheckoutMode(d.checkoutMode ?? 'DIRECT_PAYMENT')
         setCurrencyCode(d.currencyCode ?? 'USD')
@@ -96,7 +99,7 @@ export default function WorkModeProvider({ role, children }: { role: string; chi
   return (
     <WorkModeContext.Provider value={{
       realRole: role, effectiveRole, isOwnerInStaffMode, tier,
-      storeName, storeCode, tenantName, checkoutMode, currencyCode,
+      storeName, storeCode, businessType, tenantName, checkoutMode, currencyCode,
       enterStaffMode, exitStaffMode, refreshStoreContext,
     }}>
       {isOwnerInStaffMode && (

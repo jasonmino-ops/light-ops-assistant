@@ -277,6 +277,8 @@ model Store {
   currencyCode       String      @default("USD") // USD | XAF
   businessType       String      @default("GENERAL") // FOOD | RETAIL | SERVICE | GENERAL
   printKitchenTicket Boolean     @default(false)
+  kitchenTicketCopies Int        @default(1)
+  kitchenSingleItemEnabled Boolean @default(false)
   bannerUrl          String? // 顾客页头图访问 URL（指向内部图片端点）
   bannerData         String?     @db.Text // 头图 base64 数据（data:image/...;base64,...）
   electronicMenuMediaData String? @db.Text // Electronic Menu 专属图片/GIF 原始 data URI
@@ -571,6 +573,8 @@ model SaleRecord {
   refundedQty          Decimal? @db.Decimal(12, 2)
   refundReason         String?
   remark               String?
+  diningDisplayName    String?
+  diningPreparationNote String?
 
   /// ES-DINE-IN-01: the ORDER batch that created this row. Null for every
   /// non-dine-in sale. Written once inside the order transaction, never rewritten.
@@ -2287,6 +2291,8 @@ model DiningBatch {
   /// told about. Immutable. Never NULL: the column is NOT NULL in the migration (Prisma has no
   /// way to say that for a list), and an empty list is the only way to say "none".
   kitchenLineIds        String[]  @default([])
+  kitchenTicketCopies   Int       @default(1)
+  kitchenSingleItemEnabled Boolean @default(false)
   noticeClaimedAt       DateTime?
   noticeClaimedByUserId String?
   noticeContentDigest   String?   @db.Char(64)
@@ -2294,6 +2300,8 @@ model DiningBatch {
   /// What the page said the print bridge returned. A hint, never execution evidence.
   noticeReportedOutcome String?   @db.VarChar(48)
   noticeReportedAt      DateTime?
+  noticePlanIncomplete  Boolean  @default(false)
+  noticePlanOmitted     Json?
 
   createdAt DateTime @default(now())
 
