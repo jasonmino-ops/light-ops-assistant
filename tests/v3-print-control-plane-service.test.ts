@@ -7,6 +7,7 @@ import { classifyV3OperatorPrintJob, issueV3OperatorRecoveryProofWithDb } from '
 import { hashInstallationId } from '../lib/desktop-activation/crypto'
 import { deliverV3PrintIntent, reportV3Execution } from '../lib/v3-print-job-adapter'
 import test from 'node:test'
+import { runPrintModeFinalization } from '../app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization'
 import {
   acquireV3Authority, controlledV3OwnerHandoff, issueV3ExecutionBatch,
   recoverExpiredSelfV3Authority, releaseV3Authority, renewV3Authority, transitionV3PrintMode, type V3ControlPlaneDb,
@@ -153,6 +154,18 @@ function fakeDb(initial: Partial<any> = {}, options: {
   }
   return { db, plane: () => ({ ...plane }), batches, audits, jobs, transactionOptions, rowLockQueries }
 }
+
+test('common finalization preserves first activation without replacement evidence and never mutates the DB instance', async () => {
+  const state = fakeDb({ mode: 'BLOCKED_UNKNOWN', stateVersion: 7, ownerEpoch: 0 })
+  const transaction = state.db.$transaction
+  const result = await runPrintModeFinalization(state.db, { tenantId: 'tenant-a', storeId: 'store-a' },
+    { id: 'ops-generic', role: 'OPS_ADMIN' }, 7, 'FINALIZE_V3_ACTIVE')
+  assert.ok(result.ok)
+  assert.equal(result.legacy, false)
+  assert.equal(result.controlPlane.mode, 'V3_ACTIVE')
+  assert.equal(state.db.$transaction, transaction)
+  assert.equal(state.audits.length, 1)
+})
 
 test('concurrent acquisition creates one owner and monotonically advances epoch', async () => {
   const state = fakeDb()
@@ -2136,6 +2149,7 @@ test('queue recovery serializable guards and claim race in isolated PostgreSQL',
     assert.deepEqual(await readPrintExecutionStart(prisma, scope), boundary)
     assert.deepEqual(await prisma.eshopTrayPrintJob.findMany({ orderBy: { id: 'asc' } }), jobs)
 
+
     // A reset store fixture exercises exactly the one-click route's atomic wrapper with competing requests.
     await reset()
     await pool.query('INSERT INTO "DesktopDevice" VALUES ($1,$2,$3,\'ACTIVE\',$4)', [target, scope.tenantId, scope.storeId, 'b'.repeat(64)])
@@ -2170,6 +2184,49 @@ test('queue recovery serializable guards and claim race in isolated PostgreSQL',
     assert.equal(atomicResults.filter(result => result.ok).length, 1, JSON.stringify(atomicResults))
     assert.equal((await readPrintExecutionStart(prisma, scope))?.ownerEpoch, old.ownerEpoch + 1)
     assert.equal(await prisma.operationLog.count({ where: { actionType: 'V3_PRINT_CONTROLLED_HANDOFF' } }), 2)
+    // The same ordinary recovery path works in this unrelated merchant fixture,
+    // with a device and state version that have no relationship to a historical case.
+    const recoveryOwner = await prisma.v3PrintControlPlane.findUniqueOrThrow({ where: { id: old.id } })
+    const released = await releaseV3Authority(prisma as any, { ...scope, deviceId: target,
+      ownerEpoch: recoveryOwner.ownerEpoch, stateVersion: recoveryOwner.stateVersion, leaseId: recoveryOwner.leaseId! })
+    assert.ok(released.ok)
+    const blocked = await prisma.v3PrintControlPlane.findUniqueOrThrow({ where: { id: old.id } })
+    const finish = (action: 'FINALIZE_V3_ACTIVE' | 'FINALIZE_V2_ACTIVE' = 'FINALIZE_V3_ACTIVE') =>
+      runPrintModeFinalization(prisma as unknown as OpsPrintControlDb, scope, executor, blocked.stateVersion, action)
+    const beforeRecoveryAudits = await prisma.operationLog.count()
+    const wrongMode = await finish('FINALIZE_V2_ACTIVE')
+    assert.ok(!wrongMode.ok)
+    assert.equal(wrongMode.code, 'V2_FALLBACK_REPLAY_RISK')
+    const active = await finish()
+    assert.ok(!active.ok, 'live batch or unsettled historical queue must block recovery')
+    assert.deepEqual(await prisma.v3PrintControlPlane.findUniqueOrThrow({ where: { id: old.id } }), blocked)
+    assert.equal(await prisma.operationLog.count(), beforeRecoveryAudits)
+    await prisma.v3PrintExecutionBatch.updateMany({ where: scope, data: { expiresAt: new Date(0) } })
+    await prisma.eshopTrayPrintJob.updateMany({ where: scope, data: { status: 'EXPIRED', effectBoundary: 'NOT_CROSSED', completedAt: new Date() } })
+    const settledHistory = await prisma.eshopTrayPrintJob.findMany({ orderBy: { id: 'asc' } })
+    const readyRow = await prisma.operationLog.findUniqueOrThrow({ where: { id: ops.confirmationId } })
+    await prisma.operationLog.update({ where: { id: readyRow.id }, data: { tenantId: 'different-tenant' } })
+    const invalidScope = await finish()
+    assert.ok(!invalidScope.ok)
+    assert.equal(invalidScope.code, 'HANDOFF_NOT_FINALIZED')
+    assert.deepEqual(await prisma.v3PrintControlPlane.findUniqueOrThrow({ where: { id: old.id } }), blocked)
+    assert.equal(await prisma.operationLog.count(), beforeRecoveryAudits)
+    await prisma.operationLog.update({ where: { id: readyRow.id }, data: { tenantId: scope.tenantId } })
+    const restored = await finish()
+    assert.ok(restored.ok, JSON.stringify(restored))
+    assert.equal(restored.legacy, false)
+    assert.equal(restored.controlPlane.mode, 'V3_ACTIVE')
+    assert.equal(restored.controlPlane.ownerEpoch, blocked.ownerEpoch)
+    const owner = await acquireV3Authority(prisma as any, { ...scope, deviceId: target })
+    assert.ok(owner.ok)
+    assert.equal(owner.value.controlPlane.ownerDeviceId, target)
+    assert.equal(owner.value.controlPlane.ownerEpoch, blocked.ownerEpoch + 1)
+    const liveOwner = owner.value.controlPlane
+    const liveIdentity = { ...scope, deviceId: target, ownerEpoch: liveOwner.ownerEpoch,
+      stateVersion: liveOwner.stateVersion, leaseId: liveOwner.leaseId! }
+    assert.ok((await renewV3Authority(prisma as any, liveIdentity)).ok)
+    assert.deepEqual(await prisma.eshopTrayPrintJob.findMany({ orderBy: { id: 'asc' } }), settledHistory)
+
     const beforeHandoff = await prisma.v3PrintControlPlane.findUniqueOrThrow({ where: { id: old.id } })
     assert.deepEqual(await controlledV3OwnerHandoff(prisma as any, { ...scope, actorUserId: 'fixture-owner',
       intendedOwnerDeviceId: old.ownerDeviceId!, expectedStateVersion: beforeHandoff.stateVersion,

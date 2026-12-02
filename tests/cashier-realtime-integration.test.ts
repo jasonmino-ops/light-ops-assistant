@@ -1,5 +1,6 @@
 import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
+import { readLocalFirstRecoveryInputs } from './support/local-first-recovery-inputs.cjs'
 import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
 import { readShiftReportSuccessor } from '../scripts/governance/es-shift-report-follow-front-print-01.cjs'
@@ -22,8 +23,10 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 async function main() {
   const nativeInventoryM1 = readNativeInventoryM1Successor(root)
   const unchangedProduct = readUnchangedProductBaseline(root)
+  const recoveryInputs = readLocalFirstRecoveryInputs(root)
   const crossDevice = readCrossDevicePendingSaleSuccessor(root)
-  const currentPaymentContract = crossDevice || nativeInventoryM1 || unchangedProduct
+  const currentCrossDeviceInputs = Boolean(crossDevice || recoveryInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1')
+  const currentPaymentContract = currentCrossDeviceInputs || nativeInventoryM1 || unchangedProduct
   const cashier = read('app/cashier/page.tsx')
   const ticket = read('app/api/cashier-realtime/ticket/route.ts')
   const notify = read('lib/cashier-realtime-notify.ts')
@@ -165,7 +168,7 @@ async function main() {
     ['app/api/payments/[paymentId]/cancel/route.ts', 'pending_orders_changed', 'await prisma.$transaction'],
   ] as const
   for (const [path, wakeType, successMarker] of routeCases) {
-    if (crossDevice && path === 'app/api/orders/[orderNo]/checkout/route.ts') {
+    if (currentCrossDeviceInputs && path === 'app/api/orders/[orderNo]/checkout/route.ts') {
       await assertCloudDeferredAdapterContract(root)
       continue
     }
@@ -184,11 +187,11 @@ async function main() {
   const salesRoute = read('app/api/sales/route.ts')
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') > salesRoute.indexOf('async function handleDeferredSale'))
   assert.ok(salesRoute.indexOf('notifyCashierGateway({') < salesRoute.indexOf('async function handleRefund'))
-  if (!crossDevice) assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
+  if (!currentCrossDeviceInputs) assert.match(read('app/api/orders/[orderNo]/checkout/route.ts'), /if \(paymentMethod === 'CASH'\)[\s\S]*after\(\(\) => notifyCashierGateway/)
 
   // Payment wakes are conditional on a real pending-list transition, not merely a PaymentIntent mutation.
   if (currentPaymentContract) {
-    await assertNativeInventoryPaymentContract(root, { crossDevice: Boolean(crossDevice) })
+    await assertNativeInventoryPaymentContract(root, { crossDevice: currentCrossDeviceInputs })
   } else {
     const paymentConfirmRoute = read('app/api/payments/[paymentId]/confirm/route.ts')
     assert.match(paymentConfirmRoute, /const \[updated, pendingTransition\] = await prisma\.\$transaction/)
@@ -489,7 +492,16 @@ async function main() {
   const catalogueBranch = 'codex/es-product-count-limit-01'
   const registrationBranch = `${catalogueBranch}-registration`
   const currentBranch = gitPaths('branch', '--show-current')[0]
-  if (crossDevice) {
+  if (recoveryInputs) {
+    const { RECOVERY_PATHS, RECORD } = createRequire(resolve(root, 'package.json'))('./tests/support/local-first-recovery-inputs.cjs')
+    const exactPaths = new Set([...RECOVERY_PATHS, RECORD])
+    assertBoundary(recoveryInputs.candidatePaths, exactPaths)
+    assertBoundary(diamondChanged, exactPaths)
+    const [head, trustedMain] = gitPaths('rev-parse', 'HEAD', 'origin/main')
+    if (head === trustedMain) assert.deepEqual(diamondChanged, [], 'exact merged inputs have no main-relative delta')
+    else assert.deepEqual([...diamondChanged].sort(), [...recoveryInputs.candidatePaths].sort(), 'complete recovery branch delta remains exact')
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', recoveryInputs.candidatePaths.join(',')], { cwd: root, stdio: 'inherit' })
+  } else if (crossDevice) {
     assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
     if ('mainline' in crossDevice && crossDevice.mainline) {
       if (changed.length) execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
