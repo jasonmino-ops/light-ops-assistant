@@ -11,9 +11,9 @@
   "productCandidateSha": "dc68a052b71718344dc2f335560dfdefd9a299b8",
   "migrationCount": 0,
   "fieldVerified": false,
-  "productionSha": "PENDING",
-  "deploymentId": "PENDING",
-  "status": "AUTHORIZED_FIELD_PENDING",
+  "productionSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "deploymentId": "dpl_HrDUzCuEoHAFjGYqqbTz7M5sh13N",
+  "status": "DEPLOYED_READY_FIELD_PENDING",
   "control": "01a8a772a3a854cad271bfc6afd9c9278c70cc17",
   "manifestSha256": "3f0ae6026e27cb192a1cebc390028b140590b77b7659b48a1cac3d89387139e5",
   "expiresAt": "2026-12-02T15:46:51Z",
@@ -62,5 +62,12 @@
   "productionDataMutationAuthorized": false,
   "terminalMutationAuthorized": false,
   "pilotOrFeedMutationAuthorized": false,
-  "defaultSelectiveValidatorChanged": false
+  "defaultSelectiveValidatorChanged": false,
+  "postDeployment": {
+    "readyState": "READY",
+    "deployedSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+    "lineage": "STRICT_PASS",
+    "smoke": "PASS_READ_ONLY",
+    "fieldVerified": false
+  }
 }
