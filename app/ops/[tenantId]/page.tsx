@@ -327,6 +327,126 @@ const BIZ_LABELS: Record<string, string> = {
   FOOD: '餐饮', RETAIL: '零售', SERVICE: '服务', GENERAL: '综合',
 }
 
+const BIZ_BLOCKER_LABELS: Record<string, string> = {
+  HAS_SALES: '已有销售记录',
+  HAS_SALE_ATTEMPTS: '已有收银提交记录',
+  HAS_OFFLINE_SALES: '已有离线销售上送记录',
+  HAS_PAYMENTS: '已有收款记录',
+  HAS_CUSTOMER_ORDERS: '已有顾客订单',
+  HAS_DINING: '已有堂食就餐记录',
+  HAS_TABLET_ORDERS: '已有平板点单记录',
+  HAS_TABLET_DEVICES: '已绑定点单平板',
+  CASHIER_IN_PROGRESS: '收银台有进行中的订单',
+  ACTIVE_TERMINAL_OFFLINE_STATE_UNKNOWN: '已有激活的收银终端，无法确认是否存在未上送的离线交易',
+  CHECK_FAILED_UNKNOWN: '部分检查未能完成，无法确认是否安全',
+}
+
+type BizPreflight = { businessType: string; storeCode: string; allowed: boolean; blockers: string[] }
+
+/** 商户类别管理：只允许纠正尚未营业门店的类别；预检 → 输入门店编号确认 → 提交。 */
+function BusinessTypePanel({ st, onChanged }: { st: Store; onChanged: () => void }) {
+  const [open, setOpen]           = useState(false)
+  const [loading, setLoading]     = useState(false)
+  const [preflight, setPreflight] = useState<BizPreflight | null>(null)
+  const [to, setTo]               = useState('')
+  const [reason, setReason]       = useState('')
+  const [confirmCode, setConfirm] = useState('')
+  const [saving, setSaving]       = useState(false)
+  const [err, setErr]             = useState('')
+
+  async function openPanel() {
+    setOpen(true); setLoading(true); setErr(''); setPreflight(null); setTo(''); setReason(''); setConfirm('')
+    try {
+      const r = await apiFetch(`/api/ops/stores/${st.id}/business-type`, { cache: 'no-store' }, OWNER_CTX)
+      const b = await r.json().catch(() => ({}))
+      if (r.ok) setPreflight(b)
+      else setErr(b.error === 'FORBIDDEN' ? '当前账号无权管理商户类别' : (b.error ?? '预检失败'))
+    } catch { setErr('网络错误，无法完成预检') }
+    finally { setLoading(false) }
+  }
+
+  async function submit() {
+    if (!preflight?.allowed || !to || !reason.trim() || confirmCode.trim() !== st.code || saving) return
+    setSaving(true); setErr('')
+    try {
+      const r = await apiFetch(`/api/ops/stores/${st.id}/business-type`, {
+        method: 'POST',
+        body: JSON.stringify({ to, expectedFrom: preflight.businessType, reason: reason.trim(), confirmStoreCode: confirmCode.trim() }),
+      }, OWNER_CTX)
+      const b = await r.json().catch(() => ({}))
+      if (r.ok) { setOpen(false); onChanged(); return }
+      const messages: Record<string, string> = {
+        FORBIDDEN: '当前账号无权变更商户类别（需要实名运营管理员账号）',
+        BUSINESS_TYPE_CHANGED: '类别已被其他人修改，请关闭后重新打开',
+        BUSINESS_TYPE_CHANGE_BLOCKED: '门店状态已变化，当前不允许变更类别',
+        CONFIRMATION_MISMATCH: '门店编号不一致',
+        REASON_REQUIRED: '请填写变更原因（不超过 500 字）',
+      }
+      setErr(messages[b.error] ?? b.error ?? '变更失败')
+      if (b.error === 'BUSINESS_TYPE_CHANGE_BLOCKED' && Array.isArray(b.blockers)) {
+        setPreflight({ ...preflight, allowed: false, blockers: b.blockers })
+      }
+    } catch { setErr('网络错误，类别未变更') }
+    finally { setSaving(false) }
+  }
+
+  const box: React.CSSProperties = { borderTop: '1px solid #e2e8f0', padding: '8px 12px', fontSize: 12, color: '#475569' }
+  const input: React.CSSProperties = { width: '100%', minHeight: 36, boxSizing: 'border-box', background: '#f8fafc', border: '1px solid #64748b', borderRadius: 6, color: '#0f172a', fontSize: 13, padding: '0 8px' }
+
+  if (!open) {
+    return (
+      <div style={{ ...box, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span>商户类别：<b style={{ color: '#0f172a' }}>{BIZ_LABELS[st.businessType] ?? st.businessType}</b>（仅运营可调整）</span>
+        <button type="button" data-testid={`business-type-open-${st.code}`} onClick={openPanel}
+          style={{ minHeight: 32, padding: '0 10px', fontSize: 12, cursor: 'pointer', borderRadius: 6, background: '#f1f5f9', color: '#334155', border: '1px solid #64748b' }}>
+          调整类别
+        </button>
+      </div>
+    )
+  }
+
+  const ready = !!preflight?.allowed && !!to && !!reason.trim() && confirmCode.trim() === st.code
+  return (
+    <div style={box} data-testid={`business-type-panel-${st.code}`}>
+      <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>调整商户类别 · {st.name}（{st.code}）</div>
+      {loading && <div>正在检查门店状态…</div>}
+      {preflight && !preflight.allowed && (
+        <div data-testid="business-type-blocked" style={{ background: '#fef2f2', border: '1px solid #b91c1c', color: '#7f1d1d', borderRadius: 6, padding: '8px 10px' }}>
+          <div style={{ fontWeight: 700, marginBottom: 4 }}>该门店当前不允许变更类别</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {preflight.blockers.map((b) => <li key={b}>{BIZ_BLOCKER_LABELS[b] ?? b}</li>)}
+          </ul>
+          <div style={{ marginTop: 6 }}>类别调整只对尚未营业的门店开放；已营业门店的类别转换需单独评估。</div>
+        </div>
+      )}
+      {preflight?.allowed && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div>当前类别：<b>{BIZ_LABELS[preflight.businessType] ?? preflight.businessType}</b>。预检通过：门店尚无经营记录与已激活终端。</div>
+          <select aria-label="新类别" data-testid="business-type-to" value={to} onChange={(e) => setTo(e.target.value)} style={input}>
+            <option value="">选择新类别 *</option>
+            {Object.keys(BIZ_LABELS).filter((k) => k !== preflight.businessType).map((k) => <option key={k} value={k}>{BIZ_LABELS[k]}</option>)}
+          </select>
+          <input data-testid="business-type-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="变更原因 *（写入审计记录）" style={input} />
+          <input data-testid="business-type-confirm" value={confirmCode} onChange={(e) => setConfirm(e.target.value)} placeholder={`输入门店编号 ${st.code} 以确认 *`} style={{ ...input, fontFamily: 'monospace' }} />
+        </div>
+      )}
+      {err && <div data-testid="business-type-error" style={{ color: '#b91c1c', marginTop: 6 }}>{err}</div>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button type="button" onClick={() => setOpen(false)}
+          style={{ minHeight: 36, padding: '0 12px', fontSize: 13, cursor: 'pointer', borderRadius: 6, background: '#f1f5f9', color: '#334155', border: '1px solid #64748b' }}>
+          关闭
+        </button>
+        {preflight?.allowed && (
+          <button type="button" data-testid="business-type-submit" disabled={!ready || saving} onClick={submit}
+            style={{ minHeight: 36, padding: '0 12px', fontSize: 13, fontWeight: 700, cursor: ready && !saving ? 'pointer' : 'not-allowed', borderRadius: 6, background: '#b45309', color: '#fff', border: 'none', opacity: ready && !saving ? 1 : 0.5 }}>
+            {saving ? '提交中…' : '确认变更类别'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function StoreRow({ tenantId, st, onChanged }: { tenantId: string; st: Store; onChanged: () => void }) {
   const [featured, setFeatured] = useState(st.eLifeFeatured)
   const [sort, setSort]         = useState(String(st.eLifeFeaturedSort))
@@ -400,6 +520,8 @@ function StoreRow({ tenantId, st, onChanged }: { tenantId: string; st: Store; on
           </Link>
         </div>
       </div>
+
+      <BusinessTypePanel st={st} onChanged={onChanged} />
 
       <PrintModePanel tenantId={tenantId} store={st} />
 
