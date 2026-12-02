@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+  "featureBranch": "codex/es-fnb-order-print-enhancement-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-02T16:42:21Z",
+  "approvedAt": "2026-12-02T16:42:21Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Effective only after explicit Founder approval and trusted-main registration of this exact record. The FNB milestone preserves the existing V3 and cross-device contracts. Authorization is limited to the specified branch and exact path content; it does not authorize business merge, production migration, deployment, release or FIELD. Existing frozen test constraints must not be weakened.",
+  "authorizedPaths": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql",
+    "scripts/test/manifests/root-core-tests.json",
+    "scripts/test/manifests/root-integration-tests.json",
+    "tests/tablet-order-document.test.ts",
+    "lib/tablet/queries.ts",
+    "tests/fnb-known-oversized.test.ts",
+    "tests/dine-in-m1-db.test.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/fnb-dining-interaction.test.ts",
+    "tests/fnb-menu-draft.test.ts",
+    "tests/fnb-order-ui.test.ts",
+    "tests/cashier-realtime-integration.test.ts",
+    "tests/fnb-cross-device-inputs.test.cjs",
+    "tests/support/fnb-cross-device-inputs.cjs"
+  ],
+  "authorizedPathSha256": {
+    "prisma/schema.prisma": "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e",
+    "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql": "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7",
+    "scripts/test/manifests/root-core-tests.json": "4ca7bc270b737c659db8e8f64bc2317deedecb59c912ff87f726f0e4c8546e70",
+    "scripts/test/manifests/root-integration-tests.json": "d8aa36aedefd649010b484096146dcdaa7d0f33993bb005418cb663acf16dcb3",
+    "tests/tablet-order-document.test.ts": "dd9fbeaaf1f8e52f5e4c9888afe4c280d35d0812b5dc14f863b0067b037aa4c3",
+    "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
+    "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
+    "tests/dine-in-m1-db.test.ts": "5e97a12606050f9a79bc4cb695070a795f1976cbd81836a512c37cb31ddaee2e",
+    "tests/dine-in-m1-contract.test.ts": "d5d654eca58ec2d975a25bb86d6a6ee398a59ee9d6b7292d06f6829ef5200f2d",
+    "tests/fnb-dining-interaction.test.ts": "b86e28b305ff0e9b52db3d920589591697322f61e052a8768057b839d280d602",
+    "tests/fnb-menu-draft.test.ts": "f086bbcc1ca1804e610b18b7b3248988cebfe12be7b32ec46d9161f355efc71e",
+    "tests/fnb-order-ui.test.ts": "7df87832d12412658ff02174a387136518c74ffda2a900fb57944a81456345a0",
+    "tests/cashier-realtime-integration.test.ts": "c39e095a50256bdc3aece8b60044f099c682aa577ed0ec484a1cc91973f62f1f",
+    "tests/fnb-cross-device-inputs.test.cjs": "ac3c04cd8c2507d54f41217a84177304dddf4d7142e21677c1d2dcb3ce864684",
+    "tests/support/fnb-cross-device-inputs.cjs": "3694921b8206a2fe8e2133a6e2dd9058605485b4ce10e264ea05b23b87f12cb2"
+  },
+  "approvalSource": {
+    "source": "Founder exact-path authorization in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
+    "approvedAtMeaning": "Record creation time after the explicit approval; not a claimed timestamp of the original message.",
+    "sealedCandidateSha256": "d0e3016133b4b68ee3121e7bd51fd462a923407e9c8d9098434cb615ce7bea97",
+    "frozenTestScope": "Limited extension as described in the authorization package; original constraints must not be weakened."
+  },
+  "approvalAddendum": {
+    "source": "Founder approval of P1-EXACT-SCOPE-ADDENDUM in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
+    "recordedAt": "2026-12-02T16:59:17Z",
+    "recordedAtMeaning": "Record update time after explicit approval; not a claimed original message timestamp.",
+    "sealedCandidateSha256": "6a32495abee72e0488e80dae7746fcd4f09af99bf56a81ab5e18a9585186e5cb",
+    "paths": {
+      "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
+      "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
+      "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae"
+    }
+  },
+  "scopeGuardSameParentAddendum": {
+    "source": "Founder approval of four exact sibling paths required before registration",
+    "sealedCandidateSha256": "6a32495abee72e0488e80dae7746fcd4f09af99bf56a81ab5e18a9585186e5cb",
+    "paths": {
+      "tests/dine-in-m1-contract.test.ts": "d7f37fb52733b8a39a5857b46a943a8de836ace28c9b933df6d5ee5d233eea2d",
+      "tests/fnb-dining-interaction.test.ts": "b86e28b305ff0e9b52db3d920589591697322f61e052a8768057b839d280d602",
+      "tests/fnb-menu-draft.test.ts": "f086bbcc1ca1804e610b18b7b3248988cebfe12be7b32ec46d9161f355efc71e",
+      "tests/fnb-order-ui.test.ts": "3492873cfd306389b37b10328cf8f2b3a65c989b94fa2ddb2c2660536cca8363"
+    }
+  },
+  "integratedCandidatePendingApproval": {
+    "source": "Founder consolidated exact authorization in the ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation; effective only after explicit approval and trusted-main integration",
+    "baseline": "e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7",
+    "candidateArchiveSha256": "5a635a28f7a0c854872b68e56abee8ff022f9e2967062b004a4abeeea87b41e3",
+    "note": "Prior approvals remain historical; changed hashes, including the localized reprint regression test, require explicit consolidated approval."
+  }
+}
