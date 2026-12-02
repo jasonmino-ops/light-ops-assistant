@@ -63,8 +63,10 @@ export async function GET(req: NextRequest) {
     checkoutMode: store.checkoutMode,
     currencyCode: store.currencyCode,
     printKitchenTicket: store.printKitchenTicket,
-    kitchenTicketCopies: store.kitchenTicketCopies,
-    kitchenSingleItemEnabled: store.kitchenSingleItemEnabled,
+    ...(store.businessType === 'FOOD' ? {
+      kitchenTicketCopies: store.kitchenTicketCopies,
+      kitchenSingleItemEnabled: store.kitchenSingleItemEnabled,
+    } : {}),
     ...contact,
   })
 }
@@ -153,8 +155,9 @@ export async function PATCH(req: NextRequest) {
     select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
-  if ((data.kitchenTicketCopies !== undefined || data.kitchenSingleItemEnabled !== undefined) && (typeof body.expectedStoreCode !== 'string' || body.expectedStoreCode !== store.code)) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
-  if ((data.kitchenTicketCopies !== undefined || data.kitchenSingleItemEnabled !== undefined) && (data.businessType ?? store.businessType) !== 'FOOD') return NextResponse.json({ error: 'FOOD_STORE_REQUIRED' }, { status: 400 })
+  const kitchenChange = data.kitchenTicketCopies !== undefined || data.kitchenSingleItemEnabled !== undefined
+  if (kitchenChange && (typeof body.expectedStoreCode !== 'string' || body.expectedStoreCode !== store.code)) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
+  if (kitchenChange && (store.businessType !== 'FOOD' || (data.businessType !== undefined && data.businessType !== 'FOOD'))) return NextResponse.json({ error: 'FOOD_STORE_REQUIRED' }, { status: 400 })
 
   const hasContactData = contactData.contactPhone !== undefined ||
     contactData.contactTelegram !== undefined ||
@@ -174,13 +177,26 @@ export async function PATCH(req: NextRequest) {
     throw error
   }
 
-  const updated = Object.keys(data).length > 0
-    ? await prisma.store.update({
-      where: { id: store.id },
-      data,
-      select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
-    })
-    : store
+  let updated = store
+  if (Object.keys(data).length > 0) {
+    if (kitchenChange) {
+      const result = await prisma.store.updateMany({
+        where: { id: store.id, tenantId: ctx.tenantId, code: store.code, businessType: 'FOOD' },
+        data,
+      })
+      if (result.count !== 1) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
+      updated = await prisma.store.findUniqueOrThrow({
+        where: { id: store.id },
+        select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
+      })
+    } else {
+      updated = await prisma.store.update({
+        where: { id: store.id },
+        data,
+        select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
+      })
+    }
+  }
 
   return NextResponse.json({
     ok: true,
@@ -188,8 +204,10 @@ export async function PATCH(req: NextRequest) {
     businessType: updated.businessType,
     currencyCode: updated.currencyCode,
     printKitchenTicket: updated.printKitchenTicket,
-    kitchenTicketCopies: updated.kitchenTicketCopies,
-    kitchenSingleItemEnabled: updated.kitchenSingleItemEnabled,
+    ...(updated.businessType === 'FOOD' ? {
+      kitchenTicketCopies: updated.kitchenTicketCopies,
+      kitchenSingleItemEnabled: updated.kitchenSingleItemEnabled,
+    } : {}),
     ...contact,
   })
 }

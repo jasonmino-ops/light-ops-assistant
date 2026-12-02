@@ -134,3 +134,45 @@ test('real dining page records a non-size renderer failure and never calls the b
     assert.deepEqual(evidence.reports.at(-1).planOmitted, evidence.reports[0].planOmitted)
   } finally { await browser.close() }
 })
+
+test('kitchen policy is unreachable and causes no request for non-food stores', async () => {
+  const entry = `import React from 'react'; import {createRoot} from 'react-dom/client';
+    import {DiningKitchenSettings} from './app/management/DiningKitchenSettings';
+    window.syntheticStore={storeCode:'S',businessType:'RETAIL'};
+    function App(){const [,setValue]=React.useState(0);window.renderStore=()=>setValue(v=>v+1);return <DiningKitchenSettings storeCode='S'/>}
+    createRoot(document.getElementById('root')).render(<App/>);`
+  const output = await build({ stdin: { contents: entry, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, plugins: [{ name: 'workmode-fixture', setup(build) {
+    build.onResolve({ filter: /^@\/app\/components\/(LangProvider|WorkModeProvider)$/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
+    build.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({ loader: 'js', contents: args.path.endsWith('LangProvider') ? 'export function useLocale(){return {t:k=>k,lang:"zh"}}' : 'export function useWorkMode(){return window.syntheticStore}' }))
+  }}] })
+  const browser = await chromium.launch({ headless: true })
+  try {
+    const page = await browser.newPage()
+    let reads = 0
+    await page.route('http://127.0.0.1:55472/**', (route) => {
+      if (new URL(route.request().url()).pathname === '/api/store/settings') {
+        reads++
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ storeCode: 'S', businessType: 'FOOD', kitchenTicketCopies: 2, kitchenSingleItemEnabled: false }) })
+      }
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><div id="root"></div>' })
+    })
+    await page.goto('http://127.0.0.1:55472/')
+    await page.addScriptTag({ content: output.outputFiles[0].text })
+    for (const businessType of ['RETAIL', 'SERVICE', 'GENERAL']) {
+      await page.evaluate((value) => { (window as any).syntheticStore = { storeCode: 'S', businessType: value }; (window as any).renderStore() }, businessType)
+      await page.waitForTimeout(50)
+      assert.equal(reads, 0)
+      assert.equal(await page.locator('fieldset').count(), 0)
+    }
+    await page.evaluate(() => { (window as any).syntheticStore = { storeCode: 'S', businessType: 'FOOD' }; (window as any).renderStore() })
+    await page.waitForFunction(() => document.querySelector('fieldset') !== null, null, { timeout: 5000 }).catch(async (error) => {
+      throw new Error(`FOOD settings did not render; reads=${reads}; body=${await page.locator('body').innerText()}; ${String(error)}`)
+    })
+    assert.equal(reads, 1)
+    assert.equal(await page.locator('select').inputValue(), '2')
+    await page.evaluate(() => { (window as any).syntheticStore = { storeCode: 'T', businessType: 'FOOD' }; (window as any).renderStore() })
+    await page.waitForTimeout(50)
+    assert.equal(await page.locator('fieldset').count(), 0)
+    assert.equal(reads, 1)
+  } finally { await browser.close() }
+})

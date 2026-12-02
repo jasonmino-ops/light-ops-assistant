@@ -10,6 +10,48 @@
 
 保留已有业务恢复语义：新业务准入与已有订单恢复分别验证；关闭能力后不得把未处理业务藏掉，暂时网络 UNKNOWN 不等于已验证能力被撤销。隔离检查不能改变原权限或安全边界。
 
+## 1A. INDUSTRY SCOPE 前置声明（2026-12-03 增补）
+
+批准来源：Founder 于 2026-12-03 通过 ES-INDUSTRY-GOVERNANCE-001 调查报告并批准本增补。商户类别（`Store.businessType`：FOOD / RETAIL / SERVICE / GENERAL）是产品页面、功能模块和工程任务的统一分流依据；面向某一类别的专项开发，不得改变其他类别的既有页面、功能和正常营业流程。
+
+新功能、优化和故障修复，在 Workflow V2 §2.1 现有 Preflight / 任务状态里写下面这段（同一记录，不另建表、不增加审批）：
+
+```text
+INDUSTRY SCOPE
+目标类别 = FOOD / RETAIL / SERVICE / GENERAL / COMMON（公共核心）
+标杆门店 = 大东北（FOOD）/ Diamond（RETAIL）/ N/A
+能力归属 = 行业专属（写明模块路径）/ 公共共享（写明为什么各类别都需要）
+非目标保护 = 不得改变的类别，以及受影响的入口、渲染、请求、轮询、运行任务
+跨类别回归 = 按 §5 选定的测试和场景 / N/A 及理由
+```
+
+- **标杆门店只作开发与验收样板**：用其代表性配置和匿名化合成场景，不得把它的商户 ID、storeCode 或名称写成产品放行条件。服务、通用两类保持现有能力和兼容性，标杆填 N/A。
+- **行业专属能力**：服务端按类别准入，前端按能力挂载入口，未启用时零请求、零轮询、零运行任务；以现有 `lib/dine-in/eligibility.ts`、`lib/tablet/*` 准入和 `useTabletSummary` 暂停逻辑为样板。复用现有类别判断（`lib/product-unit.ts` `isMultiUnitBusinessType`、堂食 eligibility）；在 `lib/business-type.ts` 获批实施前，不另造新的分散字面量判断。
+- **公共共享能力**：目标类别写 COMMON；对所有适用类别保持行为一致，触及共享外壳时按 §5 选跨类别回归。**COMMON（公共核心及多类别共享能力）不等于 GENERAL 商户类别**；GENERAL 是合法的商户类别，不是"未分类"。
+- **基础形态与能力开放分两层**：`Store.businessType` 决定行业基础产品形态；具体能力是否开放，仍叠加已有的行业适用性判断、能力开关、套餐、配置和权限。行业扩展挂在公共核心之上，不复制公共核心；隔离覆盖页面、功能模块、后端约束、运行任务和工程边界。
+- **跨类别回归按风险比例选择**：沿用 L1/L2/L3、UI Fast Path 和里程碑 FIELD；低风险任务不要求全量测试或双门店 FIELD。声明本身不是 Gate，不改变任务等级。
+- **类别是门店核心业务配置**（Founder 2026-12-03 最终决策）：由运营后台统一管理。现有商户锁定当前值，不重新选择、不批量迁移；新门店在运营创建或审批开通时选择。商户端不显示、不能修改类别，由后端强制；产品内部可读取可信类别做业务分流。运营变更须强身份校验、业务预检、二次确认、并发保护和审计；营业中、存在未完成堂食、待处理平板订单、受影响离线交易，或安全状态无法可靠确认（UNKNOWN）时禁止变更。类别变更与软件升级分开管理，不改写历史经营数据。开发任务不得新增或恢复商户端类别入口。现状差距与方案见 `docs/audits/ES-INDUSTRY-RISK-001 Business Type Switch Risk Register.md`。
+
+## 1B. RELEASE IMPACT 前置声明（2026-12-03 增补）
+
+批准来源同 §1A。保持统一代码主线、统一产品架构和统一云端 Production；不同类别、不同门店可在受支持的兼容范围内运行不同 Desktop 稳定版本，不因无关行业的新功能强制升级已稳定营业的商户。同一 Release 可被多个类别复用，不建行业长期分支或独立版本体系。
+
+触及云端页面、API、数据库、Desktop / Runtime / Add-on 或本地协议的任务，在同一 Preflight 里写：
+
+```text
+RELEASE IMPACT
+目标行业稳定基线 = 当前 Production SHA；标杆门店 Desktop / Runtime / Add-on / Installer 版本及其 FIELD 状态（未知写 UNKNOWN）
+受影响类别及现有运行版本 = 每个类别 + 已知运行版本 / UNKNOWN
+是否需要升级 = 不需要 / Desktop / Runtime / Add-on（写明原因）
+兼容性 = 云端页面、API、数据库、本地协议对受支持旧客户端是否向后兼容
+回归与回滚 = 按 §5 选取的回归；可信回滚目标（Production deployment / 安装包）
+```
+
+- Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts:106`），所以**云端 Web 发布会同时到达所有类别、所有 Desktop 版本**；不能依赖固定 Desktop 版本来隔离 Web 改动，必须依赖 §1A 的类别分流和跨类别回归。
+- 公共核心和数据库变更优先保持对受支持客户端的向后兼容。
+- 每个 Release 对各类别的验证状态和适用范围，记在现有 Release / Acceptance 证据中（例如注明"FOOD 已验证 / RETAIL 已回归 / SERVICE、GENERAL 不适用"），不另建版本平台。当前各类别稳定基线汇总见 `docs/architecture/ES-INDUSTRY-RELEASE-BASELINE-001 Industry Stable Baseline Register.md`。
+- 只描述云端无关、纯文档或纯文案的 L1 任务写 N/A 即可。声明不是 Gate，不改变 L1/L2/L3、Release Lineage 或 FIELD 规则。
+
 ## 2. 核心营业操作保护
 
 收银、扫码、支付、挂单、接单、交班、打印、顾客屏等关键营业操作，即使没有修改业务核心代码，也必须保证入口可见性、可达性及完整操作链路。
@@ -41,5 +83,16 @@
 | 已有 CORE / Integration | `npm run test:core`、`npm run test:integration`、`scripts/test/manifests/` | 由当前清单/runner 决定覆盖；root runner 不收集 Playwright `*.spec.ts` |
 | 顾客屏、支付/挂单、扫码、Local First、打印 | 从 `tests/`、`desktop/tests/`、当前冻结与 Acceptance 中发现专项测试 | 依影响面选取，不用静态文案/源码匹配替代完整受影响操作链 |
 | Preflight / Release / FIELD | Workflow V2 §2.1、§5.5、§9.1；STORE_ASSISTANT 工作流 §4.5；UI Fast Path §§4–7；Risk-Based Delivery | 在既有记录和审批节点内执行；不新增 Gate |
+
+**跨类别回归选取（§1A 用）**：计划 diff 触及下列行业交叉点时，上表前两行的 Playwright 测试为必选，结果写入现有 Release/Acceptance 证据；未触及时按影响面自选或写 N/A 理由。
+
+| 触及路径 | 必选 |
+| --- | --- |
+| `app/cashier/page.tsx`、`app/desktop/pos/**`、`app/home/computer-client/**` | `cashier-retail-regression.spec.ts` + `tablet-order-ui.spec.ts` |
+| `app/desktop/tablet/**`、`app/desktop/dine-in/**`、`lib/tablet/**`、`lib/dine-in/**`、`app/api/tablet*/**`、`app/api/dine-in/**` | `cashier-retail-regression.spec.ts`（证明零售不受影响）+ `tablet-order-ui.spec.ts` |
+| `lib/product-unit.ts`、`app/api/cashier/store/**`、多单位/辅条码相关商品与销售接口 | 现有多单位相关测试（`tests/product-sku-search.test.ts`、`tests/cashier-large-cart-query.test.cjs` 等）+ `cashier-retail-regression.spec.ts` |
+| 读写 `Store.businessType` 或类别判断函数 | 上述三行中受影响的全部 |
+
+这只是选取规则，不是新 Gate；L1 文档/文案任务、未触及上述路径的任务不受此表约束。
 
 本补充由 Skill 入口按影响面加载；仓库 SOP 接入在获准合入可信 main 后生效。安装的 Skill 补充直接依据本次 Founder 明确批准执行，不能据此声称仓库已合并或机器门禁已自动接入。

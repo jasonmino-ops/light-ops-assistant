@@ -18,10 +18,12 @@ const INPUTS = Object.freeze([
   'tests/support/native-inventory-payment-contract.cjs',
 ])
 const FNB_PATHS = Object.freeze([
+  "app/api/me/route.ts",
   "app/api/dine-in/sessions/[id]/batches/[batchId]/renotify/route.ts",
   "app/api/dine-in/sessions/[id]/kitchen/menu/route.ts",
   "app/api/dine-in/sessions/[id]/kitchen/report/route.ts",
   "app/api/store/settings/route.ts",
+  "app/components/WorkModeProvider.tsx",
   "app/desktop/dine-in/components/DiningMealBill.tsx",
   "app/desktop/dine-in/components/DiningProductPicker.tsx",
   "app/desktop/dine-in/page.tsx",

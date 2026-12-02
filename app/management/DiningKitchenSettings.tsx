@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
+import { useWorkMode } from '@/app/components/WorkModeProvider'
 
 type Policy = { storeCode: string; businessType: string; kitchenTicketCopies: number; kitchenSingleItemEnabled: boolean }
 
 /** Merchant policy is store scoped and is loaded only when the settings panel opens. */
 export function DiningKitchenSettings({ storeCode }: { storeCode: string | null }) {
   const { t, lang } = useLocale()
+  const { storeCode: verifiedStoreCode, businessType } = useWorkMode()
   const [policy, setPolicy] = useState<Policy | null>(null)
   const [copies, setCopies] = useState(1)
   const [single, setSingle] = useState(false)
@@ -16,7 +18,7 @@ export function DiningKitchenSettings({ storeCode }: { storeCode: string | null 
   useEffect(() => {
     let active = true
     setPolicy(null); setMessage('')
-    if (!storeCode) return () => { active = false }
+    if (!storeCode || storeCode !== verifiedStoreCode || businessType !== 'FOOD') return () => { active = false }
     void fetch('/api/store/settings', { cache: 'no-store' }).then(async (response) => {
       if (!response.ok) throw new Error('SETTINGS_READ_FAILED')
       const data = await response.json() as Policy
@@ -24,7 +26,8 @@ export function DiningKitchenSettings({ storeCode }: { storeCode: string | null 
       setPolicy(data); setCopies(data.kitchenTicketCopies); setSingle(data.kitchenSingleItemEnabled)
     }).catch(() => { if (active) setMessage(t('printSettings.kitchenPolicyReadFailed')) })
     return () => { active = false }
-  }, [storeCode, lang])
+  }, [storeCode, verifiedStoreCode, businessType, lang])
+  if (!storeCode || storeCode !== verifiedStoreCode || businessType !== 'FOOD') return null
   if (!policy) return message ? <p role="status">{message}</p> : null
   const save = async () => {
     setSaving(true); setMessage('')

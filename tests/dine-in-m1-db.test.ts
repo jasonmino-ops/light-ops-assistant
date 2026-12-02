@@ -2256,3 +2256,53 @@ test('tablet summary only clears after every active kitchen line has sent eviden
     else process.env.AUTH_SECRET = previousSecret
   }
 })
+
+test('kitchen policy rejects non-food stores and concurrent category changes', { skip }, async () => {
+  const f = await fixture()
+  const db = admin()
+  const retail = await db.store.create({ data: { tenantId: f.tenantId, name: 'Synthetic retail', code: `RI${randomUUID()}`, businessType: 'RETAIL' } })
+  const { NextRequest } = await import('next/server')
+  const settings = await import('../app/api/store/settings/route')
+  const me = await import('../app/api/me/route')
+  const headers = (tenantId: string, storeId: string) => ({ 'x-tenant-id': tenantId, 'x-user-id': f.owner.userId, 'x-store-id': storeId, 'x-role': 'OWNER' })
+  const get = (tenantId: string, storeId: string) => settings.GET(new NextRequest('http://127.0.0.1/api/store/settings', { headers: headers(tenantId, storeId) }))
+  const patch = (tenantId: string, storeId: string, data: object) => settings.PATCH(new NextRequest('http://127.0.0.1/api/store/settings', { method: 'PATCH', headers: { ...headers(tenantId, storeId), 'content-type': 'application/json' }, body: JSON.stringify(data) }))
+  const meData = await (await me.GET(new NextRequest('http://127.0.0.1/api/me', { headers: headers(f.tenantId, retail.id) }))).json()
+  assert.equal(meData.storeCode, retail.code)
+  assert.equal(meData.businessType, 'RETAIL')
+  const retailSettings = await (await get(f.tenantId, retail.id)).json()
+  assert.equal('kitchenTicketCopies' in retailSettings, false)
+  assert.equal('kitchenSingleItemEnabled' in retailSettings, false)
+  const foodSettings = await (await get(f.tenantId, f.a.id)).json()
+  assert.equal(foodSettings.kitchenTicketCopies, 1)
+  assert.equal(foodSettings.kitchenSingleItemEnabled, false)
+  for (const data of [{ expectedStoreCode: retail.code, kitchenTicketCopies: 2 }, { expectedStoreCode: retail.code, businessType: 'FOOD', kitchenSingleItemEnabled: true }]) {
+    const result = await patch(f.tenantId, retail.id, data)
+    assert.equal(result.status, 400)
+    assert.equal((await result.json()).error, 'FOOD_STORE_REQUIRED')
+  }
+  assert.equal((await patch(f.other.tenantId, f.a.id, { expectedStoreCode: f.a.code, kitchenTicketCopies: 2 })).status, 404)
+  assert.equal((await patch(f.tenantId, f.a.id, { expectedStoreCode: 'wrong', kitchenTicketCopies: 2 })).status, 409)
+  assert.equal((await patch(f.tenantId, f.a.id, { expectedStoreCode: f.a.code, kitchenTicketCopies: 3, kitchenSingleItemEnabled: true })).status, 200)
+  const changed = await db.store.findUniqueOrThrow({ where: { id: f.a.id } })
+  assert.equal(changed.kitchenTicketCopies, 3)
+  assert.equal(changed.kitchenSingleItemEnabled, true)
+  let pending!: Promise<Response>
+  await db.$transaction(async (tx) => {
+    const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+    await tx.$queryRaw`SELECT id FROM public."Store" WHERE id=${f.b.id} FOR UPDATE`
+    pending = patch(f.tenantId, f.b.id, { expectedStoreCode: f.b.code, kitchenTicketCopies: 4 })
+    let waiting = false
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const [row] = await tx.$queryRaw<{ waiting: boolean }[]>`SELECT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE ${pid} = ANY(pg_blocking_pids(a.pid))) AS waiting`
+      if (row.waiting) { waiting = true; break }
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    assert.equal(waiting, true, 'policy update must reach the locked store row')
+    await tx.store.update({ where: { id: f.b.id }, data: { businessType: 'RETAIL' } })
+  })
+  assert.equal((await pending).status, 409)
+  const after = await db.store.findUniqueOrThrow({ where: { id: f.b.id } })
+  assert.equal(after.businessType, 'RETAIL')
+  assert.equal(after.kitchenTicketCopies, 1)
+})
