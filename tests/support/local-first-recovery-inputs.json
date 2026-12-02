@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "recordType": "TEST_INPUT_EVIDENCE_ONLY",
+  "taskId": "ES-V727-LOCAL-FIRST-RECOVERY-01",
+  "baseline": "96d2ab61f17a383df82019c09746db67dcea6b14",
+  "pathsSha256": {
+    "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts": "5a76b289e8fef7b55b7d3dcb3de5effa5a2377dafbfb4eb591009c01a9e3830d",
+    "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts": "d1ce055e19189ab37acc5b7bf18ad29b5e95ac467510883e6ea3d03a3ca7ef4d",
+    "lib/v3-legacy-seven/clean-start.ts": "f364545b3893b432709ad198b50e982936a56f6328320dd05a9356583806e2e5",
+    "tests/cashier-realtime-integration.test.ts": "6a429a71fd18fa7ac325423b79c14f0c3a716081a031bd48dd6dca78d2545a66",
+    "tests/dine-in-m1-contract.test.ts": "3299641dfeeadff76912868063e6e54f038e10c561dfd1a7187179e14ac8150f",
+    "tests/es-tray-device-print-contract.test.ts": "d94f26063e2ffe4d90af76478ea99a2f60cf8ac0ce17a72b8f3f8a8e7951f000",
+    "tests/support/local-first-recovery-inputs.cjs": "192ad4ee9affacd1973dde6ff1e0ca267a7696dbd22ec3a79423efda022f88ad",
+    "tests/support/print-protected-source-baseline.cjs": "0fbc3fd6065db14061c86f8b6f59fca755bd047a1724a5bb93961ceefd28c389",
+    "tests/support/unchanged-product-baseline.test.cjs": "99b07db3d8b2dc5797323fe4963f62848b555c647783e8198d61a0a95cd6f254",
+    "tests/v3-legacy-seven-clean-start.test.ts": "67806de20f05fcee8e33c3c498531c2d200ca0ce302cecb02fefc77906c9a6b6",
+    "tests/v3-print-control-plane-service.test.ts": "9928749f1d1a7c0cc80aaba0debad42e530ccff834e9dc837449d57c2885b12a",
+    "tests/v3-reprint-recovery.test.ts": "fbc2dc638670d1d4923c3574a7bec0d2e299e04ce5cf40f39df3be9c6bc4b78d"
+  }
+}

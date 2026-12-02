@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getFkBackedOpsAdminIdentity } from '@/lib/ops-auth'
 import { prisma } from '@/lib/prisma'
-import { action as legacyAction, isTarget, parseCommand, plan as legacyPlan } from './legacy-front-grant'
-import { caseRejection, readLegacyReceipt, runLegacyDisposition, runLegacyFinalization } from './legacy-front-disposition'
+import { action as legacyAction, parseCommand, plan as legacyPlan } from './legacy-front-grant'
+import { caseRejection, readLegacyReceipt, runLegacyDisposition } from './legacy-front-disposition'
+import { hasLegacyDisposition } from '@/lib/v3-legacy-seven/clean-start'
+import { runPrintModeFinalization } from './finalization'
 import {
   parseOpsPrintModeCommand,
   parseOpsV3QueueRecoveryCommand,
@@ -230,10 +232,11 @@ export async function POST(
     const command = parseOpsPrintModeCommand(body)
     if (!command.ok) return noStoreJson({ ok: false, error: command.code }, { status: 400 })
     const finalAction = command.value.action
-    legacyRequest = isTarget(scope) && (finalAction === 'FINALIZE_V3_ACTIVE' || finalAction === 'FINALIZE_V2_ACTIVE')
+    const finalizing = finalAction === 'FINALIZE_V3_ACTIVE' || finalAction === 'FINALIZE_V2_ACTIVE'
+    legacyRequest = finalizing && await hasLegacyDisposition(prisma.operationLog, scope)
     ordinaryAfterCutover = legacyRequest && command.value.expectedStateVersion >= legacyPlan.control.stateVersion + 3
-    const result = legacyRequest && (finalAction === 'FINALIZE_V3_ACTIVE' || finalAction === 'FINALIZE_V2_ACTIVE')
-      ? await runLegacyFinalization(prisma, scope, auth.operator, command.value.expectedStateVersion, finalAction)
+    const result = finalizing
+      ? await runPrintModeFinalization(db, scope, auth.operator, command.value.expectedStateVersion, finalAction)
       : await runOpsPrintModeAction(db, {
       tenantId: auth.store.tenantId,
       storeId: auth.store.id,
@@ -242,7 +245,7 @@ export async function POST(
       expectedStateVersion: command.value.expectedStateVersion,
       action: command.value.action,
     })
-    activationCommitted = legacyRequest && result.ok && finalAction === 'FINALIZE_V3_ACTIVE'
+    activationCommitted = 'legacy' in result && result.legacy === true && result.ok && finalAction === 'FINALIZE_V3_ACTIVE'
       && command.value.expectedStateVersion === legacyPlan.control.stateVersion + 2
     const state = await readOpsPrintModeState(db, {
       tenantId: auth.store.tenantId,
@@ -252,7 +255,7 @@ export async function POST(
       ? noStoreJson({ ok: true, requestId: result.requestId, state })
       : noStoreJson({ ok: false, error: result.code, state }, { status: 409 })
   } catch (error) {
-    const code = activationCommitted ? 'CASE_ACTIVATION_COMMITTED_READBACK_REQUIRED' : legacyRequest && caseRejection(error, !ordinaryAfterCutover)
+    const code = activationCommitted ? 'CASE_ACTIVATION_COMMITTED_READBACK_REQUIRED' : caseRejection(error, legacyRequest && !ordinaryAfterCutover)
     if (code) return noStoreJson({ ok: false, error: code }, { status: code.endsWith('FORBIDDEN') ? 403 : code === 'CASE_COMMAND_INVALID' ? 400 : 409 })
     return serverFailure(error)
   }
