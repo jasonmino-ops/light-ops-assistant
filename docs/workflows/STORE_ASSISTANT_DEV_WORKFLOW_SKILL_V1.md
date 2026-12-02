@@ -31,7 +31,7 @@
 11. 任何新开发线路必须先通过 Production/Mainline Lineage Gate；“origin/main 最新”不能替代血统检查。
 12. FIELD VERIFIED 只代表真实环境验收通过，不等于 CLOSED。
 13. Production Release 前不得跳过已有 FIELD VERIFIED capability regression tests。
-14. 遵守 Founder 于 2026-12-02 批准的 [Business Continuity Protection 永久规则](../skills/e-shop-engineering/business-continuity-protection.md)：双向业态隔离、核心营业入口及完整链路保护、代表性真实商户场景回归；以及 2026-12-03 增补的 §1A INDUSTRY SCOPE 前置声明（目标商户类别、标杆门店、行业专属/公共共享、非目标保护范围、跨类别回归）。沿用现有风险分级与里程碑机制，不增加审批。
+14. 遵守 Founder 于 2026-12-02 批准的 [Business Continuity Protection 永久规则](../skills/e-shop-engineering/business-continuity-protection.md)：双向业态隔离、核心营业入口及完整链路保护、代表性真实商户场景回归；以及 2026-12-03 增补的 §1A INDUSTRY SCOPE 前置声明（目标商户类别、标杆门店、行业专属/公共共享、非目标保护范围、跨类别回归）和 §1B RELEASE IMPACT 前置声明（目标行业稳定基线、受影响类别及运行版本、是否需升级、兼容性、回归与可信回滚目标）。沿用现有风险分级与里程碑机制，不增加审批。
 
 ## 3. 标准工作流总览
 
@@ -108,7 +108,7 @@ Safe Development Base: YES / NO
 
 适用：会员系统 V1、Member-TG、离线收银、支付、AI、Dashboard 统计口径、重大 UI 风格统一。
 
-涉及餐饮/零售功能、公共收银或共享营业能力时，在 Workflow V2 §2.1 的既有最小方案 Preflight / 任务状态中写入 [INDUSTRY SCOPE](../skills/e-shop-engineering/business-continuity-protection.md#1a-industry-scope-前置声明2026-12-03-增补) 声明，并补充受影响业态、关键营业入口与完整链路、代表性分类数量/屏幕/客户端/硬件、可复用测试和真实缺口。餐饮改动验证零售不受影响，反之亦然；复用统一业态/能力判断，不按指定商户 ID 硬编码。不新建审批节点或平行检查表。
+所有新功能、优化和故障修复，在 Workflow V2 §2.1 的既有最小方案 Preflight / 任务状态中写入 [INDUSTRY SCOPE](../skills/e-shop-engineering/business-continuity-protection.md#1a-industry-scope-前置声明2026-12-03-增补) 声明；触及云端页面、API、数据库、Desktop / Runtime / Add-on 或本地协议时，同一记录再写 [RELEASE IMPACT](../skills/e-shop-engineering/business-continuity-protection.md#1b-release-impact-前置声明2026-12-03-增补)。涉及餐饮/零售功能、公共收银或共享营业能力时，还须补充受影响业态、关键营业入口与完整链路、代表性分类数量/屏幕/客户端/硬件、可复用测试和真实缺口。餐饮改动验证零售不受影响，反之亦然；复用统一业态/能力判断，不按指定商户 ID 硬编码。不新建审批节点或平行检查表。
 
 ### 4.2 Claude 审查
 

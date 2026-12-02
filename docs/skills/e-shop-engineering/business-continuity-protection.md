@@ -27,9 +27,30 @@ INDUSTRY SCOPE
 
 - **标杆门店只作开发与验收样板**：用其代表性配置和匿名化合成场景，不得把它的商户 ID、storeCode 或名称写成产品放行条件。服务、通用两类保持现有能力和兼容性，标杆填 N/A。
 - **行业专属能力**：服务端按类别准入，前端按能力挂载入口，未启用时零请求、零轮询、零运行任务；以现有 `lib/dine-in/eligibility.ts`、`lib/tablet/*` 准入和 `useTabletSummary` 暂停逻辑为样板。复用现有类别判断（`lib/product-unit.ts` `isMultiUnitBusinessType`、堂食 eligibility）；在 `lib/business-type.ts` 获批实施前，不另造新的分散字面量判断。
-- **公共共享能力**：目标类别写 COMMON；对所有适用类别保持行为一致，触及共享外壳时按 §5 选跨类别回归。
+- **公共共享能力**：目标类别写 COMMON；对所有适用类别保持行为一致，触及共享外壳时按 §5 选跨类别回归。**COMMON（公共核心及多类别共享能力）不等于 GENERAL 商户类别**；GENERAL 是合法的商户类别，不是"未分类"。
+- **基础形态与能力开放分两层**：`Store.businessType` 决定行业基础产品形态；具体能力是否开放，仍叠加已有的行业适用性判断、能力开关、套餐、配置和权限。行业扩展挂在公共核心之上，不复制公共核心；隔离覆盖页面、功能模块、后端约束、运行任务和工程边界。
 - **跨类别回归按风险比例选择**：沿用 L1/L2/L3、UI Fast Path 和里程碑 FIELD；低风险任务不要求全量测试或双门店 FIELD。声明本身不是 Gate，不改变任务等级。
-- **类别是门店核心业务配置**（Founder 2026-12-03）：在创建/首次开通时确定，之后只由运营后台有权限的管理员经预检、二次确认和审计变更，并由后端强制。开发任务不得新增或恢复商户端类别修改入口，不得把类别变更做成普通经营设置。现状差距与方案见 `docs/audits/ES-INDUSTRY-RISK-001 Business Type Switch Risk Register.md`。
+- **类别是门店核心业务配置**（Founder 2026-12-03 最终决策）：由运营后台统一管理。现有商户锁定当前值，不重新选择、不批量迁移；新门店在运营创建或审批开通时选择。商户端不显示、不能修改类别，由后端强制；产品内部可读取可信类别做业务分流。运营变更须强身份校验、业务预检、二次确认、并发保护和审计；营业中、存在未完成堂食、待处理平板订单、受影响离线交易，或安全状态无法可靠确认（UNKNOWN）时禁止变更。类别变更与软件升级分开管理，不改写历史经营数据。开发任务不得新增或恢复商户端类别入口。现状差距与方案见 `docs/audits/ES-INDUSTRY-RISK-001 Business Type Switch Risk Register.md`。
+
+## 1B. RELEASE IMPACT 前置声明（2026-12-03 增补）
+
+批准来源同 §1A。保持统一代码主线、统一产品架构和统一云端 Production；不同类别、不同门店可在受支持的兼容范围内运行不同 Desktop 稳定版本，不因无关行业的新功能强制升级已稳定营业的商户。同一 Release 可被多个类别复用，不建行业长期分支或独立版本体系。
+
+触及云端页面、API、数据库、Desktop / Runtime / Add-on 或本地协议的任务，在同一 Preflight 里写：
+
+```text
+RELEASE IMPACT
+目标行业稳定基线 = 当前 Production SHA；标杆门店 Desktop / Runtime / Add-on / Installer 版本及其 FIELD 状态（未知写 UNKNOWN）
+受影响类别及现有运行版本 = 每个类别 + 已知运行版本 / UNKNOWN
+是否需要升级 = 不需要 / Desktop / Runtime / Add-on（写明原因）
+兼容性 = 云端页面、API、数据库、本地协议对受支持旧客户端是否向后兼容
+回归与回滚 = 按 §5 选取的回归；可信回滚目标（Production deployment / 安装包）
+```
+
+- Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts:106`），所以**云端 Web 发布会同时到达所有类别、所有 Desktop 版本**；不能依赖固定 Desktop 版本来隔离 Web 改动，必须依赖 §1A 的类别分流和跨类别回归。
+- 公共核心和数据库变更优先保持对受支持客户端的向后兼容。
+- 每个 Release 对各类别的验证状态和适用范围，记在现有 Release / Acceptance 证据中（例如注明"FOOD 已验证 / RETAIL 已回归 / SERVICE、GENERAL 不适用"），不另建版本平台。当前各类别稳定基线汇总见 `docs/architecture/ES-INDUSTRY-RELEASE-BASELINE-001 Industry Stable Baseline Register.md`。
+- 只描述云端无关、纯文档或纯文案的 L1 任务写 N/A 即可。声明不是 Gate，不改变 L1/L2/L3、Release Lineage 或 FIELD 规则。
 
 ## 2. 核心营业操作保护
 
