@@ -1,0 +1,38 @@
+{
+  "releaseId": "ES-CASHIER-REGRESSION-01",
+  "taskId": "ES-CASHIER-REGRESSION-01",
+  "candidate": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "tree": "df33f1d38ff44a55d11bc741d9683fcec5db0771",
+  "sourceMainSha": "8d4f0459e8964d2457ad9f6a4a413518b16f6a45",
+  "product": "dc68a052b71718344dc2f335560dfdefd9a299b8",
+  "productTree": "803c9d373dcfcc1ba9af2f841f640e57caba03b1",
+  "base": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "sourceBase": "bcc9663154a12afc2f4886f199528fbf3d516762",
+  "sourceBaseTree": "017e1d8ee82d1b9146729a39d57f8c81385a91fd",
+  "previousControl": "afb6de640441bcdb14245ef9f6a598cc418022fc",
+  "productRef": "refs/heads/codex/es-cashier-regression-01-production-candidate",
+  "authorizationWindowStart": "2026-12-02T12:46:51Z",
+  "deadlineExclusive": "2026-12-02T15:46:51Z",
+  "signatureLifetimeSeconds": 4500,
+  "timestampMeaning": "EXECUTOR_RESTRICTED_WINDOW_NOT_PERSONAL_FOUNDER_TIMESTAMP",
+  "evidenceBundleSha256": "9da194d7489cc9a2b6a0864c527cf54570e84a6802ba631b746d9a1258a2b9a1",
+  "evidenceHashes": {
+    "product-core-summary.json": "f921e720ac7ed2778c240e636383b344ac1725fc788e3d2f7c914cc05a3a3ed8",
+    "product-core-raw.log": "0334f74ccddcee561ddd93ad460f93dd031a91ae42bbb25e1822ef851d093857",
+    "cashier14.log": "4792d4f52735a09a658c5babd799abb69836e8f2f2abdefab726a576b89567a8",
+    "build.log": "0cc0dc7aabde9d065d47b1049f7377d38e9bdaabc83bd0c16cfd07e41c2ad456",
+    "tablet18-result.json": "d9e69add56cd30326b212ae71f7db97f58980f305bdbce039a5b98808a6e710a",
+    "tablet18.log": "6d8c18fea6f1af227a923c9b30779b1e39debd4249bdbad2ceaac68f7660acdb",
+    "source-print.json": "bfad1c182a49524e376ae59d5f674dd0477905fb1307867f50b7de60701036d9"
+  },
+  "governanceOverlay": [
+    "scripts/governance/es-cashier-regression-01-successor.cjs",
+    "scripts/governance/es-cashier-regression-01-release-successor.cjs",
+    "scripts/governance/es-cashier-regression-01-release-successor.test.cjs",
+    "docs/freezes/ES-CASHIER-REGRESSION-01-RELEASE-SUCCESSOR.json",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-founder-source.md",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-successor-review.json",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-successor-review.md"
+  ],
+  "sourcePayloadManifestSha256": "603b6020b6f620ff472fd5b37b44a39a7e0a647174c13c754275f3572ea7a709"
+}

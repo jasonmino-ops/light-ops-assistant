@@ -24,7 +24,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://fixture@127.0.0.1:9/unused
         run: npm ci
-      - name: Verify exact tablet normal release, actual main CORE110 and retained raw evidence
+      - name: Verify exact cashier regression normal release and actual main CORE110
         id: pos
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,9 +34,9 @@ jobs:
             "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
             *) echo 'Unexpected checkout origin'; exit 1 ;;
           esac
-          git show origin/main:docs/releases/evidence/ES-TABLET-ORDER-01/validation-evidence.json > "$RUNNER_TEMP/tablet-validation.json"
-          NORMAL_EVIDENCE_BUNDLE="$RUNNER_TEMP/tablet-validation.json" node --test .github/release-validator/tablet-order-normal.test.mjs
-          node .github/release-validator/tablet-order-normal.mjs preflight
+          git show origin/main:docs/releases/evidence/ES-CASHIER-REGRESSION-01/validation-evidence.json > "$RUNNER_TEMP/cashier-validation.json"
+          NORMAL_EVIDENCE_BUNDLE="$RUNNER_TEMP/cashier-validation.json" node --test .github/release-validator/cashier-regression-normal.test.mjs
+          node .github/release-validator/cashier-regression-normal.mjs preflight
       - name: Publish once and verify the original App response ID
         env:
           ADMISSION_MAIN: ${{ steps.pos.outputs.main }}
@@ -44,11 +44,11 @@ jobs:
           ADMISSION_CORE_SHA256: ${{ steps.pos.outputs.core_digest }}
           GH_TOKEN: ${{ github.token }}
           ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
-        run: node .github/release-validator/tablet-order-normal.mjs publish
+        run: node .github/release-validator/cashier-regression-normal.mjs publish
       - name: Retain actual-main CORE evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tablet-actual-main-core
-          path: ${{ runner.temp }}/tablet-actual-main-core-*
+          name: cashier-actual-main-core
+          path: ${{ runner.temp }}/cashier-actual-main-core-*
           if-no-files-found: warn
