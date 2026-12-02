@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "INTEGRATION",
-  "expectedCount": 31,
+  "expectedCount": 32,
   "tests": [
     {
       "file": "tests/native-inventory-control.test.ts",
@@ -219,6 +219,13 @@
       "reason": "Real Chromium/html2canvas synthetic historical receipt completeness and truthful operator print labels, no database or printer access.",
       "dependencyType": "LOCAL_UI_BROWSER",
       "evidence": "tests/print-reprint-incident.test.ts"
+    },
+    {
+      "file": "tests/fnb-dining-interaction.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Uses an isolated local Chromium instance to exercise dining bill and print recovery interactions with synthetic data.",
+      "dependencyType": "LOCAL_RUNTIME_BROWSER",
+      "evidence": "tests/fnb-dining-interaction.test.ts:1"
     }
   ]
 }
