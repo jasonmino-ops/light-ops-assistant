@@ -1,24 +1,25 @@
 {
   "verdict": "PASS",
   "scope": "EXACT_CONTROL_BYTES_READONLY_REVIEW; PREPARATION_ONLY",
-  "reviewer": "Codex implementation-independent review subagent /root/early_window_exact_review",
+  "reviewer": "core_env_controller_independent",
   "releaseId": "ES-TABLET-ORDER-01",
   "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
-  "sourceMainSha": "b404bc400141ed0c98ac13021cfbed7be6f23889",
+  "sourceMainSha": "d8c20c6bb548668f1f977187a3d7f1d10ccc3b35",
   "baseProductionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
-  "releaseSha": "d748d086a5a0245ee600516cc57b4abf453f5fc3",
-  "releaseTree": "85a6dbbcefa53413243d70b0066248b30f55a32c",
+  "releaseSha": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "releaseTree": "d061e5863ef2b5eef73ae27ca508f239146a7749",
   "fieldVerified": false,
-  "manifestSha256": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
+  "manifestSha256": "4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca",
   "controllerSha256": {
-    ".github/release-validator/tablet-order-normal.json": "f65527f9a061f3838cbd9a0ac022c22551f2b7443719be0c272083baa32ecd63",
-    ".github/release-validator/tablet-order-normal.mjs": "1e77d32b58abebb3bf68925d8bc3bdbbd15e7f73706a4d6960e78844e3102458",
-    ".github/release-validator/tablet-order-normal.test.mjs": "2a6f6995bfcb238b53cf004af8aa8e7ce90dbd8637ec8bb457299359a6cf68b4",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/release-validator/tablet-order-normal.json": "4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca",
+    ".github/release-validator/tablet-order-normal.mjs": "c47a3dece40befcae835f125ba1c457bfac21e066f0e01e08b8176f0197b5099",
+    ".github/release-validator/tablet-order-normal.test.mjs": "086b726e3f46b646754fecdd381b2b76f0d19c97410bc8efdf5c2e5c09c9ac52",
     ".github/workflows/selective-release-validator.yml": "6d22c06196c9274c78c138e69938a629f902ffe4affe2972cbe5596d3e4ed4cb"
   },
   "readOnly": true,
   "freshContext": true,
   "notFounderOrAppSigner": true,
-  "evidence": "Independent Git blob and parent recomputation: exact C four regular mode paths and manifest digest. Old and new controller program bytes are identical after replacing only the literal manifest hash. Workflow, tests, protection, and frozen reader bytes match. Manifest changes only the time window, N/R/tree, and dependent evidence and trusted digests. All 89 evidence hashes were recomputed, N raw CORE is 110/110, and 31 Integration records differ only in authorized expiry. Old-to-new N and R differ only in two timestamp-related governance files. Runtime, schema, SQL and release safety boundaries remain unchanged. No execution authority, network mutation or actual environment check implied.",
-  "evidenceSha256": "0d4d54f96b88e891a0664a8e501b604ba9185fba14b49ff2bee9174d7ac1842d"
+  "evidence": "Fresh-context read-only exact controller review PASS. Recomputed four changed Git blobs and the untouched protected workflow in afb6de640441bcdb14245ef9f6a598cc418022fc. Parent 3fab3a0ae263ec71da924f031525c53af0510142 and tree f16839b5be504eff03d23948bdcc8f926627c677 matched. Manifest SHA-256 4e45b60a711d38c60ac6151829b72004b51b13f37f58bbb6a5fc160cdce008ca, combined controller digest 84c9740888676e84b9901d4dc35f60ce0dbac6beace499e77e327cef0ab07112, raw validation evidence c5f7da50b157259b555b680774d4bffec4f7f5d7ae269c50a9dc902d60bdc675. Offline candidateShape, verifySource, verifyEvidence and verifyActualCoreSummary exited 0. Exact S raw b48df92be7a29918cec172816e85de44b65301b9eb807fb173bc3fca6805298d proves all 110, including the six earlier failures, passed. Reviewed Git-only isolation, Phnom Penh TZ, exact previous failed/skipped attempt and GET-only old status readback and fail-closed App scope, no duplicate POST, exact original ID, exact new cloud and actual main gates. No blocking findings, nonblocking findings or boundary violations in controller scope. Actual G, cloud, App and formal review separately required.",
+  "evidenceSha256": "be0a05945f4ee8f24f9a806634a8533c60a91a4923fa2a8815bfd13a0c093231"
 }

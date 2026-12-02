@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "sourceMainSha": "67434ac414e7bd6ee275dad692a0ff81e42018c3",
+  "productionSha": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "fieldVerified": false,
+  "codeSha256": {
+    "scripts/governance/es-tablet-order-01-final-release-successor.cjs": "bcd195897c02e6815152ecaed4dfa1b5385f5582bffecf07f9c8b3924440f6db",
+    "scripts/governance/es-tablet-order-01-core-env-successor.cjs": "78e2f6fa3d2ac4ee8fce3a382f24adc4859af9322f39ea3d05945064dbe1b6b4"
+  },
+  "scope": "Exact pair of frozen readers, lineages and historical no-issue evidence. Syntax, draft rejection and expiry/revocation verified. Full exact graph replay is separate.",
+  "reviewer": "core_env_reader_review"
+}

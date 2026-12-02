@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-CORE-ENV",
+  "status": "EXACT_RELEASE_TEST_INPUT_SUCCESSOR_FIELD_PENDING",
+  "baseMain": "67434ac414e7bd6ee275dad692a0ff81e42018c3",
+  "baseTree": "24fc882b31c14474c0174d97a83fb31333ab06e6",
+  "production": "5e0597b4f776b1c7c34661ab316e5b58252ab312",
+  "productCandidateSha": "ed4b92306785ec07801f86a3f9824c654855e93b",
+  "approvedPathsSha256": {
+    "docs/releases/evidence/ES-TABLET-ORDER-01/core-env-successor-authorization.md": "5de87cc83f1f70dd817a33e94277f002f0140e84fd268f2607aefa7a10ad7dca",
+    "docs/releases/evidence/ES-TABLET-ORDER-01/core-env-successor-review.json": "4eebfda4bd3b99d8c0a3afae24d7ed3a935997d9843eb8107540d866d80d9175",
+    "scripts/governance/es-tablet-order-01-core-env-successor.cjs": "78e2f6fa3d2ac4ee8fce3a382f24adc4859af9322f39ea3d05945064dbe1b6b4",
+    "scripts/governance/es-tablet-order-01-final-release-successor.cjs": "bcd195897c02e6815152ecaed4dfa1b5385f5582bffecf07f9c8b3924440f6db"
+  },
+  "beforeFrozenSha256": {
+    "scripts/governance/es-tablet-order-01-final-release-successor.cjs": "96575183698037dcd5f60234ee58e46bbcc1d0513718f598702e551575994512"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-TABLET-ORDER-01/core-env-successor-authorization.md",
+    "approvedAt": "2026-12-01T18:20:00Z",
+    "validUntil": "2026-12-01T21:20:00Z",
+    "revokedAt": null
+  },
+  "review": {
+    "path": "docs/releases/evidence/ES-TABLET-ORDER-01/core-env-successor-review.json",
+    "verdict": "PASS",
+    "readOnly": true,
+    "freshContext": true
+  },
+  "migrationCount": 1,
+  "fieldVerified": false,
+  "releaseAuthority": false,
+  "failedAttempt": {
+    "previousManifestSha256": "fb672f79b11706ac9dbfb120c5e2432f76af1132fcef7992598755ef58d9615a",
+    "previousMain": "67434ac414e7bd6ee275dad692a0ff81e42018c3",
+    "previousMainTree": "24fc882b31c14474c0174d97a83fb31333ab06e6",
+    "previousController": "3fab3a0ae263ec71da924f031525c53af0510142",
+    "previousCandidate": "d748d086a5a0245ee600516cc57b4abf453f5fc3",
+    "previousJobId": 46716626297,
+    "protectedCoreRawSha256": "d14bb1deda231c8da3c3a648860bce53e10a8c23122b3a4fecd40ecf956008f8",
+    "appPostCount": 0
+  }
+}

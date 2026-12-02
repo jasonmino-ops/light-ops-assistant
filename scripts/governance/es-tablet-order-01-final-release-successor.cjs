@@ -15,6 +15,7 @@ const DISPATCH=" if(existsSync(resolve(root,'"+RECORD+"')))return require('./es-
 const hash=b=>createHash('sha256').update(b).digest('hex'),same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort()),split=b=>b.toString().split('\0').filter(Boolean)
 function validAuthority(a,at){return !!a&&same(Object.keys(a),['approvedBy','status','receipt','approvedAt','validUntil','revokedAt'])&&a.approvedBy==='Founder'&&a.status==='APPROVED'&&a.receipt===AUTH&&a.revokedAt===null&&Number.isFinite(Date.parse(a.approvedAt))&&Date.parse(a.approvedAt)<=at&&at<Date.parse(a.validUntil)}
 function readFinalReleaseSuccessor(root){
+ if(existsSync(resolve(root,'docs/freezes/ES-TABLET-ORDER-01-CORE-ENV-SUCCESSOR.json')))return require('./es-tablet-order-01-core-env-successor.cjs').readCoreEnvSuccessor(root)
  try{
   assert.equal(resolve(root,SELF),__filename)
   assert(!Object.keys(process.env).some(k=>/^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|NAMESPACE|GRAFT_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|CONFIG(?:_|$)|REPLACE_REF_BASE|SHALLOW_FILE)/.test(k)))

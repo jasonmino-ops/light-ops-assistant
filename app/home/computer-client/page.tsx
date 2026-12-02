@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
 import { useWorkMode } from '@/app/components/WorkModeProvider'
 import { useManagementReturnHref } from '@/app/components/useManagementReturnHref'
+import TabletDeviceManager from '@/app/desktop/tablet/TabletDeviceManager'
 
 type PendingRequest = {
   requestId: string
@@ -32,6 +33,7 @@ type ActivationStore = {
   id: string
   name: string
   code: string
+  currencyCode: string
 }
 
 type IssuedActivationPin = {
@@ -79,6 +81,7 @@ export default function ComputerClientPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [activationStore, setActivationStore] = useState<ActivationStore | null>(null)
+  const [tabletStore, setTabletStore] = useState<string | null>(null)
   const [activationStoreLoading, setActivationStoreLoading] = useState(true)
   const [activationError, setActivationError] = useState('')
   const [activationIssuing, setActivationIssuing] = useState(false)
@@ -146,6 +149,27 @@ export default function ComputerClientPage() {
 
     return () => { active = false }
   }, [effectiveRole, storeCode, t])
+
+  useEffect(() => {
+    if (effectiveRole !== 'OWNER' || !storeCode || activationStore?.code !== storeCode || activationStore.currencyCode !== 'USD') {
+      setTabletStore(null)
+      return
+    }
+    const controller = new AbortController()
+    setTabletStore(null)
+    void fetch(`/api/dine-in/eligibility?storeCode=${encodeURIComponent(storeCode)}`, {
+      cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return
+      const data = await response.json()
+      if (!controller.signal.aborted && data.role === 'OWNER' && data.operatorSource === 'ACCOUNT' &&
+          data.store?.code === storeCode && data.store?.currencyCode === 'USD' && data.recoveryAvailable === true &&
+          Array.isArray(data.reasons) && !data.reasons.includes('BUSINESS_TYPE_NOT_FOOD')) {
+        setTabletStore(storeCode)
+      }
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [activationStore, effectiveRole, storeCode])
 
   async function generateActivationPin() {
     if (!activationStore || activationIssuing) return
@@ -411,6 +435,8 @@ export default function ComputerClientPage() {
             </button>
           )}
         </section>
+
+        {storeCode && tabletStore === storeCode && <TabletDeviceManager key={storeCode} storeCode={storeCode} surface="management" />}
 
         <section style={s.pendingSection} aria-labelledby="terminals-title">
           <div style={s.sectionHeading}>

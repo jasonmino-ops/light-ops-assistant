@@ -10,8 +10,22 @@ export type StaffIntent = {
     kind: 'ACCEPT' | 'REJECT' | 'SESSION_FENCE' | 'ACCEPTANCE_FENCE' | 'DEVICE_ACTION';
     phase: 'SEND_STARTED' | 'UNKNOWN' | 'DONE' | 'NOT_COMMITTED';
     result?: unknown;
+    receiptReviewedAt?: string;
     createdAt: string;
 };
+type SessionFenceReceipt = {
+    oldSessionId: string;
+    oldSeq?: string;
+    resolutionKey: string;
+    outcome?: string;
+    savedRequests?: { id: string; key: string; state: string; tableName?: string; quote?: { total?: string } }[];
+};
+export function sessionFenceReceipt(intent: StaffIntent): SessionFenceReceipt | null {
+    if (intent.kind !== 'SESSION_FENCE' || intent.phase !== 'DONE') return null;
+    const receipt = (intent.result as { data?: SessionFenceReceipt } | undefined)?.data;
+    return receipt && typeof receipt.oldSessionId === 'string' && receipt.oldSessionId === intent.body.oldSessionId &&
+        receipt.resolutionKey === intent.body.resolutionKey ? receipt : null;
+}
 export type StaffEnvelope<T> = {
     protocol: 1;
     outcome: string;
@@ -20,14 +34,27 @@ export type StaffEnvelope<T> = {
 let opening: Promise<IDBDatabase> | undefined;
 function db() { return opening ??= new Promise((resolve, reject) => { const q = indexedDB.open('eshop-tablet-staff-v1', 1); q.onupgradeneeded = () => q.result.createObjectStore('intent', { keyPath: 'id' }); q.onsuccess = () => resolve(q.result); q.onerror = () => reject(Error('员工恢复记录不可用；请勿再次提交')); }); }
 export async function intents(scope: string): Promise<StaffIntent[]> { const d = await db(); return new Promise((resolve, reject) => { const q = d.transaction('intent', 'readonly').objectStore('intent').getAll(); q.onsuccess = () => resolve((q.result as StaffIntent[]).filter(x => x.scope === scope).sort((a, b) => a.createdAt.localeCompare(b.createdAt))); q.onerror = () => reject(Error('恢复记录读取失败')); }); }
-export async function persistIntent(value: StaffIntent) { const d = await db(); await new Promise<void>((resolve, reject) => { const tx = d.transaction('intent', 'readwrite', { durability: 'strict' }); if (tx.durability !== 'strict') {
-    tx.abort();
-    reject(Error('需要支持严格持久化的浏览器'));
-    return;
-} ; tx.objectStore('intent').put(value); tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(Error('恢复记录未保存；禁止发起操作')); }); const all = await intents(value.scope); if (!all.some(x => x.id === value.id && canonical(x) === canonical(value)))
-    throw Error('恢复记录校验失败'); }
-export async function staffRequest<T>(scope: string, path: string, csrf?: string, body?: unknown, method = 'POST', signal?: AbortSignal): Promise<StaffEnvelope<T>> {
-    const headers = { ...posDeviceHeaders(scope), ...(body === undefined ? {} : { 'content-type': 'application/json', 'x-tablet-csrf': csrf ?? '' }) }, controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
+export const STAFF_INTENTS_CHANGED = 'tablet-staff-intents-changed';
+export async function persistIntent(value: StaffIntent) {
+    const d = await db();
+    await new Promise<void>((resolve, reject) => {
+        const tx = d.transaction('intent', 'readwrite', { durability: 'strict' });
+        if (tx.durability !== 'strict') {
+            tx.abort();
+            reject(Error('需要支持严格持久化的浏览器'));
+            return;
+        }
+        tx.objectStore('intent').put(value);
+        tx.oncomplete = () => resolve();
+        tx.onabort = tx.onerror = () => reject(Error('恢复记录未保存；禁止发起操作'));
+    });
+    const all = await intents(value.scope);
+    if (!all.some(x => x.id === value.id && canonical(x) === canonical(value))) throw Error('恢复记录校验失败');
+    window.dispatchEvent(new CustomEvent(STAFF_INTENTS_CHANGED, { detail: value.scope }));
+}
+export type StaffTransport = 'operator' | 'account';
+export async function staffRequest<T>(scope: string, path: string, csrf?: string, body?: unknown, method = 'POST', signal?: AbortSignal, transport: StaffTransport = 'operator'): Promise<StaffEnvelope<T>> {
+    const headers = { ...(transport === 'account' ? {} : posDeviceHeaders(scope)), ...(body === undefined ? {} : { 'content-type': 'application/json', 'x-tablet-csrf': csrf ?? '' }) }, controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
     const abort = () => controller.abort();
     if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
     try {
@@ -47,7 +74,7 @@ export async function withStaffLock<T>(scope: string, fn: () => Promise<T>) { if
     throw Error('需要支持 Web Locks 的浏览器'); return navigator.locks.request(`tablet-staff:${scope}`, { mode: 'exclusive', ifAvailable: true }, lock => { if (!lock)
     throw Error('另一窗口正在处理平板请求'); return fn(); }); }
 export function newIntent(scope: string, target: string, path: string, kind: StaffIntent['kind'], body: Record<string, unknown>): StaffIntent { return { id: crypto.randomUUID(), scope, target, path, kind, body, phase: 'SEND_STARTED', createdAt: new Date().toISOString() }; }
-export async function sendIntent(intent: StaffIntent, csrf: string, manualFenceReplay = false) {
+export async function sendIntent(intent: StaffIntent, csrf: string, manualFenceReplay = false, transport: StaffTransport = 'operator') {
     if (manualFenceReplay) {
         if (!['SESSION_FENCE', 'ACCEPTANCE_FENCE'].includes(intent.kind) || !['SEND_STARTED', 'UNKNOWN'].includes(intent.phase))
             throw Error('不允许重发此操作');
@@ -64,7 +91,7 @@ export async function sendIntent(intent: StaffIntent, csrf: string, manualFenceR
         await persistIntent(intent);
     }
     try {
-        const r = await staffRequest<Record<string, unknown>>(intent.scope, intent.path, csrf, intent.body);
+        const r = await staffRequest<Record<string, unknown>>(intent.scope, intent.path, csrf, intent.body, 'POST', undefined, transport);
         const accepted = intent.kind === 'ACCEPT' && r.outcome === 'ACCEPTED' && r.data.attemptId === intent.body.attemptId && (r.data.receipt as {
             payloadHash?: string;
             mealId?: string;
