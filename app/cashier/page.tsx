@@ -93,6 +93,7 @@ import { formatMoney, isKhqrSupportedCurrency } from '@/lib/currency'
 import CashTenderPanel, { cashHelperQuote, type CashInputCurrency } from '@/app/components/CashTenderPanel'
 import { browserPosCustomerDisplayPath } from '@/lib/browser-pos-customer-display'
 import { isDesktopCashierPathname } from '@/lib/cashier-environment'
+import TabletPendingReminder from '@/app/desktop/pos/TabletPendingReminder'
 import { diningText } from '@/lib/dine-in/i18n'
 import { dispatchCashierCartTotalChanged } from '@/lib/customer-display-cart-event'
 import {
@@ -1088,7 +1089,9 @@ const s: Record<string, CSSProperties> = {
   desktopRoot: { height: '100dvh', maxHeight: '100dvh' },
 
   // ── Left sidebar ──────────────────────────────────────────────────────────
-  sidebar:     { width: 200, flexShrink: 0, height: '100vh', display: 'flex', flexDirection: 'column', background: SIDEBAR_BG, overflowY: 'auto' },
+  sidebar:     { width: 200, flexShrink: 0, height: '100%', display: 'flex', flexDirection: 'column', background: SIDEBAR_BG, overflow: 'hidden' },
+  sideScroll:  { flex: 1, minHeight: 0, overflowY: 'auto' },
+  sideShift:   { flexShrink: 0, padding: '7px 9px 9px', borderTop: '1px solid rgba(255,255,255,.08)' },
   sideHead:    { padding: '12px 12px 8px', borderBottom: '1px solid rgba(255,255,255,.08)' },
   sideTitle:   { fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 1, lineHeight: 1.2 },
   sideStore:   { fontSize: 10, color: '#94a3b8', marginTop: 1, lineHeight: 1.3 },
@@ -1442,6 +1445,9 @@ export default function CashierPage() {
   const workMode = useWorkMode()
   const [storeCode,     setStoreCode]     = useState<string | null>(null)
   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
+  const [tabletStore, setTabletStore] = useState<string | null>(null)
+  const [tabletEligibleStore, setTabletEligibleStore] = useState<string | null>(null)
+  const [desktopOperatorRevision, setDesktopOperatorRevision] = useState(0)
   const [currencyCode,  setCurrencyCode]  = useState('USD')
   const [storeId,       setStoreId]       = useState('')
   const [noCodeError,   setNoCodeError]   = useState(false)
@@ -2139,6 +2145,22 @@ export default function CashierPage() {
     })
   }, [storeCode])
 
+  useEffect(() => {
+    if (!isDesktopPos) return
+    const onSelection = () => {
+      setTabletStore(null)
+      setTabletEligibleStore(null)
+      setDesktopOperatorRevision(revision => revision + 1)
+    }
+    const onFocus = () => setDesktopOperatorRevision(revision => revision + 1)
+    window.addEventListener('desktop-operator-selection-changed', onSelection)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('desktop-operator-selection-changed', onSelection)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [isDesktopPos])
+
   // ES-DINE-IN-01: one read-only question for the entry button. It grants
   // nothing; every dine-in endpoint runs its own gate. The button is shown when
   // new dine-in business is allowed, or when this store still has an open bill.
@@ -2155,8 +2177,16 @@ export default function CashierPage() {
       .then(async (response) => {
         const data = await response.json().catch(() => null) as {
           eligible?: boolean; hasActiveMeals?: boolean | null; recoveryAvailable?: boolean
+          reasons?: string[]; store?: { code: string; currencyCode: string }
         } | null
         if (!active) return
+        if (response.ok && data?.store?.code === storeCode && Array.isArray(data.reasons)) {
+          setTabletEligibleStore(data.eligible === true ? storeCode : null)
+          setTabletStore(data.recoveryAvailable && data.store.currencyCode === 'USD' && !data.reasons.includes('BUSINESS_TYPE_NOT_FOOD') ? storeCode : null)
+        } else if (response.status === 401 || response.status === 403) {
+          setTabletStore(null)
+          setTabletEligibleStore(null)
+        }
         if (!response.ok || !data) {
           setDineInEntry(null)
         } else if (data.eligible === true) {
@@ -2169,7 +2199,7 @@ export default function CashierPage() {
       })
       .catch(() => { if (active) setDineInEntry(null) })
     return () => { active = false }
-  }, [isDesktopPos, isOnline, storeCode])
+  }, [isDesktopPos, isOnline, storeCode, cashierAuthorized, desktopOperatorRevision])
 
   const pullCashierBoth = useCallback(async () => {
     const [ordersOk, pendingOk] = await Promise.all([
@@ -4290,6 +4320,17 @@ export default function CashierPage() {
     router.push('/desktop/inventory?' + new URLSearchParams({ storeCode, lang }))
   }
 
+  function openTabletOrders() {
+    if (!storeCode) return
+    if (cart.length > 0 || submitting || checkoutStep !== 'SELECT_ITEMS' ||
+        saleResult || h5Order || h5ActionInFlight.current) {
+      showToast(diningText(lang).entryLeaveBlocked)
+      return
+    }
+    const params = new URLSearchParams({ from: 'desktop', storeCode, tablet: 'pending' })
+    router.push(`/desktop/dine-in?${params}`)
+  }
+
   function handleOpenManagement() {
     const desktopContext = isDesktopPos || (typeof window !== 'undefined' && window.location.pathname === '/desktop/pos')
     if (cart.length > 0) {
@@ -4880,6 +4921,7 @@ export default function CashierPage() {
 
         {/* LEFT SIDEBAR */}
         <div style={s.sidebar}>
+          <div style={s.sideScroll}>
           <div style={s.sideHead}>
             <div style={s.sideTitle}>🏪 {d.sideTitle}</div>
             <div style={s.sideStore}>{storeName || d.storeLoading}</div>
@@ -5088,17 +5130,6 @@ export default function CashierPage() {
                     <span style={{ ...s.sideSectionTitle, color: '#86efac' }}>{lang === 'en' ? 'Business tools' : lang === 'km' ? 'ឧបករណ៍អាជីវកម្ម' : '营业工具'}</span>
                     <span style={s.holdCount}>{lang === 'en' ? 'More' : lang === 'km' ? 'បន្ថែម' : '更多'}</span>
                   </summary>
-                  <div style={s.sideSectionBody}>
-                    <div style={s.shiftCard}>
-                      <div style={s.shiftStart}>{d.shiftStart(shiftStartIso ? fmtTime(shiftStartIso) : '--:--')}</div>
-                      <button type="button" style={s.sidePrimaryBtn} onClick={handleOpenShiftReport}>
-                        {d.shiftReportBtn}
-                      </button>
-                      <button type="button" style={s.sideMutedBtn} onClick={handleOpenDayCloseReport}>
-                        {d.dayCloseBtn}
-                      </button>
-                    </div>
-                  </div>
                 {khqrSupported && (
                   <>
                     <div style={s.sideDivider} />
@@ -5187,6 +5218,22 @@ export default function CashierPage() {
               </>
             )}
           </div>
+          </div>
+          {isDesktopPos && (
+            <div style={s.sideShift}>
+              <div style={s.shiftCard}>
+                <div style={s.shiftStart}>{d.shiftStart(shiftStartIso ? fmtTime(shiftStartIso) : '--:--')}</div>
+                <div style={s.sideSectionBody}>
+                  <button type="button" style={s.sidePrimaryBtn} onClick={handleOpenShiftReport}>
+                    {d.shiftReportBtn}
+                  </button>
+                  <button type="button" style={s.sideMutedBtn} onClick={handleOpenDayCloseReport}>
+                    {d.dayCloseBtn}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* MIDDLE: product grid */}
@@ -5217,6 +5264,9 @@ export default function CashierPage() {
               <button type="button" style={s.topbarActionBtn} onClick={handleCompactModeToggle}>
                 {compactMode ? d.compactModeBig : d.compactModeCompact}
               </button>
+            )}
+            {isDesktopPos && cashierAuthorized && storeCode && tabletStore === storeCode && (
+              <TabletPendingReminder key={storeCode} storeCode={storeCode} lang={lang} newBusinessEligible={tabletEligibleStore === storeCode} onOpen={openTabletOrders} />
             )}
           </div>
           <div style={{ ...s.grid, ...(isDesktopPos ? (compactMode ? s.desktopGridCompact : s.desktopGrid) : {}) }}>

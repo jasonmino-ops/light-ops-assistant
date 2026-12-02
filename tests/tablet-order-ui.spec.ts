@@ -9,7 +9,7 @@ import { canonical, submissionBody } from '../lib/tablet/contracts';
 const origin = 'http://127.0.0.1:55472';
 let js = '', css = '';
 test.use({ baseURL: origin, extraHTTPHeaders: {}, viewport: { width: 1280, height: 800 } });
-test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode');if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Panel effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>)}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST"/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices storeCode={scope} tables={[]}/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
+test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode');if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();const draw=(open)=>root.render(<Panel open={open} onActivity={({count,hasUnresolved,enabled})=>{window.tabletActivity={count,unresolved:hasUnresolved};window.tabletEnabled=enabled;}} effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>);window.tabletSetOpen=draw;draw(true);}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST" onOpen={()=>window.tabletOpened=true}/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices key={scope} storeCode={scope} surface="management"/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
 async function harness(page: Page, api?: (r: Route) => Promise<void>) { await page.route('**/*', async (r) => { const u = new URL(r.request().url()); if (u.origin !== origin)
     return r.abort(); if (u.pathname === '/harness.js')
     return r.fulfill({ contentType: 'text/javascript', body: js }); if (u.pathname === '/harness.css')
@@ -94,12 +94,14 @@ test('reminder preserves last count when manual refresh fails', async ({ page })
     await harness(page, async (r) => { if (fail)
         return r.abort('failed'); return r.fulfill({ json: { protocol: 1, outcome: 'OK', data: { pendingCount: 3, overdueCount: 1, noticeUnsentCount: 1, noticeAttentionCount: 0, revision: 'three', configured: true, csrfToken: 'test', serverNow: new Date().toISOString(), oldestReceivedAt: null } } }); });
     await page.goto('/?mode=summary');
-    await expect(page.getByRole('link')).toContainText('3');
-    await expect(page.getByRole('link')).toHaveAttribute('href',/from=desktop/);
+    await page.getByText('平板点餐 · 4', { exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('待确认 3');
+    await page.getByRole('button', { name: '打开待确认区' }).click();
+    expect(await page.evaluate(() => (window as any).tabletOpened)).toBe(true);
     fail = true;
     await page.getByRole('button', { name: '刷新', exact: true }).click();
-    await expect(page.getByRole('status')).toBeVisible();
-    await expect(page.getByRole('link')).toContainText('3');
+    await expect(page.getByText('提醒数据可能过期，请刷新或进入待确认区核对。')).toBeVisible();
+    await expect(page.getByText('平板点餐 · 4', { exact: true })).toBeVisible();
 });
 test('same-store ACCOUNT identity change suppresses an old fresh-accept print callback', async ({ page }) => {
     let operator = 'actor-A', accepted = false, acceptPosts = 0, afterAcceptReads = 0;
@@ -132,6 +134,139 @@ test('same-store ACCOUNT identity change suppresses an old fresh-accept print ca
     await expect.poll(() => afterAcceptReads).toBeGreaterThan(0);
     expect(acceptPosts).toBe(1);
     expect(await page.evaluate(() => (window as any).tabletCallbacks)).toBe(0);
+});
+
+test('idle operations require a fresh positive tablet summary flag', async ({ page }) => {
+    let availability: boolean | undefined;
+    let fail = false;
+    await harness(page, async route => {
+        if (new URL(route.request().url()).searchParams.get('view') !== 'summary')
+            return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: { items: [], nextCursor: null } } });
+        if (fail) return route.abort('failed');
+        return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: {
+            configured: true, tabletOrderingEnabled: availability, pendingCount: 0,
+            overdueCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0, revision: 'empty',
+        } } });
+    });
+    await page.goto('/?mode=panel');
+    const enabled = () => page.evaluate(() => (window as any).tabletEnabled);
+    const focus = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(enabled).toBe(false);
+    availability = true;
+    await focus();
+    await expect.poll(enabled).toBe(true);
+    fail = true;
+    await focus();
+    await expect.poll(enabled).toBe(false);
+    fail = false;
+    availability = false;
+    await focus();
+    await expect(page.getByRole('status')).not.toContainText('提醒连接中断');
+    await expect.poll(enabled).toBe(false);
+});
+
+test('assigned STAFF can prebind an idle tablet only while the restaurant exposes tablet operations', async ({ browser }) => {
+    const fixture = process.env.TABLET_RUNTIME_FIXTURE;
+    test.skip(!fixture, 'requires explicit local synthetic runtime fixture and loopback Next server');
+    const f = JSON.parse(readFileSync(fixture!, 'utf8'));
+    expect(f.tenantId).toMatch(/^browser-/);
+    expect(f.staffCookie).toBeTruthy();
+    const disabled = f.otherStores.find((store: { storeCode: string }) => store.storeCode.startsWith('FOOD'));
+    const runtime = 'https://elifekh.com';
+    const transport = 'http://127.0.0.1:55474';
+    const context = await browser.newContext({ extraHTTPHeaders: {} });
+    const account = (cookie: string) => playwrightRequest.newContext({ baseURL: transport, extraHTTPHeaders: {
+        host: 'elifekh.com', 'x-forwarded-proto': 'https', origin: runtime,
+        'sec-fetch-site': 'same-origin', 'x-lightops-client': 'desktop-pos',
+        'x-pos-operator-source': 'ACCOUNT', cookie: 'auth-session=' + cookie,
+    } });
+    const staffApi = await account(f.staffCookie);
+    const ownerApi = await account(f.ownerCookie);
+    const disabledApi = await account(disabled.staffCookie);
+    const endpoint = (resource: string, store = f.storeCode) =>
+        '/api/tablet-staff/' + resource + (resource.includes('?') ? '&' : '?') + 'storeCode=' + encodeURIComponent(store);
+    const summaryPath = endpoint('submissions?view=summary');
+    const allowlistedFields = [
+        'pendingCount', 'overdueCount', 'oldestReceivedAt', 'noticeUnsentCount', 'noticeAttentionCount',
+        'revision', 'serverNow', 'configured', 'tabletOrderingEnabled', 'csrfToken', 'operatorContext',
+    ].sort();
+    let originalPolicy: { version: string; entryEnabled: boolean; acceptanceEnabled: boolean; csrfToken: string } | undefined;
+    let pausedPolicy = false;
+    try {
+        const summary = await staffApi.get(summaryPath);
+        expect(summary.status()).toBe(200);
+        const { data } = await summary.json();
+        expect(Object.keys(data).sort()).toEqual(allowlistedFields);
+        expect(data).toMatchObject({ configured: true, tabletOrderingEnabled: true, pendingCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0 });
+        expect((await staffApi.get(endpoint('policy'))).status()).toBe(403);
+        expect((await staffApi.get(endpoint('submissions?view=summary', disabled.storeCode))).status()).toBe(403);
+        const disabledSummary = await (await disabledApi.get(endpoint('submissions?view=summary', disabled.storeCode))).json();
+        expect(disabledSummary.data).toMatchObject({ configured: true, tabletOrderingEnabled: false, pendingCount: 0 });
+
+        await context.addCookies([{ name: 'auth-session', value: f.staffCookie, url: runtime, httpOnly: true, sameSite: 'Strict' }]);
+        const page = await context.newPage();
+        await page.addInitScript((storeCode) => {
+            localStorage.setItem('lang', 'zh');
+            sessionStorage.setItem('cashier:desktopOperatorSelection:' + storeCode, 'ACCOUNT');
+            (window as any).eshopDesktopRuntime = { isDesktop: true };
+        }, f.storeCode);
+        let deviceWrites = 0;
+        let browserPolicyReads = 0;
+        page.on('dialog', async dialog => { expect(dialog.type()).toBe('confirm'); await dialog.accept(); });
+        await page.route('**/*', async route => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.origin !== runtime) return route.abort();
+            if (url.pathname === '/api/tablet-staff/policy') browserPolicyReads++;
+            if (url.pathname.endsWith('/actions') && request.method() === 'POST') deviceWrites++;
+            return route.fulfill({ response: await route.fetch({
+                url: transport + url.pathname + url.search,
+                headers: { ...await request.allHeaders(), host: 'elifekh.com', 'x-forwarded-proto': 'https', 'sec-fetch-site': 'same-origin' },
+            }) });
+        });
+        await page.goto(runtime + '/desktop/dine-in?from=desktop&storeCode=' + encodeURIComponent(f.storeCode));
+        const entry = page.getByRole('button', { name: '平板待确认', exact: true });
+        await entry.click();
+        const work = page.getByRole('dialog', { name: '平板待确认', exact: true });
+        await expect(work).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(work.getByRole('button', { name: '桌台预绑定与异常会话', exact: true })).toBeFocused();
+        await page.getByRole('button', { name: '桌台预绑定与异常会话', exact: true }).click();
+        await expect(page.getByRole('button', { name: '添加平板', exact: true })).toHaveCount(0);
+        const table = page.getByLabel('SYNTHETIC IDLE预绑定桌台');
+        for (const [value, action] of [[f.tableId, 'PREBIND'], ['', 'UNBIND']]) {
+            const response = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/actions') && r.request().method() === 'POST');
+            await table.selectOption(value);
+            const reply = await response;
+            expect(reply.status()).toBe(200);
+            expect((await reply.json()).data.action).toBe(action);
+            await expect(table).toHaveValue(value);
+        }
+        expect(deviceWrites).toBe(2);
+        expect(browserPolicyReads).toBe(0);
+        const ownerPolicyPath = endpoint('policy');
+        const policy = (await (await ownerApi.get(ownerPolicyPath)).json()).data;
+        originalPolicy = policy;
+        const update = await ownerApi.patch(ownerPolicyPath, { headers: { 'x-tablet-csrf': policy.csrfToken },
+            data: { expectedVersion: policy.version, entryEnabled: false, acceptanceEnabled: false } });
+        expect(update.status()).toBe(200);
+        pausedPolicy = true;
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(entry).toHaveCount(0);
+        await expect(page.getByRole('dialog', { name: '平板待确认', exact: true })).toHaveCount(0);
+        expect(deviceWrites).toBe(2);
+    } finally {
+        if (pausedPolicy && originalPolicy) {
+            const path = endpoint('policy');
+            const latest = (await (await ownerApi.get(path)).json()).data;
+            const restore = await ownerApi.patch(path, { headers: { 'x-tablet-csrf': latest.csrfToken }, data: {
+                expectedVersion: latest.version,
+                entryEnabled: originalPolicy.entryEnabled, acceptanceEnabled: originalPolicy.acceptanceEnabled,
+            } });
+            expect(restore.status()).toBe(200);
+        }
+        await Promise.all([staffApi.dispose(), ownerApi.dispose(), disabledApi.dispose(), context.close()]);
+    }
 });
 
 // Explicit opt-in, loopback-only actual Next + PostgreSQL integration. Never use
@@ -172,7 +307,7 @@ test('actual Next root and HTTP chain: pairing, one lost-response request, emplo
   await employee.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==runtime)return r.fulfill({status:200,contentType:u.hostname.includes('fonts')?'text/css':'application/javascript',body:''});return r.fulfill({response:await forward(r)})});
   let releaseClaim:()=>void=()=>{},claimed=false;const claimBarrier=new Promise<void>(r=>releaseClaim=r);
   await employee.route('**/kitchen/claim?*',async r=>{const response=await forward(r);expect(response.status()).toBe(200);claimed=true;await claimBarrier;await r.fulfill({response})});
-  await employee.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop');
+  await employee.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop&tablet=pending');
   await employee.getByRole('button',{name:/LIVE TABLE 1 · 12.35 USD/}).click();const confirm=employee.getByRole('dialog',{name:'核对平板请求'});await confirm.getByRole('checkbox').check();await confirm.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>claimed).toBe(true);
   // The real server has committed acceptance AND claim. Only the final native
   // bridge is inert; a changed real account must prevent that invocation.
@@ -188,7 +323,7 @@ test('actual Next root and HTTP chain: pairing, one lost-response request, emplo
   // A second guest on the same reusable tablet adds a distinct batch. A fresh
   // employee confirmation invokes the inert bridge once; UNKNOWN never retries.
   await page.unroute('**/api/tablet/submissions');await page.getByRole('button',{name:'开始点餐',exact:true}).click();await page.getByRole('button',{name:'+ LIVE TEST DISH',exact:true}).first().click();await page.getByRole('button',{name:'核对订单',exact:true}).click();await page.getByRole('button',{name:'选择桌台 / 包厢',exact:true}).click();await page.getByRole('button',{name:'LIVE TABLE 1',exact:true}).click();await page.getByRole('button',{name:'提交到 LIVE TABLE 1',exact:true}).click();await expect(page.getByText('点餐已送达',{exact:true})).toBeVisible();
-  const fresh=await staff.newPage();await fresh.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async(intent:unknown)=>{(window as any).tabletBridgeCalls.push(intent);return{status:'CROSSING_UNKNOWN'}}};},{storeCode:f.storeCode});await fresh.route('**/*',async r=>{if(new URL(r.request().url()).origin!==runtime)return r.fulfill({status:200,contentType:'application/javascript',body:''});return r.fulfill({response:await forward(r)})});await fresh.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop');await fresh.getByRole('button',{name:/LIVE TABLE 1 · 12.35 USD/}).click();const second=fresh.getByRole('dialog',{name:'核对平板请求'});await second.getByRole('checkbox').check();await second.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>fresh.evaluate(()=>(window as any).tabletBridgeCalls.length),{timeout:15000}).toBe(1);
+  const fresh=await staff.newPage();await fresh.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async(intent:unknown)=>{(window as any).tabletBridgeCalls.push(intent);return{status:'CROSSING_UNKNOWN'}}};},{storeCode:f.storeCode});await fresh.route('**/*',async r=>{if(new URL(r.request().url()).origin!==runtime)return r.fulfill({status:200,contentType:'application/javascript',body:''});return r.fulfill({response:await forward(r)})});await fresh.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop&tablet=pending');await fresh.getByRole('button',{name:/LIVE TABLE 1 · 12.35 USD/}).click();const second=fresh.getByRole('dialog',{name:'核对平板请求'});await second.getByRole('checkbox').check();await second.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>fresh.evaluate(()=>(window as any).tabletBridgeCalls.length),{timeout:15000}).toBe(1);
   await expect.poll(async()=>{const {meal:bill}=await(await operatorApi.get('/api/dine-in/sessions/'+meal.mealId+'?storeCode='+f.storeCode)).json();return bill.batches.at(-1).notice.reportedOutcome}).toBe('CROSSING_UNKNOWN');const {meal:bill}=await(await operatorApi.get('/api/dine-in/sessions/'+meal.mealId+'?storeCode='+f.storeCode)).json();expect(bill.unpaidAmount).toBe('24.70');expect(bill.batches.filter((x:any)=>x.kind==='ORDER').map((x:any)=>x.seq)).toEqual([1,2]);expect(bill.batches[0].notice.reportedOutcome).toBe(null);expect(bill.batches[0].notice.status).toBe('UNKNOWN');await fresh.reload();await expect(fresh.getByRole('heading',{name:'平板待确认 / Tablet requests',exact:true})).toBeVisible();expect(await fresh.evaluate(()=>(window as any).tabletBridgeCalls.length)).toBe(0);await fresh.close();
   await page.screenshot({path:test.info().outputPath('actual-tablet-next-root.png')});expect(errors).toEqual([]);expect(outside).toEqual([]);
  }finally{await guest.close();await staff.close();await operatorApi.dispose()}
@@ -200,12 +335,66 @@ test('staff strict ledger prevents a second window from resending an UNKNOWN acc
  const first=await page.evaluate(async()=>{const l=(window as any).tabletStaffLedger,i=l.newIntent('TEST','original-request','submissions/original-request/accept','ACCEPT',{attemptId:crypto.randomUUID(),payloadHash:'same',mealId:'same'});try{await l.withStaffLock('TEST',()=>l.sendIntent(i,'synthetic'))}catch{}return (await l.intents('TEST')).find((x:any)=>x.id===i.id).phase});expect(first).toBe('UNKNOWN');
  const blocked=await other.evaluate(async()=>{const l=(window as any).tabletStaffLedger;try{await l.withStaffLock('TEST',()=>l.sendIntent(l.newIntent('TEST','original-request','submissions/original-request/accept','ACCEPT',{attemptId:crypto.randomUUID(),payloadHash:'same',mealId:'same'}),'synthetic'));return false}catch{return true}});expect(blocked).toBe(true);expect(posts).toBe(1);await other.close();
 });
-test('late pairing response from a previous store is never displayed in the current store',async({page})=>{
- let release:()=>void=()=>{},created=false;const barrier=new Promise<void>(r=>release=r);await harness(page,async r=>{const u=new URL(r.request().url());if(r.request().method()==='POST'){created=true;await barrier;return r.fulfill({json:{protocol:1,outcome:'DEVICE_CREATED',data:{handle:'SENSITIVE-OLD-STORE',code:'OLD-STORE-CODE'}}})}if(u.pathname.endsWith('/devices'))return r.fulfill({json:{protocol:1,outcome:'OK',data:{devices:[],role:'OWNER',csrfToken:'synthetic',products:[]}}});return r.fulfill({json:{protocol:1,outcome:'OK',data:{entryEnabled:true,acceptanceEnabled:true,hasCode:true,codeVersion:1,version:'1',productOverrides:{}}}})});await page.goto('/?mode=devices');await page.getByText('平板设备与门店交接设置 / Tablet devices',{exact:true}).click();page.on('dialog',d=>d.accept('SYNTHETIC'));await page.getByRole('button',{name:'添加平板',exact:true}).click();await expect.poll(()=>created).toBe(true);await page.getByRole('button',{name:'Switch store',exact:true}).click();release();await expect(page.getByText('SENSITIVE-OLD-STORE',{exact:false})).toHaveCount(0);await expect(page.getByText('OLD-STORE-CODE',{exact:false})).toHaveCount(0)
+test('late pairing response from a previous store is never displayed in the current store', async ({ page }) => {
+    let release = () => {};
+    let created = false;
+    const barrier = new Promise<void>(resolve => { release = resolve; });
+    await harness(page, async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.pathname.endsWith('/devices') && request.method() === 'POST') {
+            expect(request.headers()['x-tablet-csrf']).toBe('synthetic');
+            expect(request.headers()['x-pos-device-token']).toBeUndefined();
+            expect(request.headers()['x-lightops-client']).toBeUndefined();
+            expect(request.postDataJSON()).toEqual({ name: 'SYNTHETIC' });
+            created = true;
+            await barrier;
+            return route.fulfill({ json: { protocol: 1, outcome: 'DEVICE_CREATED', data: { handle: 'SENSITIVE-OLD-STORE', code: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } } });
+        }
+        if (url.pathname.endsWith('/devices'))
+            return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: { devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'synthetic', products: [] } } });
+        return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: { entryEnabled: true, acceptanceEnabled: true, hasCode: true, codeVersion: 1, version: '1', productOverrides: {} } } });
+    });
+    await page.addInitScript(() => localStorage.setItem('cashier:posDeviceToken:TEST', 'must-not-be-sent'));
+    await page.goto('/?mode=devices');
+    await page.getByText('平板点餐设备', { exact: true }).click();
+    await page.getByRole('button', { name: '添加平板', exact: true }).click();
+    await page.getByLabel('平板名称').fill('SYNTHETIC');
+    await page.getByRole('button', { name: '生成配对码' }).click();
+    await expect.poll(() => created).toBe(true);
+    await page.getByRole('button', { name: 'Switch store' }).click();
+    const sent = page.waitForResponse(response => response.request().method() === 'POST');
+    release();
+    await sent;
+    await page.getByText('平板点餐设备', { exact: true }).click();
+    await expect(page.getByRole('button', { name: '添加平板' })).toBeVisible();
+    await expect(page.getByText(/SENSITIVE-OLD-STORE|ABCDEFGHIJKLMNOPQRSTUVWXYZ/)).toHaveCount(0);
 });
+
+test('configured with zero work stays out of cashier; new work appears and clears after resolution', async ({ page }) => {
+    let pendingCount = 0;
+    let reads = 0;
+    await harness(page, async route => {
+        reads++;
+        return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: {
+            configured: true, pendingCount, overdueCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0,
+            revision: String(pendingCount), csrfToken: 'synthetic',
+        } } });
+    });
+    await page.goto('/?mode=summary');
+    await expect.poll(() => reads).toBeGreaterThan(0);
+    await expect(page.locator('summary')).toHaveCount(0);
+    pendingCount = 2;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText('平板点餐 · 2')).toBeVisible();
+    pendingCount = 0;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText('平板点餐 · 2')).toHaveCount(0);
+});
+
 test('summary background interval, failure backoff and unmount cancellation follow the read-only contract',async({page})=>{
- const clockStart=new Date();await page.clock.install({time:clockStart});await page.clock.pauseAt(new Date(clockStart.getTime()+1000));let reads=0,fail=false;await harness(page,async r=>{reads++;if(fail)return r.abort('failed');return r.fulfill({json:{protocol:1,outcome:'OK',data:{pendingCount:2,overdueCount:0,noticeUnsentCount:0,noticeAttentionCount:0,revision:'two',configured:true,csrfToken:'synthetic',serverNow:new Date().toISOString(),oldestReceivedAt:null}}})});await page.goto('/?mode=summary');await expect(page.getByRole('link')).toContainText('2');const initial=reads;
- await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});await page.clock.runFor(14999);expect(reads).toBe(initial);await page.clock.runFor(1);await expect.poll(()=>reads).toBe(initial+1);fail=true;await page.clock.runFor(15000);await expect.poll(()=>reads).toBe(initial+2);await expect(page.getByRole('status')).toBeVisible();await expect(page.getByRole('link')).toContainText('2');await page.clock.runFor(29999);expect(reads).toBe(initial+2);await page.clock.runFor(1);await expect.poll(()=>reads).toBe(initial+3);
+ const clockStart=new Date();await page.clock.install({time:clockStart});await page.clock.pauseAt(new Date(clockStart.getTime()+1000));let reads=0,fail=false;await harness(page,async r=>{reads++;if(fail)return r.abort('failed');return r.fulfill({json:{protocol:1,outcome:'OK',data:{pendingCount:2,overdueCount:0,noticeUnsentCount:0,noticeAttentionCount:0,revision:'two',configured:true,csrfToken:'synthetic',serverNow:new Date().toISOString(),oldestReceivedAt:null}}})});await page.goto('/?mode=summary');await page.getByText('平板点餐 · 2', { exact: true }).click();const initial=reads;
+ await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});await page.clock.runFor(14999);expect(reads).toBe(initial);await page.clock.runFor(1);await expect.poll(()=>reads).toBe(initial+1);fail=true;await page.clock.runFor(15000);await expect.poll(()=>reads).toBe(initial+2);await expect(page.getByText('提醒数据可能过期，请刷新或进入待确认区核对。')).toBeVisible();await expect(page.getByText('平板点餐 · 2')).toBeVisible();await page.clock.runFor(29999);expect(reads).toBe(initial+2);await page.clock.runFor(1);await expect.poll(()=>reads).toBe(initial+3);
  await page.evaluate(()=>(window as any).tabletUnmount());const stopped=reads;await page.clock.runFor(120000);expect(reads).toBe(stopped)
 });
 
@@ -214,7 +403,14 @@ test('print effect capability is rechecked after callback handoff and is denied 
  const envelope=(data:unknown,outcome='OK')=>({protocol:1,outcome,data});
  await harness(page,async r=>{const u=new URL(r.request().url()),p=u.pathname;if(u.searchParams.get('view')==='summary')return r.fulfill({json:envelope({pendingCount:accepted?0:1,overdueCount:0,noticeUnsentCount:accepted?1:0,noticeAttentionCount:0,revision:'effect',configured:true,csrfToken:'synthetic',operatorContext:actor,serverNow:new Date().toISOString(),oldestReceivedAt:null})});if(p.endsWith('/accept')){accepted=true;const body=r.request().postDataJSON();return r.fulfill({json:envelope({attemptId:body.attemptId,operatorContext:actor,receipt:{payloadHash:'effect-hash',mealId:'meal'},batch:{batchId:'batch',seq:1,replayed:false,meal:{mealId:'meal'}}},'ACCEPTED')})}if(p.endsWith('/effect-request'))return r.fulfill({json:envelope(row)});return r.fulfill({json:envelope({items:accepted?[]:[row],nextCursor:null})})});
  await page.goto('/?mode=panel');await page.getByRole('button',{name:/1 · 12.35 USD/}).click();await page.getByRole('checkbox').check();await page.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).tabletCallbacks)).toBe(1);
- expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(true);actor='B';expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);actor='A';await page.evaluate(()=>(window as any).tabletUnmount());expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);
+ expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(true);
+ await page.getByRole('button', { name: '厨房恢复', exact: true }).click();
+ expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(true);
+ actor='B';expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);actor='A';
+ await page.evaluate(()=>(window as any).tabletSetOpen(false));
+ await expect.poll(() => page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);
+ await page.evaluate(()=>(window as any).tabletUnmount());
+ expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);
 });
 
 async function longMenuApi() {
@@ -248,15 +444,46 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
  const forward=(r:Route)=>r.fetch({url:transport+new URL(r.request().url()).pathname+new URL(r.request().url()).search,headers:{...r.request().headers(),host:'elifekh.com','x-forwarded-proto':'https','sec-fetch-site':'same-origin'}});
  await employee.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async()=>{(window as any).tabletBridgeCalls.push('unexpected');return{status:'CROSSING_UNKNOWN'}}}},{storeCode:f.storeCode});
  await employee.route('**/*',async r=>new URL(r.request().url()).origin===runtime?r.fulfill({response:await forward(r)}):r.fulfill({status:200,contentType:'application/javascript',body:''}));
- let deviceName='';employee.on('dialog',async d=>d.accept(d.type()==='prompt'?(d.message()==='平板名称'?deviceName:'SYNTHETIC verified old session'):undefined));
- async function add(name:string){deviceName=name;const response=employee.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/tablet-staff/devices');await employee.getByRole('button',{name:'添加平板',exact:true}).click();const r=await response;expect(r.status()).toBe(201);return(await r.json()).data}
- const row=(name:string)=>employee.locator('article').filter({has:employee.getByRole('heading',{name:new RegExp('^'+name+' ·')})});
- async function approve(pair:any,fingerprint:string){const x=await(await operatorApi.get('/api/tablet-staff/devices?storeCode='+f.storeCode)).json(),d=x.data.devices.find((v:any)=>v.id===pair.deviceId);const r=await operatorApi.post('/api/tablet-staff/devices/'+d.id+'/actions?storeCode='+f.storeCode,{headers:{'x-tablet-csrf':x.data.csrfToken},data:{action:'APPROVE',actionKey:crypto.randomUUID(),expectedVersion:d.version,fingerprint}});expect(r.status()).toBe(200);await employee.locator('details').filter({has:employee.locator('summary').filter({hasText:'平板设备与门店交接设置 / Tablet devices'})}).getByRole('button',{name:'刷新',exact:true}).click()}
+ employee.on('dialog', async dialog => {
+  expect(dialog.type()).toBe('confirm');
+  await dialog.accept();
+ });
+ const managerLink = runtime + '/home/computer-client';
+ const manager = employee.locator('details').filter({ has: employee.locator('summary').filter({ hasText: /^平板点餐设备$/ }) });
+ const dineLink = runtime + '/desktop/dine-in?storeCode=' + f.storeCode + '&from=desktop&tablet=pending';
+ async function openManager() {
+  await employee.goto(managerLink);
+  await manager.locator('summary').click();
+  await expect(manager.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
+ }
+ async function add(name: string) {
+  if (!employee.url().endsWith('/home/computer-client')) await openManager();
+  const response = employee.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/tablet-staff/devices');
+  await manager.getByRole('button', { name: '添加平板', exact: true }).click();
+  await manager.getByLabel('平板名称').fill(name);
+  await manager.getByRole('button', { name: '生成配对码', exact: true }).click();
+  const r = await response;
+  expect(r.status()).toBe(201);
+  await expect(manager.getByText('一次性配对 · 10 分钟有效')).toBeVisible();
+  return (await r.json()).data;
+ }
+ const row = (name: string) => employee.locator('article').filter({ has: employee.getByRole('heading', { name: new RegExp('^' + name + ' ·') }) });
+ async function approve(pair: any, fingerprint: string) {
+  const x = await (await operatorApi.get('/api/tablet-staff/devices?storeCode=' + f.storeCode)).json();
+  const device = x.data.devices.find((value: any) => value.id === pair.deviceId);
+  const name = device.name as string;
+  await manager.getByRole('button', { name: '刷新设备', exact: true }).click();
+  await row(name).getByRole('button', { name: '核对并批准', exact: true }).click();
+  await manager.getByLabel('平板上显示的指纹').fill(fingerprint);
+  await manager.getByRole('button', { name: '批准平板', exact: true }).click();
+  await expect(row(name).getByRole('heading', { name: name + ' · ACTIVE', exact: true })).toBeVisible();
+ }
  async function pairGuest(page:Page,pair:any){await page.goto(runtime+'/tablet?handle='+pair.handle+'&code='+pair.code);const reply=page.waitForResponse(r=>r.url().endsWith('/api/tablet/pair')&&r.request().method()==='POST');await page.getByRole('button',{name:'设备配对',exact:true}).click();const claim=await(await reply).json();await approve(pair,claim.data.fingerprint);await page.reload()}
  const readJournal=(page:Page)=>page.evaluate(async()=>new Promise<any>((resolve,reject)=>{const q=indexedDB.open('eshop-tablet-v1',1);q.onsuccess=()=>{const db=q.result,r=db.transaction('journal','readonly').objectStore('journal').get(localStorage.getItem('eshop-tablet-journal')!);r.onsuccess=()=>{resolve(r.result);db.close()};r.onerror=()=>reject(Error('journal read'))}}));
  try{
-  await employee.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop');await employee.getByText('平板设备与门店交接设置 / Tablet devices',{exact:true}).click();
+  await openManager();
   for(const scenario of ['DISABLE_ENABLE_SAVED','DISABLE_ENABLE_END_NOT_SENT','REVOKE_SAVED','DISABLE_ENABLE_REVOKE_REPAIRED','REVOKE_AFTER_LOST_END_REPLY']){
+   if (!employee.url().endsWith('/home/computer-client')) await openManager();
    const guest=await browser.newContext({baseURL:runtime,extraHTTPHeaders:{}}),page=await guest.newPage(),name='B1-'+scenario+'-'+crypto.randomUUID().slice(0,8),pair=await add(name);let posts=0,saved:any,blockBootstrapAfterEnd=false;
    await page.route('**/*',async r=>new URL(r.request().url()).origin===runtime?(blockBootstrapAfterEnd&&new URL(r.request().url()).pathname==='/api/tablet/bootstrap'?r.abort():r.fulfill({response:await forward(r)})):r.abort());
    try{
@@ -279,18 +506,22 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
     if(scenario==='REVOKE_AFTER_LOST_END_REPLY'){
      // The successful server END rotated updatedAt. Read the current employee
      // device snapshot before a new revocation; never retry a stale action.
-     await employee.locator('details').filter({has:employee.locator('summary').filter({hasText:'平板设备与门店交接设置 / Tablet devices'})}).getByRole('button',{name:'刷新',exact:true}).click();
+     await manager.getByRole('button',{name:'刷新设备',exact:true}).click();
      await expect(row(name).getByLabel(name+'核定会话',{exact:true})).not.toHaveValue(original.sessionId+':'+original.seq);
     }
     if(scenario.includes('REVOKE')){await row(name).getByRole('button',{name:'撤销',exact:true}).click();await expect(row(name).getByRole('heading',{name:name+' · REVOKED',exact:true})).toBeVisible()}
     let replacement:any;
     if(scenario.endsWith('REPAIRED')){replacement=await add(name+'-replacement');await pairGuest(page,replacement);await expect(page.getByText('暂时无法确认结果',{exact:true})).toBeVisible();expect((await readJournal(page)).sessionId).toBe(original.sessionId);
      const summary=await(await operatorApi.get('/api/tablet-staff/submissions?view=summary&storeCode='+f.storeCode)).json();const rejected=await operatorApi.post('/api/tablet-staff/submissions/'+saved.id+'/reject?storeCode='+f.storeCode,{headers:{'x-tablet-csrf':summary.data.csrfToken},data:{reason:'SYNTHETIC returned while old tablet session unresolved'}});expect(rejected.status()).toBe(200);expect((await rejected.json()).data.state).toBe('REJECTED');expect((await readJournal(page)).sessionId).toBe(original.sessionId)}
+    await employee.goto(dineLink);
+    const tabletWork = employee.getByRole('dialog', { name: '平板待确认', exact: true });
+    await tabletWork.getByRole('button', { name: '桌台预绑定与异常会话', exact: true }).click();
+    await expect(employee.getByRole('button', { name: '添加平板', exact: true })).toHaveCount(0);
     await row(name).getByLabel(name+'核定会话',{exact:true}).selectOption(original.sessionId+':'+original.seq);
-    const reply=employee.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/tablet-staff/devices/'+pair.deviceId+'/resolve-session');await row(name).getByRole('button',{name:'核对并解除异常会话',exact:true}).click();const receipt=(await(await reply).json()).data;expect(receipt.outcome).toBe('ALREADY_FENCED');expect(receipt.oldSessionId).toBe(original.sessionId);expect(receipt.savedRequests.length).toBe(saved?1:0);
+    const reply=employee.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/tablet-staff/devices/'+pair.deviceId+'/resolve-session');await row(name).getByRole('button',{name:'核对并解除异常会话',exact:true}).click();await employee.getByLabel('解除原因').fill('SYNTHETIC verified old session');await employee.getByRole('button',{name:'确认解除会话',exact:true}).click();const receipt=(await(await reply).json()).data;expect(receipt.outcome).toBe('ALREADY_FENCED');expect(receipt.oldSessionId).toBe(original.sessionId);expect(receipt.savedRequests.length).toBe(saved?1:0);
     const visible=employee.getByRole('status',{name:'会话核定回执'}).filter({hasText:original.sessionId.slice(0,8)});await expect(visible).toBeVisible();await expect(visible).toContainText('不要据此重新下同一份菜');if(saved)await expect(visible).toContainText(saved.key);else await expect(visible).toContainText('原会话无已存请求');
     if(scenario.includes('REVOKE')){
-     if(replacement){await page.getByRole('button',{name:'重新读取会话',exact:true}).click();await expect(page.getByRole('button',{name:'确认结束本次会话',exact:true})).toHaveCount(0);expect((await readJournal(page)).sessionId).toBe(original.sessionId);await row(name+'-replacement').getByRole('button',{name:'撤销',exact:true}).click();await expect(row(name+'-replacement').getByRole('heading',{name:name+'-replacement · REVOKED',exact:true})).toBeVisible()}
+     if(replacement){await page.getByRole('button',{name:'重新读取会话',exact:true}).click();await expect(page.getByRole('button',{name:'确认结束本次会话',exact:true})).toHaveCount(0);expect((await readJournal(page)).sessionId).toBe(original.sessionId);await openManager();await row(name+'-replacement').getByRole('button',{name:'撤销',exact:true}).click();await expect(row(name+'-replacement').getByRole('heading',{name:name+'-replacement · REVOKED',exact:true})).toBeVisible()}
      // Authorized staff physical browser cleanup occurs ONLY AFTER the exact
      // old-session receipt and preserved requests were inspected above. It is
      // not a product bypass, automatic clearing or a replay of the old order.
@@ -303,4 +534,99 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
   }
   await employee.screenshot({path:test.info().outputPath('B1-old-session-receipts.png')});
  }finally{await staff.close();await operatorApi.dispose()}
+});
+
+test('actual pages keep retail and disabled restaurant workspaces free of tablet controls', async ({ browser }) => {
+    const fixture = process.env.TABLET_RUNTIME_FIXTURE;
+    test.skip(!fixture, 'requires explicit local synthetic runtime fixture and loopback Next server');
+    const { otherStores, tenantId } = JSON.parse(readFileSync(fixture!, 'utf8'));
+    expect(tenantId).toMatch(/^browser-/);
+    expect(otherStores).toHaveLength(2);
+    const runtime = 'https://elifekh.com';
+    const transport = 'http://127.0.0.1:55474';
+    for (const store of otherStores as { storeCode: string; cookie: string }[]) {
+        const restaurant = store.storeCode.startsWith('FOOD');
+        const context = await browser.newContext({ extraHTTPHeaders: {} });
+        await context.addCookies([{ name: 'auth-session', value: store.cookie, url: runtime, httpOnly: true, sameSite: 'Strict' }]);
+        try {
+            const page = await context.newPage();
+            const tabletReads: string[] = [];
+            await page.addInitScript(storeCode => {
+                localStorage.setItem('lang', 'zh');
+                sessionStorage.setItem('cashier:desktopOperatorSelection:' + storeCode, 'ACCOUNT');
+                (window as any).eshopDesktopRuntime = { isDesktop: true };
+            }, store.storeCode);
+            await page.route('**/*', async route => {
+                const request = route.request();
+                const url = new URL(request.url());
+                if (url.origin !== runtime) return route.abort();
+                if (url.pathname.startsWith('/api/tablet-staff/')) tabletReads.push(url.pathname + url.search);
+                return route.fulfill({ response: await route.fetch({
+                    url: transport + url.pathname + url.search,
+                    headers: { ...await request.allHeaders(), host: 'elifekh.com', 'x-forwarded-proto': 'https', 'sec-fetch-site': 'same-origin' },
+                }) });
+            });
+
+            const eligibility = page.waitForResponse(r => r.url().includes('/api/dine-in/eligibility') && r.ok());
+            await page.goto(runtime + '/desktop/dine-in?from=desktop&tablet=pending&storeCode=' + encodeURIComponent(store.storeCode));
+            await eligibility;
+            await expect(page.locator('[data-dine-in-root]')).toBeVisible();
+            if (restaurant) await expect.poll(() => tabletReads.some(path => path.includes('/devices'))).toBe(true);
+            await expect(page.getByRole('button', { name: /^平板待确认/ })).toHaveCount(0);
+            await expect(page.getByRole('dialog', { name: '平板待确认', exact: true })).toHaveCount(0);
+            await expect(page.getByText('平板点餐设备', { exact: true })).toHaveCount(0);
+
+            const cashierEligibility = page.waitForResponse(r => r.url().includes('/api/dine-in/eligibility') && r.ok(), { timeout: 10000 });
+            await page.goto(runtime + '/desktop/pos?mode=pos&lang=zh&storeCode=' + encodeURIComponent(store.storeCode));
+            await cashierEligibility;
+            if (restaurant) await expect.poll(() => tabletReads.filter(path => path.includes('view=summary')).length).toBeGreaterThan(1);
+            await expect(page.getByRole('group', { name: '平板点餐', exact: true })).toHaveCount(0);
+            await expect(page.locator('details[aria-label="平板点餐"]')).toHaveCount(0);
+
+            const managementEligibility = page.waitForResponse(r => r.url().includes('/api/dine-in/eligibility') && r.ok(), { timeout: 10000 });
+            await page.goto(runtime + '/home/computer-client');
+            await managementEligibility;
+            await expect(page.locator('[data-desktop-activation-pin="owner-entry"]')).toBeVisible();
+            if (restaurant) {
+                await page.getByText('平板点餐设备', { exact: true }).click();
+                await expect(page.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
+                await expect(page.getByRole('heading', { name: 'DORMANT TABLET · PAIRING', exact: true })).toBeVisible();
+            } else {
+                await expect(page.getByText('平板点餐设备', { exact: true })).toHaveCount(0);
+                expect(tabletReads).toHaveLength(0);
+            }
+        } finally {
+            await context.close();
+        }
+    }
+});
+
+test('device fence remains discoverable after UNKNOWN or unread confirmed receipt, including reload', async ({ page }) => {
+    await harness(page, async route => {
+        const summary = new URL(route.request().url()).searchParams.get('view') === 'summary';
+        return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: summary ? {
+            configured: false, pendingCount: 0, overdueCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0,
+            revision: 'empty', csrfToken: 'synthetic',
+        } : { items: [], nextCursor: null } } });
+    });
+    await page.goto('/?mode=panel');
+    const activity = () => page.evaluate(() => (window as any).tabletActivity);
+    await expect.poll(activity).toEqual({ count: 0, unresolved: false });
+    const original = await page.evaluate(async () => {
+        const ledger = (window as any).tabletStaffLedger;
+        const intent = ledger.newIntent('TEST', 'device', 'devices/device/resolve-session', 'SESSION_FENCE',
+            { oldSessionId: 'original', seq: '1', resolutionKey: 'key', reason: 'synthetic', checked: true });
+        await ledger.persistIntent({ ...intent, phase: 'UNKNOWN' });
+        return intent;
+    });
+    await expect.poll(activity).toEqual({ count: 0, unresolved: true });
+    await page.reload();
+    await expect.poll(activity).toEqual({ count: 0, unresolved: true });
+    const complete = { ...original, phase: 'DONE', result: { data: { oldSessionId: 'original', resolutionKey: 'key' } } };
+    await page.evaluate(async row => (window as any).tabletStaffLedger.persistIntent(row), complete);
+    await page.reload();
+    await expect.poll(activity).toEqual({ count: 0, unresolved: true });
+    await page.evaluate(async row => (window as any).tabletStaffLedger.persistIntent(row),
+        { ...complete, receiptReviewedAt: new Date().toISOString() });
+    await expect.poll(activity).toEqual({ count: 0, unresolved: false });
 });

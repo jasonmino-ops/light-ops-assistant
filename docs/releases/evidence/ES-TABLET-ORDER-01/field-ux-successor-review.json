@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "reviewer": "Codex fresh-context formal targeted independent reviewer",
+  "sourceMain": "73ea8aedcea0a8a45976db45cab3b0c356e7c067",
+  "production": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "productTree": "359849915ff7550f246664faeaecef4a36fb465e",
+  "reviewedCodeSha256": {
+    "scripts/governance/es-tablet-order-01-core-env-successor.cjs": "65cbd073280a1f10ebe0fa76dcdbcb50cba24edecc2432be1140fddcf162edff",
+    "scripts/governance/es-tablet-order-01-field-ux-successor.cjs": "3fb3ab3aa832e1adff043e63361b5027d1a4894a812d8a4a99c04b288f27e707",
+    "scripts/governance/es-tablet-order-01-field-ux-successor.test.cjs": "3bb3e0268dc4a1e5e09582a6e800693fc4e48b187cefe1dc4636c24309a57cba"
+  },
+  "reviewResultSha256": "3a9b26d81ba2731ecad3ddc7d0a02916a825d48d42d2f64fe2ca2b6bf076e5a7",
+  "fieldVerified": false
+}

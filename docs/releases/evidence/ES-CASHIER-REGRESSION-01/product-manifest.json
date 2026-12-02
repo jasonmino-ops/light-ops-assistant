@@ -1,0 +1,18 @@
+{
+  "taskId": "ES-CASHIER-REGRESSION-01",
+  "continuationOf": "ES-TABLET-ORDER-01",
+  "state": "SEALED_DRAFT_NOT_AUTHORITY",
+  "baseMain": "1f29aa5aade83e464f619ff51b75d7f32dcde855",
+  "production": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "branch": "codex/es-cashier-regression-01",
+  "paths": {
+    "app/cashier/page.tsx": "6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692",
+    "app/desktop/pos/TabletPendingReminder.tsx": "7df792451377fa26c01db37e888be12c73d8c9194ac1d0dc0ffcb136381f6d7d",
+    "app/desktop/tablet/useTabletSummary.ts": "02630945996141bfa1050027551bd6503b3151f8310322b089921f46638906ca",
+    "tests/cashier-retail-regression.spec.ts": "8c8343cea31b403b4e5844398ae4747017f4c07086efa84322cfb71077946bb6"
+  },
+  "scopeGuard": "BLOCKED: new ACTIVE exact cashier exception absent",
+  "releaseAuthority": false,
+  "productionWriteAuthority": false,
+  "fieldVerified": false
+}

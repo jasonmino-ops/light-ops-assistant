@@ -1,0 +1,216 @@
+import { test, expect, type Page } from '@playwright/test'
+import { build } from 'esbuild'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+
+// Actual cashier + report + reminder components, synthetic HTTP and Desktop bridge only.
+// No production requests, transactions, hardware output or FIELD claim.
+const origin = 'http://127.0.0.1:55473'
+let bundle = ''
+test.use({ baseURL: origin, extraHTTPHeaders: {} })
+test.beforeAll(async () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'cashier-regression-')), 'harness.js')
+  await build({ absWorkingDir: process.cwd(), nodePaths: [resolve('node_modules')],
+    stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+      import React from 'react'; import {createRoot} from 'react-dom/client';
+      import Cashier from './app/cashier/page';
+      createRoot(document.getElementById('root')).render(<Cashier/>);` },
+    plugins: [{ name: 'synthetic-navigation', setup(b) {
+      b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'synthetic' }))
+      b.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: `const router={push(){},replace(){},refresh(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);` }))
+    } }], bundle: true, platform: 'browser', jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, outfile: out, logLevel: 'silent' })
+  bundle = readFileSync(out, 'utf8')
+})
+
+type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean }
+async function open(page: Page, scenario: Scenario = {}) {
+  page.on('pageerror', error => { throw error })
+  let summaryReads = 0, recordsReads = 0
+  const writes: string[] = []
+  const start = new Date(Date.now() - 3600000).toISOString()
+  await page.addInitScript(({ start, denied }) => {
+    localStorage.setItem('cashier:shiftStart:SYNTHETIC', start)
+    localStorage.setItem('cashier:shiftOperator:SYNTHETIC', 'Test operator')
+    localStorage.setItem('cashier:posDeviceToken:SYNTHETIC', 'synthetic-test-token')
+    ;(window as any).printCalls = []
+    ;(window as any).eshopDesktopRuntime = { isDesktop: true, windowRole: 'employee' }
+    ;(window as any).eshopDesktopShiftReport = { print: async (payload: unknown) => {
+      ;(window as any).printCalls.push(payload); return 'PRINTED'
+    } }
+  }, { start, denied: scenario.denied ?? false })
+  await page.route('**/*', async r => {
+    const u = new URL(r.request().url())
+    if (u.origin !== origin) return r.abort()
+    if (u.pathname === '/harness.js') return r.fulfill({ contentType: 'text/javascript', body: bundle })
+    if (!u.pathname.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script src="/harness.js"></script></body></html>' })
+    if (r.request().method() !== 'GET') writes.push(u.pathname)
+    if (u.pathname === '/api/cashier/access') return r.fulfill({ json: { ok: true } })
+    if (u.pathname === '/api/cashier/store') return r.fulfill({ json: {
+      tenantId: 'tenant', storeId: 'store', storeCode: 'SYNTHETIC', storeName: 'Synthetic retail', currencyCode: 'USD',
+      products: [{ id: 'product', name: 'Test item', barcode: '12345', sku: 'SKU', sellPrice: '10', status: 'ACTIVE', categoryId: 'cat0', updatedAt: start }],
+      categories: Array.from({ length: 80 }, (_, i) => ({ id: `cat${i}`, name: `Category ${i}`, parentId: null, sortOrder: i })),
+    } })
+    if (u.pathname === '/api/dine-in/eligibility' && scenario.eligibilityFailure) return r.fulfill({ status: 503, json: {} })
+    if (u.pathname === '/api/dine-in/eligibility') return r.fulfill({ json: {
+      eligible: scenario.food && scenario.eligible !== false, reasons: scenario.food ? [] : ['BUSINESS_TYPE_NOT_FOOD'],
+      recoveryAvailable: true, hasActiveMeals: scenario.recovery ?? false, store: { code: 'SYNTHETIC', currencyCode: 'USD' },
+    } })
+    if (u.pathname === '/api/tablet-staff/submissions') {
+      summaryReads++
+      if (scenario.summaryFailure) return r.abort('failed')
+      return r.fulfill({ json: { protocol: 1, outcome: 'OK', data: {
+        tabletOrderingEnabled: scenario.enabled ?? false, configured: !!scenario.enabled,
+        pendingCount: scenario.work ?? 0, overdueCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0,
+        revision: 'test', csrfToken: 'test', operatorContext: 'test', serverNow: new Date().toISOString(), oldestReceivedAt: null,
+      } } })
+    }
+    if (u.pathname === '/api/records') {
+      recordsReads++
+      if (scenario.denied) return r.fulfill({ status: 403, json: { error: 'POS_DEVICE_UNAUTHORIZED' } })
+      const record = (id: string, amount: string, method: string, orderNo: string, extra = {}) => ({
+        id, recordNo: id, orderNo, lineAmount: amount, paymentMethod: method, source: 'SALE_RECORD', saleType: 'SALE', createdAt: new Date(Date.now() - 1000).toISOString(), ...extra,
+      })
+      const items = [record('1', '12.50', 'CASH', 'A'), record('2', '2.50', 'CASH', 'A'),
+        record('3', '20.00', 'KHQR', 'B'), record('4', '3.00', 'OTHER', 'C'),
+        record('old', '999', 'CASH', 'OLD', { createdAt: new Date(Date.parse(start) - 1000).toISOString() }),
+        record('hold', '888', 'CASH', 'HOLD', { source: 'CUSTOMER_ORDER' })]
+      const page = Number(u.searchParams.get('page') ?? 1)
+      return r.fulfill({ json: { total: 6, items: scenario.paginate ? items.slice((page - 1) * 3, page * 3) : items } })
+    }
+    if (u.pathname === '/api/cashier/orders') return r.fulfill({ json: { orders: [] } })
+    if (u.pathname === '/api/cashier/pending-orders') return r.fulfill({ json: { orders: [] } })
+    return r.fulfill({ json: { items: [], orders: [], enabled: false } })
+  })
+  await page.goto('/desktop/pos?mode=pos&storeCode=SYNTHETIC&lang=zh')
+  await expect(page.getByRole('button', { name: '查看交班报表', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Category 79' })).toHaveCount(1)
+  return { summaryReads: () => summaryReads, recordsReads: () => recordsReads, writes }
+}
+
+for (const viewport of [{ width: 1024, height: 600 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+  test(`80 categories: shift visible, statistics and Desktop print handoff ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    const state = await open(page)
+    const button = page.getByRole('button', { name: '查看交班报表', exact: true })
+    await page.getByRole('button', { name: 'Category 79' }).scrollIntoViewIfNeeded()
+    const box = await button.boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+    await button.click()
+    await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+    await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+    await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+    const payload = await page.evaluate(() => (window as any).printCalls[0])
+    expect(payload.hero.value).toBe('$38.00')
+    expect(payload.rows.some((r: any) => r.value.includes('$15.00'))).toBe(true)
+    expect(payload.rows.some((r: any) => r.value.includes('$20.00'))).toBe(true)
+    expect(payload.rows.some((r: any) => r.value.includes('$3.00'))).toBe(true)
+    expect(payload.rows.some((r: any) => r.label.includes('单数') && r.value.includes('3'))).toBe(true)
+    expect(payload.storeCode).toBe('SYNTHETIC')
+    expect(state.recordsReads()).toBe(1)
+    expect(state.summaryReads()).toBe(0)
+    expect(state.writes).toEqual([])
+    await page.screenshot({ path: test.info().outputPath('shift-report.png') })
+  })
+}
+for (const scenario of [
+  { name: 'retail', food: false, reads: 0 },
+  { name: 'food disabled', food: true, enabled: false, reads: 1 },
+  { name: 'food enabled', food: true, enabled: true, work: 2, reads: 3 },
+  { name: 'disabled food with pending recovery', food: true, enabled: false, work: 1, recovery: true, reads: 3 },
+  { name: 'food not admitted', food: true, enabled: true, eligible: false, reads: 1 },
+  { name: 'not admitted food with pending recovery', food: true, enabled: false, eligible: false, work: 1, recovery: false, reads: 3 },
+]) test(`${scenario.name}: reminder and request isolation`, async ({ page }) => {
+  await page.clock.install()
+  const state = await open(page, scenario)
+  await page.clock.runFor(16000)
+  if (scenario.reads > 1) expect(state.summaryReads()).toBeGreaterThanOrEqual(scenario.reads)
+  else expect(state.summaryReads()).toBe(scenario.reads)
+  await expect(page.getByText(/平板点餐 ·/)).toHaveCount((scenario.work ?? 0) > 0 ? 1 : 0)
+})
+
+test('records authorization failure never prints or changes the shift', async ({ page }) => {
+  await open(page, { denied: true })
+  const before = await page.evaluate(() => localStorage.getItem('cashier:shiftStart:SYNTHETIC'))
+  await page.getByRole('button', { name: '查看交班报表', exact: true }).click()
+  await expect(page.getByRole('button', { name: '打印交班单', exact: true })).toBeDisabled()
+  expect(await page.evaluate(() => (window as any).printCalls)).toEqual([])
+  expect(await page.evaluate(() => localStorage.getItem('cashier:shiftStart:SYNTHETIC'))).toBe(before)
+})
+
+test('policy changes stop idle polling; failed explicit refresh retries and recovers pending work', async ({ page }) => {
+  await page.clock.install()
+  const scenario: Scenario = { food: true, enabled: true }
+  const state = await open(page, scenario)
+  await expect.poll(state.summaryReads).toBeGreaterThanOrEqual(1)
+  scenario.enabled = false
+  await page.clock.runFor(5000)
+  const paused = state.summaryReads()
+  await page.clock.runFor(60000)
+  expect(state.summaryReads()).toBe(paused)
+  scenario.summaryFailure = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect.poll(state.summaryReads).toBeGreaterThan(paused)
+  scenario.summaryFailure = false
+  scenario.work = 1
+  await page.clock.runFor(10000)
+  await expect(page.getByText('平板点餐 · 1', { exact: true })).toBeVisible()
+  scenario.work = 0
+  await page.clock.runFor(5000)
+  await expect(page.getByText(/平板点餐 ·/)).toHaveCount(0)
+  const drained = state.summaryReads()
+  await page.clock.runFor(60000)
+  expect(state.summaryReads()).toBe(drained)
+})
+
+test('transient eligibility recheck preserves pending reminder and sound state', async ({ page }) => {
+  const scenario: Scenario = { food: true, enabled: true, work: 1 }
+  await open(page, scenario)
+  await page.getByText('平板点餐 · 1', { exact: true }).click()
+  await page.getByRole('button', { name: '启用提示音', exact: true }).click()
+  await expect(page.getByRole('button', { name: '提示音已启用', exact: true })).toBeDisabled()
+  scenario.eligibilityFailure = true
+  const failedRead = page.waitForResponse(r => r.url().includes('/api/dine-in/eligibility') && r.status() === 503)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await failedRead
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
+  await expect(page.getByText('平板点餐 · 1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提示音已启用', exact: true })).toBeDisabled()
+})
+
+test('paginated records retain shift totals; UNKNOWN print never falls back or resets the shift', async ({ page }) => {
+  const state = await open(page, { paginate: true })
+  await page.evaluate(() => {
+    ;(window as any).eshopDesktopShiftReport.print = async (payload: unknown) => { (window as any).printCalls.push(payload); return 'UNKNOWN' }
+    ;(window as any).fallbackPrintCalls = 0
+    window.print = () => { (window as any).fallbackPrintCalls++ }
+  })
+  const before = await page.evaluate(() => localStorage.getItem('cashier:shiftStart:SYNTHETIC'))
+  await page.getByRole('button', { name: '查看交班报表', exact: true }).click()
+  await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+  expect(state.recordsReads()).toBe(2)
+  expect(await page.evaluate(() => (window as any).fallbackPrintCalls)).toBe(0)
+  expect(await page.evaluate(() => localStorage.getItem('cashier:shiftStart:SYNTHETIC'))).toBe(before)
+})
+
+test('unknown eligibility during focus does not suppress later work for an admitted enabled store', async ({ page }) => {
+  await page.clock.install()
+  const scenario: Scenario = { food: true, enabled: true, work: 0 }
+  const state = await open(page, scenario)
+  await expect.poll(state.summaryReads).toBeGreaterThanOrEqual(1)
+  scenario.eligibilityFailure = true
+  const before = state.summaryReads()
+  const failedRead = page.waitForResponse(r => r.url().includes('/api/dine-in/eligibility') && r.status() === 503)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await failedRead
+  await expect.poll(state.summaryReads).toBeGreaterThan(before)
+  await page.clock.runFor(100)
+  await expect(page.getByText(/平板点餐 ·/)).toHaveCount(0)
+  scenario.work = 1
+  await page.clock.runFor(10000)
+  await expect(page.getByText('平板点餐 · 1', { exact: true })).toBeVisible()
+})
