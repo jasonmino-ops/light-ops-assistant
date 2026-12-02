@@ -10,12 +10,13 @@ const RECORD = 'tests/support/local-first-recovery-inputs.json'
 const READER = 'tests/support/local-first-recovery-inputs.cjs'
 // Independent, nonrecursive identity for every reviewed product/test input.
 // This reader's own identity is bound by the final external review evidence.
-const INPUTS_DIGEST = '64cde28ab42eb74961e386523e0142a931e1df59a348dbe440b2ccff07e89630'
+const INPUTS_DIGEST = '5236a343281acba499955281b228498468b8501fe0d0479d2aa37625269938a7'
 const RECOVERY_PATHS = Object.freeze([
   'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts',
   'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts',
   'lib/v3-legacy-seven/clean-start.ts',
   'tests/cashier-realtime-integration.test.ts',
+  'tests/dine-in-m1-contract.test.ts',
   'tests/es-tray-device-print-contract.test.ts',
   'tests/v3-legacy-seven-clean-start.test.ts',
   'tests/v3-print-control-plane-service.test.ts',

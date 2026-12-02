@@ -1,4 +1,5 @@
 import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
+import { readLocalFirstRecoveryInputs } from './support/local-first-recovery-inputs.cjs'
 import { assertCloudDeferredServiceExclusions } from './support/cross-device-pending-sale-contract.cjs'
 /**
  * ES-DINE-IN-01 M1 — rules that hold without a database: the pure kitchen-notice
@@ -378,7 +379,8 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   // The two legacy write entries that could reach a dining bill refuse it before touching anything.
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
-  if (readCrossDevicePendingSaleSuccessor(process.cwd())) {
+  if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
     assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
   } else {
     assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
@@ -754,5 +756,8 @@ test('dining read queue: rejection releases the key and a queued newer revision 
 })
 
 test('exact cross-device successor rejects excluded orders before payment effects', async () => {
-  if (readCrossDevicePendingSaleSuccessor(process.cwd())) await assertCloudDeferredServiceExclusions(process.cwd())
+  if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
+    await assertCloudDeferredServiceExclusions(process.cwd())
+  }
 })
