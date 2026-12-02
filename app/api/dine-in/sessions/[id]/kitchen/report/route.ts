@@ -18,6 +18,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const authorization = await requireRecoveryGate(req, store)
     const input = await readBody(req)
     const { id } = await params
-    return json(await reportNotice(prisma, diningScope(store), diningActor(authorization), { mealId: id, batchId: input.batchId, outcome: input.outcome }))
+    return json(await reportNotice(prisma, diningScope(store), diningActor(authorization), { mealId: id, batchId: input.batchId, outcome: input.outcome, planIncomplete: input.planIncomplete, planOmitted: input.planOmitted }))
   } catch (error) { return errorResponse(error) }
 }

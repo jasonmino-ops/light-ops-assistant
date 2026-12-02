@@ -221,6 +221,13 @@ const km = {
     source: 'ប្រភព',
   },
   printSettings: {
+    kitchenPolicyTitle: 'ការកំណត់បោះពុម្ពផ្ទះបាយ',
+    kitchenPolicyCopies: 'ចំនួនច្បាប់សរុប',
+    kitchenPolicySingle: 'បោះពុម្ពម្ហូបនីមួយៗ',
+    kitchenPolicySave: 'រក្សាទុក',
+    kitchenPolicySaved: 'បានរក្សាទុក',
+    kitchenPolicyReadFailed: 'មិនអាចអានការកំណត់',
+    kitchenPolicySaveFailed: 'មិនអាចរក្សាទុក សូមព្យាយាមម្តងទៀត',
     currentComputer: 'កុំព្យូទ័របោះពុម្ពបច្ចុប្បន្ន',
     replaceButton: 'បញ្ជាក់ការប្តូរកុំព្យូទ័របោះពុម្ព',
     replaceWarning: 'សូមពិនិត្យលេខសម្គាល់កុំព្យូទ័រទាំងពីរ។ សូមបិទកុំព្យូទ័រចាស់ ឬបិទកម្មវិធីបោះពុម្ពរបស់វា ហើយរង់ចាំក្រុមប្រតិបត្តិការចាស់ផុតកំណត់មុនបញ្ជាក់។ មានតែការបញ្ជាទិញថ្មីប៉ុណ្ណោះដែលបោះពុម្ពដោយស្វ័យប្រវត្តិ។',

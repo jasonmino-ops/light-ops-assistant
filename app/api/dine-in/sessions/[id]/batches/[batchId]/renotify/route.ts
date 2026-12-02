@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const input = await readBody(req)
     const { id, batchId } = await params
     const result = await renotifyBatch(prisma, diningScope(store), diningActor(authorization), {
-      mealId: id, refBatchId: batchId, requestKey: input.requestKey, reason: input.reason, duplicateRiskAccepted: input.duplicateRiskAccepted,
+      mealId: id, refBatchId: batchId, requestKey: input.requestKey, reason: input.reason, duplicateRiskAccepted: input.duplicateRiskAccepted, saleRecordId: input.saleRecordId, allLines: input.allLines,
     })
     return json(result, result.replayed ? 200 : 201)
   } catch (error) { return errorResponse(error, context) }

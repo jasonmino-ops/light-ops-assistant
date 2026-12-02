@@ -3,8 +3,9 @@
 import type { CSSProperties } from 'react'
 import { formatMoney } from '@/lib/currency'
 import type { DiningBatchView, DiningLineView, DiningMealView } from '@/lib/dine-in/commands'
-import { diningErrorText, fill, noticeStatusText, type DiningDict, type DiningLang } from '@/lib/dine-in/i18n'
+import { diningErrorText, diningText, fill, noticeStatusText, type DiningDict, type DiningLang } from '@/lib/dine-in/i18n'
 import type { DiningNoticeStatus } from '@/lib/dine-in/kitchen-notice'
+import { ticketText } from '@/lib/dine-in/ticket-renderer'
 
 type Props = {
   t: DiningDict
@@ -21,12 +22,14 @@ type Props = {
   receiptBusy: boolean
   onBack: () => void
   onAdd: () => void
+  onPrintMenu: () => void
   onVoidLine: (line: DiningLineView) => void
   onCheckout: () => void
   onClear: () => void
   onVoidMeal: () => void
   onSubmitNotice: (batch: DiningBatchView) => void
-  onRenotify: (batch: DiningBatchView) => void
+  onRenotify: (batch: DiningBatchView, line?: DiningLineView) => void
+  onReprintSegment: (batch: DiningBatchView, line: DiningLineView, reason: string) => void
   onPrintReceipt: () => void
 }
 
@@ -43,7 +46,7 @@ const NOTICE_TONE: Record<DiningNoticeStatus, CSSProperties> = {
 const s: Record<string, CSSProperties> = {
   wrap: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 14, alignItems: 'start' },
   head: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  back: { minHeight: 40, padding: '0 14px', borderRadius: 10, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontSize: 14, fontWeight: 700, cursor: 'pointer' },
+  back: { marginLeft: 'auto', minHeight: 48, padding: '0 18px', borderRadius: 10, border: '1px solid #2563eb', background: '#eff6ff', color: '#1d4ed8', fontSize: 16, fontWeight: 900, cursor: 'pointer' },
   title: { fontSize: 22, fontWeight: 900 },
   sub: { fontSize: 13, color: '#475569' },
   batch: { background: '#fff', borderRadius: 14, border: '1px solid #e2e8f0', padding: 14, marginBottom: 10 },
@@ -55,7 +58,7 @@ const s: Record<string, CSSProperties> = {
   meta: { fontSize: 12, color: '#64748b' },
   line: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto auto', gap: 10, alignItems: 'center', padding: '7px 0', borderTop: '1px dotted #e2e8f0' },
   lineName: { fontSize: 14, fontWeight: 700, overflowWrap: 'anywhere' },
-  lineSpec: { fontSize: 12, color: '#64748b' },
+  lineSpec: { fontSize: 12, color: '#64748b', overflowWrap: 'anywhere' },
   gone: { textDecoration: 'line-through', color: '#94a3b8' },
   qty: { fontSize: 14, fontWeight: 800, minWidth: 36, textAlign: 'right' },
   amount: { fontSize: 14, fontWeight: 800, minWidth: 72, textAlign: 'right' },
@@ -70,7 +73,7 @@ const s: Record<string, CSSProperties> = {
   secondary: { minHeight: 48, borderRadius: 12, border: '1px solid #2563eb', background: '#eff6ff', color: '#1d4ed8', fontSize: 16, fontWeight: 900, cursor: 'pointer' },
   danger: { minHeight: 44, borderRadius: 12, border: '1px solid #fecaca', background: '#fff', color: '#b91c1c', fontSize: 14, fontWeight: 800, cursor: 'pointer' },
   note: { fontSize: 12, color: '#475569', lineHeight: 1.5 },
-  kitchenNote: { fontSize: 13, fontWeight: 700, color: '#92400e', background: '#fef3c7', borderRadius: 10, padding: 10, lineHeight: 1.5 },
+  kitchenNote: { fontSize: 13, fontWeight: 700, color: '#92400e', background: '#fef3c7', borderRadius: 10, padding: 10, lineHeight: 1.5, overflowWrap: 'anywhere' },
   blocked: { fontSize: 13, fontWeight: 700, color: '#991b1b', background: '#fee2e2', borderRadius: 10, padding: 10, lineHeight: 1.5 },
   empty: { padding: 28, textAlign: 'center', color: '#64748b', fontSize: 14, background: '#fff', borderRadius: 14, border: '1px dashed #cbd5e1' },
   row: { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 },
@@ -85,6 +88,28 @@ export default function DiningMealBill(props: Props) {
   const open = meal.state === 'OPEN'
   const blocked = meal.externalPaymentStatus !== null
   const money = (value: string) => formatMoney(Number(value), currencyCode)
+  const omittedOf = (batch: DiningBatchView) => batch.notice.status === 'SENT' && batch.notice.planOmitted?.ifSent ? batch.notice.planOmitted.ifSent : batch.notice.planOmitted
+  const segmentAction = (batch: DiningBatchView, line: DiningLineView, copy: number, copies: number, ids: string[], single = false, planSeq = batch.seq) => {
+    // A stable reason plus the selected line is already persisted on RENOTIFY;
+    // project its actual status instead of inventing a second print state.
+    const reason = (single ? '遗漏单菜单补打' : fill(diningText('zh').kitchenSegment, { copy, copies, index: ids.indexOf(line.saleRecordId) + 1, total: ids.length })) + (planSeq === batch.seq ? '' : `（计划 #${planSeq}）`)
+    const previous = meal.batches.filter((entry) => entry.kind === 'RENOTIFY' && entry.refSeq === batch.seq && entry.reason === reason && entry.reprintLineIds?.length === 1 && entry.reprintLineIds[0] === line.saleRecordId).at(-1)
+    // UNKNOWN never retries itself: a new click still opens the existing
+    // duplicate-risk acknowledgement and creates an audited RENOTIFY.
+    const disabled = !online || previous?.notice.status === 'PENDING_SUBMIT'
+    return <span key={`${planSeq}:${single ? 'single' : copy}:${line.saleRecordId}`}>{planSeq !== batch.seq && <span style={s.meta}>#{planSeq} </span>}<button type="button" style={s.small} disabled={disabled} onClick={() => props.onReprintSegment(batch, line, reason)}>{single ? t.reprintItem : fill(t.printKitchenSegment, { copy })}</button>{previous && <span style={s.meta}> #{previous.seq} · {noticeStatusText(lang, previous.notice.status)}</span>}</span>
+  }
+  const planWarning = (batch: DiningBatchView) => {
+    if (!batch.notice.planIncomplete) return null
+    const omitted = omittedOf(batch)
+    const allLines = meal.batches.filter((entry) => entry.kind === 'ORDER').flatMap((entry) => entry.lines)
+    const names = omitted?.missingLineIds.map((id) => {
+      const line = allLines.find((entry) => entry.saleRecordId === id)
+      return line ? `${line.name}${line.preparationNote ? ` (${line.preparationNote})` : ''}` : id
+    }) ?? []
+    const uncertain = batch.notice.status === 'UNKNOWN'
+    return <span style={s.kitchenNote} role="alert">{uncertain ? t.printPlanUncertain : t.printPlanIncomplete}{omitted && ` ${fill(uncertain ? t.possibleTotalCopies : t.missingTotalCopies, { n: omitted.missingCopies })}`}{names.length > 0 && ` ${uncertain ? t.possibleSingleDishes : t.missingSingleDishes}: ${names.join('、')}`}</span>
+  }
   // An external payment that is live (taken or being taken) freezes the bill. One that ended without
   // money still blocks adding and settling here (the bill number is used up) but not voiding the table.
   const liveExternal = meal.externalPaymentStatus === 'PAID' || meal.externalPaymentStatus === 'PENDING'
@@ -103,18 +128,20 @@ export default function DiningMealBill(props: Props) {
   return (
     <section style={s.wrap} aria-label={t.billTitle}>
       <div style={s.head}>
-        <button type="button" style={s.back} onClick={props.onBack}>← {t.title}</button>
         <span style={s.title}>{meal.table.name}</span>
         <span style={s.sub}>
           {meal.guestCount} {t.guests} · {t.opened} {time(meal.openedAt, lang)}
           {meal.billNo ? ` · ${t.billNo} ${meal.billNo}` : ''}{meal.note ? ` · ${meal.note}` : ''}
         </span>
+        <button type="button" style={s.back} onClick={props.onBack}>← {t.title}</button>
       </div>
 
       <div>
         {meal.batches.length === 0 && <div style={s.empty}>{t.nothingOrdered}</div>}
-        {meal.batches.map((batch) => {
+        {meal.batches.filter((batch) => batch.kind === 'ORDER').map((batch) => {
           const busy = props.submittingNotices.has(batch.id)
+          const kitchenIds = batch.noticeLineIds ?? batch.lines.filter((line) => line.kitchen).map((line) => line.saleRecordId)
+          const plans = [batch, ...meal.batches.filter((entry) => entry.kind === 'RENOTIFY' && entry.refSeq === batch.seq)]
           return (
             <article key={batch.id} style={s.batch}>
               <div style={s.batchHead}>
@@ -138,13 +165,23 @@ export default function DiningMealBill(props: Props) {
                       {struck && <span style={s.tag}>{t.voided}</span>}
                       {line.status === 'COMPLETED' && <span style={s.tag}>{t.paidLine}</span>}
                       {line.spec && <div style={s.lineSpec}>{line.spec}</div>}
+                      {line.preparationNote && <div style={s.kitchenNote}>{line.preparationNote}</div>}
+                      {(ticketText(line.name, 120).shortened || ticketText(line.spec ?? '', 120).shortened || ticketText(line.preparationNote ?? '', 200).shortened) && <div style={s.kitchenNote}>{t.ticketShortened} · {t.ticketLineReference}: {line.saleRecordId}</div>}
+                      {open && line.status === 'PENDING_PAYMENT' && plans.flatMap((plan) => {
+                        const ids = plan.notice.planOmitted?.lineIds ?? (plan.kind === 'RENOTIFY' && plan.reprintLineIds?.length ? plan.reprintLineIds : kitchenIds)
+                        if (!ids.includes(line.saleRecordId)) return []
+                        const omitted = omittedOf(plan)
+                        const totalCopies = plan.notice.planOmitted?.missingCopies ?? 0
+                        const offset = totalCopies - (omitted?.missingCopies ?? 0)
+                        return [...Array.from({ length: omitted?.missingCopies ?? 0 }, (_, index) => segmentAction(batch, line, offset + index + 1, totalCopies, ids, false, plan.seq)), ...(omitted?.missingLineIds.includes(line.saleRecordId) ? [segmentAction(batch, line, 1, 1, ids, true, plan.seq)] : [])]
+                      })}
                     </div>
                     <span style={{ ...s.qty, ...(struck ? s.gone : {}) }}>×{line.quantity}</span>
                     <span style={{ ...s.amount, ...(struck ? s.gone : {}) }}>{money(line.lineAmount)}</span>
                     {batch.kind === 'ORDER' && open && line.status === 'PENDING_PAYMENT' ? (
-                      <button type="button" style={{ ...s.small, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal} title={isOwner ? undefined : t.ownerOnly} onClick={() => props.onVoidLine(line)}>
+                      <span><button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(batch, line)}>{t.reprintItem}</button> <button type="button" style={{ ...s.small, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal} title={isOwner ? undefined : t.ownerOnly} onClick={() => props.onVoidLine(line)}>
                         {t.voidLine}
-                      </button>
+                      </button></span>
                     ) : <span />}
                   </div>
                 )
@@ -154,14 +191,48 @@ export default function DiningMealBill(props: Props) {
                 <div style={s.notice}>
                   <span style={s.meta}>{t.noticeLabel}</span>
                   <span style={{ ...s.pill, ...NOTICE_TONE[batch.notice.status] }}>{busy ? t.noticeSubmitting : noticeStatusText(lang, batch.notice.status)}</span>
+                  {planWarning(batch)}
                   {batch.notice.canClaim && !busy && (
                     <button type="button" style={{ ...s.small, opacity: online ? 1 : 0.5 }} disabled={!online} onClick={() => props.onSubmitNotice(batch)}>{t.noticeSubmit}</button>
                   )}
-                  {batch.notice.canRenotify && !busy && (
+                  {batch.kind === 'VOID' && batch.notice.canRenotify && !busy && (
                     <button type="button" style={{ ...s.small, opacity: online ? 1 : 0.5 }} disabled={!online} onClick={() => props.onRenotify(batch)}>{t.noticeRenotify}</button>
                   )}
                 </div>
               )}
+              {batch.kind === 'ORDER' && open && batch.lines.some((line) => line.status === 'PENDING_PAYMENT') && <div style={s.notice}>
+                <button type="button" style={s.small} disabled={!online || busy} onClick={() => props.onRenotify(batch)}>{t.batchReprint}</button>
+              </div>}
+              {meal.batches.filter((entry) => entry.kind === 'RENOTIFY' && entry.refSeq === batch.seq).map((entry) => {
+                const childBusy = props.submittingNotices.has(entry.id)
+                const selected = entry.reprintLineIds?.map((id) => batch.lines.find((line) => line.saleRecordId === id)).filter((line): line is DiningLineView => Boolean(line)) ?? []
+                return <div key={entry.id} style={s.notice}>
+                  <span style={s.meta}>{t.kindRenotify} · {t.noticeLabel} #{entry.seq} · {time(entry.createdAt, lang)}{entry.operatorName ? ` · ${t.operator} ${entry.operatorName}` : ''}{entry.reason ? ` · ${t.reason}: ${entry.reason}` : ''}</span>
+                  {selected.length > 0 && <span style={s.meta}>{t.reprintItems}: {selected.map((line) => `${line.name}${line.preparationNote ? ` (${line.preparationNote})` : ''}`).join('、')}</span>}
+                  <span style={{ ...s.pill, ...NOTICE_TONE[entry.notice.status] }}>{childBusy ? t.noticeSubmitting : noticeStatusText(lang, entry.notice.status)}</span>
+                  {planWarning(entry)}
+                  {entry.notice.canClaim && !childBusy && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
+                </div>
+              })}
+              {meal.batches.filter((entry) => entry.kind === 'VOID' && entry.lines.some((line) => batch.lines.some((ordered) => ordered.saleRecordId === line.saleRecordId))).map((entry) => {
+                const busyVoid = props.submittingNotices.has(entry.id)
+                const names = entry.lines.filter((line) => batch.lines.some((ordered) => ordered.saleRecordId === line.saleRecordId)).map((line) => line.name).join('、')
+                const ids = entry.noticeLineIds ?? entry.lines.filter((line) => line.kitchen).map((line) => line.saleRecordId)
+                const voidPlans = [entry, ...meal.batches.filter((child) => child.kind === 'RENOTIFY' && child.refSeq === entry.seq)]
+                return <div key={entry.id} style={s.notice}>
+                  <span style={s.meta}>{t.kindVoid} · #{entry.seq} · {names} · {time(entry.createdAt, lang)}{entry.operatorName ? ` · ${t.operator} ${entry.operatorName}` : ''}{entry.reason ? ` · ${t.reason}: ${entry.reason}` : ''}</span>
+                  {entry.notice.required && <span style={{ ...s.pill, ...NOTICE_TONE[entry.notice.status] }}>{busyVoid ? t.noticeSubmitting : noticeStatusText(lang, entry.notice.status)}</span>}
+                  {planWarning(entry)}
+                  {entry.lines.filter((line) => batch.lines.some((ordered) => ordered.saleRecordId === line.saleRecordId)).flatMap((line) => voidPlans.flatMap((plan) => {
+                    const planIds = plan.notice.planOmitted?.lineIds ?? (plan.kind === 'RENOTIFY' && plan.reprintLineIds?.length ? plan.reprintLineIds : ids)
+                    const copies = omittedOf(plan)?.missingCopies ?? 0
+                    return copies && planIds.includes(line.saleRecordId) ? [<span key={`${plan.seq}:${line.saleRecordId}`}>{line.name}: {segmentAction(entry, line, 1, copies, planIds, false, plan.seq)}</span>] : []
+                  }))}
+                  {entry.notice.canClaim && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
+                  {entry.notice.canRenotify && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(entry)}>{t.noticeRenotify}</button>}
+                  {meal.batches.filter((child) => child.kind === 'RENOTIFY' && child.refSeq === entry.seq).map((child) => <span key={child.id} style={s.meta}>{t.kindRenotify} #{child.seq} · {time(child.createdAt, lang)}{child.operatorName ? ` · ${t.operator} ${child.operatorName}` : ''}{child.reason ? ` · ${t.reason}: ${child.reason}` : ''} · {noticeStatusText(lang, child.notice.status)}{planWarning(child)}{child.notice.canClaim && <button type="button" style={s.small} disabled={!online || props.submittingNotices.has(child.id)} onClick={() => props.onSubmitNotice(child)}>{t.noticeSubmit}</button>}</span>)}
+                </div>
+              })}
             </article>
           )
         })}
@@ -174,6 +245,7 @@ export default function DiningMealBill(props: Props) {
             <div style={s.due}>{money(meal.unpaidAmount)}</div>
             {blocked && <div style={s.blocked} role="alert">{liveExternal ? diningErrorText(lang, 'EXTERNAL_PAYMENT_EXISTS') : t.externalPaymentEnded}</div>}
             <button type="button" style={{ ...s.secondary, opacity: props.canAdd && !blocked ? 1 : 0.5 }} disabled={!props.canAdd || blocked} onClick={props.onAdd}>{t.addDishes}</button>
+            <button type="button" style={s.secondary} disabled={!online || meal.unpaidLineCount === 0} onClick={props.onPrintMenu}>{t.printMenu}</button>
             <button type="button" style={{ ...s.primary, opacity: meal.unpaidLineCount > 0 && online && !blocked ? 1 : 0.5 }} disabled={meal.unpaidLineCount === 0 || !online || blocked} onClick={props.onCheckout}>{t.checkout}</button>
             {meal.unpaidLineCount === 0 && (
               <button type="button" style={{ ...s.danger, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal} title={isOwner ? undefined : t.ownerOnly} onClick={props.onVoidMeal}>{t.voidMeal}</button>

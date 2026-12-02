@@ -34,11 +34,13 @@ import type {
   OpenMealResult,
   SettleResult,
 } from '@/lib/dine-in/commands'
-import { diningErrorText, diningText, fill, type DiningLang } from '@/lib/dine-in/i18n'
+import { diningErrorText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
 import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/lib/dine-in/kitchen-notice'
 import { bytesToBase64, renderDiningKitchenNoticeHtml } from '@/lib/dine-in/ticket-renderer'
 import DiningMealBill from './components/DiningMealBill'
-import DiningProductPicker, { type DiningCategory, type DiningProduct } from './components/DiningProductPicker'
+import { renderDiningTicketBundle } from '@/lib/dine-in/ticket-bundle'
+import { canClearMenuDraft, menuDraftKey, readMenuDraft, type MenuPrintDraft } from '@/lib/dine-in/menu-print-draft'
+import DiningProductPicker, { type DiningCategory, type DiningProduct, type DiningCartLine } from './components/DiningProductPicker'
 import TabletPendingPanel, { type TabletActivity } from '../tablet/TabletPendingPanel'
 import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import { staffRequest } from '../tablet/staff-ledger'
@@ -69,7 +71,8 @@ type Phase = 'idle' | 'submitting' | 'unknown'
 type Dialog =
   | { kind: 'open'; table: DiningTableView; guestCount: string; note: string; key: string; phase: Phase }
   | { kind: 'void'; line: DiningLineView; reason: string; needConfirm: boolean; kitchenConfirmed: boolean; key: string; phase: Phase }
-  | { kind: 'renotify'; batch: DiningBatchView; reason: string; accepted: boolean; key: string; phase: Phase }
+  | { kind: 'renotify'; batch: DiningBatchView; line?: DiningLineView; reason: string; segment?: boolean; accepted: boolean; key: string; phase: Phase }
+  | { kind: 'menuCheck'; phase: Phase }
   | { kind: 'pay'; method: 'CASH' | 'KHQR'; amount: string; version: number; key: string; phase: Phase | 'unknownOffline' | 'resend' }
   | { kind: 'end'; action: 'clear' | 'voidMeal'; key: string; phase: Phase }
   | { kind: 'discard' }
@@ -77,6 +80,7 @@ type Dialog =
 type PrintBridge = {
   submit: (intent: { orderNo: string; printJobId: string; role: 'FRONT' | 'KITCHEN'; rendererVersion: 'network-1'; expiresAt: string; payloadBase64: string }) => Promise<unknown>
 }
+type MenuHistory = { truncated: boolean; entries: { requestId: string | null; at: string; status: 'SENT' | 'NOT_SENT' | 'UNKNOWN'; mealVersion: number | null; segment: { index: number; total: number; saleRecordId: string } | null }[] }
 
 function printBridge(): PrintBridge | null {
   if (typeof window === 'undefined') return null
@@ -159,9 +163,15 @@ export default function DineInPage() {
   const [view, setView] = useState<View>({ kind: 'tables' })
   const [meal, setMeal] = useState<DiningMealView | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [cart, setCart] = useState<Record<string, number>>({})
+  const [cart, setCart] = useState<DiningCartLine[]>([])
   const [orderPhase, setOrderPhase] = useState<Phase>('idle')
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const menuPrintDraft = useRef<MenuPrintDraft | null>(null)
+  const menuSubmitLock = useRef(false)
+  const menuSegmentMeal = useRef<string | null>(null)
+  const [menuSegmented, setMenuSegmented] = useState(false)
+  const [menuLineId, setMenuLineId] = useState('')
+  const [menuHistory, setMenuHistory] = useState<MenuHistory | null>(null)
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error'; text: string } | null>(null)
   const [tableBusy, setTableBusy] = useState(false)
   const [submittingNotices, setSubmittingNotices] = useState<ReadonlySet<string>>(new Set())
@@ -480,7 +490,7 @@ export default function DineInPage() {
   }, [showMeal, loadCatalog])
 
   const discardCart = useCallback(() => {
-    setCart({})
+    setCart([])
     cartKey.current = null
     setOrderPhase('idle')
   }, [])
@@ -517,15 +527,44 @@ export default function DineInPage() {
 
       const { notice: ticket } = claim.data
       let outcome: DiningNoticeReportOutcome
+      let incompletePlan: { missingCopies: number; missingLineIds: string[]; lineIds?: string[]; ifSent?: { missingCopies: number; missingLineIds: string[] } } | null = null
       const bridge = printBridge()
       if (!bridge) {
         outcome = 'BRIDGE_UNAVAILABLE'
       } else {
         let payloadBase64: string | null = null
+        let incomplete = false
+        let planOmitted: { missingCopies: number; missingLineIds: string[] } | null = null
         try {
-          const html = renderDiningKitchenNoticeHtml(ticket.content, gate?.store.name ?? '', lang)
-          payloadBase64 = bytesToBase64(await renderTicketHtmlToEscPosRaw(html))
-        } catch { /* nothing was handed to the bridge */ }
+          const bundle = await renderDiningTicketBundle(ticket.content, gate?.store.name ?? '', lang, renderTicketHtmlToEscPosRaw)
+          payloadBase64 = bytesToBase64(bundle.bytes)
+          incomplete = bundle.incomplete
+          if (incomplete) planOmitted = { missingCopies: bundle.missingCopies, missingLineIds: bundle.missingLineIds }
+        } catch {
+          // Any render failure occurs before the bridge. Preserve the same
+          // explicit manual recovery plan as for an oversized ticket.
+          incomplete = true
+          planOmitted = { missingCopies: ticket.content.kind === 'ORDER' ? ticket.content.kitchenTicketCopies : 1,
+            missingLineIds: ticket.content.kind === 'ORDER' && ticket.content.kitchenSingleItemEnabled ? ticket.content.lines.map((line) => line.saleRecordId) : [] }
+        }
+        if (incomplete) {
+          // Persist the conservative full set before the bridge. Only proven
+          // V3 delivery permits the UI to use the smaller ifSent remainder.
+          incompletePlan = { missingCopies: ticket.content.kind === 'ORDER' ? ticket.content.kitchenTicketCopies : 1,
+            missingLineIds: ticket.content.kind === 'ORDER' && ticket.content.kitchenSingleItemEnabled ? ticket.content.lines.map((line) => line.saleRecordId) : [],
+            lineIds: ticket.content.lines.map((line) => line.saleRecordId),
+            ...(planOmitted ? { ifSent: planOmitted } : {}) }
+          // Record the incomplete plan before handing any bytes to the bridge.
+          // If this write is uncertain, no part of the ticket is submitted.
+          const marked = await api<{ recorded: boolean; meal: DiningMealView }>(storeCode, `${base}/report`, { batchId, planIncomplete: true, planOmitted: incompletePlan })
+          if (marked.kind === 'ok') applyMeal(marked.data.meal)
+          else {
+            // No bridge call will occur. Everything in this notice is therefore
+            // missing, including tickets that fitted in the abandoned bundle.
+            payloadBase64 = null
+          }
+          say('warn', t.printPlanIncomplete)
+        }
         if (payloadBase64 === null) {
           outcome = 'RENDER_FAILED'
         } else {
@@ -550,7 +589,7 @@ export default function DineInPage() {
       }
       // Reporting is written once server-side, so repeating the same report is harmless.
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const report = await api<{ recorded: boolean; meal: DiningMealView }>(storeCode, `${base}/report`, { batchId, outcome })
+        const report = await api<{ recorded: boolean; meal: DiningMealView }>(storeCode, `${base}/report`, { batchId, outcome, ...(incompletePlan ? { planIncomplete: true, planOmitted: incompletePlan } : {}) })
         if (report.kind === 'ok') { applyMeal(report.data.meal); break }
         if (report.kind === 'refused') break
         await new Promise((resolve) => window.setTimeout(resolve, 1_000))
@@ -636,7 +675,7 @@ export default function DineInPage() {
     if (!storeCode || view.kind !== 'menu') return
     const mealId = view.mealId
     const stillHere = () => viewRef.current.kind !== 'tables' && viewRef.current.mealId === mealId
-    const items = Object.entries(cart).filter(([, quantity]) => quantity > 0).map(([barcode, quantity]) => ({ barcode, quantity }))
+    const items = cart.filter((line) => line.quantity > 0).map((line) => ({ barcode: line.barcode, quantity: line.quantity, ...(line.displayName?.trim() ? { displayName: line.displayName.trim() } : {}), ...([line.spice, line.otherNote?.trim()].filter(Boolean).length ? { preparationNote: [line.spice, line.otherNote?.trim()].filter(Boolean).join(' · ') } : {}) }))
     if (items.length === 0) return
     cartKey.current ??= newKey()
     setOrderPhase('submitting')
@@ -685,6 +724,7 @@ export default function DineInPage() {
     setDialog({ ...state, phase: 'submitting' })
     const result = await api<BatchResult>(storeCode, `sessions/${encodeURIComponent(view.mealId)}/batches/${encodeURIComponent(state.batch.id)}/renotify`, {
       requestKey: state.key, reason: state.reason.trim(), duplicateRiskAccepted: state.accepted,
+      ...(state.line ? { saleRecordId: state.line.saleRecordId } : state.batch.kind === 'ORDER' ? { allLines: true } : {}),
     })
     if (result.kind === 'unknown') { setDialog({ ...state, phase: 'unknown' }); return }
     if (result.kind === 'refused') { afterRefusal(result.code); return }
@@ -692,6 +732,74 @@ export default function DineInPage() {
     applyMeal(result.data.meal)
     submitNoticeIfPending(result.data)
   }, [storeCode, view, afterRefusal, applyMeal, submitNoticeIfPending])
+
+  const refreshMenuHistory = useCallback(async (code: string, mealId: string) => {
+    const result = await api<MenuHistory>(code, `sessions/${encodeURIComponent(mealId)}/kitchen/menu`)
+    if (viewRef.current.kind !== 'tables' && viewRef.current.mealId === mealId && storeCodeRef.current === code) setMenuHistory(result.kind === 'ok' ? result.data : null)
+  }, [])
+
+  const submitMenuCheck = useCallback(async (state: Extract<Dialog, { kind: 'menuCheck' }>) => {
+    if (!storeCode || view.kind === 'tables' || menuSubmitLock.current) return
+    menuSubmitLock.current = true
+    const mealId = view.mealId
+    setDialog({ ...state, phase: 'submitting' })
+    try {
+      if (!menuPrintDraft.current || menuPrintDraft.current.mealId !== mealId) {
+        const fresh = await refreshMeal(storeCode, mealId, true)
+        if (!fresh || fresh.state !== 'OPEN' || !fresh.billNo) throw new Error('MENU_UNAVAILABLE')
+        const lines = fresh.batches.filter((batch) => batch.kind === 'ORDER').flatMap((batch) => batch.lines)
+          .filter((line) => line.status === 'PENDING_PAYMENT')
+          .map((line) => ({ saleRecordId: line.saleRecordId, name: line.name, spec: line.spec, preparationNote: line.preparationNote, quantity: line.quantity }))
+          .sort((a, b) => a.saleRecordId < b.saleRecordId ? -1 : a.saleRecordId > b.saleRecordId ? 1 : 0)
+        if (!lines.length) throw new Error('MENU_UNAVAILABLE')
+        const index = menuSegmented ? lines.findIndex((line) => line.saleRecordId === menuLineId) : -1
+        if (menuSegmented && index < 0) throw new Error('MENU_UNAVAILABLE')
+        const segment = menuSegmented ? { index: index + 1, total: lines.length, saleRecordId: lines[index].saleRecordId } : undefined
+        const html = renderDiningKitchenNoticeHtml({ kind: 'ORDER', subject: 'ORDER', ticketMode: 'MENU', seq: 0, refSeq: null,
+          ...(segment ? { segment } : {}), billNo: fresh.billNo, tableName: fresh.table.name, areaKind: fresh.table.areaKind, guestCount: fresh.guestCount, createdAt: new Date().toISOString(), lines: segment ? [lines[index]] : lines }, gate?.store.name ?? '', lang)
+        let bytes: Uint8Array
+        try { bytes = await renderTicketHtmlToEscPosRaw(html) }
+        catch {
+          if (segment) { setDialog({ ...state, phase: 'idle' }); say('warn', t.menuSegmentTooLarge); return }
+          setMenuSegmented(true); setMenuLineId(lines[0].saleRecordId); setDialog({ ...state, phase: 'idle' }); say('warn', t.menuSplitHint); return
+        }
+        if (!bytes.length) throw new Error('MENU_UNAVAILABLE')
+        if (bytes.length > 3 * 1024 * 1024) {
+          if (segment) { setDialog({ ...state, phase: 'idle' }); say('warn', t.menuSegmentTooLarge); return }
+          setMenuSegmented(true); setMenuLineId(lines[0].saleRecordId); setDialog({ ...state, phase: 'idle' }); say('warn', t.menuSplitHint); return
+        }
+        const hash = await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes).buffer)
+        const sha256 = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+        const uuid = crypto.randomUUID()
+        const print = { schemaVersion: 3, requestId: `v3-reprint:kitchen:${uuid}`, orderNo: `menu.${uuid.replaceAll('-', '')}`, role: 'KITCHEN', confirmation: 'OPERATOR_CONFIRMED', rendererVersion: 'reprint-raw-v1', commandStream: { encoding: 'base64', byteLength: bytes.length, sha256, data: bytesToBase64(bytes) } }
+        const draft: MenuPrintDraft = { schemaVersion: 1, mealId, body: { version: fresh.version, billNo: fresh.billNo, print, ...(segment ? { segment } : {}) } }
+        // Persist the exact identity and bytes before the request. Reopening or
+        // restarting the page must resolve this request before creating another.
+        window.localStorage.setItem(menuDraftKey(storeCode, mealId), JSON.stringify(draft))
+        menuPrintDraft.current = draft
+      }
+      const result = await api<{ created: boolean }>(storeCode, `sessions/${encodeURIComponent(mealId)}/kitchen/menu`, menuPrintDraft.current.body)
+      if (result.kind === 'unknown') { setDialog({ ...state, phase: 'unknown' }); return }
+      if (result.kind === 'refused') {
+        // A refusal of a later retry does not prove that the earlier unknown
+        // request failed. Keep its identity until an authoritative replay.
+        if (!canClearMenuDraft(state.phase === 'unknown', 'refused', result.code)) { setDialog({ ...state, phase: 'unknown' }); sayRefusal(result.code); return }
+        try { window.localStorage.removeItem(menuDraftKey(storeCode, mealId)) } catch {}
+        menuPrintDraft.current = null; setDialog(null); sayRefusal(result.code); return
+      }
+      try { window.localStorage.removeItem(menuDraftKey(storeCode, mealId)) } catch {}
+      menuPrintDraft.current = null
+      if (menuSegmented) { setDialog({ ...state, phase: 'idle' }); void refreshMenuHistory(storeCode, mealId) }
+      else setDialog(null)
+      say('info', t.manualPrintSent)
+    } catch {
+      menuPrintDraft.current = null
+      setDialog(null)
+      say('warn', t.menuPrintNotSent)
+    } finally {
+      menuSubmitLock.current = false
+    }
+  }, [storeCode, view, refreshMeal, gate?.store.name, lang, say, sayRefusal, t, menuSegmented, menuLineId, refreshMenuHistory])
 
   const submitPay = useCallback(async (state: Extract<Dialog, { kind: 'pay' }>, confirming = false): Promise<void> => {
     if (!storeCode || view.kind === 'tables') return
@@ -704,14 +812,15 @@ export default function DineInPage() {
     if (result.kind === 'ok') {
       setDialog(null)
       applyMeal(result.data.meal)
-      // `alreadySettled`: another request paid this bill, and that side prints the receipt.
-      if (result.data.alreadySettled) { say('warn', t.payAlreadySettled); return }
       // The payment is recorded whatever the kitchen knows. What it does not know is said here, after the fact.
       const { orderSeqs, voidSeqs } = result.data.kitchenWarnings
       const warnings = [
         ...(orderSeqs.length > 0 ? [fill(t.payKitchenNotNotified, { seqs: orderSeqs.join(', ') })] : []),
+        ...(result.data.meal.uncertainCookingSeqs?.length ? [fill(t.pendingCookingLate, { seqs: result.data.meal.uncertainCookingSeqs.join(', ') })] : []),
+        ...(result.data.meal.batches.some((batch) => batch.notice.planIncomplete) ? [t.printPlanIncomplete] : []),
         ...(voidSeqs.length > 0 ? [fill(t.voidNoticePending, { seqs: voidSeqs.join(', ') })] : []),
       ]
+      if (result.data.alreadySettled) { say('warn', [t.payAlreadySettled, ...warnings].join(' ')); return }
       if (warnings.length > 0) say('warn', warnings.join(' '))
       else setNotice(null)
       void printReceipt(result.data.meal)
@@ -830,17 +939,16 @@ export default function DineInPage() {
           frozen={orderPhase === 'unknown'}
           submitting={orderPhase === 'submitting'}
           canSubmit={canNew}
-          onChange={(barcode, delta) => { cartKey.current = null; setCart((previous) => {
-            const quantity = Math.max(0, Math.min(999, (previous[barcode] ?? 0) + delta))
-            const next = { ...previous }
-            if (quantity === 0) delete next[barcode]
-            else next[barcode] = quantity
-            return next
+          onChange={(barcode, delta, lineId) => { cartKey.current = null; setCart((previous) => {
+            const target = lineId ? previous.find((line) => line.id === lineId) : previous.find((line) => line.barcode === barcode && !line.displayName && !line.spice && !line.otherNote)
+            if (!target) return delta > 0 ? [...previous, { id: newKey(), barcode, quantity: 1 }] : previous
+            return previous.map((line) => line.id === target.id ? { ...line, quantity: Math.max(0, Math.min(999, line.quantity + delta)) } : line).filter((line) => line.quantity > 0)
           }) }}
+          onEdit={(id, edits) => { cartKey.current = null; setCart((previous) => previous.map((line) => line.id === id ? { ...line, displayName: edits.displayName?.trim() || undefined, spice: edits.spice || undefined, otherNote: edits.otherNote?.trim() || undefined } : line)) }}
           onSubmit={() => { void submitOrder() }}
           onBack={() => {
             if (orderPhase !== 'idle') return
-            if (Object.keys(cart).length > 0) setDialog({ kind: 'discard' })
+            if (cart.length > 0) setDialog({ kind: 'discard' })
             else showMeal(view.mealId)
           }}
         />
@@ -861,6 +969,17 @@ export default function DineInPage() {
         receiptBusy={receiptBusy}
         onBack={showTables}
         onAdd={() => showMenu(meal.mealId)}
+        onPrintMenu={() => {
+          try {
+            const draft = readMenuDraft(window.localStorage, storeCode, meal.mealId)
+            menuPrintDraft.current = draft
+            if (menuSegmentMeal.current !== meal.mealId) { setMenuSegmented(false); setMenuLineId(''); menuSegmentMeal.current = meal.mealId }
+            if (draft?.body.segment) setMenuSegmented(true)
+            setMenuHistory(null)
+            void refreshMenuHistory(storeCode, meal.mealId)
+            setDialog({ kind: 'menuCheck', phase: draft ? 'unknown' : 'idle' })
+          } catch { say('warn', t.menuDraftUnavailable) }
+        }}
         onVoidLine={(line) => {
           const origin = meal.batches.find((batch) => batch.kind === 'ORDER' && batch.lines.some((entry) => entry.saleRecordId === line.saleRecordId))
           setDialog({ kind: 'void', line, reason: '', needConfirm: Boolean(line.kitchen && origin?.notice.status === 'UNKNOWN'), kitchenConfirmed: false, key: newKey(), phase: 'idle' })
@@ -869,7 +988,8 @@ export default function DineInPage() {
         onClear={() => setDialog({ kind: 'end', action: 'clear', key: newKey(), phase: 'idle' })}
         onVoidMeal={() => setDialog({ kind: 'end', action: 'voidMeal', key: newKey(), phase: 'idle' })}
         onSubmitNotice={(batch) => { void submitNotice(meal.mealId, batch.id) }}
-        onRenotify={(batch) => setDialog({ kind: 'renotify', batch, reason: '', accepted: false, key: newKey(), phase: 'idle' })}
+        onRenotify={(batch, line) => setDialog({ kind: 'renotify', batch: batch.kind === 'ORDER' ? { ...batch, notice: { ...batch.notice, duplicateRisk: true } } : batch, line, reason: '', accepted: false, key: newKey(), phase: 'idle' })}
+        onReprintSegment={(batch, line, reason) => setDialog({ kind: 'renotify', batch: { ...batch, notice: { ...batch.notice, duplicateRisk: true } }, line, reason, segment: true, accepted: false, key: newKey(), phase: 'idle' })}
         onPrintReceipt={() => { void printReceipt(meal) }}
       />
     )
@@ -1035,7 +1155,7 @@ export default function DineInPage() {
               </>
             ) : <div style={s.dText}>{t.renotifySafe}</div>}
             <label style={s.label}>{t.renotifyReason}</label>
-            <input style={s.input} value={dialog.reason} maxLength={200} disabled={dialog.phase !== 'idle'} aria-label={t.renotifyReason} onChange={(event) => setDialog({ ...dialog, reason: event.target.value })} />
+            <input style={s.input} value={dialog.reason} maxLength={200} disabled={dialog.phase !== 'idle' || dialog.segment === true} aria-label={t.renotifyReason} onChange={(event) => setDialog({ ...dialog, reason: event.target.value })} />
             {dialog.phase === 'unknown' ? unknownLine(() => { void submitRenotify(dialog) }) : (() => {
               const ready = dialog.reason.trim().length > 0 && (!dialog.batch.notice.duplicateRisk || dialog.accepted) && !busyDialog
               return (
@@ -1045,6 +1165,33 @@ export default function DineInPage() {
                 </div>
               )
             })()}
+          </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'menuCheck' && (
+        <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.printMenu}>
+          <div style={s.dialog}>
+            <div style={s.dTitle}>{t.printMenu}</div>
+            <div style={s.dText}>{t.menuCheckTicket}</div>
+            {menuSegmented && <>
+              <div style={s.dWarn}>{t.menuSplitHint}</div>
+              <select style={s.input} aria-label={t.menuSplitPrint} disabled={dialog.phase !== 'idle'} value={menuLineId} onChange={(event) => setMenuLineId(event.target.value)}>
+                <option value="">{t.menuSplitPrint}</option>
+                {meal?.batches.filter((batch) => batch.kind === 'ORDER').flatMap((batch) => batch.lines).filter((line) => line.status === 'PENDING_PAYMENT').sort((a, b) => a.saleRecordId < b.saleRecordId ? -1 : a.saleRecordId > b.saleRecordId ? 1 : 0).map((line, index, lines) => <option key={line.saleRecordId} value={line.saleRecordId}>{fill(t.ticketSegment, { index: index + 1, total: lines.length })} · {line.name} ×{line.quantity}{line.preparationNote ? ` (${line.preparationNote})` : ''}</option>)}
+              </select>
+            </>}
+            <div style={s.label}>{t.menuSplitHistory}</div>
+            <button type="button" style={s.ghost} onClick={() => { if (storeCode && meal) void refreshMenuHistory(storeCode, meal.mealId) }}>{t.menuHistoryRefresh}</button>
+            {menuHistory === null ? <div style={s.dText}>{t.menuHistoryUnavailable}</div> : <>
+              {menuHistory.truncated && <div style={s.dWarn}>{t.menuHistoryTruncated}</div>}
+              {menuHistory.entries.map((entry) => <div key={entry.requestId ?? entry.at} style={s.dText}>{new Date(entry.at).toLocaleString()} · v{entry.mealVersion ?? '?'} · {entry.segment ? `${fill(t.ticketSegment, { index: entry.segment.index, total: entry.segment.total })} · ${meal?.batches.flatMap((batch) => batch.lines).find((line) => line.saleRecordId === entry.segment?.saleRecordId)?.name ?? entry.segment.saleRecordId}` : t.menuCheckTicket} · {noticeStatusText(lang, entry.status)}</div>)}
+            </>}
+            {dialog.phase === 'unknown' && <div style={s.dWarn}>{t.menuRequestPending}</div>}
+            {dialog.phase === 'unknown' ? unknownLine(() => { void submitMenuCheck(dialog) }) : <div style={s.actions}>
+              <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
+              <button type="button" style={s.primary} disabled={busyDialog || (menuSegmented && !menuLineId)} onClick={() => { void submitMenuCheck(dialog) }}>{menuSegmented ? t.menuSplitPrint : t.printMenu}</button>
+            </div>}
           </div>
         </div>
       )}
@@ -1063,6 +1210,8 @@ export default function DineInPage() {
                 </div>
                 <div style={s.dText}>{dialog.method === 'KHQR' ? t.payKhqrHint : t.payCashHint}</div>
                 {kitchenInfo(t.pendingNoticesInfo, meal?.noSendEvidence.orderSeqs)}
+                {kitchenInfo(t.pendingCookingLate, meal?.uncertainCookingSeqs)}
+                {meal?.batches.some((batch) => batch.notice.planIncomplete) && <div style={s.dWarn}>{t.printPlanIncomplete}</div>}
                 {kitchenInfo(t.voidNoticePending, meal?.noSendEvidence.voidSeqs)}
                 <div style={s.actions}>
                   <button type="button" style={s.ghost} disabled={dialog.phase !== 'idle'} onClick={() => setDialog(null)}>{t.cancel}</button>

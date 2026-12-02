@@ -8,15 +8,20 @@ import { diningText, fill, type DiningLang } from './i18n'
 
 export type DiningNoticeContent = {
   kind: 'ORDER' | 'VOID' | 'RENOTIFY'
+  ticketMode?: 'TOTAL' | 'SINGLE' | 'REPRINT' | 'MENU'
+  kitchenTicketCopies?: number
+  kitchenSingleItemEnabled?: boolean
   subject: 'ORDER' | 'VOID'
   seq: number
   refSeq: number | null
+  reason?: string | null
+  segment?: { index: number; total: number }
   billNo: string
   tableName: string
   areaKind: 'HALL' | 'ROOM'
   guestCount: number
   createdAt: string
-  lines: { saleRecordId: string; name: string; spec: string | null; quantity: number }[]
+  lines: { saleRecordId: string; name: string; spec: string | null; preparationNote?: string | null; quantity: number }[]
 }
 
 function escapeHtml(value: string) {
@@ -28,12 +33,40 @@ function escapeHtml(value: string) {
     .replace(/'/g, '&#039;')
 }
 
+// Bound only the paper projection. Historical product snapshots remain intact
+// in the order; a visible warning and line identity make the shortening clear.
+export function ticketText(value: string, limit: number) {
+  let text = ''
+  let count = 0
+  for (const character of value) {
+    if (count === limit) return { text, shortened: true }
+    text += character
+    count += 1
+  }
+  return { text, shortened: false }
+}
+
 function ticketTime(iso: string, lang: DiningLang) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   return date.toLocaleString(lang === 'zh' ? 'zh-CN' : lang === 'km' ? 'km-KH' : 'en-US', {
     month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   })
+}
+
+// The original reason is an audit and deduplication identity. Keep it intact;
+// add a localized explanation only for our exact generated fallback labels.
+function localizedReprintReason(reason: string, lang: DiningLang): string | null {
+  if (lang === 'zh') return null
+  const t = diningText(lang)
+  const segment = /^总单分段补打 (\d+)\/(\d+) 份，第 (\d+)\/(\d+) 段(?:（计划 #(\d+)）)?$/.exec(reason)
+  if (segment) {
+    const [, copy, copies, index, total, plan] = segment
+    return fill(t.kitchenSegment, { copy, copies, index, total }) + (plan ? ` #${plan}` : '')
+  }
+  const single = /^遗漏单菜单补打(?:（计划 #(\d+)）)?$/.exec(reason)
+  if (single) return `${t.reprintItem} · ${t.singleDishTicket}${single[1] ? ` #${single[1]}` : ''}`
+  return null
 }
 
 /** Heading lines of a notice, also used on screen. */
@@ -49,14 +82,28 @@ export function diningNoticeHeading(content: Pick<DiningNoticeContent, 'kind' | 
 export function renderDiningKitchenNoticeHtml(content: DiningNoticeContent, storeName: string, lang: DiningLang): string {
   const t = diningText(lang)
   const heading = diningNoticeHeading(content, lang)
+  const translatedReason = content.kind === 'RENOTIFY' && content.reason ? localizedReprintReason(content.reason, lang) : null
+  if (content.ticketMode === 'SINGLE') heading.title = t.singleDishTicket
+  if (content.ticketMode === 'REPRINT') heading.title = t.manualReprintTicket
+  if (content.ticketMode === 'MENU') heading.title = t.menuCheckTicket
   const isVoid = content.subject === 'VOID'
   const separator = lang === 'zh' ? '：' : ': '
-  const items = content.lines.map((line) => `
+  const items = content.lines.map((line) => {
+    const name = ticketText(line.name, 120)
+    const spec = line.spec ? ticketText(line.spec, 120) : null
+    const note = line.preparationNote ? ticketText(line.preparationNote, 200) : null
+    const shortened = name.shortened || Boolean(spec?.shortened || note?.shortened)
+    return `
       <div class="item">
-        <div class="item-name">${isVoid ? `<span class="void-mark">${escapeHtml(t.ticketVoidMark)}</span> ` : ''}${escapeHtml(line.name)}</div>
-        ${line.spec ? `<div class="item-spec">${escapeHtml(line.spec)}</div>` : ''}
+        <div class="item-name">${isVoid ? `<span class="void-mark">${escapeHtml(t.ticketVoidMark)}</span> ` : ''}${escapeHtml(name.text)}</div>
+        ${spec ? `<div class="item-spec">${escapeHtml(spec.text)}</div>` : ''}
+        ${note ? `<div class="item-note">${escapeHtml(note.text)}</div>` : ''}
+        ${shortened ? `<div class="item-note">${escapeHtml(t.ticketShortened)}<br>${escapeHtml(t.ticketLineReference)}: ${escapeHtml(line.saleRecordId)}</div>` : ''}
         <div class="item-qty">${escapeHtml(t.ticketQty)}${separator}${line.quantity}</div>
-      </div>`).join('')
+      </div>`
+  }).join('')
+  const store = ticketText(storeName || 'Store', 120)
+  const table = ticketText(content.tableName, 120)
 
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : lang}">
@@ -91,6 +138,7 @@ export function renderDiningKitchenNoticeHtml(content: DiningNoticeContent, stor
     .item { padding: 1.5mm 0; border-bottom: .7px dotted #777; }
     .item-name { font-size: 15px; font-weight: 900; overflow-wrap: break-word; }
     .item-spec { margin-top: .5mm; color: #333; overflow-wrap: break-word; }
+    .item-note { font-size: 16px; font-weight: 900; border: 1px solid #000; padding: 2px; overflow-wrap: anywhere; }
     .item-qty { margin-top: .8mm; font-size: 15px; font-weight: 900; }
     .void-mark { border: 1.5px solid #000; padding: 0 1.2mm; }
     @media print {
@@ -106,12 +154,15 @@ export function renderDiningKitchenNoticeHtml(content: DiningNoticeContent, stor
 </head>
 <body>
   <div class="ticket">
-    <div class="center store">${escapeHtml(storeName || 'Store')}</div>
+    <div class="center store">${escapeHtml(store.text)}${store.shortened ? ` · ${escapeHtml(t.ticketShortened)}` : ''}</div>
     <div class="center title${isVoid ? ' void' : ''}">${escapeHtml(heading.title)}</div>
+    ${content.ticketMode === 'MENU' ? `<div class="center resent">${escapeHtml(t.menuSnapshotHint)}</div>` : ''}
+    ${content.segment ? `<div class="center resent">${escapeHtml(fill(t.ticketSegment, { index: content.segment.index, total: content.segment.total }))}</div>` : ''}
     ${heading.resent ? `<div class="center resent">${escapeHtml(heading.resent)}</div>` : ''}
-    <div class="center table">${escapeHtml(content.tableName)}</div>
+    ${content.kind === 'RENOTIFY' && content.reason ? `<div class="center resent">${escapeHtml(content.reason)}</div>${translatedReason ? `<div class="center resent">${escapeHtml(translatedReason)}</div>` : ''}` : ''}
+    <div class="center table">${escapeHtml(table.text)}${table.shortened ? ` · ${escapeHtml(t.ticketShortened)}` : ''}</div>
     <div class="meta">
-      <div class="row"><span>${escapeHtml(t.ticketBatch)}</span><span>${escapeHtml(fill(t.batchNo, { n: content.seq }))}</span></div>
+      ${content.ticketMode === 'MENU' ? '' : `<div class="row"><span>${escapeHtml(t.ticketBatch)}</span><span>${escapeHtml(fill(t.batchNo, { n: content.seq }))}</span></div>`}
       <div class="row"><span>${escapeHtml(t.billNo)}</span><span>${escapeHtml(content.billNo)}</span></div>
       <div class="row"><span>${escapeHtml(t.ticketTime)}</span><span>${escapeHtml(ticketTime(content.createdAt, lang))}</span></div>
     </div>

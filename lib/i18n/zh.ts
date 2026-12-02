@@ -221,6 +221,13 @@ const zh = {
     source: '来源',
   },
   printSettings: {
+    kitchenPolicyTitle: '厨房打印策略',
+    kitchenPolicyCopies: '厨房总单份数',
+    kitchenPolicySingle: '自动打印单菜制作单',
+    kitchenPolicySave: '保存',
+    kitchenPolicySaved: '打印策略已保存',
+    kitchenPolicyReadFailed: '读取打印策略失败',
+    kitchenPolicySaveFailed: '保存失败，请重试',
     currentComputer: '当前打印电脑',
     replaceButton: '确认更换打印电脑',
     replaceWarning: '请核对旧机和新机编号。请先关闭旧打印电脑或退出其打印程序，等旧执行批次到期后确认。新机只自动打印换机后的新单。',

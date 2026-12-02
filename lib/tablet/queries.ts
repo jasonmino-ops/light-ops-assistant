@@ -14,6 +14,7 @@ type ChainEntry = {
         noticeClaimedAt: string | null;
         noticeWithdrawnAt: string | null;
         noticeReportedOutcome: string | null;
+        kitchenLineIds?: string[];
     };
     job: Parameters<typeof classifyV3OperatorPrintJob>[0];
 };
@@ -25,6 +26,8 @@ type NoticeRow = {
     tableName: string;
     createdAt: Date;
     chain: ChainEntry[];
+    activeLineIds?: string[];
+    hasMissingLine?: boolean;
 };
 const utcDate = (s: string) => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`);
 export function noticeDisposition(raw: NoticeRow, now: Date) {
@@ -33,15 +36,36 @@ export function noticeDisposition(raw: NoticeRow, now: Date) {
         const key = canonicalV3OriginalPrintJobId(`${row.billNo}.${b.seq}`, 'KITCHEN');
         return deriveDiningNoticeStatus({ required: b.noticeRequired, claimed: !!b.noticeClaimedAt, withdrawn: !!b.noticeWithdrawnAt, reportedOutcome: b.noticeReportedOutcome, deliverable: true, stale: diningNoticeStale(utcDate(b.createdAt), now), evidence: job ? classifyV3OperatorPrintJob(job, key).state : null });
     });
-    const awareness = kitchenAwareness(states);
-    if (awareness === 'SENT')
+    // Each subset carries evidence only for its selected original lines.
+    // Legacy callers without line IDs retain the original whole-chain behavior.
+    if (row.hasMissingLine)
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'ATTENTION', needsRenotify: false };
+    const lineSets = row.chain.map(entry => new Set(entry.batch.kitchenLineIds ?? []));
+    const covers = (index: number, id: string) => {
+        const b = row.chain[index].batch;
+        return b.id === row.batchId || lineSets[index].size === 0 || lineSets[index].has(id);
+    };
+    const originalIds = row.chain.find(entry => entry.batch.id === row.batchId)?.batch.kitchenLineIds ?? [];
+    const canceledUnknown = row.activeLineIds !== undefined && originalIds.some(id => !row.activeLineIds!.includes(id) && states.some((state, index) => state === 'UNKNOWN' && covers(index, id)));
+    if (canceledUnknown)
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'ATTENTION', needsRenotify: false };
+    const uncovered = row.activeLineIds === undefined ? [kitchenAwareness(states)] : row.activeLineIds.map(id => kitchenAwareness(states.filter((_state, index) => covers(index, id)))).filter(state => state !== 'SENT');
+    if (uncovered.length === 0 || uncovered.every(state => state === 'SENT'))
         return null;
-    if (awareness === 'UNKNOWN')
-        return { ...row, chain: undefined, kind: 'ATTENTION', needsRenotify: false };
-    const pending = row.chain.filter(c => c.batch.noticeRequired && !c.batch.noticeClaimedAt && !c.batch.noticeWithdrawnAt);
+    if (uncovered.includes('UNKNOWN'))
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'ATTENTION', needsRenotify: false };
+    const pending = row.chain.filter((c, index) => states[index] === 'PENDING_SUBMIT');
+    const originalPending = pending.find(entry => entry.batch.id === row.batchId);
+    if (originalPending)
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'UNSENT', needsRenotify: false };
+    // The tablet action can claim only the original batch; open the bill to
+    // handle an independently pending subset instead of offering a dead button.
     if (pending.length)
-        return { ...row, chain: undefined, kind: 'UNSENT', needsRenotify: pending.every(c => diningNoticeStale(utcDate(c.batch.createdAt), now)) };
-    return { ...row, chain: undefined, kind: 'ATTENTION', needsRenotify: true };
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'ATTENTION', needsRenotify: false };
+    const staleOriginal = row.chain.find(entry => entry.batch.id === row.batchId && entry.batch.noticeRequired && !entry.batch.noticeClaimedAt && !entry.batch.noticeWithdrawnAt);
+    if (staleOriginal)
+        return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'UNSENT', needsRenotify: true };
+    return { ...row, chain: undefined, activeLineIds: undefined, hasMissingLine: undefined, kind: 'ATTENTION', needsRenotify: true };
 }
 /** One snapshot/roundtrip for the store summary and accepted notice chains; no claim/write/bridge. */
 export async function staffSummary(s: Staff) {
@@ -62,7 +86,9 @@ export async function staffSummary(s: Staff) {
       FROM "TabletStorePolicy" WHERE "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId}
     ), notices AS (
       SELECT su.id AS "submissionId",m.id AS "mealId",b.id AS "batchId",m."billNo",t.name AS "tableName",b."createdAt",
-        jsonb_agg(jsonb_build_object('batch',jsonb_build_object('id',c.id,'seq',c.seq,'createdAt',c."createdAt",'noticeRequired',c."noticeRequired",'noticeClaimedAt',c."noticeClaimedAt",'noticeWithdrawnAt',c."noticeWithdrawnAt",'noticeReportedOutcome',c."noticeReportedOutcome"),
+        ARRAY(SELECT line.id FROM "SaleRecord" line WHERE line.id = ANY(b."kitchenLineIds") AND line."tenantId"=b."tenantId" AND line."storeId"=b."storeId" AND line."diningBatchId"=b.id AND line.status <> 'CANCELLED' ORDER BY line.id) AS "activeLineIds",
+        (cardinality(b."kitchenLineIds") = 0 OR EXISTS(SELECT 1 FROM unnest(b."kitchenLineIds") AS target(line_id) WHERE NOT EXISTS (SELECT 1 FROM "SaleRecord" line WHERE line.id=target.line_id AND line."tenantId"=b."tenantId" AND line."storeId"=b."storeId" AND line."diningBatchId"=b.id))) AS "hasMissingLine",
+        jsonb_agg(jsonb_build_object('batch',jsonb_build_object('id',c.id,'seq',c.seq,'createdAt',c."createdAt",'noticeRequired',c."noticeRequired",'noticeClaimedAt',c."noticeClaimedAt",'noticeWithdrawnAt',c."noticeWithdrawnAt",'noticeReportedOutcome',c."noticeReportedOutcome",'kitchenLineIds',c."kitchenLineIds"),
           'job',CASE WHEN j.id IS NULL THEN NULL ELSE jsonb_build_object(
             'id',j.id,'idempotencyKey',j."idempotencyKey",'schemaVersion',j."schemaVersion",'payload',NULL,'status',j.status,
             'claimTokenHash',j."claimTokenHash",'claimAttempt',j."claimAttempt",'attemptCount',j."attemptCount",'leaseExpiresAt',j."leaseExpiresAt",'completedAt',j."completedAt",

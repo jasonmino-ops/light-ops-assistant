@@ -57,6 +57,8 @@ export type DiningNoticeView = {
   status: DiningNoticeStatus
   claimedAt: string | null
   reportedOutcome: string | null
+  planIncomplete: boolean
+  planOmitted: { missingCopies: number; missingLineIds: string[]; lineIds?: string[]; ifSent?: { missingCopies: number; missingLineIds: string[] } } | null
   /** A page may take the printable content now (first and only submit). */
   canClaim: boolean
   /** A person may create a manual re-notification batch for this batch now. */
@@ -70,6 +72,7 @@ export type DiningLineView = {
   name: string
   spec: string | null
   quantity: number
+  preparationNote: string | null
   unitPrice: string
   lineAmount: string
   status: 'PENDING_PAYMENT' | 'COMPLETED' | 'CANCELLED'
@@ -86,6 +89,8 @@ export type DiningBatchView = {
   refSeq: number | null
   lines: DiningLineView[]
   notice: DiningNoticeView
+  noticeLineIds?: string[]
+  reprintLineIds?: string[]
 }
 
 // Transport-only metadata for the normal HTTPS response. Symbols are omitted from JSON and operator views.
@@ -145,6 +150,7 @@ export type DiningMealView = {
    *    meal has ended.
    */
   noSendEvidence: { orderSeqs: number[]; voidSeqs: number[] }
+  uncertainCookingSeqs?: number[]
   batches: DiningBatchView[]
 }
 
@@ -197,12 +203,15 @@ export type DiningKitchenNotice = {
     subject: 'ORDER' | 'VOID'
     seq: number
     refSeq: number | null
+    reason?: string | null
     billNo: string
     tableName: string
     areaKind: 'HALL' | 'ROOM'
     guestCount: number
     createdAt: string
-    lines: { saleRecordId: string; name: string; spec: string | null; quantity: number }[]
+    kitchenTicketCopies: number
+    kitchenSingleItemEnabled: boolean
+    lines: { saleRecordId: string; name: string; spec: string | null; preparationNote: string | null; quantity: number }[]
   }
 }
 
@@ -376,6 +385,13 @@ function awarenessOf(graph: MealGraph, batch: BatchRow): DiningKitchenAwareness 
   return kitchenAwareness(chainOf(graph, batch).map((entry) => graph.status.get(entry.id)!))
 }
 
+/** A subset reprint supplies evidence only for the lines actually selected. */
+function noticesForLine(graph: MealGraph, original: BatchRow, saleRecordId: string): BatchRow[] {
+  const originalKitchenLine = original.kitchenLineIds.includes(saleRecordId)
+  return chainOf(graph, original).filter((entry) => entry.kind === 'RENOTIFY' && entry.kitchenLineIds.length > 0
+    ? entry.kitchenLineIds.includes(saleRecordId) : originalKitchenLine)
+}
+
 /**
  * Lines a notice for `batch` would carry right now. An order notice only ever
  * carries rows that are still unpaid and not voided; a void notice carries the
@@ -384,7 +400,10 @@ function awarenessOf(graph: MealGraph, batch: BatchRow): DiningKitchenAwareness 
 function noticeLines(graph: MealGraph, batch: BatchRow): SaleRow[] {
   const subject = batch.kind === 'RENOTIFY' ? graph.batches.find((other) => other.id === batch.refBatchId) : batch
   if (!subject) return []
-  const rows = subject.kitchenLineIds.map((id) => graph.salesById.get(id)).filter((row): row is SaleRow => Boolean(row))
+  // Empty RENOTIFY lists are historical whole-notice reprints. New reprints
+  // can carry an explicit subset without changing the original batch.
+  const ids = batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length ? batch.kitchenLineIds : subject.kitchenLineIds
+  const rows = ids.map((id) => graph.salesById.get(id)).filter((row): row is SaleRow => Boolean(row))
   return subject.kind === 'ORDER' ? rows.filter((row) => row.status === 'PENDING_PAYMENT') : rows
 }
 
@@ -406,6 +425,8 @@ function noticeView(graph: MealGraph, batch: BatchRow): DiningNoticeView {
     status,
     claimedAt: iso(batch.noticeClaimedAt),
     reportedOutcome: batch.noticeReportedOutcome,
+    planIncomplete: batch.noticePlanIncomplete,
+    planOmitted: batch.noticePlanOmitted as DiningNoticeView['planOmitted'],
     canClaim: status === 'PENDING_SUBMIT',
     canRenotify,
     duplicateRisk: canRenotify && awareness !== 'NOT_SENT',
@@ -452,8 +473,9 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
   const kitchenIds = new Set(graph.batches.filter((batch) => batch.kind === 'ORDER').flatMap((batch) => batch.kitchenLineIds))
   const lineView = (sale: SaleRow): DiningLineView => ({
     saleRecordId: sale.id,
-    name: sale.productNameSnapshot,
+    name: sale.diningDisplayName ?? sale.productNameSnapshot,
     spec: sale.specSnapshot,
+    preparationNote: sale.diningPreparationNote,
     quantity: Number(sale.quantity),
     unitPrice: money(sale.unitPrice),
     lineAmount: money(sale.lineAmount),
@@ -477,6 +499,7 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
     externalPaymentStatus: meal.state === 'OPEN' ? (await externalPayment(tx, meal))?.status ?? null : null,
     pendingNoticeSeqs: unsentNoticeSeqs(graph),
     noSendEvidence: noSendEvidence(graph),
+    uncertainCookingSeqs: [...new Set(graph.batches.filter((batch) => batch.kind === 'ORDER').flatMap((batch) => chainOf(graph, batch).filter((notice) => graph.status.get(notice.id) === 'UNKNOWN').map((notice) => notice.seq)))],
     batches: graph.batches.map((batch) => ({
       id: batch.id,
       seq: batch.seq,
@@ -494,6 +517,8 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
             .map(lineView)
           : [],
       notice: noticeView(graph, batch),
+      noticeLineIds: batch.kitchenLineIds,
+      ...(batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length > 0 ? { reprintLineIds: batch.kitchenLineIds } : {}),
     })),
   }
 }
@@ -582,15 +607,18 @@ function recoverableMealCondition(scope: DiningScope): Prisma.Sql {
     AND EXISTS (
       SELECT 1 FROM "DiningBatch" v
       WHERE v."mealId" = m."id" AND v."kind" = 'VOID' AND v."noticeRequired"
-        AND NOT EXISTS (
+        AND EXISTS (
+          SELECT 1 FROM unnest(CASE WHEN cardinality(v."kitchenLineIds") = 0 THEN ARRAY[NULL::text] ELSE v."kitchenLineIds" END) AS line(id)
+          WHERE NOT EXISTS (
           SELECT 1 FROM "DiningBatch" c
           JOIN "EshopTrayPrintJob" j
             ON j."tenantId" = m."tenantId" AND j."storeId" = m."storeId"
            AND j."idempotencyKey" = 'network:' || encode(sha256(convert_to('cashier-network-v2:' || m."billNo" || '.' || c."seq" || ':KITCHEN', 'UTF8')), 'hex')
-          WHERE c."mealId" = m."id" AND (c."id" = v."id" OR (c."kind" = 'RENOTIFY' AND c."refBatchId" = v."id"))
+          WHERE c."mealId" = m."id" AND (c."id" = v."id" OR (c."kind" = 'RENOTIFY' AND c."refBatchId" = v."id" AND (cardinality(c."kitchenLineIds") = 0 OR line.id = ANY(c."kitchenLineIds"))))
             AND c."noticeClaimedAt" IS NOT NULL
             AND j."schemaVersion" = 3 AND j."status" = 'SUCCEEDED' AND j."resultStatus" = 'CROSSED' AND j."effectBoundary" = 'CROSSED'
             AND j."completedAt" IS NOT NULL AND j."resultCode" IS NOT NULL AND j."resultCode" <> ''
+          )
         )
     )`
 }
@@ -845,21 +873,34 @@ export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, i
 
 // ── Order batch ─────────────────────────────────────────────────────────────
 
-export type OrderItem = { barcode: string; quantity: number }
+export type OrderItem = { barcode: string; quantity: number; displayName?: string; preparationNote?: string }
 
 function orderItems(value: unknown): OrderItem[] {
   if (!Array.isArray(value) || value.length === 0) throw new DiningCommandError('ORDER_ITEMS_REQUIRED', 400)
-  const merged = new Map<string, number>()
+  const merged = new Map<string, OrderItem>()
   for (const entry of value) {
-    const row = entry as { barcode?: unknown; quantity?: unknown } | null
+    const row = entry as { barcode?: unknown; quantity?: unknown; displayName?: unknown; preparationNote?: unknown } | null
     const barcode = typeof row?.barcode === 'string' ? row.barcode.trim() : ''
     const quantity = row?.quantity
-    if (!barcode || typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
+    if (!barcode || typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 ||
+        (row?.displayName !== undefined && (typeof row.displayName !== 'string' || row.displayName.length > 120)) ||
+        (row?.preparationNote !== undefined && (typeof row.preparationNote !== 'string' || row.preparationNote.length > 200))) {
       throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
     }
-    merged.set(barcode, (merged.get(barcode) ?? 0) + quantity)
+    const displayName = typeof row?.displayName === 'string' ? row.displayName.trim() : ''
+    const preparationNote = typeof row?.preparationNote === 'string' ? row.preparationNote.trim() : ''
+    // The old shape and old sort are preserved for existing request digests.
+    const key = JSON.stringify([barcode, displayName, preparationNote])
+    const old = merged.get(key)
+    merged.set(key, { barcode, quantity: (old?.quantity ?? 0) + quantity,
+      ...(displayName ? { displayName } : {}), ...(preparationNote ? { preparationNote } : {}) })
   }
-  const items = [...merged].map(([barcode, quantity]) => ({ barcode, quantity })).sort((a, b) => (a.barcode < b.barcode ? -1 : 1))
+  const items = [...merged.values()].sort((a, b) => {
+    if (a.barcode !== b.barcode) return a.barcode < b.barcode ? -1 : 1
+    const left = JSON.stringify([a.displayName ?? '', a.preparationNote ?? ''])
+    const right = JSON.stringify([b.displayName ?? '', b.preparationNote ?? ''])
+    return left < right ? -1 : left > right ? 1 : 0
+  })
   if (items.length > MAX_LINES_PER_BATCH || items.some((item) => item.quantity > MAX_QUANTITY)) {
     throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
   }
@@ -918,9 +959,12 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     // handled by rolling back and retrying the whole transaction.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dine-in-record-no:${scope.storeId}`}))`
 
+    const policy = await tx.store.findFirst({ where: { id: scope.storeId, tenantId: scope.tenantId }, select: { kitchenTicketCopies: true, kitchenSingleItemEnabled: true } })
+    if (!policy) throw new DiningCommandError('STORE_NOT_FOUND', 404)
     const seq = await nextSeq(tx, meal.id)
     const batch = await tx.diningBatch.create({
       data: {
+        kitchenTicketCopies: policy.kitchenTicketCopies, kitchenSingleItemEnabled: policy.kitchenSingleItemEnabled,
         tenantId: scope.tenantId, storeId: scope.storeId, mealId: meal.id, seq, kind: 'ORDER',
         requestKey, requestDigest: digest, operatorUserId: actor.userId,
       },
@@ -948,6 +992,8 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
           quantity: item.quantity,
           lineAmount: product.sellPrice.mul(item.quantity),
           remark: '堂食',
+          diningDisplayName: item.displayName || null,
+          diningPreparationNote: item.preparationNote || null,
           diningBatchId: batch.id,
         },
       })
@@ -1034,12 +1080,16 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
         throw new DiningCommandError('PARTIAL_VOID_NOT_SUPPORTED', 409, { saleRecordId: row.id, quantity: Number(row.quantity) })
       }
       const kitchenLine = original.kitchenLineIds.includes(row.id)
-      const awareness = kitchenLine ? awarenessOf(graph, original) : 'NEVER_TOLD'
-      if (awareness === 'UNKNOWN') needsConfirmation.push(row.id)
+      const notices = noticesForLine(graph, original, row.id)
+      const noticeStatuses = notices.map((entry) => graph.status.get(entry.id)!)
+      const awareness = kitchenAwareness(noticeStatuses)
+      // A sent original must not hide a later uncertain reprint of this line.
+      if (noticeStatuses.includes('UNKNOWN')) needsConfirmation.push(row.id)
       return {
         row,
         original,
-        originalNoticeClaimed: kitchenLine && original.noticeClaimedAt !== null,
+        uncertainNoticeSeqs: notices.filter((entry) => graph.status.get(entry.id) === 'UNKNOWN').map((entry) => entry.seq),
+        originalNoticeClaimed: notices.some((entry) => entry.noticeClaimedAt !== null),
         // The kitchen is told about a void only if it may hold the dish on a ticket.
         tellKitchen: awareness === 'SENT' || awareness === 'UNKNOWN',
       }
@@ -1099,7 +1149,7 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
       }
     }
     const updated = await tx.diningMeal.update({ where: { id: meal.id }, data: { version: { increment: 1 } }, include: { table: true } })
-    await audit(tx, scope, actor, { ...targetAudit, targetType: 'DiningBatch', targetId: batch.id, payload: { mealId: meal.id, seq, saleRecordIds: plan.map((entry) => entry.row.id), reason: why, kitchenConfirmedInPerson: kitchenConfirmed, kitchenNoticeLines: tellKitchenIds.length } })
+    await audit(tx, scope, actor, { ...targetAudit, targetType: 'DiningBatch', targetId: batch.id, payload: { mealId: meal.id, seq, saleRecordIds: plan.map((entry) => entry.row.id), reason: why, kitchenConfirmedInPerson: kitchenConfirmed, kitchenNoticeLines: tellKitchenIds.length, uncertainNoticeSeqs: [...new Set(plan.flatMap((entry) => entry.uncertainNoticeSeqs))] } })
     return { batchId: batch.id, seq, replayed: false, meal: await buildView(tx, scope, updated) }
   })
 }
@@ -1113,11 +1163,18 @@ export async function renotifyBatch(db: Db, scope: DiningScope, actor: DiningAct
   reason: unknown
   /** The operator accepts that the kitchen may end up with two tickets. */
   duplicateRiskAccepted?: unknown
+  saleRecordId?: unknown
+  allLines?: unknown
 }): Promise<BatchResult> {
   const requestKey = requireRequestKey(input.requestKey)
   const why = reason(input.reason)
   const duplicateRiskAccepted = input.duplicateRiskAccepted === true
-  const digest = requestDigest({ refBatchId: input.refBatchId, reason: why, duplicateRiskAccepted })
+  if (input.saleRecordId !== undefined && (typeof input.saleRecordId !== 'string' || !input.saleRecordId)) throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
+  if (input.allLines !== undefined && input.allLines !== true) throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
+  if (input.saleRecordId && input.allLines) throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
+  const selection = input.saleRecordId ? { saleRecordId: input.saleRecordId as string } : input.allLines ? { allLines: true } : {}
+  // Preserve the historical digest exactly for old clients and tablet replay.
+  const digest = requestDigest({ refBatchId: input.refBatchId, reason: why, duplicateRiskAccepted, ...selection })
   const targetAudit = { actionType: 'DINE_IN_RENOTIFY', targetType: 'DiningBatch', targetId: String(input.refBatchId), requestId: requestKey }
 
   return transact(db, async (tx) => {
@@ -1129,7 +1186,8 @@ export async function renotifyBatch(db: Db, scope: DiningScope, actor: DiningAct
     const ref = graph.batches.find((batch) => batch.id === input.refBatchId)
     if (!ref) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
     // Never a re-notification of a re-notification: each one is asked for by a person.
-    if (ref.kind === 'RENOTIFY' || !ref.noticeRequired) throw new DiningCommandError('RENOTIFY_TARGET_INVALID', 409)
+    if (ref.kind === 'RENOTIFY' || (!ref.noticeRequired && !(ref.kind === 'ORDER' && Object.keys(selection).length))) throw new DiningCommandError('RENOTIFY_TARGET_INVALID', 409)
+    if (input.allLines && ref.kind !== 'ORDER') throw new DiningCommandError('RENOTIFY_TARGET_INVALID', 409)
     // Once the meal is paid, cleared or voided nothing new is sent for cooking; a void
     // notice can still be sent again.
     if (!diningNoticeDeliverable(meal.state === 'OPEN', ref.kind === 'VOID' ? 'VOID' : 'ORDER')) {
@@ -1138,10 +1196,15 @@ export async function renotifyBatch(db: Db, scope: DiningScope, actor: DiningAct
     const chainStatuses = chainOf(graph, ref).map((entry) => graph.status.get(entry.id)!)
     const awareness = kitchenAwareness(chainStatuses)
     // Nothing has been handed to a page yet: the first submit is still available.
-    if (awareness === 'NEVER_TOLD') throw new DiningCommandError('NOTICE_NOT_SUBMITTED_YET', 409, { status: graph.status.get(ref.id) })
+    if (awareness === 'NEVER_TOLD' && ref.noticeRequired) throw new DiningCommandError('NOTICE_NOT_SUBMITTED_YET', 409, { status: graph.status.get(ref.id) })
     // One manual re-notification at a time; a click is one batch is one submit.
     if (chainStatuses.includes('PENDING_SUBMIT')) throw new DiningCommandError('RENOTIFY_ALREADY_PENDING', 409)
-    if (noticeLines(graph, ref).length === 0) throw new DiningCommandError('NOTHING_TO_RENOTIFY', 409)
+    const selected = ref.kind === 'VOID' && input.saleRecordId
+      ? noticeLines(graph, ref).filter((row) => row.id === input.saleRecordId)
+      : ref.kind === 'ORDER' && Object.keys(selection).length
+      ? graph.sales.filter((row) => row.diningBatchId === ref.id && row.saleType === 'SALE' && row.status === 'PENDING_PAYMENT' && (!('saleRecordId' in selection) || row.id === selection.saleRecordId))
+      : noticeLines(graph, ref)
+    if (selected.length === 0) throw new DiningCommandError('NOTHING_TO_RENOTIFY', 409)
     if (awareness !== 'NOT_SENT' && !duplicateRiskAccepted) {
       throw new DiningCommandError('DUPLICATE_RISK_NOT_ACCEPTED', 409, { awareness }, { ...targetAudit, payload: { awareness } })
     }
@@ -1152,9 +1215,10 @@ export async function renotifyBatch(db: Db, scope: DiningScope, actor: DiningAct
         tenantId: scope.tenantId, storeId: scope.storeId, mealId: meal.id, seq, kind: 'RENOTIFY',
         requestKey, requestDigest: digest, operatorUserId: actor.userId, reason: why,
         refBatchId: ref.id, noticeRequired: true,
+        ...(Object.keys(selection).length ? { kitchenLineIds: selected.map((row) => row.id) } : {}),
       },
     })
-    await audit(tx, scope, actor, { ...targetAudit, targetId: batch.id, payload: { mealId: meal.id, seq, refBatchId: ref.id, refSeq: ref.seq, reason: why, awareness, duplicateRiskAccepted, mealState: meal.state } })
+    await audit(tx, scope, actor, { ...targetAudit, targetId: batch.id, payload: { mealId: meal.id, seq, refBatchId: ref.id, refSeq: ref.seq, reason: why, awareness, duplicateRiskAccepted, mealState: meal.state, ...(Object.keys(selection).length ? { selectedSaleRecordIds: selected.map((row) => row.id) } : {}), uncertainNoticeSeqs: chainOf(graph, ref).filter((entry) => graph.status.get(entry.id) === 'UNKNOWN').map((entry) => entry.seq) } })
     return { batchId: batch.id, seq, replayed: false, meal: await buildView(tx, scope, meal) }
   })
 }
@@ -1199,12 +1263,15 @@ export async function claimNotice(db: Db, scope: DiningScope, actor: DiningActor
       subject: (ref ?? batch).kind === 'VOID' ? 'VOID' : 'ORDER',
       seq: batch.seq,
       refSeq: ref?.seq ?? null,
+      reason: batch.kind === 'RENOTIFY' ? batch.reason : null,
       billNo: meal.billNo,
       tableName: meal.table.name,
       areaKind: meal.table.areaKind,
       guestCount: meal.guestCount,
       createdAt: batch.createdAt.toISOString(),
-      lines: lines.map((line) => ({ saleRecordId: line.id, name: line.productNameSnapshot, spec: line.specSnapshot, quantity: Number(line.quantity) })),
+      kitchenTicketCopies: batch.kind === 'ORDER' ? batch.kitchenTicketCopies : 1,
+      kitchenSingleItemEnabled: batch.kind === 'ORDER' && batch.kitchenSingleItemEnabled,
+      lines: lines.map((line) => ({ saleRecordId: line.id, name: line.diningDisplayName ?? line.productNameSnapshot, spec: line.specSnapshot, preparationNote: line.diningPreparationNote, quantity: Number(line.quantity) })),
     }
     const won = await tx.diningBatch.updateMany({
       where: { id: batch.id, noticeClaimedAt: null, noticeWithdrawnAt: null },
@@ -1236,8 +1303,10 @@ export async function reportNotice(db: Db, scope: DiningScope, actor: DiningActo
   mealId: string
   batchId: unknown
   outcome: unknown
+  planIncomplete?: unknown
+  planOmitted?: unknown
 }): Promise<{ recorded: boolean; meal: DiningMealView }> {
-  if (!isDiningNoticeReportOutcome(input.outcome)) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
+  if (input.planIncomplete !== true && !isDiningNoticeReportOutcome(input.outcome)) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
   const outcome = input.outcome
   return transact(db, async (tx) => {
     const meal = await lockMeal(tx, scope, input.mealId)
@@ -1245,9 +1314,29 @@ export async function reportNotice(db: Db, scope: DiningScope, actor: DiningActo
     if (!batch) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
     if (!batch.noticeClaimedAt) throw new DiningCommandError('NOTICE_NOT_CLAIMED', 409)
     if (batch.noticeClaimedByUserId !== actor.userId) throw new DiningCommandError('NOTICE_CLAIMED_BY_ANOTHER_OPERATOR', 403)
+    if (input.planIncomplete === true) {
+      if (batch.noticeReportedAt && !batch.noticePlanIncomplete) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 409)
+      const value = input.planOmitted as { missingCopies?: unknown; missingLineIds?: unknown; lineIds?: unknown; ifSent?: { missingCopies?: unknown; missingLineIds?: unknown } } | null
+      if (!value || typeof value !== 'object' || !Number.isInteger(value.missingCopies) || Number(value.missingCopies) < 0 || Number(value.missingCopies) > (batch.kind === 'ORDER' ? batch.kitchenTicketCopies : 1) || !Array.isArray(value.missingLineIds) || value.missingLineIds.length > 100 || value.missingLineIds.some((id) => typeof id !== 'string') || new Set(value.missingLineIds).size !== value.missingLineIds.length || (Number(value.missingCopies) === 0 && value.missingLineIds.length === 0)) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
+      const ref = batch.kind === 'RENOTIFY' && batch.refBatchId ? await tx.diningBatch.findUnique({ where: { id: batch.refBatchId } }) : null
+      const sourceIds = batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length === 0 ? ref?.kitchenLineIds ?? [] : batch.kitchenLineIds
+      if (value.missingLineIds.some((id) => !sourceIds.includes(id as string))) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
+      if (value.lineIds !== undefined && (!Array.isArray(value.lineIds) || !value.lineIds.length || value.lineIds.length > 100 || value.lineIds.some((id) => typeof id !== 'string' || !sourceIds.includes(id)) || new Set(value.lineIds).size !== value.lineIds.length || value.missingLineIds.some((id) => !(value.lineIds as unknown[]).includes(id)))) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
+      if (value.ifSent && (!Number.isInteger(value.ifSent.missingCopies) || Number(value.ifSent.missingCopies) < 0 || Number(value.ifSent.missingCopies) > Number(value.missingCopies) || !Array.isArray(value.ifSent.missingLineIds) || value.ifSent.missingLineIds.some((id) => typeof id !== 'string' || !(value.missingLineIds as unknown[]).includes(id)) || new Set(value.ifSent.missingLineIds).size !== value.ifSent.missingLineIds.length)) throw new DiningCommandError('NOTICE_OUTCOME_INVALID', 400)
+      const omitted = { missingCopies: Number(value.missingCopies), missingLineIds: value.missingLineIds as string[], ...(value.lineIds ? { lineIds: value.lineIds as string[] } : {}), ...(value.ifSent ? { ifSent: { missingCopies: Number(value.ifSent.missingCopies), missingLineIds: value.ifSent.missingLineIds as string[] } } : {}) }
+      const previous = batch.noticePlanOmitted as { missingCopies: number; missingLineIds: string[] } | null
+      const contains = (a: typeof omitted, b: typeof omitted) => a.missingCopies >= b.missingCopies && b.missingLineIds.every((id) => a.missingLineIds.includes(id))
+      const expand = batch.noticePlanIncomplete && previous && !contains(previous, omitted) && outcome === 'RENDER_FAILED' && !batch.noticeReportedAt && contains(omitted, previous)
+      if (batch.noticePlanIncomplete && previous && !contains(previous, omitted) && !expand) throw new DiningCommandError('REQUEST_KEY_REUSED', 409)
+      const marked = expand
+        ? await tx.diningBatch.updateMany({ where: { id: batch.id, noticeReportedAt: null }, data: { noticePlanOmitted: omitted } })
+        : await tx.diningBatch.updateMany({ where: { id: batch.id, noticePlanIncomplete: false, noticeReportedAt: null }, data: { noticePlanIncomplete: true, noticePlanOmitted: omitted } })
+      if (marked.count) await audit(tx, scope, actor, { actionType: 'DINE_IN_NOTICE_PLAN_INCOMPLETE', targetType: 'DiningBatch', targetId: batch.id, payload: { mealId: meal.id, seq: batch.seq, omitted } })
+      if (!isDiningNoticeReportOutcome(outcome)) return { recorded: marked.count === 1, meal: await buildView(tx, scope, meal) }
+    }
     const written = await tx.diningBatch.updateMany({
       where: { id: batch.id, noticeReportedAt: null },
-      data: { noticeReportedOutcome: outcome, noticeReportedAt: new Date() },
+      data: { noticeReportedOutcome: outcome as string, noticeReportedAt: new Date() },
     })
     if (written.count === 1) {
       await audit(tx, scope, actor, { actionType: 'DINE_IN_NOTICE_REPORT', targetType: 'DiningBatch', targetId: batch.id, payload: { mealId: meal.id, seq: batch.seq, outcome } })
@@ -1270,11 +1359,19 @@ function unsentNoticeSeqs(graph: MealGraph): number[] {
 
 /** See DiningMealView.noSendEvidence. */
 function noSendEvidence(graph: MealGraph): { orderSeqs: number[]; voidSeqs: number[] } {
-  const unconfirmed = (batch: BatchRow) => batch.noticeRequired && awarenessOf(graph, batch) !== 'SENT'
+  const unconfirmed = (batch: BatchRow) => batch.noticeRequired && (batch.kitchenLineIds.length === 0
+    // Historic whole-notice records may not contain line IDs. Preserve their
+    // original evidence semantics without treating a partial reprint as a whole.
+    ? kitchenAwareness(chainOf(graph, batch).filter((notice) => notice.id === batch.id || notice.kitchenLineIds.length === 0).map((notice) => graph.status.get(notice.id)!)) !== 'SENT'
+    : batch.kitchenLineIds.some((id) => kitchenAwareness(noticesForLine(graph, batch, id).map((notice) => graph.status.get(notice.id)!)) !== 'SENT'))
   return {
     orderSeqs: graph.batches
-      .filter((batch) => batch.kind === 'ORDER' && unconfirmed(batch)
-        && batch.kitchenLineIds.some((id) => { const row = graph.salesById.get(id); return row !== undefined && row.status !== 'CANCELLED' }))
+      .filter((batch) => batch.kind === 'ORDER' && batch.noticeRequired
+        && batch.kitchenLineIds.some((id) => {
+          const row = graph.salesById.get(id)
+          return row !== undefined && row.status !== 'CANCELLED'
+            && kitchenAwareness(noticesForLine(graph, batch, id).map((notice) => graph.status.get(notice.id)!)) !== 'SENT'
+        }))
       .map((batch) => batch.seq),
     voidSeqs: graph.batches.filter((batch) => batch.kind === 'VOID' && unconfirmed(batch)).map((batch) => batch.seq),
   }
