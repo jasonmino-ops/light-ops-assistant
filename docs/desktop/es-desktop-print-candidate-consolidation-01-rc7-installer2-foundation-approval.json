@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01",
+  "version": "0.3.0-rc.7",
+  "status": "ACTIVE",
+  "payloadSha256": "6678c6c981e4420c05c295b7a80563a52f0547f71a4014c6eb9e1771cb0eb868",
+  "frozenSnapshotSha256": "72099d278cfb4f5b4cc0c970f5627b1e8342c00f59563d6835c948da5d2c5b43",
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "signedAt": "2026-12-02T14:34:28Z",
+    "signedAtMeaning": "Agent receipt-recording time; original platform message timestamp unavailable",
+    "candidateCommit": "cfd17296ff4ac68ed06a151d4c43025fb04ae1b7",
+    "sourceReference": "docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-installer2-admission-evidence/founder-message.txt; current task Founder personal signature; messageSha256=d05a16b0bf1ea858b399578e46d25c9e2b25a45b07494b83688c05d2828510c9",
+    "sourceMessageSha256": "d05a16b0bf1ea858b399578e46d25c9e2b25a45b07494b83688c05d2828510c9"
+  },
+  "statement": "Founder personally signed the exact Desktop installer.2 successor (internal test, unsigned, unpublished) for V727 engineering verification. Trusted registration on main and real policy PASS remain prerequisites to build. No Production deployment; no Diamond or other merchant upgrade."
+}

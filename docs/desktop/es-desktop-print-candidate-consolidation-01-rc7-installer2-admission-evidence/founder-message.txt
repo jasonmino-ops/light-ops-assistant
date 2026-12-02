@@ -1,0 +1,22 @@
+本人正式签认 ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01 RC7 Desktop installer.2 精确后继：
+
+候选提交：
+cfd17296ff4ac68ed06a151d4c43025fb04ae1b7
+
+Payload SHA-256：
+6678c6c981e4420c05c295b7a80563a52f0547f71a4014c6eb9e1771cb0eb868
+
+冻结快照：
+72099d278cfb4f5b4cc0c970f5627b1e8342c00f59563d6835c948da5d2c5b43
+
+仅 WindowManager 冻结组变更。
+
+批准将三份准入记录以仅含文档的 PR 合并登记到 main（不部署 Production），并在 V727 上构建、安装、验证该内部测试包（unsigned、不发布）。
+
+继续自主完成 V727 环境恢复、打印控制面恢复、打印端点配置、堂食入口恢复及 USB、网口实体出纸验收。
+
+V727 为专用测试环境，已授权范围内的常规恢复、配置和测试无需重复审批。
+
+复用已有成果，避免重复调查、审查及非必要 Gate。
+
+未经授权不得升级 Diamond 或其他正式营业门店，不发布 Production。
