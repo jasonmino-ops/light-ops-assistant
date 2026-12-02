@@ -10,7 +10,7 @@ const RECORD = 'tests/support/local-first-recovery-inputs.json'
 const READER = 'tests/support/local-first-recovery-inputs.cjs'
 // Independent, nonrecursive identity for every reviewed product/test input.
 // This reader's own identity is bound by the final external review evidence.
-const INPUTS_DIGEST = '5236a343281acba499955281b228498468b8501fe0d0479d2aa37625269938a7'
+const INPUTS_DIGEST = '3364684381a073828ca76db65c82d8ce38d90dedfb6d107381220c4355844128'
 const RECOVERY_PATHS = Object.freeze([
   'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts',
   'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts',
@@ -59,12 +59,23 @@ function readLocalFirstRecoveryInputs(root) {
         'test-results', 'playwright-report', 'tsconfig.tsbuildinfo'].map(path => ':(top,exclude,literal)' + path))),
     ])]
     if (!same(deltas, allowed)) return null
-    const regular = path => {
-      const full = resolve(root, path), stat = lstatSync(full)
+    const checkedDirectories = new Set([root])
+    const regularParents = path => {
       const parts = path.split('/').slice(0, -1)
       let parent = root
-      for (const part of parts) { parent = resolve(parent, part); if (!lstatSync(parent).isDirectory() || lstatSync(parent).isSymbolicLink()) return false }
-      return stat.isFile() && !stat.isSymbolicLink() && !(stat.mode & 0o111)
+      for (const part of parts) {
+        parent = resolve(parent, part)
+        if (!checkedDirectories.has(parent)) {
+          const stat = lstatSync(parent)
+          if (!stat.isDirectory() || stat.isSymbolicLink()) return false
+          checkedDirectories.add(parent)
+        }
+      }
+      return true
+    }
+    const regular = path => {
+      const stat = lstatSync(resolve(root, path))
+      return regularParents(path) && stat.isFile() && !stat.isSymbolicLink() && !(stat.mode & 0o111)
     }
     for (const path of RECOVERY_PATHS) {
       const expected = record.pathsSha256[path]
@@ -92,7 +103,7 @@ function readLocalFirstRecoveryInputs(root) {
       const [, mode, oid, path] = match
       if (allowed.has(path)) continue
       const full = resolve(root, path), stat = lstatSync(full)
-      if (!stat.isFile() || stat.isSymbolicLink() || Boolean(stat.mode & 0o111) !== (mode === '100755')) return null
+      if (!regularParents(path) || !stat.isFile() || stat.isSymbolicLink() || Boolean(stat.mode & 0o111) !== (mode === '100755')) return null
       const raw = readFileSync(full)
       if (createHash('sha1').update('blob ' + raw.length + '\0').update(raw).digest('hex') !== oid) return null
     }

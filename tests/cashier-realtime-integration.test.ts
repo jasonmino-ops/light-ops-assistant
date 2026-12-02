@@ -494,9 +494,13 @@ async function main() {
   const currentBranch = gitPaths('branch', '--show-current')[0]
   if (recoveryInputs) {
     const { RECOVERY_PATHS, RECORD } = createRequire(resolve(root, 'package.json'))('./tests/support/local-first-recovery-inputs.cjs')
-    assertBoundary(diamondChanged, new Set([...RECOVERY_PATHS, RECORD]))
-    assert.deepEqual([...diamondChanged].sort(), [...recoveryInputs.candidatePaths].sort(), 'complete recovery delta remains exact')
-    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', diamondChanged.join(',')], { cwd: root, stdio: 'inherit' })
+    const exactPaths = new Set([...RECOVERY_PATHS, RECORD])
+    assertBoundary(recoveryInputs.candidatePaths, exactPaths)
+    assertBoundary(diamondChanged, exactPaths)
+    const [head, trustedMain] = gitPaths('rev-parse', 'HEAD', 'origin/main')
+    if (head === trustedMain) assert.deepEqual(diamondChanged, [], 'exact merged inputs have no main-relative delta')
+    else assert.deepEqual([...diamondChanged].sort(), [...recoveryInputs.candidatePaths].sort(), 'complete recovery branch delta remains exact')
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', recoveryInputs.candidatePaths.join(',')], { cwd: root, stdio: 'inherit' })
   } else if (crossDevice) {
     assert.deepEqual([...changed].sort(), [...crossDevice.corePaths].sort(), 'exact task input delta only')
     if ('mainline' in crossDevice && crossDevice.mainline) {

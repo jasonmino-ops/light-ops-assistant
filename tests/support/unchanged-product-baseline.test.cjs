@@ -63,6 +63,16 @@ test('exact recovery test inputs bind every changed layer and unchanged payment 
     assert.equal(proof.currentPaymentContractKind, 'CROSS_DEVICE_V1')
     assert.equal(Object.hasOwn(proof, 'corePaths'), false)
     assert.equal(Object.hasOwn(proof, 'releaseAuthority'), false)
+    const paymentDir = join(f.dir, 'app/api/payments')
+    const external = mkdtempSync(join(tmpdir(), 'es-same-input-parent-'))
+    try {
+      require('node:fs').cpSync(paymentDir, external, { recursive: true })
+      rmSync(paymentDir, { recursive: true }); symlinkSync(external, paymentDir, 'dir')
+      assert.ok(readPrintProtectedSourceBaseline(f.dir), 'UI blobs remain unchanged')
+      assert.equal(readLocalFirstRecoveryInputs(f.dir), null, 'same-byte payment parent symlink is not a regular input tree')
+      rmSync(paymentDir); require('node:fs').cpSync(external, paymentDir, { recursive: true })
+      assert.ok(readLocalFirstRecoveryInputs(f.dir))
+    } finally { rmSync(external, { recursive: true, force: true }) }
     const payment = 'app/api/payments/[paymentId]/confirm/route.ts'
     const paymentBytes = readFileSync(join(f.dir, payment))
     f.write(payment, Buffer.concat([paymentBytes, Buffer.from('\n// unreviewed payment change\n')]))
@@ -97,6 +107,18 @@ test('exact recovery test inputs bind every changed layer and unchanged payment 
     f.git('commit', '--quiet', '-m', 'exact isolated recovery inputs')
     assert.ok(readLocalFirstRecoveryInputs(f.dir))
     const exactHead = f.git('rev-parse', 'HEAD')
+    f.git('update-ref', 'refs/remotes/origin/main', exactHead)
+    assert.ok(readLocalFirstRecoveryInputs(f.dir), 'same exact inputs remain valid when merged')
+    // Match the existing release controller's dependency layout: a real cache
+    // directory with linked entries, rather than an untracked root symlink.
+    mkdirSync(join(f.dir, 'node_modules'))
+    for (const name of require('node:fs').readdirSync(join(source, 'node_modules')))
+      symlinkSync(join(source, 'node_modules', name), join(f.dir, 'node_modules', name))
+    execFileSync(process.execPath, ['--import', 'tsx', 'tests/cashier-realtime-integration.test.ts'], {
+      cwd: f.dir, env: { ...process.env, NODE_ENV: 'test' }, timeout: 60000,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024,
+    })
     for (const path of [recovery, 'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts']) {
       const raw = readFileSync(join(f.dir, path))
       f.git('rm', '--', path); f.write(path, raw)
