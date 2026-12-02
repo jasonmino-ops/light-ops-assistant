@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+  "featureBranch": "codex/es-fnb-order-print-enhancement-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "96d2ab61f17a383df82019c09746db67dcea6b14",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-02T16:42:21Z",
+  "approvedAt": "2026-12-02T16:42:21Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder approved the initial five exact path afterimages and the three exact P1 addendum afterimages for dining order and kitchen printing. This record authorizes only the listed content in the specified branch; it does not authorize business merge, production migration, deployment, release or FIELD. The frozen tablet test must not weaken its original constraints.",
+  "authorizedPaths": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql",
+    "scripts/test/manifests/root-core-tests.json",
+    "scripts/test/manifests/root-integration-tests.json",
+    "tests/tablet-order-document.test.ts",
+    "lib/tablet/queries.ts",
+    "tests/fnb-known-oversized.test.ts",
+    "tests/dine-in-m1-db.test.ts"
+  ],
+  "authorizedPathSha256": {
+    "prisma/schema.prisma": "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e",
+    "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql": "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7",
+    "scripts/test/manifests/root-core-tests.json": "739786e88838647dd1296e76af582239bd22d143728d8dec552f91e5bec14aba",
+    "scripts/test/manifests/root-integration-tests.json": "d8aa36aedefd649010b484096146dcdaa7d0f33993bb005418cb663acf16dcb3",
+    "tests/tablet-order-document.test.ts": "17bd37399a09a573826991eb9ca7a8ea36c51ba791aa1216f9caf5f5767996a7",
+    "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
+    "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
+    "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae"
+  },
+  "approvalSource": {
+    "source": "Founder exact-path authorization in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
+    "approvedAtMeaning": "Record creation time after the explicit approval; not a claimed timestamp of the original message.",
+    "sealedCandidateSha256": "d0e3016133b4b68ee3121e7bd51fd462a923407e9c8d9098434cb615ce7bea97",
+    "frozenTestScope": "Limited extension as described in the authorization package; original constraints must not be weakened."
+  },
+  "approvalAddendum": {
+    "source": "Founder approval of P1-EXACT-SCOPE-ADDENDUM in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
+    "recordedAt": "2026-12-02T16:59:17Z",
+    "recordedAtMeaning": "Record update time after explicit approval; not a claimed original message timestamp.",
+    "sealedCandidateSha256": "6a32495abee72e0488e80dae7746fcd4f09af99bf56a81ab5e18a9585186e5cb",
+    "paths": {
+      "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
+      "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
+      "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae"
+    }
+  }
+}
