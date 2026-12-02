@@ -1,0 +1,23 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "releaseId": "ES-CASHIER-REGRESSION-01",
+  "productCandidateSha": "dc68a052b71718344dc2f335560dfdefd9a299b8",
+  "sourceMainSha": "8d4f0459e8964d2457ad9f6a4a413518b16f6a45",
+  "baseProductionSha": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "releaseSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "releaseTree": "df33f1d38ff44a55d11bc741d9683fcec5db0771",
+  "manifestSha256": "3f0ae6026e27cb192a1cebc390028b140590b77b7659b48a1cac3d89387139e5",
+  "fieldVerified": false,
+  "controllerSha256": {
+    ".github/release-validator/cashier-regression-normal.json": "3f0ae6026e27cb192a1cebc390028b140590b77b7659b48a1cac3d89387139e5",
+    ".github/release-validator/cashier-regression-normal.mjs": "d528ca67ec7801d79d83a0a30c84d0680b2c507b1d7c05e37be82938a0e25039",
+    ".github/release-validator/cashier-regression-normal.test.mjs": "bb71b7e9658e92f3a153d8357710553efb3b6334436e224dfeceda6de306496e",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/workflows/selective-release-validator.yml": "7a5ee01ece38f17568623a2b7065973e40c90b2dcb9de1239e2e4b1067750ecc"
+  },
+  "evidence": "Independent read-only L3 controller review by /root/cashier_app_controller_review: PASS. No code/security blocker. Exact R parents[production,S], treeS; P to S only Scope closure plus7governance paths, no runtime/Prisma drift. Original validate.mjs, old tablet controller, core environment helper, App identity/public-key fingerprint/installation restrictions/workflow protected environment preserved. Zero migration/data/terminal permissions enforced. Six controller predicate/transport tests independently replayed PASS with extra counterexamples (wrong CORE head, skipped/incomplete/blocked summary, raw/manifest alteration, failed ref revalidation prevents POST). Actual evidence bundle9da194d7489cc9a2b6a0864c527cf54570e84a6802ba631b746d9a1258a2b9a1 matched. Future live J, Cloud CI, protected actual-J CORE, App status/readback and production remain execution gates. Status expiry must be enforced before release; one POST ID readback, no uncertain retry and latest ref checks remain. Fresh-context reviewer read authorities/full sources/diff/candidate/evidence without implementation history; no edit/commit/push/merge/Production query/deploy/hardware effect. This is not Founder/App signer authority and not FIELD/CLOSED. Exact5file controllerDigest4ec68a4f911df51207a3eb21844ad8d0f6830ac3525c656a622e6b1806623cd8.",
+  "evidenceSha256": "b462c25644b4cdd132b36b5439984d6841de179873db6a5b8d35483efb2c7b25"
+}

@@ -1,0 +1,66 @@
+{
+  "releaseId": "ES-CASHIER-REGRESSION-01",
+  "taskIds": [
+    "ES-CASHIER-REGRESSION-01"
+  ],
+  "releaseMode": "NORMAL",
+  "releaseSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "releaseTree": "df33f1d38ff44a55d11bc741d9683fcec5db0771",
+  "sourceMainSha": "8d4f0459e8964d2457ad9f6a4a413518b16f6a45",
+  "baseProductionSha": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "productCandidateSha": "dc68a052b71718344dc2f335560dfdefd9a299b8",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "status": "AUTHORIZED_FIELD_PENDING",
+  "control": "01a8a772a3a854cad271bfc6afd9c9278c70cc17",
+  "manifestSha256": "3f0ae6026e27cb192a1cebc390028b140590b77b7659b48a1cac3d89387139e5",
+  "expiresAt": "2026-12-02T15:46:51Z",
+  "controllerSha256": {
+    ".github/release-validator/cashier-regression-normal.json": "3f0ae6026e27cb192a1cebc390028b140590b77b7659b48a1cac3d89387139e5",
+    ".github/release-validator/cashier-regression-normal.mjs": "d528ca67ec7801d79d83a0a30c84d0680b2c507b1d7c05e37be82938a0e25039",
+    ".github/release-validator/cashier-regression-normal.test.mjs": "bb71b7e9658e92f3a153d8357710553efb3b6334436e224dfeceda6de306496e",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/workflows/selective-release-validator.yml": "7a5ee01ece38f17568623a2b7065973e40c90b2dcb9de1239e2e4b1067750ecc"
+  },
+  "controllerDigest": "4ec68a4f911df51207a3eb21844ad8d0f6830ac3525c656a622e6b1806623cd8",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-authorization.md",
+    "approvedAt": "2026-12-02T12:46:51Z",
+    "validUntil": "2026-12-02T15:46:51Z",
+    "revokedAt": null
+  },
+  "signatureLifetimeSeconds": 4500,
+  "validationEvidenceSha256": "9da194d7489cc9a2b6a0864c527cf54570e84a6802ba631b746d9a1258a2b9a1",
+  "evidenceSha256": {
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-authorization.md": "6c2e46ed19df74769a310dc005d238f802c4b2d79240496009d1c22316f828ac",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/controller-review.json": "2b7450ceff9398ab03eee1363c474706f68667e84f2eb96cbafa2befa0ab950a",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/validation-evidence.json": "9da194d7489cc9a2b6a0864c527cf54570e84a6802ba631b746d9a1258a2b9a1"
+  },
+  "core": {
+    "executed": 110,
+    "passed": 110,
+    "failed": 0,
+    "skipped": 0,
+    "environmentFailures": 0
+  },
+  "browser": {
+    "cashier": 14,
+    "tablet": 18,
+    "failed": 0,
+    "skipped": 0
+  },
+  "actualMainCoreRequiredBeforeSigning": true,
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "migrationAuthorized": false,
+  "productionDataMutationAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false
+}
