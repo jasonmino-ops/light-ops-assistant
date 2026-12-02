@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "taskId": "ES-INDUSTRY-CATEGORY-OPS-01",
+  "featureBranch": "codex/es-industry-category-ops-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "056efc6ee162323d92666ba69da38e7de9337c72",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/dashboard/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/dashboard/page.tsx": "c6fcb1794174d8d15775e8679718c63a102ec44d8415879a7043cdc7448e8f80"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-02T21:28:20Z",
+  "approvedAt": "2026-12-02T21:28:20Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder approved (2026-12-03) the minimal owner-overview change for ES-INDUSTRY-CATEGORY-OPS-01: remove the owner-facing business type card only (pure deletion of the BusinessTypeCard render, component and its styles, 89 lines). No other dashboard behaviour changes. No release or FIELD authority."
+}
