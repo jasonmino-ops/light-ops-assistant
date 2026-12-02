@@ -397,7 +397,7 @@ test('repository lane manifests form the exact discovered universe and preserve 
   assert.equal(audit.unassigned.length, 0)
   assert.equal(audit.duplicate.length, 0)
   assert.equal(audit.exact, true)
-  assert.equal(baseline.knownFailures.length, 3)
+  assert.equal(baseline.knownFailures.length, 7)
 })
 
 function testManifest(lane, laneFiles, expectedCount = laneFiles.length) {

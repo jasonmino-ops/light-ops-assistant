@@ -51,3 +51,7 @@ release records). Production `5e0597b4` — Release Lineage CONTENT_SUBSET PASS.
 - `app/desktop/pos/UsbCustomerDisplayBridge.tsx` — LEG-DSP-001 contained legacy ("禁止扩展，仅安全修复").
 - `app/api/cashier/display-session/route.ts` — Scope Guard forbidden.
 - V3 Lease / batch cadence, batch retention, clean-start query, pending orders.
+
+## Release readiness (R3, 2026-12-02)
+
+See `release-readiness/FOUNDER-AUTHORIZATION-PACKAGE.md`: main 1f29aa5aa merged, build PASS, CORE New Failures 0, KTF independently confirmed VALID, Scope exception registration b7b7b53a0 pushed (simulated guard PASS), Release Lineage STRICT PASS vs production eb258e0f.

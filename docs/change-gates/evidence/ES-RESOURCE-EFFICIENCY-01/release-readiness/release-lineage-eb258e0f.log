@@ -1,0 +1,17 @@
+E-Shop Release Lineage Gate
+Production SHA:
+eb258e0f857a2241574f3ed707ef4968916d0dd0
+origin/main:
+1f29aa5aade83e464f619ff51b75d7f32dcde855
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+YES
+Working tree:
+CLEAN
+Safe Development Base:
+YES
+RESULT:
+PASS
+REASON:
+NONE

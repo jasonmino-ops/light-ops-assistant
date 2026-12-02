@@ -1,0 +1,24 @@
+app/api/pos/session/current/route.ts ALLOWED
+app/desktop/display/page.tsx BLOCKED absolute rule: app/desktop/display/page.tsx reason: matches forbidden_paths.absolute
+docs/change-gates/ES-PRINT-RC7-KNOWN-TEST-FAILURES.md ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/README.md ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/REVIEW-BRIEF.md ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/browser-display-check.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/core-branch-context/candidate-core-summary.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/core-branch-context/cashier-realtime-integration.zero-diff-branch.log ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/core-branch-context/dine-in-m1-contract.zero-diff-branch.log ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/core-branch-context/es-tray-device-print-contract.zero-diff-branch.log ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/core-branch-context/v3-reprint-recovery.zero-diff-branch.log ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/measure-baseline-origin-main.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/measure-candidate.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/p3-route-baseline-origin-main.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/p3-route-candidate.json ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/scripts/measure.ts.txt ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/scripts/p3-route.ts.txt ALLOWED
+docs/change-gates/evidence/ES-RESOURCE-EFFICIENCY-01/scripts/proxy.mjs ALLOWED
+docs/change-gates/exceptions/ES-RESOURCE-EFFICIENCY-01.json ALLOWED
+lib/desktop-activation/auth.ts ALLOWED
+lib/merchant-config.ts ALLOWED
+tests/customer-display-session-current-static.test.ts ALLOWED
+tests/resource-efficiency-01/runtime.test.ts ALLOWED
+BLOCKED
