@@ -8,12 +8,13 @@ const text = {
     km: { title: 'ការកុម្ម៉ង់តាមថេប្លេត', open: 'បើកការកុម្ម៉ង់រង់ចាំ', pending: 'រង់ចាំ', overdue: 'ហួសពេល', unsent: 'មិនទាន់ផ្ញើទៅផ្ទះបាយ', attention: 'ត្រូវពិនិត្យ', stale: 'សូមធ្វើបច្ចុប្បន្នភាព ឬពិនិត្យការកុម្ម៉ង់រង់ចាំ។', refresh: 'ធ្វើបច្ចុប្បន្នភាព', sound: 'បើកសំឡេងជូនដំណឹង', soundOn: 'បានបើកសំឡេងជូនដំណឹង' },
 };
 
-export default function TabletPendingReminder({ storeCode, onOpen, lang = 'zh' }: {
+export default function TabletPendingReminder({ storeCode, onOpen, lang = 'zh', newBusinessEligible = true }: {
     storeCode: string;
     onOpen: () => void;
     lang?: string;
+    newBusinessEligible?: boolean;
 }) {
-    const { summary, stale, refresh, sound, enableSound } = useTabletSummary(storeCode);
+    const { summary, stale, refresh, sound, enableSound } = useTabletSummary(storeCode, true, newBusinessEligible);
     const t = text[lang as keyof typeof text] ?? text.zh;
     const work = summary ? summary.pendingCount + summary.noticeUnsentCount + summary.noticeAttentionCount : 0;
     if (!summary || work <= 0) return null;
