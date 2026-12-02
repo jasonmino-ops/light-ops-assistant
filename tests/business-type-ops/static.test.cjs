@@ -51,14 +51,14 @@ assert.match(route, /allowed: false, blockers: \['CHECK_FAILED_UNKNOWN'\]/, 'A f
 
 const logic = read('lib/ops-business-type.ts')
 assert.match(logic, /FOR UPDATE NOWAIT/, 'Store row must be locked without waiting')
-assert.match(logic, /IN SHARE MODE NOWAIT/, 'Tables without a Store FK must be locked without waiting')
+assert.doesNotMatch(logic, /LOCK\s+TABLE|IN\s+(ACCESS\s+)?(SHARE|EXCLUSIVE)[\w\s]*MODE/i, 'The change must never lock a shared business table')
 assert.doesNotMatch(logic, /FOR UPDATE(?! NOWAIT)\s*`|lock_timeout/, 'The change must never queue behind other writers')
 assert.ok(
-  logic.indexOf('preflightBusinessTypeChange(db, { tenantId: seen.tenantId') < logic.indexOf('await acquireBusinessTypeChangeLocks(db, seen.id)'),
+  logic.indexOf('preflightBusinessTypeChange(db, { tenantId: seen.tenantId') < logic.indexOf('await lockStoreRowForBusinessTypeChange(db, seen.id)'),
   'Trading stores must be rejected before any lock is requested',
 )
 assert.ok(
-  logic.indexOf('await acquireBusinessTypeChangeLocks(db, seen.id)') < logic.indexOf('await recheckBusinessActivityUnderLock(db,')
+  logic.indexOf('await lockStoreRowForBusinessTypeChange(db, seen.id)') < logic.indexOf('await recheckBusinessActivityUnderLock(db,')
     && logic.indexOf('await recheckBusinessActivityUnderLock(db,') < logic.indexOf('db.store.update('),
   'The authoritative recheck must run under the locks and before the update',
 )

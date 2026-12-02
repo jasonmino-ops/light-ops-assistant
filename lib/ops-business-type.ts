@@ -9,14 +9,17 @@
  *   - “一段时间没有交易”不是安全条件，这里不使用时间窗口判断。
  *   - 只更新 Store.businessType 一列，不改写任何历史经营数据。
  *
- * 并发：预检通过和提交之间不能再出现新的经营记录，否则就不是“可靠确认”。
- *   - 有 Store 外键的表（销售、离线单、堂食、平板、终端…）：变更事务对门店行持有
- *     FOR UPDATE，新行的外键检查需要 FOR KEY SHARE，二者互斥 → 新行只能在变更提交后写入。
- *   - 没有 Store 外键的表（PaymentIntent / CustomerOrder / PosSession）：变更事务在复核前
- *     取得 SHARE 表锁，提交前任何门店都无法向这三张表写入。持锁期间只执行 3 条语句。
- *   - 所有锁都用 NOWAIT：拿不到立刻放弃并返回“请稍后重试”，变更请求永远不排队，
- *     因此不会让其他门店的写入排在它后面等待。
+ * 并发：变更只锁目标门店自己的一行，不对任何公共业务表加锁——其他门店的交易写入
+ * 不会因为一次类别变更而等待。
  *   - 已营业的门店在无锁预检阶段就被拒绝，不会被加任何锁。
+ *   - 通过预检的门店：对门店行取 FOR UPDATE NOWAIT，再做一次权威复核后才更新。
+ *     有 Store 外键的表（销售、离线单、堂食、平板、终端…）写入新行时外键检查需要
+ *     FOR KEY SHARE，与 FOR UPDATE 互斥 → 这些记录只能在变更提交之后写入。
+ *   - NOWAIT：门店行此刻被占用（例如有一笔销售正在提交）就立刻放弃并返回“请稍后重试”，
+ *     变更请求永远不排队。
+ *   - PaymentIntent / CustomerOrder / PosSession 没有 Store 外键，行锁挡不住它们。
+ *     这里只做持锁复核，不加表锁：复核与提交之间的几毫秒内，这三张表仍可能写入该门店的
+ *     第一条记录。这是有意保留的残余——消除它需要锁住所有门店共用的交易表。
  *
  * 不新增表或字段：审计复用 OperationLog。
  */
@@ -106,31 +109,28 @@ export class BusinessTypeChangeError extends Error {
 }
 
 /**
- * 没有 Store 外键、因此不受门店行锁保护的预检表。新增预检表时：要么它有指向 Store 的外键，
- * 要么加入这里（tests/business-type-ops/db.test.ts 按数据库目录核对这一点）。
+ * 没有 Store 外键、因此不受门店行锁保护的预检表：只做持锁复核，不加表锁（见文件头）。
+ * 新增预检表时：要么它有指向 Store 的外键，要么列在这里并接受同样的残余
+ * （tests/business-type-ops/db.test.ts 按数据库目录核对这一点）。
  */
-export const BUSINESS_TYPE_TABLE_LOCKS = ['PaymentIntent', 'CustomerOrder', 'PosSession'] as const
+export const BUSINESS_TYPE_RECHECK_ONLY_TABLES = ['PaymentIntent', 'CustomerOrder', 'PosSession'] as const
 
 export type OpsActor = { opsAdminId: string; opsAdminName: string; opsRole: string }
 
 type LockedStore = { id: string; tenantId: string; code: string; name: string; businessType: string }
 
 /**
- * 取得变更所需的全部锁，全部 NOWAIT。任何一步失败（有未提交的写入、权限不足、超时设置被拒…）
- * 都视为“当前无法确认安全”，抛 BUSINESS_TYPE_CHANGE_BUSY，由调用方事务整体回滚。
+ * 锁住目标门店行（NOWAIT）。失败（行被占用、超时设置被拒…）视为“当前无法确认安全”，
+ * 抛 BUSINESS_TYPE_CHANGE_BUSY，由调用方事务整体回滚。只锁这一行，不锁任何表。
  * 返回加锁后的门店行；门店不存在返回 null。
  */
-export async function acquireBusinessTypeChangeLocks(db: Db, storeId: string): Promise<LockedStore | null> {
+export async function lockStoreRowForBusinessTypeChange(db: Db, storeId: string): Promise<LockedStore | null> {
   try {
-    // 兜底：即使调用进程在持锁期间卡死，锁也会在几秒内随事务终止而释放。
+    // 兜底：即使调用进程在持锁期间卡死，行锁也会在几秒内随事务终止而释放。
     await db.$queryRaw`SELECT set_config('statement_timeout', '3000', true), set_config('idle_in_transaction_session_timeout', '5000', true)`
     const rows = await db.$queryRaw<LockedStore[]>`
       SELECT id, "tenantId", code, name, "businessType" FROM "Store" WHERE id = ${storeId} FOR UPDATE NOWAIT`
-    if (!rows[0]) return null
-    await db.$executeRawUnsafe(
-      `LOCK TABLE ${BUSINESS_TYPE_TABLE_LOCKS.map((table) => `"${table}"`).join(', ')} IN SHARE MODE NOWAIT`,
-    )
-    return rows[0]
+    return rows[0] ?? null
   } catch {
     throw new BusinessTypeChangeError('BUSINESS_TYPE_CHANGE_BUSY', 409)
   }
@@ -164,7 +164,7 @@ export async function recheckBusinessActivityUnderLock(db: Db, scope: { tenantId
 /**
  * 在调用方提供的事务内完成：
  *   无锁阶段  输入校验 → 二次确认 → 并发校验 → 预检（已营业门店在这里被拒，不加任何锁）
- *   持锁阶段  NOWAIT 加锁 → 并发校验 → 权威复核 → 更新 → 审计
+ *   持锁阶段  门店行 NOWAIT 加锁 → 并发校验 → 权威复核 → 更新 → 审计
  * 任何一步抛错都会由事务整体回滚，包括审计写入失败。
  */
 export async function changeStoreBusinessType(db: Db, input: {
@@ -201,8 +201,8 @@ export async function changeStoreBusinessType(db: Db, input: {
     })
   }
 
-  // ── 持锁阶段：从这里到提交只有 4 条语句 ──
-  const store = await acquireBusinessTypeChangeLocks(db, seen.id)
+  // ── 持锁阶段：只持有目标门店自己的行锁 ──
+  const store = await lockStoreRowForBusinessTypeChange(db, seen.id)
   if (!store) throw new BusinessTypeChangeError('STORE_NOT_FOUND', 404)
   if (store.businessType !== input.expectedFrom) {
     throw new BusinessTypeChangeError('BUSINESS_TYPE_CHANGED', 409, { current: store.businessType })

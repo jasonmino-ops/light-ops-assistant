@@ -16,7 +16,7 @@ import { Prisma, PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { NextRequest } from 'next/server'
 import { signSession } from '../../lib/session'
-import { acquireBusinessTypeChangeLocks, changeStoreBusinessType, preflightBusinessTypeChange, BusinessTypeChangeError, BUSINESS_TYPE_TABLE_LOCKS } from '../../lib/ops-business-type'
+import { lockStoreRowForBusinessTypeChange, changeStoreBusinessType, preflightBusinessTypeChange, BusinessTypeChangeError, BUSINESS_TYPE_RECHECK_ONLY_TABLES } from '../../lib/ops-business-type'
 
 const databaseUrl = process.env.ES_BUSINESS_TYPE_TEST_DATABASE_URL ?? ''
 function disposableUrlError(raw: string): string | null {
@@ -536,21 +536,22 @@ async function tryWrite(work: (tx: Prisma.TransactionClient) => Promise<unknown>
   } catch { return 'BLOCKED' }
 }
 
-test('lock coverage: every preflight table is protected by the Store row lock or by a table lock', { skip }, async () => {
+test('lock coverage: every preflight table is serialised by the Store row lock or is a declared recheck-only table', { skip }, async () => {
   const rows = await db().$queryRaw<Array<{ child: string; parent: string }>>`
     SELECT c.conrelid::regclass::text AS child, c.confrelid::regclass::text AS parent
     FROM pg_constraint c WHERE c.contype = 'f'`
   const unquote = (name: string) => name.replaceAll('"', '')
   const parentsOf = (table: string) => rows.filter((row) => unquote(row.child) === table).map((row) => unquote(row.parent))
   const preflightTables = ['SaleRecord', 'CashierSaleIdempotency', 'OfflineSaleSyncMap', 'PaymentIntent', 'CustomerOrder', 'DiningMeal', 'TabletSubmission', 'TabletDevice', 'PosSession', 'DesktopDevice', 'BrowserPosDevice']
-  const tableLocked: readonly string[] = BUSINESS_TYPE_TABLE_LOCKS
+  const recheckOnly: readonly string[] = BUSINESS_TYPE_RECHECK_ONLY_TABLES
   for (const table of preflightTables) {
     const viaStoreRow = parentsOf(table).includes('Store')
     // TabletSubmission 必须引用一台平板；平板本身引用 Store，且“存在平板”已是阻断项。
     const viaBlockerParent = table === 'TabletSubmission' && parentsOf(table).includes('TabletDevice') && parentsOf('TabletDevice').includes('Store')
-    assert.ok(viaStoreRow || viaBlockerParent || tableLocked.includes(table), `${table} is not covered by any lock`)
+    assert.ok(viaStoreRow || viaBlockerParent || recheckOnly.includes(table), `${table} is neither serialised by the Store row lock nor declared recheck-only`)
   }
-  for (const table of tableLocked) assert.equal(parentsOf(table).includes('Store'), false, `${table} has a Store FK now; the table lock is no longer needed`)
+  // 声明为“只复核”的表必须确实没有 Store 外键；一旦补上外键，就应从名单中移除。
+  for (const table of recheckOnly) assert.equal(parentsOf(table).includes('Store'), false, `${table} has a Store FK now; it is no longer recheck-only`)
 })
 
 test('concurrency: an uncommitted first sale makes the change back off, and blocks it once committed', { skip }, async () => {
@@ -574,39 +575,64 @@ for (const [label, blocker, write] of [
   ['payment intent', 'HAS_PAYMENTS', (fx: Fx) => (tx: Prisma.TransactionClient) => tx.paymentIntent.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, operatorUserId: fx.ownerId, orderNo: `O-${tag()}`, paymentMethod: 'CASH', amount: '1.00' } })],
   ['cashier order awaiting payment', 'CASHIER_IN_PROGRESS', (fx: Fx) => (tx: Prisma.TransactionClient) => tx.posSession.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, storeCode: fx.code, status: 'AWAITING_PAYMENT' } })],
 ] as const) {
-  test(`concurrency: an uncommitted ${label} (no Store FK) makes the change back off, and blocks it once committed`, { skip }, async () => {
+  test(`concurrency: a committed ${label} blocks the change even when it lands just before the lock`, { skip }, async () => {
     const fx = await makeStore('GENERAL')
     const admin = await makeOpsAdmin('OPS_ADMIN')
     const pending = await inFlight(write(fx))
-    const during = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
-    assert.deepEqual([during.status, during.body.error], [409, 'BUSINESS_TYPE_CHANGE_BUSY'])
-    assert.equal(await currentType(fx.storeId), 'GENERAL')
     await pending.commit()
-    const afterCommit = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
-    assert.deepEqual([afterCommit.status, afterCommit.body.error, afterCommit.body.blockers], [409, 'BUSINESS_TYPE_CHANGE_BLOCKED', [blocker]])
+    const res = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
+    assert.deepEqual([res.status, res.body.error, res.body.blockers], [409, 'BUSINESS_TYPE_CHANGE_BLOCKED', [blocker]])
     assert.equal(await currentType(fx.storeId), 'GENERAL')
+  })
+
+  // 有意保留的残余：这三张表没有 Store 外键，变更也不对公共表加锁，
+  // 因此“尚未提交”的写入既看不见、也挡不住。这里把该行为钉住，防止它被悄悄改成表锁。
+  test(`documented residual: an uncommitted ${label} (no Store FK) neither delays nor blocks the change, and is itself never delayed`, { skip }, async () => {
+    const fx = await makeStore('GENERAL')
+    const admin = await makeOpsAdmin('OPS_ADMIN')
+    const pending = await inFlight(write(fx))
+    const res = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
+    assert.equal(res.status, 200)
+    await pending.commit()
+    assert.equal(await currentType(fx.storeId), 'RETAIL')
+    assert.equal((await preflightRoute(fx, opsCookie(admin))).body.blockers[0], blocker, 'the record exists and blocks any further change')
   })
 }
 
-test('concurrency: while the change holds its locks, nothing new can be recorded for the store; other stores keep selling', { skip }, async () => {
+test('concurrency: while the change holds its lock, FK-backed records cannot be written for that store; nothing is locked for anyone else', { skip }, async () => {
   const fx = await makeStore('GENERAL')
   const neighbour = await makeStore('RETAIL')
   const sentinel = new Error('release locks')
   await assert.rejects(db().$transaction(async (tx) => {
-    const locked = await acquireBusinessTypeChangeLocks(tx, fx.storeId)
+    const locked = await lockStoreRowForBusinessTypeChange(tx, fx.storeId)
     assert.equal(locked?.id, fx.storeId)
     assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(fx) })), 'BLOCKED', 'sale for the locked store')
     assert.equal(await tryWrite((o) => o.offlineSaleSyncMap.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, deviceId: 'd', offlineOrderId: tag() } })), 'BLOCKED', 'offline sale for the locked store')
     assert.equal(await tryWrite((o) => o.desktopDevice.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, installationIdHash: tag(), tokenHash: `t-${randomUUID()}`, tokenIssuedAt: new Date(), tokenExpiresAt: future() } })), 'BLOCKED', 'terminal activation for the locked store')
-    assert.equal(await tryWrite((o) => o.customerOrder.create({ data: customerOrderData(fx) })), 'BLOCKED', 'customer order for the locked store')
-    assert.equal(await tryWrite((o) => o.posSession.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, storeCode: fx.code, status: 'AWAITING_PAYMENT' } })), 'BLOCKED', 'cashier session for the locked store')
-    // 其他门店的销售主记录不受影响。
+    // 其他门店：销售、收款、顾客订单、收银会话全部照常写入，没有任何等待。
     assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(neighbour) })), 'WRITTEN', 'sale for another store')
+    assert.equal(await tryWrite((o) => o.paymentIntent.create({ data: { tenantId: neighbour.tenantId, storeId: neighbour.storeId, operatorUserId: neighbour.ownerId, orderNo: `O-${tag()}`, paymentMethod: 'CASH', amount: '1.00' } })), 'WRITTEN', 'payment for another store')
+    assert.equal(await tryWrite((o) => o.customerOrder.create({ data: customerOrderData(neighbour) })), 'WRITTEN', 'customer order for another store')
+    assert.equal(await tryWrite((o) => o.posSession.create({ data: { tenantId: neighbour.tenantId, storeId: neighbour.storeId, storeCode: neighbour.code, status: 'AWAITING_PAYMENT' } })), 'WRITTEN', 'cashier session for another store')
+    assert.equal(await tryWrite((o) => o.store.update({ where: { id: neighbour.storeId }, data: { name: 'neighbour renamed' } })), 'WRITTEN', 'settings save for another store')
     throw sentinel
   }, { timeout: 20_000 }), (error: unknown) => error === sentinel)
   // 锁释放后一切照常。
   assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(fx) })), 'WRITTEN')
-  assert.equal(await tryWrite((o) => o.customerOrder.create({ data: customerOrderData(neighbour) })), 'WRITTEN')
+})
+
+test('no shared table is ever locked: the change takes exactly one row lock and no table lock above row level', { skip }, async () => {
+  const fx = await makeStore('GENERAL')
+  const sentinel = new Error('release locks')
+  let locks: Array<{ relation: string | null; locktype: string; mode: string }> = []
+  await assert.rejects(db().$transaction(async (tx) => {
+    await lockStoreRowForBusinessTypeChange(tx, fx.storeId)
+    locks = await tx.$queryRaw`
+      SELECT c.relname AS relation, l.locktype, l.mode FROM pg_locks l LEFT JOIN pg_class c ON c.oid = l.relation
+      WHERE l.pid = pg_backend_pid() AND l.locktype = 'relation' AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace`
+    throw sentinel
+  }), (error: unknown) => error === sentinel)
+  assert.deepEqual(locks.map((lock) => `${lock.relation}:${lock.mode}`), ['Store:RowShareLock'], 'only a row-level lock mode on Store may be held')
 })
 
 test('concurrency: a trading store is rejected before any lock is requested', { skip }, async () => {

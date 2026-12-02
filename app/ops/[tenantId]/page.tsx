@@ -379,7 +379,7 @@ function BusinessTypePanel({ st, onChanged }: { st: Store; onChanged: () => void
         FORBIDDEN: '当前账号无权变更商户类别（需要实名运营管理员账号）',
         BUSINESS_TYPE_CHANGED: '类别已被其他人修改，请关闭后重新打开',
         BUSINESS_TYPE_CHANGE_BLOCKED: '门店状态已变化，当前不允许变更类别',
-        BUSINESS_TYPE_CHANGE_BUSY: '门店或系统此刻有正在写入的业务数据，无法确认安全，类别未变更。请稍后重试',
+        BUSINESS_TYPE_CHANGE_BUSY: '该门店此刻有正在写入的数据，无法确认安全，类别未变更。请稍后重试',
         CONFIRMATION_MISMATCH: '门店编号不一致',
         REASON_REQUIRED: '请填写变更原因（不超过 500 字）',
       }
