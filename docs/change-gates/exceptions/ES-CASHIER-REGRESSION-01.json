@@ -6,7 +6,7 @@
   "baseOriginMainSha": "1f29aa5aade83e464f619ff51b75d7f32dcde855",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/cashier/page.tsx"
   ],
@@ -17,5 +17,8 @@
   "createdAt": "2026-12-02T12:15:55Z",
   "approvedAt": "2026-12-02T12:15:55Z",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Founder-approved sealed four-file cashier regression repair; exact cashier bytes only. Production release excluded."
+  "reason": "Founder-approved sealed four-file cashier regression repair; exact cashier bytes only. Production release excluded.",
+  "featureMergeCommitSha": "97eb9f9f7d95d5adf61722c8ace595bb9fd25889",
+  "closedAt": "2026-12-02T12:38:11Z",
+  "closeReason": "Close only the exact cashier regression Scope after product merge; no Production or FIELD authority."
 }
