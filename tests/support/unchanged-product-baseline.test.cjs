@@ -1,4 +1,5 @@
 'use strict'
+// Includes focused negative tests for the observation-only print/recovery input proofs.
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } = require('node:fs')
@@ -8,15 +9,113 @@ const { execFileSync } = require('node:child_process')
 const { BASELINE, readUnchangedProductBaseline } = require('./unchanged-product-baseline.cjs')
 
 const source = process.env.ES_FROZEN_PROPOSAL_SOURCE || resolve(__dirname, '../..')
+
+const { PRINT_SOURCE_BASELINE, readPrintProtectedSourceBaseline } = require('./print-protected-source-baseline.cjs')
+const { RECORD: RECOVERY_INPUT_RECORD, RECOVERY_PATHS, readLocalFirstRecoveryInputs } = require('./local-first-recovery-inputs.cjs')
+function printFixture() { const f = fixture(PRINT_SOURCE_BASELINE); return { ...f, dir: require('node:fs').realpathSync(f.dir) } }
+test('protected print source proof checks HEAD, index, raw bytes, modes and symlinks without a release grant', () => {
+  const f = printFixture(), path = 'app/cashier/page.tsx'
+  try {
+    const proof = readPrintProtectedSourceBaseline(f.dir)
+    assert.ok(proof)
+    assert.equal(Object.hasOwn(proof, 'corePaths'), false)
+    assert.equal(Object.hasOwn(proof, 'releaseAuthority'), false)
+    const original = readFileSync(join(f.dir, path))
+    f.write(path, Buffer.concat([original, Buffer.from('\n// unauthorized raw source\n')]))
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    f.git('add', path); f.write(path, original)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null, 'restoring raw source cannot hide staged mutation')
+    f.git('commit', '--quiet', '-m', 'isolated unauthorized source')
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null, 'restoring raw source cannot hide committed mutation')
+    f.git('reset', '--hard', PRINT_SOURCE_BASELINE)
+    f.git('update-index', '--chmod=+x', path)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    f.git('reset', '--hard', PRINT_SOURCE_BASELINE)
+    require('node:fs').chmodSync(join(f.dir, path), 0o755)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    require('node:fs').chmodSync(join(f.dir, path), 0o644)
+    rmSync(join(f.dir, path)); symlinkSync(join(f.dir, 'package.json'), join(f.dir, path))
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+  } finally { f.cleanup() }
+})
+test('protected source proof rejects hidden index flags, replaced refs, missing trusted ancestry and Git config injection', () => {
+  const f = printFixture(), path = 'app/records/page.tsx'
+  try {
+    f.git('update-index', '--assume-unchanged', path)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    f.git('update-index', '--no-assume-unchanged', path)
+    f.git('config', 'filter.fixture.clean', 'must-not-run')
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    f.git('config', '--unset', 'filter.fixture.clean')
+    f.git('replace', PRINT_SOURCE_BASELINE, BASELINE)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+    f.git('replace', '-d', PRINT_SOURCE_BASELINE)
+    f.git('update-ref', 'refs/remotes/origin/main', BASELINE)
+    assert.equal(readPrintProtectedSourceBaseline(f.dir), null)
+  } finally { f.cleanup() }
+})
+test('exact recovery test inputs bind every changed layer and unchanged payment input, never a task grant', () => {
+  const f = printFixture()
+  try {
+    for (const path of [...RECOVERY_PATHS, RECOVERY_INPUT_RECORD]) f.write(path, readFileSync(join(source, path)))
+    const proof = readLocalFirstRecoveryInputs(f.dir)
+    assert.ok(proof, 'exact synthetic candidate must verify')
+    assert.equal(proof.currentPaymentContractKind, 'CROSS_DEVICE_V1')
+    assert.equal(Object.hasOwn(proof, 'corePaths'), false)
+    assert.equal(Object.hasOwn(proof, 'releaseAuthority'), false)
+    const payment = 'app/api/payments/[paymentId]/confirm/route.ts'
+    const paymentBytes = readFileSync(join(f.dir, payment))
+    f.write(payment, Buffer.concat([paymentBytes, Buffer.from('\n// unreviewed payment change\n')]))
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    f.write(payment, paymentBytes)
+    const recovery = 'lib/v3-legacy-seven/clean-start.ts', approved = readFileSync(join(f.dir, recovery))
+    f.write(recovery, Buffer.concat([approved, Buffer.from('\n// unsealed recovery edit\n')]))
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    const originalRecord = readFileSync(join(f.dir, RECOVERY_INPUT_RECORD))
+    const resealed = JSON.parse(originalRecord)
+    resealed.pathsSha256[recovery] = require('node:crypto').createHash('sha256').update(readFileSync(join(f.dir, recovery))).digest('hex')
+    f.write(RECOVERY_INPUT_RECORD, JSON.stringify(resealed))
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null, 'coordinated source+manifest reseal cannot change reviewed input identity')
+    f.git('add', recovery, RECOVERY_INPUT_RECORD)
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    f.write(RECOVERY_INPUT_RECORD, originalRecord)
+    f.git('add', recovery); f.write(recovery, approved)
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    f.git('commit', '--quiet', '-m', 'unsealed isolated candidate layer')
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    f.git('reset', '--hard', PRINT_SOURCE_BASELINE)
+    for (const path of [...RECOVERY_PATHS, RECOVERY_INPUT_RECORD]) f.write(path, readFileSync(join(source, path)))
+    f.write('lib/unapproved-recovery-extra.ts', 'export const unexpected = true\n')
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    rmSync(join(f.dir, 'lib/unapproved-recovery-extra.ts'))
+    const record = JSON.parse(readFileSync(join(f.dir, RECOVERY_INPUT_RECORD)))
+    record.releaseAuthority = true
+    f.write(RECOVERY_INPUT_RECORD, JSON.stringify(record))
+    assert.equal(readLocalFirstRecoveryInputs(f.dir), null)
+    f.write(RECOVERY_INPUT_RECORD, originalRecord)
+    f.git('add', ...RECOVERY_PATHS, RECOVERY_INPUT_RECORD)
+    f.git('commit', '--quiet', '-m', 'exact isolated recovery inputs')
+    assert.ok(readLocalFirstRecoveryInputs(f.dir))
+    const exactHead = f.git('rev-parse', 'HEAD')
+    for (const path of [recovery, 'app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts']) {
+      const raw = readFileSync(join(f.dir, path))
+      f.git('rm', '--', path); f.write(path, raw)
+      assert.equal(readLocalFirstRecoveryInputs(f.dir), null, 'restored raw cannot hide a staged deletion')
+      f.git('commit', '--quiet', '-m', 'isolated deletion')
+      assert.equal(readLocalFirstRecoveryInputs(f.dir), null, 'restored raw cannot hide a committed deletion')
+      f.git('reset', '--hard', exactHead)
+    }
+  } finally { f.cleanup() }
+})
 const OWN_OBSERVATION='docs/change-gates/evidence/ES-ENGINEERING-GOVERNANCE-EFFECTIVENESS-01/observation.json'
 const OTHER_OBSERVATION='docs/change-gates/evidence/ES-PRINT-DEVICE-TAKEOVER/observation.json'
 const observation = taskId => JSON.stringify({recordType:'OBSERVATION_ONLY',taskId,observation:'isolated test fixture; no authorization effect'})+'\n'
-function fixture() {
+function fixture(revision = BASELINE) {
   const dir = mkdtempSync(join(tmpdir(), 'es-frozen-inputs-'))
   execFileSync('git', ['clone', '--shared', '--quiet', '--no-checkout', source, dir])
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim()
-  git('checkout', '--quiet', '--detach', BASELINE)
-  git('update-ref', 'refs/remotes/origin/main', BASELINE)
+  git('checkout', '--quiet', '--detach', revision)
+  git('update-ref', 'refs/remotes/origin/main', revision)
   git('config', 'user.email', 'fixture@example.invalid')
   git('config', 'user.name', 'Isolated Fixture')
   return { dir, git, write(path, text) { mkdirSync(dirname(join(dir,path)), { recursive:true }); writeFileSync(join(dir,path), text) }, cleanup() { rmSync(dir, { recursive:true, force:true }) } }

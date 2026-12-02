@@ -18,6 +18,8 @@ import {
 } from '../lib/v3-print-control-plane'
 import { canonicalV3PrintEffectKey } from '../lib/v3-print-identity'
 import { cleanStartSelector } from '../lib/v3-legacy-seven/clean-start'
+import { runPrintModeFinalization } from '../app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization'
+import type { OpsPrintControlDb } from '../app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/service'
 import nextAttempt from '../lib/v3-legacy-seven/sealed-next-attempt.json'
 import { deliverV3PrintIntent, enqueueV3PrintIntent, reportV3Execution } from '../lib/v3-print-job-adapter'
 import {
@@ -49,9 +51,11 @@ test('production manifest is byte-bound and the route retains its protected norm
   )
   assert.match(route, /validateOpsPrintMutationRequest\(req\)/)
   assert.match(route, /await authorizeStore\(req, params\)/)
-  assert.match(route, /isTarget\(scope\).*FINALIZE_V3_ACTIVE.*FINALIZE_V2_ACTIVE/)
-  assert.match(route, /await runLegacyFinalization/)
-  assert.match(route, /activationCommitted = legacyRequest && result\.ok && finalAction === 'FINALIZE_V3_ACTIVE'\s*&& command\.value\.expectedStateVersion === legacyPlan\.control\.stateVersion \+ 2/)
+  assert.match(route, /legacyRequest = finalizing && await hasLegacyDisposition\(prisma\.operationLog, scope\)/)
+  assert.match(route, /await runPrintModeFinalization\(db, scope, auth\.operator/)
+  assert.match(route, /activationCommitted = 'legacy' in result && result\.legacy === true && result\.ok && finalAction === 'FINALIZE_V3_ACTIVE'\s*&& command\.value\.expectedStateVersion === legacyPlan\.control\.stateVersion \+ 2/)
+  const ordinary = readFileSync('app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts', 'utf8')
+  assert.doesNotMatch(ordinary, /ST04C05602|V727|plan\.newOwner|plan\.control|isTarget/)
   assert.throws(() => parseCommand({ action, phase: 'APPLY', jobIds }), /CASE_COMMAND_INVALID/)
 })
 
@@ -62,19 +66,22 @@ test('ordinary post-cutover FINALIZE keeps the HTTP error of the action or state
   const js = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   let failOn: 'action' | 'read' = 'action'
   let fault: Error
+  let legacy = false
   // Exercise the shipped POST and error mapping. Only actors, data access and fault sites are fixtures.
   function load(name: string) {
     if (name === '@/lib/ops-auth') return { getFkBackedOpsAdminIdentity: async () => ({ id: 'local-ops', role: 'OPS_ADMIN' }) }
     if (name === '@/lib/prisma') return { prisma: { store: { findFirst: async () => ({ ...scope, id: scope.storeId, code: plan.scope.code }) } } }
-    if (name === './legacy-front-disposition') return { ...routeRequire(name), runLegacyFinalization: async () => {
+    if (name === '@/lib/v3-legacy-seven/clean-start') return { hasLegacyDisposition: async () => legacy }
+    if (name === './finalization') return { runPrintModeFinalization: async () => {
       if (failOn === 'action') throw fault
-      return { ok: true, requestId: 'local-request' }
+      return { ok: true, requestId: 'local-request', legacy }
     } }
     if (name === './service') return { ...routeRequire(name), readOpsPrintModeState: async () => { throw fault } }
     return routeRequire(name)
   }
   new Function('require', 'exports', js)(load, route)
   async function verify(action: string, expectedStateVersion: number, status: number, error: string) {
+    legacy = expectedStateVersion === 4746
     const request = new NextRequest('https://fixture.invalid/api/ops/print', { method: 'POST',
       headers: { 'content-type': 'application/json', origin: 'https://fixture.invalid', 'sec-fetch-site': 'same-origin' },
       body: JSON.stringify({ action, confirmed: true, expectedStateVersion }),
@@ -238,7 +245,7 @@ for (const loseReadback of [false, true])
       ])
       for (const actor of [reviewer, executor])
         await pool.query("INSERT INTO \"OpsAdmin\" (id,status,role) VALUES ($1,'ACTIVE','OPS_ADMIN')", [actor.id])
-      for (const id of [plan.originalOwner, plan.newOwner])
+      for (const id of [plan.originalOwner, plan.newOwner, 'ordinary-replacement-device'])
         await pool.query(
           'INSERT INTO "DesktopDevice" (id,"tenantId","storeId",status,"installationIdHash","tokenExpiresAt") VALUES ($1,$2,$3,\'ACTIVE\',$4,$5)',
           [id, scope.tenantId, scope.storeId, digest(id), future.toISOString()]
@@ -334,19 +341,21 @@ for (const loseReadback of [false, true])
         JSON.stringify(beforeRows.map((r) => Object.entries(r).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))))
       )
       const asPlane = db as unknown as V3ControlPlaneDb
-      await t.test('a present store owner and ready device can start new work while sealed history stays unchanged', async (replacementTest) => {
+      for (const deviceId of [plan.newOwner, 'ordinary-replacement-device'])
+      await t.test('a present store owner and ready device can start new work while sealed history stays unchanged: ' + deviceId, async (replacementTest) => {
         const { preparePrintReplacementTarget } = await import('../lib/v3-print-replacement-target')
         const { confirmPrintReplacement } = await import('../lib/v3-print-control-plane')
         const { readPrintExecutionStart } = await import('../lib/v3-print-execution-start')
-        await pool.query('ALTER TABLE "DesktopDevice" ADD COLUMN "tokenVersion" integer DEFAULT 1, ADD COLUMN "activeSlot" text DEFAULT \'ACTIVE\'')
-        const device = { ...scope, deviceId: plan.newOwner }
+        await pool.query('ALTER TABLE "DesktopDevice" ADD COLUMN IF NOT EXISTS "tokenVersion" integer DEFAULT 1, ADD COLUMN IF NOT EXISTS "activeSlot" text DEFAULT \'ACTIVE\'')
+        const device = { ...scope, deviceId }
         const before = () => db.eshopTrayPrintJob.findMany({ where: scope, orderBy: { id: 'asc' } })
         const originalJobs = await before()
         const batches = await db.v3PrintExecutionBatch.findMany({ where: scope })
         assert.equal(originalJobs.length, 7)
         try {
           await assert.rejects(runLegacyFinalization(db, scope, executor, 4750, 'FINALIZE_V3_ACTIVE'), /CASE_FINALIZE_BLOCKED/)
-          assert.equal(await cleanStartSelector(db.operationLog, device, 2), null)
+          if (deviceId === plan.newOwner) assert.equal(await cleanStartSelector(db.operationLog, device, 2), null)
+          else assert.deepEqual(await cleanStartSelector(db.operationLog, device, 2), {})
           assert.equal(await preparePrintReplacementTarget(db, { ...device, tokenVersion: 1 }), null)
           await pool.query('INSERT INTO "ComputerBinding" (id,"tenantId","storeId","parentDesktopDeviceId") VALUES ($1,$2,$3,$4)',
             ['fixture-child', scope.tenantId, scope.storeId, device.deviceId])
@@ -404,8 +413,8 @@ for (const loseReadback of [false, true])
             const version = released.value.controlPlane.stateVersion
             const blocked = await db.v3PrintControlPlane.findUniqueOrThrow({ where: { id: plane.id } })
             const finalize = (v = version, mode: 'FINALIZE_V3_ACTIVE' | 'FINALIZE_V2_ACTIVE' = 'FINALIZE_V3_ACTIVE') =>
-              runLegacyFinalization(db, scope, executor, v, mode)
-            const rejects = (result: Awaited<ReturnType<typeof runLegacyFinalization>>, code: string) => {
+              runPrintModeFinalization(db as unknown as OpsPrintControlDb, scope, executor, v, mode)
+            const rejects = (result: Awaited<ReturnType<typeof runPrintModeFinalization>>, code: string) => {
               assert.ok(!result.ok)
               assert.equal(result.code, code)
             }
@@ -432,9 +441,20 @@ for (const loseReadback of [false, true])
               }
               const begin = await db.operationLog.findFirstOrThrow({ where: { ...scope, message: 'QUARANTINE_STARTED' } })
               await db.operationLog.update({ where: { id: begin.id }, data: { userId: 'other-owner' } })
-              await assert.rejects(finalize(), /CASE_FINALIZE_BLOCKED/)
+              rejects(await finalize(), 'HANDOFF_NOT_FINALIZED')
               await checkUnchanged()
               await db.operationLog.update({ where: { id: begin.id }, data: { userId: request.actorUserId } })
+
+              // Dispatch saw no legacy case; a trace appearing in the transaction still blocks atomically.
+              const racingCase = { ...db,
+                $transaction: <T>(operation: (tx: Prisma.TransactionClient) => Promise<T>, options?: object) =>
+                  db.$transaction(tx => operation({ ...tx, operationLog: { ...tx.operationLog,
+                    findFirst: async () => ({ id: prefix + 'racing-review' }),
+                  } } as unknown as Prisma.TransactionClient), options),
+              } as unknown as OpsPrintControlDb
+              await assert.rejects(runPrintModeFinalization(racingCase, scope, executor, version, 'FINALIZE_V3_ACTIVE'),
+                /CASE_FINALIZE_BLOCKED/)
+              await checkUnchanged()
 
               // A CAS refusal and a commit conflict must both roll back the new mode audit.
               await pool.query(`CREATE FUNCTION reject_replacement_cas() RETURNS trigger LANGUAGE plpgsql AS
@@ -457,7 +477,8 @@ for (const loseReadback of [false, true])
                     return value
                   }, options),
               } as Pick<typeof db, '$transaction'>
-              rejects(await runLegacyFinalization(conflictAtCommit, scope, executor, version, 'FINALIZE_V3_ACTIVE'),
+              rejects(await runPrintModeFinalization({ ...db, ...conflictAtCommit } as unknown as OpsPrintControlDb,
+                scope, executor, version, 'FINALIZE_V3_ACTIVE'),
                 'CONCURRENT_STATE_CHANGE')
               assert.equal(transactions, 2)
               await checkUnchanged()
@@ -470,7 +491,7 @@ for (const loseReadback of [false, true])
               assert.deepEqual(await before(), history)
               const acquired = await acquireV3Authority(asPlane, device)
               assert.ok(acquired.ok)
-              assert.equal(acquired.value.controlPlane.ownerDeviceId, plan.newOwner)
+              assert.equal(acquired.value.controlPlane.ownerDeviceId, device.deviceId)
               assert.equal(acquired.value.controlPlane.ownerEpoch, 3)
               assert.ok(await cleanStartSelector(db.operationLog, device, 3))
               assert.deepEqual(await before(), history)
@@ -490,14 +511,17 @@ for (const loseReadback of [false, true])
           assert.equal(await cleanStartSelector(db.operationLog, device, 2), null)
           const afterLoss = await db.v3PrintControlPlane.findUniqueOrThrow({ where: { id: plane.id } })
           const auditsBeforeLoss = await db.operationLog.count()
-          await assert.rejects(runLegacyFinalization(db, scope, executor, afterLoss.stateVersion, 'FINALIZE_V3_ACTIVE'),
-            /CASE_FINALIZE_BLOCKED/)
+          const invalid = await runPrintModeFinalization(db as unknown as OpsPrintControlDb,
+            scope, executor, afterLoss.stateVersion, 'FINALIZE_V3_ACTIVE')
+          assert.ok(!invalid.ok)
+          assert.equal(invalid.code, 'HANDOFF_NOT_FINALIZED')
           assert.equal(await db.operationLog.count(), auditsBeforeLoss)
         } finally {
           // Restore the synthetic starting fixture for the original, independent Ops lifecycle tests below.
           await db.operationLog.deleteMany({ where: scope })
           await db.v3PrintControlPlane.update({ where: { id: plane.id }, data: plane })
           for (const batch of batches) await db.v3PrintExecutionBatch.update({ where: { id: batch.id }, data: batch })
+          await db.computerBinding.deleteMany({ where: scope })
         }
       })
       await t.test('missing admission or cross-store request cannot write even REVIEW', async () => {
@@ -954,10 +978,11 @@ for (const loseReadback of [false, true])
             {}
           )
           assert.equal(await cleanStartSelector(null, { ...scope, deviceId: plan.newOwner }, 2), null)
+          assert.equal(await cleanStartSelector(null, { ...scope, deviceId: 'another-device' }, 2), null)
         }
       )
       await t.test(
-        'editing the cutoff or per-ticket after-image disables only the new device selector',
+        'editing legacy evidence disables every unverified device without changing another store selector',
         async () => {
           const row = await db.operationLog.findUniqueOrThrow({ where: { id: prefix + 'activated' } })
           const original = row.payloadSnapshot as Record<string, string>
@@ -982,10 +1007,12 @@ for (const loseReadback of [false, true])
             data: { payloadSnapshot: { ...v, after: { ...v.after, physicalCompletionKnown: true } } },
           })
           assert.equal(await cleanStartSelector(db.operationLog, device, 2), null)
-          assert.deepEqual(
+          assert.equal(
             await cleanStartSelector(db.operationLog, { ...scope, deviceId: 'another-device' }, 2),
-            {}
+            null
           )
+          assert.deepEqual(await cleanStartSelector(db.operationLog,
+            { tenantId: 'other-tenant', storeId: 'other-store', deviceId: 'another-device' }, 2), {})
         }
       )
     }

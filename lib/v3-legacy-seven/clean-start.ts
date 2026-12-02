@@ -3,6 +3,7 @@ import type { OperationLog, Prisma } from '@prisma/client'
 import { canonicalV3PrintEffectKey } from '../v3-print-identity'
 import plan from './admission.json'
 import { confirmedReplacementCutoff } from '../v3-print-replacement-target'
+import { readPrintExecutionStart } from '../v3-print-execution-start'
 
 const auditIdPrefix = 'st04:legacy-front-seven:'
 export const activationReceiptId = auditIdPrefix + 'activated'
@@ -190,15 +191,23 @@ export async function trustedCutoff(log: Log) {
   return completeDisposition(audit, f) ? cutoff : null
 }
 
-/** Shared historical authority for normal finalization and the target device's clean start. */
-export async function verifiedCleanStartCutoff(log: Log, identity: typeof scoped & { deviceId: string }, epoch: number) {
-  if (!target(identity) || identity.deviceId !== plan.newOwner || epoch < plan.control.ownerEpoch + 1) return null
-  // Once a disposition has started, only its original complete evidence can authorize it.
-  const existing = await log.findFirst({ where: { OR: [
+/** Historical case protection, never an admission condition for ordinary stores. */
+export async function hasLegacyDisposition(log: Log, identity: typeof scoped) {
+  if (!target(identity)) return false
+  return Boolean(await log.findFirst({ where: { OR: [
     { id: { startsWith: auditIdPrefix } },
     { ...scoped, targetType: plan.task, requestId: plan.operationRequestId },
-  ] }, select: { id: true } })
-  return existing ? trustedCutoff(log) : confirmedReplacementCutoff(log, identity, epoch)
+  ] }, select: { id: true } }))
+}
+
+/** Ordinary replacement authority is scoped to its actual device and epoch. */
+export async function verifiedCleanStartCutoff(log: Log, identity: typeof scoped & { deviceId: string }, epoch: number) {
+  if (!Number.isSafeInteger(epoch) || epoch < 1) return null
+  if (await hasLegacyDisposition(log, identity)) {
+    if (identity.deviceId !== plan.newOwner || epoch < plan.control.ownerEpoch + 1) return null
+    return trustedCutoff(log)
+  }
+  return confirmedReplacementCutoff(log, identity, epoch)
 }
 
 /** Existing authority and role predicates remain mandatory; this only narrows the target device's claim. */
@@ -207,9 +216,13 @@ export async function cleanStartSelector(
   identity: typeof scoped & { deviceId: string },
   epoch: number
 ) {
-  if (!target(identity) || identity.deviceId !== plan.newOwner) return {}
-  if (epoch < plan.control.ownerEpoch + 1 || !log || typeof (log as Log).findUnique !== 'function') return null
+  if (!target(identity)) return {}
+  if (!log || typeof (log as Log).findUnique !== 'function') return null
   const audit = log as Log
+  // Preserve the original pre-replacement and sealed-case behavior. Once a
+  // normal replacement exists, every subsequent device uses its actual proof.
+  if (!await hasLegacyDisposition(audit, identity) && identity.deviceId !== plan.newOwner &&
+      !await readPrintExecutionStart({ operationLog: audit }, identity)) return {}
   const cutoff = await verifiedCleanStartCutoff(audit, identity, epoch)
   return cutoff ? { createdAt: { gt: cutoff }, NOT: { id: { in: plan.jobs.map((j) => j.id) } } } : null
 }

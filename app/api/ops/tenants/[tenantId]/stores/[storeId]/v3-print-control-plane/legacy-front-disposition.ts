@@ -6,7 +6,6 @@ import {
   signActivation,
   signDisposition,
   trustedCutoff,
-  verifiedCleanStartCutoff,
 } from '@/lib/v3-legacy-seven/clean-start'
 import nextAttempt from '@/lib/v3-legacy-seven/sealed-next-attempt.json'
 import { parseV3PrintIntent } from '@/lib/v3-print-job-adapter'
@@ -535,17 +534,13 @@ export async function runLegacyFinalization(
   }
   if (version >= plan.control.stateVersion + 3) {
     // The ordinary service owns the real commit, rollback, timeout and conflict readback.
-    // Verify the same historical authority used by claims, in each ordinary transaction.
-    // A normal store-owner replacement need not have run the legacy seven-ticket case.
+    // Verify the spent receipt in the same snapshot as each ordinary transaction.
     const afterCutover = {
       $transaction: <T>(
         operation: (tx: Tx) => Promise<T>,
         options?: { isolationLevel?: Prisma.TransactionIsolationLevel; timeout?: number }
       ) => db.$transaction(async (tx) => {
-        const plane = await tx.v3PrintControlPlane.findUnique({ where: { storeId: store.storeId } })
-        check(plane?.tenantId === store.tenantId && await verifiedCleanStartCutoff(
-          tx.operationLog, { ...store, deviceId: plan.newOwner }, plane.ownerEpoch
-        ), 'CASE_FINALIZE_BLOCKED')
+        check(await trustedCutoff(tx.operationLog), 'CASE_FINALIZE_BLOCKED')
         return operation(tx)
       }, options),
     } as unknown as OpsPrintControlDb
