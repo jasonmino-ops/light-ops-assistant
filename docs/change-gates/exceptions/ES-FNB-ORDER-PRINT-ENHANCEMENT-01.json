@@ -11,7 +11,7 @@
   "createdAt": "2026-12-02T16:42:21Z",
   "approvedAt": "2026-12-02T16:42:21Z",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Founder approved the initial five exact path afterimages and the three exact P1 addendum afterimages for dining order and kitchen printing. This record authorizes only the listed content in the specified branch; it does not authorize business merge, production migration, deployment, release or FIELD. The frozen tablet test must not weaken its original constraints.",
+  "reason": "Founder approved the initial five exact path afterimages and the three exact P1 addendum afterimages for dining order and kitchen printing. Four further exact test paths are recorded to satisfy the Scope Guard same-parent rule for the Founder-approved sealed 29-file candidate; the original eight hashes are unchanged. This record authorizes only the listed content in the specified branch; it does not authorize business merge, production migration, deployment, release or FIELD. Frozen test constraints must not be weakened.",
   "authorizedPaths": [
     "prisma/schema.prisma",
     "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql",
@@ -20,7 +20,11 @@
     "tests/tablet-order-document.test.ts",
     "lib/tablet/queries.ts",
     "tests/fnb-known-oversized.test.ts",
-    "tests/dine-in-m1-db.test.ts"
+    "tests/dine-in-m1-db.test.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/fnb-dining-interaction.test.ts",
+    "tests/fnb-menu-draft.test.ts",
+    "tests/fnb-order-ui.test.ts"
   ],
   "authorizedPathSha256": {
     "prisma/schema.prisma": "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e",
@@ -30,7 +34,11 @@
     "tests/tablet-order-document.test.ts": "17bd37399a09a573826991eb9ca7a8ea36c51ba791aa1216f9caf5f5767996a7",
     "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
     "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
-    "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae"
+    "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae",
+    "tests/dine-in-m1-contract.test.ts": "d7f37fb52733b8a39a5857b46a943a8de836ace28c9b933df6d5ee5d233eea2d",
+    "tests/fnb-dining-interaction.test.ts": "b86e28b305ff0e9b52db3d920589591697322f61e052a8768057b839d280d602",
+    "tests/fnb-menu-draft.test.ts": "f086bbcc1ca1804e610b18b7b3248988cebfe12be7b32ec46d9161f355efc71e",
+    "tests/fnb-order-ui.test.ts": "3492873cfd306389b37b10328cf8f2b3a65c989b94fa2ddb2c2660536cca8363"
   },
   "approvalSource": {
     "source": "Founder exact-path authorization in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
@@ -47,6 +55,16 @@
       "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
       "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
       "tests/dine-in-m1-db.test.ts": "d06d0a7cf8bf6b280dd91c4f169e906e1d3fb60f5ec2cf877629b02d0baa81ae"
+    }
+  },
+  "scopeGuardSameParentAddendum": {
+    "source": "Founder approval of four exact sibling paths required before registration",
+    "sealedCandidateSha256": "6a32495abee72e0488e80dae7746fcd4f09af99bf56a81ab5e18a9585186e5cb",
+    "paths": {
+      "tests/dine-in-m1-contract.test.ts": "d7f37fb52733b8a39a5857b46a943a8de836ace28c9b933df6d5ee5d233eea2d",
+      "tests/fnb-dining-interaction.test.ts": "b86e28b305ff0e9b52db3d920589591697322f61e052a8768057b839d280d602",
+      "tests/fnb-menu-draft.test.ts": "f086bbcc1ca1804e610b18b7b3248988cebfe12be7b32ec46d9161f355efc71e",
+      "tests/fnb-order-ui.test.ts": "3492873cfd306389b37b10328cf8f2b3a65c989b94fa2ddb2c2660536cca8363"
     }
   }
 }
