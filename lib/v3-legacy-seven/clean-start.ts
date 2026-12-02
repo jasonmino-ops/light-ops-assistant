@@ -190,6 +190,17 @@ export async function trustedCutoff(log: Log) {
   return completeDisposition(audit, f) ? cutoff : null
 }
 
+/** Shared historical authority for normal finalization and the target device's clean start. */
+export async function verifiedCleanStartCutoff(log: Log, identity: typeof scoped & { deviceId: string }, epoch: number) {
+  if (!target(identity) || identity.deviceId !== plan.newOwner || epoch < plan.control.ownerEpoch + 1) return null
+  // Once a disposition has started, only its original complete evidence can authorize it.
+  const existing = await log.findFirst({ where: { OR: [
+    { id: { startsWith: auditIdPrefix } },
+    { ...scoped, targetType: plan.task, requestId: plan.operationRequestId },
+  ] }, select: { id: true } })
+  return existing ? trustedCutoff(log) : confirmedReplacementCutoff(log, identity, epoch)
+}
+
 /** Existing authority and role predicates remain mandatory; this only narrows the target device's claim. */
 export async function cleanStartSelector(
   log: unknown,
@@ -199,11 +210,6 @@ export async function cleanStartSelector(
   if (!target(identity) || identity.deviceId !== plan.newOwner) return {}
   if (epoch < plan.control.ownerEpoch + 1 || !log || typeof (log as Log).findUnique !== 'function') return null
   const audit = log as Log
-  // Once a disposition has started, only its original complete evidence can authorize it.
-  const existing = await audit.findFirst({ where: { OR: [
-    { id: { startsWith: auditIdPrefix } },
-    { ...scoped, targetType: plan.task, requestId: plan.operationRequestId },
-  ] }, select: { id: true } })
-  const cutoff = existing ? await trustedCutoff(audit) : await confirmedReplacementCutoff(audit, identity, epoch)
+  const cutoff = await verifiedCleanStartCutoff(audit, identity, epoch)
   return cutoff ? { createdAt: { gt: cutoff }, NOT: { id: { in: plan.jobs.map((j) => j.id) } } } : null
 }
