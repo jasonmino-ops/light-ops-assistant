@@ -37,14 +37,14 @@
     "tests/tablet-order-document.test.ts": "dd9fbeaaf1f8e52f5e4c9888afe4c280d35d0812b5dc14f863b0067b037aa4c3",
     "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
     "tests/fnb-known-oversized.test.ts": "93613040c6971bfa8cb835551a30ad43c5d060229a1b5018b53356ad1b870d43",
-    "tests/dine-in-m1-db.test.ts": "5e97a12606050f9a79bc4cb695070a795f1976cbd81836a512c37cb31ddaee2e",
+    "tests/dine-in-m1-db.test.ts": "b3aa9427cbda74746d07399a7298c5f88be68a119e5f1c8d6fa1f99d87d213ec",
     "tests/dine-in-m1-contract.test.ts": "d5d654eca58ec2d975a25bb86d6a6ee398a59ee9d6b7292d06f6829ef5200f2d",
-    "tests/fnb-dining-interaction.test.ts": "b86e28b305ff0e9b52db3d920589591697322f61e052a8768057b839d280d602",
+    "tests/fnb-dining-interaction.test.ts": "93bef8d6d208b6f7cc95d5c6363fccfc72beb5d4a301a11fe1363c8eb399620f",
     "tests/fnb-menu-draft.test.ts": "f086bbcc1ca1804e610b18b7b3248988cebfe12be7b32ec46d9161f355efc71e",
     "tests/fnb-order-ui.test.ts": "7df87832d12412658ff02174a387136518c74ffda2a900fb57944a81456345a0",
     "tests/cashier-realtime-integration.test.ts": "c39e095a50256bdc3aece8b60044f099c682aa577ed0ec484a1cc91973f62f1f",
     "tests/fnb-cross-device-inputs.test.cjs": "ac3c04cd8c2507d54f41217a84177304dddf4d7142e21677c1d2dcb3ce864684",
-    "tests/support/fnb-cross-device-inputs.cjs": "3694921b8206a2fe8e2133a6e2dd9058605485b4ce10e264ea05b23b87f12cb2"
+    "tests/support/fnb-cross-device-inputs.cjs": "2c1cb41b3395ba9a9e05c0fee5836966fffc96a8672b1dfad022bc15ac0024fd"
   },
   "approvalSource": {
     "source": "Founder exact-path authorization in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation",
@@ -78,5 +78,23 @@
     "baseline": "e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7",
     "candidateArchiveSha256": "5a635a28f7a0c854872b68e56abee8ff022f9e2967062b004a4abeeea87b41e3",
     "note": "Prior approvals remain historical; changed hashes, including the localized reprint regression test, require explicit consolidated approval."
+  },
+  "industryIsolationFinal2Addendum": {
+    "source": "Founder explicit authorization in ES-FNB-ORDER-PRINT-ENHANCEMENT-01 conversation on 2026-12-03",
+    "baselineCandidate": "fc7ee844b7acc7046629a38148785360bc24ae3e",
+    "candidatePatchSha256": "90e555c634d96f6ce06f1a1017ca3c4a149365bba1a38f9250b504965f87d701",
+    "paths": {
+      "tests/dine-in-m1-db.test.ts": "b3aa9427cbda74746d07399a7298c5f88be68a119e5f1c8d6fa1f99d87d213ec",
+      "tests/fnb-dining-interaction.test.ts": "93bef8d6d208b6f7cc95d5c6363fccfc72beb5d4a301a11fe1363c8eb399620f",
+      "tests/support/fnb-cross-device-inputs.cjs": "2c1cb41b3395ba9a9e05c0fee5836966fffc96a8672b1dfad022bc15ac0024fd"
+    },
+    "scope": "Exact successor content only; existing assertions remain and all other authorized paths retain their existing hashes. Production, release and FIELD require their applicable gates.",
+    "ordinaryPaths": {
+      "app/api/me/route.ts": "30307eb1eb1cb174d91bbc4e3243c24e135b061baf3c8a4fff6d4209873c73a4",
+      "app/api/store/settings/route.ts": "bbc46601b5a8d2336393ae1c41d2e13d8635cae41c7a706f8cefc57625177e12",
+      "app/components/WorkModeProvider.tsx": "e4e30308d0a304af58d31381b4d2014445a96291bc8c957224dfe63ed6db917b",
+      "app/management/DiningKitchenSettings.tsx": "12f1150e8b5e3008fd8c88308cc871745b45578f3f7e365bd2af39ecf4ab1da8"
+    },
+    "ordinaryPathsMeaning": "Included in the Founder-approved final2 patch; these non-forbidden paths are recorded for completeness only and are not added to the Guard exception."
   }
 }
