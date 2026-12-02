@@ -31,7 +31,7 @@
 11. 任何新开发线路必须先通过 Production/Mainline Lineage Gate；“origin/main 最新”不能替代血统检查。
 12. FIELD VERIFIED 只代表真实环境验收通过，不等于 CLOSED。
 13. Production Release 前不得跳过已有 FIELD VERIFIED capability regression tests。
-14. 遵守 Founder 于 2026-12-02 批准的 [Business Continuity Protection 永久规则](../skills/e-shop-engineering/business-continuity-protection.md)：双向业态隔离、核心营业入口及完整链路保护、代表性真实商户场景回归。沿用现有风险分级与里程碑机制，不增加审批。
+14. 遵守 Founder 于 2026-12-02 批准的 [Business Continuity Protection 永久规则](../skills/e-shop-engineering/business-continuity-protection.md)：双向业态隔离、核心营业入口及完整链路保护、代表性真实商户场景回归；以及 2026-12-03 增补的 §1A INDUSTRY SCOPE 前置声明（目标商户类别、标杆门店、行业专属/公共共享、非目标保护范围、跨类别回归）。沿用现有风险分级与里程碑机制，不增加审批。
 
 ## 3. 标准工作流总览
 
@@ -108,7 +108,7 @@ Safe Development Base: YES / NO
 
 适用：会员系统 V1、Member-TG、离线收银、支付、AI、Dashboard 统计口径、重大 UI 风格统一。
 
-涉及餐饮/零售功能、公共收银或共享营业能力时，在 Workflow V2 §2.1 的既有最小方案 Preflight / 任务状态中补充受影响业态、关键营业入口与完整链路、代表性分类数量/屏幕/客户端/硬件、可复用测试和真实缺口。餐饮改动验证零售不受影响，反之亦然；复用统一业态/能力判断，不按指定商户 ID 硬编码。不新建审批节点或平行检查表。
+涉及餐饮/零售功能、公共收银或共享营业能力时，在 Workflow V2 §2.1 的既有最小方案 Preflight / 任务状态中写入 [INDUSTRY SCOPE](../skills/e-shop-engineering/business-continuity-protection.md#1a-industry-scope-前置声明2026-12-03-增补) 声明，并补充受影响业态、关键营业入口与完整链路、代表性分类数量/屏幕/客户端/硬件、可复用测试和真实缺口。餐饮改动验证零售不受影响，反之亦然；复用统一业态/能力判断，不按指定商户 ID 硬编码。不新建审批节点或平行检查表。
 
 ### 4.2 Claude 审查
 
@@ -172,7 +172,7 @@ Production Release 前必须先执行仓库中与本次影响范围及既有 FIE
 
 公共收银或共享营业能力变更，以上同一发布检查还须核对 [Business Continuity Protection §4](../skills/e-shop-engineering/business-continuity-protection.md#4-嵌入现有执行机制) 的场景及证据：按影响面覆盖零售/餐饮、Browser/Desktop/Local First、实际屏幕尺寸和相关硬件，说明不适用项。即使未改核心 handler，也验证收银、扫码、支付、挂单、接单、交班、打印、顾客屏等受影响入口可见、可达并能完成操作；验证 UI 之外的后台轮询、API 请求与资源行为。
 
-优先复用已有 Playwright/专项测试和安全代表性环境，只补实际缺失断言；`test:core` / build 不能替代未收集的 `*.spec.ts`。例如影响收银布局或餐饮提醒时运行 `npx playwright test tests/cashier-retail-regression.spec.ts --project=chromium`，平板链路还须按实际依赖运行原平板测试。精确候选、命令、环境、原始结果及待验项写入既有 Release/Acceptance 证据包，由原审查及 Release Gate 核对；相关必需项 FAIL、未执行或必要证据 UNKNOWN 不得放行。不得制造虚假生产交易。仍按 L1/L2/L3、UI Fast Path 和里程碑 FIELD 比例验收，不要求所有低风险任务全量真机测试，不改变既有 FIELD_PENDING 或精确授权。
+优先复用已有 Playwright/专项测试和安全代表性环境，只补实际缺失断言；`test:core` / build 不能替代未收集的 `*.spec.ts`。例如影响收银布局或餐饮提醒时运行 `npx playwright test tests/cashier-retail-regression.spec.ts --project=chromium`，平板链路还须按实际依赖运行原平板测试；触及行业交叉路径时，按 Business Continuity §5「跨类别回归选取」表确定必选项。精确候选、命令、环境、原始结果及待验项写入既有 Release/Acceptance 证据包，由原审查及 Release Gate 核对；相关必需项 FAIL、未执行或必要证据 UNKNOWN 不得放行。不得制造虚假生产交易。仍按 L1/L2/L3、UI Fast Path 和里程碑 FIELD 比例验收，不要求所有低风险任务全量真机测试，不改变既有 FIELD_PENDING 或精确授权。
 
 V1.0 只复用现有测试，不建设新测试平台。
 
