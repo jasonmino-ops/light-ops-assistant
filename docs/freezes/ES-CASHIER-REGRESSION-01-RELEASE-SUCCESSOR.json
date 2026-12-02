@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-CASHIER-REGRESSION-01",
+  "baseMain": "bcc9663154a12afc2f4886f199528fbf3d516762",
+  "baseTree": "017e1d8ee82d1b9146729a39d57f8c81385a91fd",
+  "production": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "productCandidateSha": "dc68a052b71718344dc2f335560dfdefd9a299b8",
+  "productTree": "803c9d373dcfcc1ba9af2f841f640e57caba03b1",
+  "registeredPathsSha256": {
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-founder-source.md": "047752422d41ea290c8e47d35f30990127d7721968f051245dc3e18371d90ac4",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-successor-review.json": "afa8a47793e3823d8e85da6d6a0fe1064f42950c667a521e767b47383d4ac20f",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-successor-review.md": "2b8b15f66ba1cb3f42a2152f2785c0314370c58b1b8bd82e19b88dc682c6e908",
+    "scripts/governance/es-cashier-regression-01-release-successor.cjs": "dda09b247d52f7a61e1758fb2208d56815ab1342dcdae9687acd06db1a0986a2",
+    "scripts/governance/es-cashier-regression-01-release-successor.test.cjs": "4554b1625efc32a2429efad1fd5fd75ad2bdf033d72b1314f6280f049363e7ca",
+    "scripts/governance/es-cashier-regression-01-successor.cjs": "d3d0e21d52601c489e564ff9b7ffcf00d0033e38600c78d80307c9c606157908"
+  },
+  "authorizationSource": "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-founder-source.md",
+  "authorizationSourceSha256": "047752422d41ea290c8e47d35f30990127d7721968f051245dc3e18371d90ac4",
+  "reviewPath": "docs/releases/evidence/ES-CASHIER-REGRESSION-01/release-successor-review.json",
+  "releaseAuthority": false,
+  "fieldVerified": false
+}

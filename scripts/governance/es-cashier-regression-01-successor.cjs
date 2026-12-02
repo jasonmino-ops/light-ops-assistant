@@ -198,6 +198,7 @@ function verifyProduct(g, registration, product, expiry) {
 }
 
 function readCashierRegressionSuccessor(root) {
+    if (existsSync(resolve(root, 'docs/freezes/ES-CASHIER-REGRESSION-01-RELEASE-SUCCESSOR.json'))) return require('./es-cashier-regression-01-release-successor.cjs').readCashierReleaseSuccessor(root)
     try {
         root = resolve(root)
         const g = gitInputs(root)
