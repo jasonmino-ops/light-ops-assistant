@@ -1,0 +1,23 @@
+{
+  "verdict": "PASS",
+  "readOnly": true,
+  "freshContext": true,
+  "notFounderOrAppSigner": true,
+  "releaseId": "ES-V727-LOCAL-FIRST-RECOVERY-01",
+  "productCandidateSha": "33458bcbe99867b8da3c0d0f464cdab6554129bd",
+  "sourceMainSha": "e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7",
+  "baseProductionSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "releaseSha": "1c6a9750a648daacf9e00851309e47e9f61452a1",
+  "releaseTree": "afb9497464aa38b490443a5a855283d6069b85e4",
+  "manifestSha256": "8bed17a5c4cd620c171a4c5f8c42c1e20231a1d7dee38d055a5e839a24e7b0d1",
+  "fieldVerified": false,
+  "controllerSha256": {
+    ".github/release-validator/local-first-recovery-normal.json": "8bed17a5c4cd620c171a4c5f8c42c1e20231a1d7dee38d055a5e839a24e7b0d1",
+    ".github/release-validator/local-first-recovery-normal.mjs": "06b2a4239d17b76532ca7ae87f35aec5363b4be8564a734f4ea74f8e566cdd68",
+    ".github/release-validator/local-first-recovery-normal.test.mjs": "9eea2784d450f46a00577fd79ad212ee412ad47a94adbf02cd857527180a6be2",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/workflows/selective-release-validator.yml": "ecad6a993491a193747d827503f7c56c24b9d1f83b13fc684b2171fe69c48032"
+  },
+  "evidence": "1. PASS：仅针对精确控制器 C 的独立技术审查。C=96711e6efd0d63d4d8e476e24ff3279b25b5b3e9，tree4187d217716aceda4504878b6084826edbc29318，parent01a8a772a3a854cad271bfc6afd9c9278c70cc17。工作区干净，完整 diff 恰为四个控制器路径。\n2. Blocking Issues：无。核实 M 父链、R 双亲顺序及产品树；verifySource 独立执行 PASS。G 必须单亲指向 C、只增加四个登记文件，控制器字节保持不变。\n3. Non-Blocking：workflow重复写入同一Founder临时文件，结果相同，无安全影响。操作时间窗是执行者限制，不是新Founder签署时间。\n4. Boundary Violations：无。默认validate.mjs、CORE环境助手、App身份、公钥指纹、安装范围、权限、保护环境与规则校验保持。NORMAL §6不要求选择性登记驻留main；受保护G不污染产品树。\n5. Evidence：独立重放10/10 PASS0FAIL0SKIP；纯内存actual-main CORE正常形状及九种错误输入拒绝。Founder原文哈希、证据包与内部摘要匹配。controllerDigest440e5e3124a9aee8a2d0df0e8df495b240dfdecf904e88b6d5d20b442e48418c。G、实际R CloudCI、保护工作流actual-main CORE及Appstatus尚未由本轮确认。\n6. Architecture Risks：无新阻断。签前重新核对refs/证据/授权、exactR CloudCI、actual-main CORE；单次POST、原响应ID读回、创建者/目标/摘要/期限核验、UNKNOWN停止。发布仍需未过期status。\n7. Acceptance：接受精确C。G生成后单独验证登记、真实审查与摘要绑定，再执行既有门禁。不代表G、实际CI/App、Production、FIELD或CLOSED通过；不替代Founder条件。\n8. Reviewer Declaration：generic_recovery_review最初以全新上下文接收指定材料；未继承主代理上下文；实际读取C完整diff/代码/测试/workflow/父图/Founder原文/证据/权威条文；未重复产品既有审查；未修改任何文件、commit、push、签发status、部署或操作DB/设备/外部状态。\n",
+  "evidenceSha256": "57ffb417263052743bc69121cd2e1d65b1b083828ea983c2cde3bd88255ae2c9"
+}

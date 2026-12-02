@@ -1,0 +1,69 @@
+{
+  "releaseId": "ES-V727-LOCAL-FIRST-RECOVERY-01",
+  "taskIds": [
+    "ES-V727-LOCAL-FIRST-RECOVERY-01"
+  ],
+  "releaseMode": "NORMAL",
+  "releaseSha": "1c6a9750a648daacf9e00851309e47e9f61452a1",
+  "releaseTree": "afb9497464aa38b490443a5a855283d6069b85e4",
+  "sourceMainSha": "e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7",
+  "baseProductionSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "productCandidateSha": "33458bcbe99867b8da3c0d0f464cdab6554129bd",
+  "control": "96711e6efd0d63d4d8e476e24ff3279b25b5b3e9",
+  "manifestSha256": "8bed17a5c4cd620c171a4c5f8c42c1e20231a1d7dee38d055a5e839a24e7b0d1",
+  "expiresAt": "2026-12-02T20:26:22Z",
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "productionSha": "PENDING",
+  "deploymentId": "PENDING",
+  "status": "AUTHORIZED_FIELD_PENDING",
+  "controllerSha256": {
+    ".github/release-validator/local-first-recovery-normal.json": "8bed17a5c4cd620c171a4c5f8c42c1e20231a1d7dee38d055a5e839a24e7b0d1",
+    ".github/release-validator/local-first-recovery-normal.mjs": "06b2a4239d17b76532ca7ae87f35aec5363b4be8564a734f4ea74f8e566cdd68",
+    ".github/release-validator/local-first-recovery-normal.test.mjs": "9eea2784d450f46a00577fd79ad212ee412ad47a94adbf02cd857527180a6be2",
+    ".github/release-validator/tablet-core-test-environment.mjs": "005dfe5c9cd29695e0975cb5f89aa1ee7b8129a8d964cde06dcfa892693bdefb",
+    ".github/workflows/selective-release-validator.yml": "ecad6a993491a193747d827503f7c56c24b9d1f83b13fc684b2171fe69c48032"
+  },
+  "controllerDigest": "440e5e3124a9aee8a2d0df0e8df495b240dfdecf904e88b6d5d20b442e48418c",
+  "founderSource": "# Founder current-task release authorization\n\nSource: human user in current Codex chat on 2026-12-03 Asia/Phnom_Penh. Product identity resolved from exact local candidate 33458bcbe99867b8da3c0d0f464cdab6554129bd / afb9497464aa38b490443a5a855283d6069b85e4.\n\n同意方案①。\n\n正式授权 ES-V727-LOCAL-FIRST-RECOVERY-01 候选 33458bcbe 的推送、PR、main 合并及受控 Production 发布。\n\n在实际 CI、保护 App 门禁及既有发布条件通过后，自主完成发布、生产核验及 V727 控制面恢复，确认 V3_ACTIVE、Runtime Owner 和正常续租。\n\n不影响其他商户正常营业，不扩大开发范围，不夹带其他未授权变更。\n\n完成后直接交由 Claude 继续 RC7 综合真机验收。\n\n沿用 Workflow V2.1，不重复已有审查及有效验证，不增加非必要 Gate。\n",
+  "founderSourceSha256": "c2373d88a6eea8f596881f480d70781152d480d471b104a6027512bad7025356",
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-V727-LOCAL-FIRST-RECOVERY-01/release-authorization.md",
+    "approvedAt": "2026-12-02T17:26:22Z",
+    "validUntil": "2026-12-02T20:26:22Z",
+    "revokedAt": null
+  },
+  "signatureLifetimeSeconds": 4500,
+  "core": {
+    "executed": 110,
+    "passed": 110,
+    "failed": 0,
+    "skipped": 0,
+    "environmentFailures": 0
+  },
+  "recovery": {
+    "passed": 133,
+    "failed": 0,
+    "skipped": 0,
+    "printingScenarios": 115,
+    "sourceProofPassed": 27
+  },
+  "validationEvidenceSha256": "12e8076da057a2423dbdafbd1675008965b82c99cf5bc8e35be5016187327f25",
+  "evidenceSha256": {
+    "docs/releases/evidence/ES-V727-LOCAL-FIRST-RECOVERY-01/release-authorization.md": "c0f44e641bd89d4e165af585a6b6577b68880c362ba92299225a9a3408ecc9bb",
+    "docs/releases/evidence/ES-V727-LOCAL-FIRST-RECOVERY-01/controller-review.json": "c8fcb0c76ec1c45d686a5683065b7b63438cd517bc9f860723fb529654327837",
+    "docs/releases/evidence/ES-V727-LOCAL-FIRST-RECOVERY-01/validation-evidence.json": "12e8076da057a2423dbdafbd1675008965b82c99cf5bc8e35be5016187327f25"
+  },
+  "issuerInstallationAuthorized": true,
+  "statusPublicationAuthorized": true,
+  "releaseExecutionAuthorized": true,
+  "releaseExecutionRequiresUnexpiredAppStatus": true,
+  "actualMainCoreRequiredBeforeSigning": true,
+  "migrationAuthorized": false,
+  "productionDataMutationAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "pilotOrFeedMutationAuthorized": false,
+  "defaultSelectiveValidatorChanged": false
+}
