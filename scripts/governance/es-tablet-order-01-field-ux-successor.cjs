@@ -239,6 +239,7 @@ function verifyCheckout(g, root, head) {
 }
 
 function readFieldUxSuccessor(root) {
+    if (existsSync(resolve(root, 'docs/freezes/ES-CASHIER-REGRESSION-01-EXACT-SUCCESSOR.json'))) return require('./es-cashier-regression-01-successor.cjs').readCashierRegressionSuccessor(root)
     try {
         root = resolve(root)
         const g = gitInputs(root)

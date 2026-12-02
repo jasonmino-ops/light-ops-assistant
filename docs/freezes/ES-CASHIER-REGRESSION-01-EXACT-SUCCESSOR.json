@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-CASHIER-REGRESSION-01",
+  "status": "EXACT_CASHIER_REGRESSION_SUCCESSOR_FIELD_PENDING",
+  "baseMain": "1f29aa5aade83e464f619ff51b75d7f32dcde855",
+  "baseTree": "d65b3e1921bc8df28db93b1edbf145f0e2144adc",
+  "baseProduction": "eb258e0f857a2241574f3ed707ef4968916d0dd0",
+  "productManifestSha256": "603b6020b6f620ff472fd5b37b44a39a7e0a647174c13c754275f3572ea7a709",
+  "productPaths": {
+    "app/cashier/page.tsx": {
+      "before": "23b424df6b22e394649b299f529d89edfa240711ef27a4d616b2e8793c246c21",
+      "after": "6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692"
+    },
+    "app/desktop/pos/TabletPendingReminder.tsx": {
+      "before": "15c175cbadc330af42bf6bca022d9425c11124ab924d647f9ab1d8d5ef46cecd",
+      "after": "7df792451377fa26c01db37e888be12c73d8c9194ac1d0dc0ffcb136381f6d7d"
+    },
+    "app/desktop/tablet/useTabletSummary.ts": {
+      "before": "24098230a56f36947b28334875fa779cc9def6a6ba92aeea74642cc7cbef4f3b",
+      "after": "02630945996141bfa1050027551bd6503b3151f8310322b089921f46638906ca"
+    },
+    "tests/cashier-retail-regression.spec.ts": {
+      "before": null,
+      "after": "8c8343cea31b403b4e5844398ae4747017f4c07086efa84322cfb71077946bb6"
+    }
+  },
+  "registeredPathsSha256": {
+    "docs/change-gates/exceptions/ES-CASHIER-REGRESSION-01.json": "86d2745e9d176b0ed4f9e52a49dfa46884aec8507cd9bcda872b233e40738ac0",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/founder-authorization.md": "901826b222b57fb1140eace67227cf53e5d12713480edab9aa006681bc23ed64",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/product-manifest.json": "603b6020b6f620ff472fd5b37b44a39a7e0a647174c13c754275f3572ea7a709",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/successor-review.json": "61c96e2b017fd4712ba2b1fd335a1b470e4c825968e1e268f209b8716b356960",
+    "docs/releases/evidence/ES-CASHIER-REGRESSION-01/successor-review.md": "9436826e4fa90617b57164be2209acab4de83b098d73756be23ff831c000d261",
+    "scripts/governance/es-cashier-regression-01-successor.cjs": "80314371b550e2dc146936664c34c4fa934f86c8929f487c2a4851a73a4d5734",
+    "scripts/governance/es-cashier-regression-01-successor.test.cjs": "f23482bb18e7687090606993a71dcb08d20c78793abc10c6f6e90c198db06ff2",
+    "scripts/governance/es-tablet-order-01-field-ux-successor.cjs": "785c5c7a7d63b69fe1da3ad61921de4ad4d8b535afdaad6ed30cb5763c2d413b"
+  },
+  "authorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "receipt": "docs/releases/evidence/ES-CASHIER-REGRESSION-01/founder-authorization.md",
+    "approvedAt": "2026-12-02T12:15:55Z",
+    "validUntil": "2026-12-04T12:15:55Z",
+    "revokedAt": null
+  },
+  "reviewPath": "docs/releases/evidence/ES-CASHIER-REGRESSION-01/successor-review.json",
+  "migrationCount": 0,
+  "releaseAuthority": false,
+  "fieldVerified": false
+}

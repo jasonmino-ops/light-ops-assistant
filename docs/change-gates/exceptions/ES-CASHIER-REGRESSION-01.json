@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "taskId": "ES-CASHIER-REGRESSION-01",
+  "featureBranch": "codex/es-cashier-regression-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "1f29aa5aade83e464f619ff51b75d7f32dcde855",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/cashier/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/cashier/page.tsx": "6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-02T12:15:55Z",
+  "approvedAt": "2026-12-02T12:15:55Z",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Founder-approved sealed four-file cashier regression repair; exact cashier bytes only. Production release excluded."
+}
