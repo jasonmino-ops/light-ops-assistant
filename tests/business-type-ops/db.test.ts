@@ -16,7 +16,7 @@ import { Prisma, PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { NextRequest } from 'next/server'
 import { signSession } from '../../lib/session'
-import { changeStoreBusinessType, preflightBusinessTypeChange, BusinessTypeChangeError } from '../../lib/ops-business-type'
+import { acquireBusinessTypeChangeLocks, changeStoreBusinessType, preflightBusinessTypeChange, BusinessTypeChangeError, BUSINESS_TYPE_TABLE_LOCKS } from '../../lib/ops-business-type'
 
 const databaseUrl = process.env.ES_BUSINESS_TYPE_TEST_DATABASE_URL ?? ''
 function disposableUrlError(raw: string): string | null {
@@ -58,7 +58,29 @@ function db(): PrismaClient {
   }
   return dbClient
 }
+// 第二个独立连接池：扮演“正在写入业务数据的其他请求”。
+let otherPool: pg.Pool | undefined
+let otherClient: PrismaClient | undefined
+function other(): PrismaClient {
+  if (!otherClient) {
+    otherPool = new pg.Pool({ connectionString: databaseUrl, max: 3 })
+    otherClient = new PrismaClient({ adapter: new PrismaPg(otherPool), log: [] })
+  }
+  return otherClient
+}
+/** 在独立连接上开启事务、执行写入，然后保持未提交，直到调用 commit()。 */
+async function inFlight(work: (tx: Prisma.TransactionClient) => Promise<unknown>) {
+  let started!: () => void, failed!: (error: unknown) => void, release!: () => void
+  const ready = new Promise<void>((resolve, reject) => { started = resolve; failed = reject })
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  const done = other().$transaction(async (tx) => { await work(tx); started(); await gate }, { timeout: 20_000, maxWait: 5_000 })
+  done.catch(failed)
+  await ready
+  return { commit: async () => { release(); await done } }
+}
 after(async () => {
+  await otherClient?.$disconnect().catch(() => {})
+  await otherPool?.end().catch(() => {})
   await dbClient?.$disconnect().catch(() => {})
   await pool?.end().catch(() => {})
   const shared = (globalThis as { _prisma?: PrismaClient })._prisma
@@ -318,8 +340,8 @@ test('ops change: two concurrent changes — exactly one wins, the other sees th
   assert.deepEqual([r1.status, r2.status].sort(), [200, 409])
   const loser = r1.status === 409 ? r1 : r2
   const winner = r1.status === 200 ? r1 : r2
-  assert.equal(loser.body.error, 'BUSINESS_TYPE_CHANGED')
-  assert.equal(loser.body.current, winner.body.to)
+  // 落败的一方要么没抢到锁（BUSY），要么抢到锁后发现旧值已变（CHANGED）；两种都不改数据。
+  assert.ok(['BUSINESS_TYPE_CHANGE_BUSY', 'BUSINESS_TYPE_CHANGED'].includes(String(loser.body.error)), String(loser.body.error))
   assert.equal(await currentType(fx.storeId), winner.body.to)
   assert.equal((await auditRows(fx.storeId, 'OPS_STORE_BUSINESS_TYPE_CHANGE')).length, 1)
 })
@@ -494,4 +516,129 @@ test('UNKNOWN: a never-traded store is still blocked when any check cannot be co
     && error.code === 'BUSINESS_TYPE_CHANGE_BLOCKED'
     && JSON.stringify(error.details) === JSON.stringify({ blockers: ['CHECK_FAILED_UNKNOWN'], unknownChecks: ['desktopTerminals'] }))
   assert.equal(await currentType(fx.storeId), 'GENERAL')
+})
+
+// ─── 并发：预检通过与提交之间不能出现新的经营记录 ─────────────────────────────────
+
+const saleData = (fx: Fx) => ({
+  tenantId: fx.tenantId, storeId: fx.storeId, operatorUserId: fx.ownerId, recordNo: `R-${tag()}`, saleType: 'SALE' as const,
+  barcode: 'B1', productNameSnapshot: 'Item', unitPrice: '1.00', quantity: '1', lineAmount: '1.00',
+})
+const customerOrderData = (fx: Fx) => ({ tenantId: fx.tenantId, storeId: fx.storeId, storeCode: fx.code, orderNo: `C-${tag()}`, itemsJson: '[]', totalAmount: '1.00' })
+/** 另一个请求尝试写入；被锁挡住时在 300ms 后放弃并返回 'BLOCKED'。 */
+async function tryWrite(work: (tx: Prisma.TransactionClient) => Promise<unknown>): Promise<'WRITTEN' | 'BLOCKED'> {
+  try {
+    await other().$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '300ms'`)
+      await work(tx)
+    })
+    return 'WRITTEN'
+  } catch { return 'BLOCKED' }
+}
+
+test('lock coverage: every preflight table is protected by the Store row lock or by a table lock', { skip }, async () => {
+  const rows = await db().$queryRaw<Array<{ child: string; parent: string }>>`
+    SELECT c.conrelid::regclass::text AS child, c.confrelid::regclass::text AS parent
+    FROM pg_constraint c WHERE c.contype = 'f'`
+  const unquote = (name: string) => name.replaceAll('"', '')
+  const parentsOf = (table: string) => rows.filter((row) => unquote(row.child) === table).map((row) => unquote(row.parent))
+  const preflightTables = ['SaleRecord', 'CashierSaleIdempotency', 'OfflineSaleSyncMap', 'PaymentIntent', 'CustomerOrder', 'DiningMeal', 'TabletSubmission', 'TabletDevice', 'PosSession', 'DesktopDevice', 'BrowserPosDevice']
+  const tableLocked: readonly string[] = BUSINESS_TYPE_TABLE_LOCKS
+  for (const table of preflightTables) {
+    const viaStoreRow = parentsOf(table).includes('Store')
+    // TabletSubmission 必须引用一台平板；平板本身引用 Store，且“存在平板”已是阻断项。
+    const viaBlockerParent = table === 'TabletSubmission' && parentsOf(table).includes('TabletDevice') && parentsOf('TabletDevice').includes('Store')
+    assert.ok(viaStoreRow || viaBlockerParent || tableLocked.includes(table), `${table} is not covered by any lock`)
+  }
+  for (const table of tableLocked) assert.equal(parentsOf(table).includes('Store'), false, `${table} has a Store FK now; the table lock is no longer needed`)
+})
+
+test('concurrency: an uncommitted first sale makes the change back off, and blocks it once committed', { skip }, async () => {
+  const fx = await makeStore('GENERAL')
+  const admin = await makeOpsAdmin('OPS_ADMIN')
+  const pending = await inFlight((tx) => tx.saleRecord.create({ data: saleData(fx) }))
+  // 预检看不到未提交的销售；没有行锁的话变更会在这里成功。
+  assert.equal((await preflightRoute(fx, opsCookie(admin))).body.allowed, true)
+  const during = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'FOOD'))
+  assert.deepEqual([during.status, during.body.error], [409, 'BUSINESS_TYPE_CHANGE_BUSY'])
+  assert.equal(await currentType(fx.storeId), 'GENERAL')
+  await pending.commit()
+  const afterCommit = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'FOOD'))
+  assert.deepEqual([afterCommit.status, afterCommit.body.error, afterCommit.body.blockers], [409, 'BUSINESS_TYPE_CHANGE_BLOCKED', ['HAS_SALES']])
+  assert.equal(await currentType(fx.storeId), 'GENERAL')
+  assert.equal((await auditRows(fx.storeId, 'OPS_STORE_BUSINESS_TYPE_CHANGE')).length, 0)
+})
+
+for (const [label, blocker, write] of [
+  ['customer order', 'HAS_CUSTOMER_ORDERS', (fx: Fx) => (tx: Prisma.TransactionClient) => tx.customerOrder.create({ data: customerOrderData(fx) })],
+  ['payment intent', 'HAS_PAYMENTS', (fx: Fx) => (tx: Prisma.TransactionClient) => tx.paymentIntent.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, operatorUserId: fx.ownerId, orderNo: `O-${tag()}`, paymentMethod: 'CASH', amount: '1.00' } })],
+  ['cashier order awaiting payment', 'CASHIER_IN_PROGRESS', (fx: Fx) => (tx: Prisma.TransactionClient) => tx.posSession.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, storeCode: fx.code, status: 'AWAITING_PAYMENT' } })],
+] as const) {
+  test(`concurrency: an uncommitted ${label} (no Store FK) makes the change back off, and blocks it once committed`, { skip }, async () => {
+    const fx = await makeStore('GENERAL')
+    const admin = await makeOpsAdmin('OPS_ADMIN')
+    const pending = await inFlight(write(fx))
+    const during = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
+    assert.deepEqual([during.status, during.body.error], [409, 'BUSINESS_TYPE_CHANGE_BUSY'])
+    assert.equal(await currentType(fx.storeId), 'GENERAL')
+    await pending.commit()
+    const afterCommit = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'RETAIL'))
+    assert.deepEqual([afterCommit.status, afterCommit.body.error, afterCommit.body.blockers], [409, 'BUSINESS_TYPE_CHANGE_BLOCKED', [blocker]])
+    assert.equal(await currentType(fx.storeId), 'GENERAL')
+  })
+}
+
+test('concurrency: while the change holds its locks, nothing new can be recorded for the store; other stores keep selling', { skip }, async () => {
+  const fx = await makeStore('GENERAL')
+  const neighbour = await makeStore('RETAIL')
+  const sentinel = new Error('release locks')
+  await assert.rejects(db().$transaction(async (tx) => {
+    const locked = await acquireBusinessTypeChangeLocks(tx, fx.storeId)
+    assert.equal(locked?.id, fx.storeId)
+    assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(fx) })), 'BLOCKED', 'sale for the locked store')
+    assert.equal(await tryWrite((o) => o.offlineSaleSyncMap.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, deviceId: 'd', offlineOrderId: tag() } })), 'BLOCKED', 'offline sale for the locked store')
+    assert.equal(await tryWrite((o) => o.desktopDevice.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, installationIdHash: tag(), tokenHash: `t-${randomUUID()}`, tokenIssuedAt: new Date(), tokenExpiresAt: future() } })), 'BLOCKED', 'terminal activation for the locked store')
+    assert.equal(await tryWrite((o) => o.customerOrder.create({ data: customerOrderData(fx) })), 'BLOCKED', 'customer order for the locked store')
+    assert.equal(await tryWrite((o) => o.posSession.create({ data: { tenantId: fx.tenantId, storeId: fx.storeId, storeCode: fx.code, status: 'AWAITING_PAYMENT' } })), 'BLOCKED', 'cashier session for the locked store')
+    // 其他门店的销售主记录不受影响。
+    assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(neighbour) })), 'WRITTEN', 'sale for another store')
+    throw sentinel
+  }, { timeout: 20_000 }), (error: unknown) => error === sentinel)
+  // 锁释放后一切照常。
+  assert.equal(await tryWrite((o) => o.saleRecord.create({ data: saleData(fx) })), 'WRITTEN')
+  assert.equal(await tryWrite((o) => o.customerOrder.create({ data: customerOrderData(neighbour) })), 'WRITTEN')
+})
+
+test('concurrency: a trading store is rejected before any lock is requested', { skip }, async () => {
+  const traded = await makeStore('RETAIL')
+  const bystander = await makeStore('FOOD')
+  const admin = await makeOpsAdmin('SUPER_ADMIN')
+  await sale(traded)
+  // 此刻该门店有一笔销售正在提交，另一家门店有顾客订单正在提交。
+  const saleInFlight = await inFlight((tx) => tx.saleRecord.create({ data: saleData(traded) }))
+  const orderInFlight = await inFlight((tx) => tx.customerOrder.create({ data: customerOrderData(bystander) }))
+  const started = Date.now()
+  const res = await changeRoute(traded, opsCookie(admin), validChange(traded, 'RETAIL', 'FOOD'))
+  // 如果它去抢过锁，这里得到的会是 BUSY。
+  assert.deepEqual([res.status, res.body.error, res.body.blockers], [409, 'BUSINESS_TYPE_CHANGE_BLOCKED', ['HAS_SALES']])
+  assert.ok(Date.now() - started < 2_000)
+  await saleInFlight.commit()
+  await orderInFlight.commit()
+  assert.equal(await db().saleRecord.count({ where: { storeId: traded.storeId } }), 2, 'the in-flight sale was not disturbed')
+  assert.equal(await currentType(traded.storeId), 'RETAIL')
+})
+
+test('concurrency: the change never waits — a held Store row makes it fail fast instead of queueing', { skip }, async () => {
+  const fx = await makeStore('GENERAL')
+  const admin = await makeOpsAdmin('OPS_ADMIN')
+  const holder = await inFlight((tx) => tx.store.update({ where: { id: fx.storeId }, data: { name: 'being renamed' } }))
+  const started = Date.now()
+  const res = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'FOOD'))
+  assert.deepEqual([res.status, res.body.error], [409, 'BUSINESS_TYPE_CHANGE_BUSY'])
+  assert.ok(Date.now() - started < 2_000, 'must not wait for the other transaction')
+  await holder.commit()
+  const retry = await changeRoute(fx, opsCookie(admin), validChange(fx, 'GENERAL', 'FOOD'))
+  assert.equal(retry.status, 200)
+  const row = await db().store.findUniqueOrThrow({ where: { id: fx.storeId } })
+  assert.deepEqual([row.name, row.businessType], ['being renamed', 'FOOD'])
 })

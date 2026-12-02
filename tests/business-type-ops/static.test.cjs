@@ -50,7 +50,18 @@ assert.match(route, /prisma\.\$transaction\(\(tx\) => changeStoreBusinessType\(t
 assert.match(route, /allowed: false, blockers: \['CHECK_FAILED_UNKNOWN'\]/, 'A failed preflight reports not-allowed')
 
 const logic = read('lib/ops-business-type.ts')
-assert.match(logic, /FOR UPDATE/, 'Store row must be locked')
+assert.match(logic, /FOR UPDATE NOWAIT/, 'Store row must be locked without waiting')
+assert.match(logic, /IN SHARE MODE NOWAIT/, 'Tables without a Store FK must be locked without waiting')
+assert.doesNotMatch(logic, /FOR UPDATE(?! NOWAIT)\s*`|lock_timeout/, 'The change must never queue behind other writers')
+assert.ok(
+  logic.indexOf('preflightBusinessTypeChange(db, { tenantId: seen.tenantId') < logic.indexOf('await acquireBusinessTypeChangeLocks(db, seen.id)'),
+  'Trading stores must be rejected before any lock is requested',
+)
+assert.ok(
+  logic.indexOf('await acquireBusinessTypeChangeLocks(db, seen.id)') < logic.indexOf('await recheckBusinessActivityUnderLock(db,')
+    && logic.indexOf('await recheckBusinessActivityUnderLock(db,') < logic.indexOf('db.store.update('),
+  'The authoritative recheck must run under the locks and before the update',
+)
 for (const model of ['saleRecord', 'cashierSaleIdempotency', 'offlineSaleSyncMap', 'paymentIntent', 'customerOrder', 'diningMeal', 'tabletSubmission', 'tabletDevice', 'posSession', 'desktopDevice', 'browserPosDevice']) {
   assert.match(logic, new RegExp(`db\\.${model}\\.findFirst`), `Preflight must check ${model}`)
 }
