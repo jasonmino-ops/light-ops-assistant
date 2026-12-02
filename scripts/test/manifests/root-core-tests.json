@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "CORE",
-  "expectedCount": 110,
+  "expectedCount": 114,
   "tests": [
     {
       "file": "tests/inventory-profit-feed.test.ts",
@@ -772,6 +772,34 @@
       "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
       "dependencyType": "NONE",
       "evidence": "tests/tablet-order-successor.test.cjs:1"
+    },
+    {
+      "file": "tests/fnb-known-oversized.test.ts",
+      "lane": "CORE",
+      "reason": "Deterministic local coverage for dining print size limits or manual menu request recovery; no database, browser or external service.",
+      "dependencyType": "NONE",
+      "evidence": "tests/fnb-known-oversized.test.ts:1"
+    },
+    {
+      "file": "tests/fnb-menu-draft.test.ts",
+      "lane": "CORE",
+      "reason": "Deterministic local coverage for dining print size limits or manual menu request recovery; no database, browser or external service.",
+      "dependencyType": "NONE",
+      "evidence": "tests/fnb-menu-draft.test.ts:1"
+    },
+    {
+      "file": "tests/fnb-order-ui.test.ts",
+      "lane": "CORE",
+      "reason": "Exercises dining bill projection, ticket escaping, print ordering and per-dish bundle content with in-process synthetic inputs.",
+      "dependencyType": "NONE",
+      "evidence": "tests/fnb-order-ui.test.ts:1"
+    },
+    {
+      "file": "tests/fnb-cross-device-inputs.test.cjs",
+      "lane": "CORE",
+      "reason": "Checks trusted merged cross-device inputs and rejects working-tree and staged tampering using an isolated Git fixture.",
+      "dependencyType": "NONE",
+      "evidence": "tests/fnb-cross-device-inputs.test.cjs:1"
     }
   ]
 }

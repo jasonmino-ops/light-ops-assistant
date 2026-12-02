@@ -3,6 +3,45 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+const CORE_ADDITIONS = [
+  {
+    "file": "tests/fnb-known-oversized.test.ts",
+    "lane": "CORE",
+    "reason": "Deterministic local coverage for dining print size limits or manual menu request recovery; no database, browser or external service.",
+    "dependencyType": "NONE",
+    "evidence": "tests/fnb-known-oversized.test.ts:1"
+  },
+  {
+    "file": "tests/fnb-menu-draft.test.ts",
+    "lane": "CORE",
+    "reason": "Deterministic local coverage for dining print size limits or manual menu request recovery; no database, browser or external service.",
+    "dependencyType": "NONE",
+    "evidence": "tests/fnb-menu-draft.test.ts:1"
+  },
+  {
+    "file": "tests/fnb-order-ui.test.ts",
+    "lane": "CORE",
+    "reason": "Exercises dining bill projection, ticket escaping, print ordering and per-dish bundle content with in-process synthetic inputs.",
+    "dependencyType": "NONE",
+    "evidence": "tests/fnb-order-ui.test.ts:1"
+  },
+  {
+    "file": "tests/fnb-cross-device-inputs.test.cjs",
+    "lane": "CORE",
+    "reason": "Checks trusted merged cross-device inputs and rejects working-tree and staged tampering using an isolated Git fixture.",
+    "dependencyType": "NONE",
+    "evidence": "tests/fnb-cross-device-inputs.test.cjs:1"
+  }
+];
+const INTEGRATION_ADDITIONS = [
+  {
+    "file": "tests/fnb-dining-interaction.test.ts",
+    "lane": "INTEGRATION",
+    "reason": "Uses an isolated local Chromium instance to exercise dining bill and print recovery interactions with synthetic data.",
+    "dependencyType": "LOCAL_RUNTIME_BROWSER",
+    "evidence": "tests/fnb-dining-interaction.test.ts:1"
+  }
+];
 const base = 'ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e';
 const source = (p: string) => readFileSync(resolve(process.env.TABLET_EXACT_CANDIDATES ?? '.', p), 'utf8');
 test('tablet document delegates before merchant cookies, has no merchant SDK/provider and guards client navigation', () => {
@@ -23,12 +62,13 @@ test('security headers are scoped and allow only formal image origins, not arbit
     assert.doesNotMatch(config, /img-src[^;]*https:;|Access-Control-Allow-Origin/);
 });
 test('old test entries are preserved verbatim as objects and new tests are accurately registered', () => {
-    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 110], ['scripts/test/manifests/root-integration-tests.json', 31]] as const) {
+    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 114], ['scripts/test/manifests/root-integration-tests.json', 32]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
         assert.deepEqual(next.tests.slice(0, old.tests.length), old.tests);
-        // New signed release-baseline successor accepts exactly the current31 manifest; no entries removed or weakened.
+        // Preserve the complete signed release-baseline entries and check the exact new registrations.
         const accepted = JSON.parse(execFileSync('git', ['show', `054b00b75c9776febf029f3026697a0938ed53d7:${p}`], { encoding: 'utf8' }));
-        assert.deepEqual(next, accepted);
+        const additions = p.includes('root-core') ? CORE_ADDITIONS : INTEGRATION_ADDITIONS;
+        assert.deepEqual(next, { ...accepted, expectedCount: count, tests: [...accepted.tests, ...additions] });
         assert.equal(next.expectedCount, count);
         assert.equal(next.tests.length, count);
         assert.equal(new Set(next.tests.map((x: {
@@ -38,8 +78,21 @@ test('old test entries are preserved verbatim as objects and new tests are accur
 });
 test('frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch', () => {
     const old = (p: string) => execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' }), page = source('app/desktop/dine-in/page.tsx');
-    for (const pattern of [/bridge\.submit\(/g, /cartKey\.current = ''/g, /newKey\(\)/g])
+    for (const pattern of [/bridge\.submit\(/g, /cartKey\.current = ''/g])
         assert.equal([...page.matchAll(pattern)].length, [...old('app/desktop/dine-in/page.tsx').matchAll(pattern)].length);
+    assert.equal([...page.matchAll(/newKey\(\)/g)].length, [...old('app/desktop/dine-in/page.tsx').matchAll(/newKey\(\)/g)].length + 2);
+    for (const pattern of [
+        /function newKey\(\)/g,
+        /cartKey\.current \?\?= newKey\(\)/g,
+        /onOpenRequest=.*key: newKey\(\)/g,
+        /setDialog\(\{ kind: 'void'.*key: newKey\(\)/g,
+        /onCheckout=.*key: newKey\(\)/g,
+        /onClear=.*key: newKey\(\)/g,
+        /onVoidMeal=.*key: newKey\(\)/g,
+        /onRenotify=.*key: newKey\(\)/g,
+        /id: newKey\(\), barcode, quantity: 1/g,
+        /onReprintSegment=.*key: newKey\(\)/g,
+    ]) assert.equal([...page.matchAll(pattern)].length, 1);
     const p = 'scripts/governance/es-product-category-sort-01-successor.cjs', dispatch = "    if (existsSync(resolve(root, 'docs/freezes/ES-TABLET-ORDER-01-EXACT-SUCCESSOR.json'))) return require('./es-tablet-order-01-successor.cjs').readTabletOrderSuccessor(root)\n";
     assert.equal(source(p).replace(dispatch, ''), old(p));
     const pos = source('app/desktop/pos/page.tsx');

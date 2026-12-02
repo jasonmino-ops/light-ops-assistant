@@ -6,6 +6,7 @@ import type { DiningMealView } from '@/lib/dine-in/commands'
 import type { DiningDict } from '@/lib/dine-in/i18n'
 
 export type DiningProduct = { barcode: string; name: string; spec: string | null; sellPrice: number; categoryId: string | null; imageUrl: string | null }
+export type DiningCartLine = { id: string; barcode: string; quantity: number; displayName?: string; spice?: string; otherNote?: string }
 export type DiningCategory = { id: string; name: string; parentId: string | null }
 
 type Props = {
@@ -15,12 +16,13 @@ type Props = {
   categories: DiningCategory[]
   currencyCode: string
   /** barcode → quantity of the batch being built. Page memory only; never authoritative. */
-  cart: Record<string, number>
+  cart: DiningCartLine[]
   /** The last submit has no known result: the batch is frozen until that is resolved. */
   frozen: boolean
   submitting: boolean
   canSubmit: boolean
-  onChange: (barcode: string, delta: number) => void
+  onChange: (barcode: string, delta: number, lineId?: string) => void
+  onEdit: (id: string, edits: Pick<DiningCartLine, 'displayName' | 'spice' | 'otherNote'>) => void
   onSubmit: () => void
   onBack: () => void
 }
@@ -56,9 +58,10 @@ const s: Record<string, CSSProperties> = {
   empty: { color: '#94a3b8', fontSize: 13, padding: '12px 0' },
 }
 
-export default function DiningProductPicker({ t, meal, products, categories, currencyCode, cart, frozen, submitting, canSubmit, onChange, onSubmit, onBack }: Props) {
+export default function DiningProductPicker({ t, meal, products, categories, currencyCode, cart, frozen, submitting, canSubmit, onChange, onEdit, onSubmit, onBack }: Props) {
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState<{ id: string; displayName: string; spice: string; otherNote: string } | null>(null)
   const topCategories = useMemo(() => categories.filter((category) => !category.parentId), [categories])
   const shown = useMemo(() => {
     const family = categoryId ? new Set([categoryId, ...categories.filter((category) => category.parentId === categoryId).map((category) => category.id)]) : null
@@ -68,8 +71,8 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
       && (!needle || product.name.toLowerCase().includes(needle) || product.barcode.toLowerCase().includes(needle)))
   }, [products, categories, categoryId, query])
   const byBarcode = useMemo(() => new Map(products.map((product) => [product.barcode, product])), [products])
-  const lines = Object.entries(cart).filter(([, quantity]) => quantity > 0)
-  const total = lines.reduce((sum, [barcode, quantity]) => sum + (byBarcode.get(barcode)?.sellPrice ?? 0) * quantity, 0)
+  const lines = cart.filter((line) => line.quantity > 0)
+  const total = lines.reduce((sum, line) => sum + (byBarcode.get(line.barcode)?.sellPrice ?? 0) * line.quantity, 0)
   const locked = frozen || submitting
 
   return (
@@ -90,7 +93,7 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
         <input style={s.search} value={query} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} onChange={(event) => setQuery(event.target.value)} />
         <div style={s.grid}>
           {shown.map((product) => {
-            const quantity = cart[product.barcode] ?? 0
+            const quantity = cart.filter((line) => line.barcode === product.barcode).reduce((sum, line) => sum + line.quantity, 0)
             return (
               <button key={product.barcode} type="button" disabled={locked} style={{ ...s.product, ...(quantity > 0 ? s.productOn : {}), ...(locked ? { opacity: 0.6, cursor: 'default' } : {}) }} onClick={() => onChange(product.barcode, 1)}>
                 {quantity > 0 && <span style={s.badge}>{quantity}</span>}
@@ -107,18 +110,20 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
         <div style={s.cartTitle}>{t.thisBatch}</div>
         <div style={s.cartList}>
           {lines.length === 0 && <div style={s.empty}>{t.emptyCart}</div>}
-          {lines.map(([barcode, quantity]) => {
+          {lines.map((line) => {
+            const { barcode, quantity } = line
             const product = byBarcode.get(barcode)
             return (
-              <div key={barcode} style={s.line}>
+              <div key={line.id} style={s.line}>
                 <div>
-                  <div style={s.lineName}>{product?.name ?? barcode}</div>
+                  <button type="button" disabled={locked} style={{ ...s.lineName, background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left' }} onClick={() => setEditing({ id: line.id, displayName: line.displayName ?? '', spice: line.spice ?? '', otherNote: line.otherNote ?? '' })}>{line.displayName || product?.name || barcode}</button>
+                  {(line.spice || line.otherNote) && <div style={s.lineSub}>{[line.spice, line.otherNote].filter(Boolean).join(' · ')}</div>}
                   <div style={s.lineSub}>{[product?.spec, formatMoney(product?.sellPrice ?? 0, currencyCode)].filter(Boolean).join(' · ')}</div>
                 </div>
                 <div style={s.stepper}>
-                  <button type="button" style={s.step} disabled={locked} aria-label="-" onClick={() => onChange(barcode, -1)}>−</button>
+                  <button type="button" style={s.step} disabled={locked} aria-label="-" onClick={() => onChange(barcode, -1, line.id)}>−</button>
                   <span style={s.qty}>{quantity}</span>
-                  <button type="button" style={s.step} disabled={locked || quantity >= 999} aria-label="+" onClick={() => onChange(barcode, 1)}>+</button>
+                  <button type="button" style={s.step} disabled={locked || quantity >= 999} aria-label="+" onClick={() => onChange(barcode, 1, line.id)}>+</button>
                 </div>
               </div>
             )
@@ -129,6 +134,21 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
           {submitting ? t.paySubmitting : t.submitBatch}
         </button>
       </aside>
+      {editing && (() => {
+        const line = cart.find((row) => row.id === editing.id)
+        if (!line) return null
+        return <div role="dialog" aria-modal="true" aria-label={t.editDish} style={{ position: 'fixed', inset: 0, background: '#0008', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: 20, display: 'grid', gap: 12, width: 'min(420px, 90vw)' }}>
+            <strong>{t.editDish}</strong>
+            <label>{t.dishName}<input aria-label={t.dishName} maxLength={120} value={editing.displayName} placeholder={byBarcode.get(line.barcode)?.name} onChange={(event) => setEditing({ ...editing, displayName: event.target.value })} /></label>
+            <button type="button" onClick={() => setEditing({ ...editing, displayName: '' })}>{t.restoreName}</button>
+            <div>{[t.extraSpicy, t.lessSpicy, t.noSpicy].map((option) => <button type="button" key={option} aria-pressed={editing.spice === option} onClick={() => setEditing({ ...editing, spice: editing.spice === option ? '' : option })}>{option}</button>)}</div>
+            <label>{t.otherNote}<textarea aria-label={t.otherNote} maxLength={150} value={editing.otherNote} onChange={(event) => setEditing({ ...editing, otherNote: event.target.value })} /></label>
+            <button type="button" onClick={() => { onEdit(editing.id, editing); setEditing(null) }}>{t.save}</button>
+            <button type="button" onClick={() => setEditing(null)}>{t.cancel}</button>
+          </div>
+        </div>
+      })()}
     </section>
   )
 }
