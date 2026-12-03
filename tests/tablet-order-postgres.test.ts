@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs';
 import { readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';

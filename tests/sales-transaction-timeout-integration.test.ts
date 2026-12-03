@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { NextRequest } from 'next/server'
 import { POST } from '../app/api/sales/route'

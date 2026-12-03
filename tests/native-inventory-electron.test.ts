@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'

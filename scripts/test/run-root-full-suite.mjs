@@ -13,6 +13,7 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import databaseSafety from './disposable-test-database.cjs'
 
 export const MIN_COLLECTION_RATIO = 0.9
 export const DEFAULT_BASELINE_PATH = 'docs/change-gates/ES-PRINT-RC7-KNOWN-TEST-FAILURES.md'
@@ -1223,7 +1224,12 @@ function runCollectedTests({ repoRoot, collectedFiles, rawLogPath, baselineFinge
   // Root tests are the canonical test-only execution boundary. Keep the
   // renderer's production allowlist unchanged while making its explicit
   // NODE_ENV=test fixture contract deterministic for every child test.
-  const testEnvironment = { ...process.env, NODE_ENV: 'test' }
+  let testEnvironment
+  try {
+    testEnvironment = databaseSafety.rootTestEnvironment(process.env)
+  } catch (error) {
+    return { results, runnerErrors: [error.message] }
+  }
 
   if (collectedFiles.some((file) => file.endsWith('.test.ts')) && !existsSync(tsxCli)) {
     runnerErrors.push(`Missing existing dev dependency runtime: ${toPosix(relative(repoRoot, tsxCli))}`)

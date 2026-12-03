@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'

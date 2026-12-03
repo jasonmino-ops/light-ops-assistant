@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -51,7 +52,7 @@ test('shared application role preserves catalog, V3 and dining recovery, includi
   const peer = await fixture(tenant.id)
   async function request(path: string, status: number, headers: Record<string, string> = a.headers, method = 'GET', body?: object) {
     const response = await fetch(new URL(path, runtime), {
-      method, headers: { 'content-type': 'application/json', ...headers },
+      method, redirect: 'error', headers: { 'content-type': 'application/json', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     const raw = await response.text()

@@ -38,6 +38,11 @@ const pages = [
 ]
 
 test.describe('production smoke', () => {
+  test.beforeEach(async ({ context }) => {
+    await context.route('**/*', route => ['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())
+      ? route.continue() : route.abort())
+  })
+
   for (const smokePage of pages) {
     test(`${smokePage.name} opens without critical errors`, async ({ page }, testInfo) => {
       const consoleErrors: string[] = []

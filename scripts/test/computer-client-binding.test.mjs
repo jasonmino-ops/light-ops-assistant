@@ -15,6 +15,7 @@
  *   AUTH_SECRET            与被测服务一致，用于签发会话 Cookie
  */
 
+import './require-test-database.cjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'

@@ -92,6 +92,10 @@ V1 §§6.1–6.3 及上位规则全部适用。Founder 可在一次明确的 L1/
 
 Level 0、FINAL/Freeze 和 Scope Guard forbidden paths 均排除在有限实施授权外。分别适用 ES-GOV-001 Evolution Rule、ES-ENG-001 正式 Founder Approval、可信 `main` 上的精确 `ACTIVE` 例外。上位规则要求 Founder 本人、指定渠道或精确候选签认时，Codex 负责准备材料和核验证据，由本人按要求签认。新 L3 冻结后继须取得绑定该候选的本人正式签认，旧签认不可承继。Diamond PR #38 与 #39 各自适用此原则。冻结、L3 独立审查、必要 FIELD、Owner/Lease/Fence、打印去重、UNKNOWN、支付、权限、数据库和不可逆操作的原有安全门禁全部适用。
 
+### §6.4 · 工程治理优化候选
+
+[ES-ENGINEERING-SKILL-OPTIMIZATION-01 Addendum](../governance/ES-ENGINEERING-SKILL-OPTIMIZATION-01-ADDENDUM.md) 载明隔离范围、精确候选和受控准入的拟议边界。仅在完成其独立审查、Founder 审批、准确登记及逐阶段启用后，使用相应条款。现行 §§5–6 和上位门禁适用至对应阶段正式生效。
+
 ## §§7–9 · 汇报、状态和平台证据
 
 复用 [Task State 模板](E_SHOP_TASK_STATE_TEMPLATE_V1.md)，追加原始授权引用、允许动作与隔离目标、候选和证据索引、独立审查状态、实际动作及结果。记录 Founder 决策和人工操作次数、重复审批、审查交接、等待时长、证据复用与重跑原因。未发生或未核实的事项分别记录。

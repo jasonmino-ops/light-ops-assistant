@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -33,7 +34,7 @@ test('native inventory pins order and settlement currency across real concurrent
   const cookie = 'auth-session=' + signSession({ ...scope, userId: user.id, role: 'OWNER' })
   async function call(method: string, path: string, body: object, extraHeaders: Record<string, string> = {}) {
     const response = await fetch(new URL(path, runtime), {
-      method, headers: { 'content-type': 'application/json', cookie, ...extraHeaders }, body: JSON.stringify(body),
+      method, redirect: 'error', headers: { 'content-type': 'application/json', cookie, ...extraHeaders }, body: JSON.stringify(body),
     })
     return { status: response.status, data: await response.json() }
   }

@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -52,7 +53,7 @@ test('manual inventory, automatic journal cutoff, and retry identities survive a
   }
   async function request(path: string, method: string, body?: object, extra = {}, endpoint = service) {
     const response = await fetch(new URL(path, endpoint), {
-      method, headers: { ...headers, ...extra }, body: body && JSON.stringify(body),
+      method, redirect: 'error', headers: { ...headers, ...extra }, body: body && JSON.stringify(body),
     })
     return { status: response.status, data: await response.json() }
   }
