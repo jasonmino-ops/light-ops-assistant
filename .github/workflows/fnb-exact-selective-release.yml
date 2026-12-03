@@ -1,0 +1,83 @@
+name: E-Shop exact FNB selective release
+on:
+  push:
+    branches: [codex/release-validator-control]
+    paths: [.github/workflows/fnb-exact-selective-release.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency: eshop-release-validator
+jobs:
+  validate:
+    if: github.repository == 'jasonmino-ops/light-ops-assistant' && github.ref == 'refs/heads/codex/release-validator-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: eshop-release-validator
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify exact release and existing protections
+        id: preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          canonical=https://github.com/jasonmino-ops/light-ops-assistant.git
+          case "$(git remote get-url origin)" in
+            "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
+            *) exit 1 ;;
+          esac
+          node --test .github/release-validator/fnb-exact-selective.test.mjs
+          node .github/release-validator/fnb-exact-selective.mjs preflight
+      - name: Install dependencies for exact trusted main
+        working-directory: ${{ runner.temp }}/fnb-trusted-main
+        env:
+          DATABASE_URL: postgresql://fixture@127.0.0.1:9/unused
+          DIRECT_URL: postgresql://fixture@127.0.0.1:9/unused
+        run: npm ci
+      - name: Run actual trusted main CORE with loopback only
+        working-directory: ${{ runner.temp }}/fnb-trusted-main
+        shell: bash
+        run: |
+          sudo unshare --net /bin/bash -eu -c '
+            ip link set lo up
+            export LC_ALL=C NODE_ENV=test TZ=Asia/Phnom_Penh
+            export DATABASE_URL=postgresql://fixture@127.0.0.1:9/unused DIRECT_URL=postgresql://fixture@127.0.0.1:9/unused
+            exec setpriv --reuid "$1" --regid "$2" --clear-groups /usr/bin/env "PATH=$3" node scripts/test/run-root-full-suite.mjs --lane core --output-dir "$4"
+          ' _ "$(id -u)" "$(id -g)" "$PATH" "$RUNNER_TEMP/fnb-core"
+      - name: Build the exact release with loopback only
+        working-directory: ${{ runner.temp }}/fnb-exact-release
+        shell: bash
+        run: |
+          mkdir node_modules
+          find "$RUNNER_TEMP/fnb-trusted-main/node_modules" -mindepth 1 -maxdepth 1 \
+            -exec ln -s {} node_modules/ \;
+          {
+            printf 'RELEASE_SHA=%s\n' "$(git rev-parse HEAD)"
+            sudo unshare --net /bin/bash -eu -c '
+              ip link set lo up
+              export LC_ALL=C TZ=Asia/Phnom_Penh NEXT_TELEMETRY_DISABLED=1
+              export DATABASE_URL=postgresql://fixture@127.0.0.1:9/unused DIRECT_URL=postgresql://fixture@127.0.0.1:9/unused
+              exec setpriv --reuid "$1" --regid "$2" --clear-groups /usr/bin/env "PATH=$3" npm run build
+            ' _ "$(id -u)" "$(id -g)" "$PATH"
+            printf 'RELEASE_BUILD_EXIT=0\n'
+          } | tee "$RUNNER_TEMP/fnb-release-build.log"
+      - name: Publish once and verify the original App status ID
+        env:
+          ADMISSION_MAIN: ${{ steps.preflight.outputs.main }}
+          GH_TOKEN: ${{ github.token }}
+          ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
+        run: node .github/release-validator/fnb-exact-selective.mjs publish
+      - name: Retain exact main CORE evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fnb-exact-main-core
+          path: |
+            ${{ runner.temp }}/fnb-core
+            ${{ runner.temp }}/fnb-release-build.log
+          if-no-files-found: warn
