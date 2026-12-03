@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "status": "ACTIVE",
+  "taskId": "ES-FNB-KITCHEN-PRINT-INCIDENT-01",
+  "branch": "codex/es-fnb-kitchen-print-incident-01-build",
+  "version": "0.3.0-rc.6",
+  "productCommit": "05a12b101ae43258f6ad722fc0fb0438d27ee94e",
+  "productTree": "e160093e2c946f6d1c82d9c4d5cc7db876d80cd2",
+  "currentInstalledBuild": "05e82b2078bf4f5273001923d54de0aef545ebbd",
+  "mainBase": "249c1490359ad82a123ceeae2c67816477d77319",
+  "componentInputsSha256": "98cdc2323de06df00f252f0f7f58875a437f178cfb01e786ca4ca36e19150240",
+  "build": {
+    "mode": "INTERNAL TEST ONLY",
+    "platform": "win32",
+    "arch": "x64",
+    "installationScope": "current-user",
+    "elevated": false,
+    "published": false,
+    "releaseReady": false
+  },
+  "buildControlSha256": {
+    "desktop/scripts/build-single-installer.mjs": "cf63f9f65d8e57a5b08338d2fb954fb6b3282500a1052dcc01557c4a0c6f5466",
+    "desktop/scripts/rc6-foundation-policy.mjs": "a43bd7f1ca2d74b81c7ee5079cb3308774302a96739d08dc68177e8c1efdc16d",
+    "desktop/scripts/single-installer-contract.mjs": "1464d4a26c95bc472901b9fdbea77c3885d34a056a3525987a5490d3d53e4242",
+    "desktop/scripts/verify-single-installer.mjs": "5045f9d9743a75144f77114573d0fbfea176932553b40da5b87f81ff430e7988"
+  },
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "sourceReference": "ES-FNB-KITCHEN-PRINT-INCIDENT-01，2026-12-03 Founder 指令",
+    "authorization": "批准为 RC6 修复候选 05a12b1 建立任务专属 Windows x64 内部构建准入，完成正式安装包构建、验证及大东北定向安装准备。"
+  },
+  "delivery": {
+    "allowedMerchant": "大东北",
+    "excluded": [
+      "Diamond",
+      "V727",
+      "other merchants"
+    ]
+  }
+}
