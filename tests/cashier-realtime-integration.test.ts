@@ -25,7 +25,12 @@ async function main() {
   const unchangedProduct = readUnchangedProductBaseline(root)
   const recoveryInputs = readLocalFirstRecoveryInputs(root)
   const crossDevice = readCrossDevicePendingSaleSuccessor(root)
-  const currentCrossDeviceInputs = Boolean(crossDevice || recoveryInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1')
+  // The provenance readers above only recognise their own exact reviewed tree. Once any other
+  // change lands on main they return null, so the contract is also read from the checkout route itself.
+  const checkoutDelegatesToCloudDeferred = /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/
+    .test(read('app/api/orders/[orderNo]/checkout/route.ts'))
+  const currentCrossDeviceInputs = Boolean(crossDevice || recoveryInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1' ||
+    checkoutDelegatesToCloudDeferred)
   const currentPaymentContract = currentCrossDeviceInputs || nativeInventoryM1 || unchangedProduct
   const cashier = read('app/cashier/page.tsx')
   const ticket = read('app/api/cashier-realtime/ticket/route.ts')

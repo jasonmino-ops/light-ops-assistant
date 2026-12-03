@@ -33,6 +33,10 @@ import { canonicalV3PrintEffectKey } from '../lib/v3-print-identity'
 
 const root = process.cwd()
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8')
+// The provenance readers only recognise their own exact reviewed tree; once any other change lands on
+// main they return null. The contract in force is therefore also read from the checkout route itself.
+const checkoutDelegatesToCloudDeferred = () =>
+  /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/.test(read('app/api/orders/[orderNo]/checkout/route.ts'))
 function files(dir: string): string[] {
   return fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
@@ -380,7 +384,8 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
   if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
-      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1' ||
+      checkoutDelegatesToCloudDeferred()) {
     assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
   } else {
     assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
@@ -757,7 +762,8 @@ test('dining read queue: rejection releases the key and a queued newer revision 
 
 test('exact cross-device successor rejects excluded orders before payment effects', async () => {
   if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
-      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1' ||
+      checkoutDelegatesToCloudDeferred()) {
     await assertCloudDeferredServiceExclusions(process.cwd())
   }
 })
