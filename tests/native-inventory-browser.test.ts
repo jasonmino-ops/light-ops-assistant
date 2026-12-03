@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { activateIsolatedNativePilot } from './support/native-inventory-pilot-fixture'

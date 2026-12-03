@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import pg from 'pg'

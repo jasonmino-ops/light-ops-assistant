@@ -1,3 +1,4 @@
+import '../../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -20,6 +21,11 @@ for (const name of ['DATABASE_URL', 'CONTROL_FIXTURE_OWNER_URL']) {
   assert.equal(url.pathname, '/native_inventory_test_control_production')
 }
 assert.equal(process.env.NATIVE_INVENTORY_TEST_DATABASE, '1')
+if (process.env.CONTROL_TEST_URL) {
+  const target = new URL(process.env.CONTROL_TEST_URL)
+  if (!['http:', 'https:'].includes(target.protocol) || target.hostname !== '127.0.0.1' ||
+    target.username || target.password) throw new Error('CONTROL_TEST_URL requires a loopback HTTP origin')
+}
 const ownerDb = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.CONTROL_FIXTURE_OWNER_URL })) })
 // Fixture input for the deployed database currency-capture contract; do not
 // import main's legacy helper, which is absent from the Production source tree.
@@ -63,7 +69,7 @@ test('Diamond sales control: real PostgreSQL ledger, signed identity and atomic 
     const req = new NextRequest('http://localhost/api/native-inventory/sales-control', { method: body ? 'PUT':'GET',
       headers: { ...headers(person,storeId), ...extra }, body: body && JSON.stringify(body) })
     const res = process.env.CONTROL_TEST_URL ? await fetch(process.env.CONTROL_TEST_URL+'/api/native-inventory/sales-control',{
-      method:body?'PUT':'GET',headers:Object.fromEntries(req.headers.entries()),body:body&&JSON.stringify(body),
+      method:body?'PUT':'GET',redirect:'error',headers:Object.fromEntries(req.headers.entries()),body:body&&JSON.stringify(body),
     }) : await (body ? PUT(req) : GET(req))
     return { status: res.status, body: await res.json() }
   }
@@ -220,10 +226,10 @@ test('Diamond sales control: real PostgreSQL ledger, signed identity and atomic 
     assert.equal(await balance(),-2)
     assert.equal(await ownerDb.saleRecord.count({where:{...scope,originalSaleRecordId:original.id}}),1)
     if(process.env.CONTROL_PRODUCTION_RUNTIME==='1') {
-      const response=await fetch(process.env.CONTROL_TEST_URL+'/api/sales',{method:'POST',headers:headers(),body:JSON.stringify(body)})
+      const response=await fetch(process.env.CONTROL_TEST_URL+'/api/sales',{method:'POST',redirect:'error',headers:headers(),body:JSON.stringify(body)})
       assert.equal(response.status,409,await response.text())
       const httpKey=randomUUID()
-      const sendSame=()=>fetch(process.env.CONTROL_TEST_URL+'/api/sales',{method:'POST',headers:{...headers(),'idempotency-key':httpKey},body:JSON.stringify(body)})
+      const sendSame=()=>fetch(process.env.CONTROL_TEST_URL+'/api/sales',{method:'POST',redirect:'error',headers:{...headers(),'idempotency-key':httpKey},body:JSON.stringify(body)})
       const first=await sendSame(), replay=await sendSame()
       assert.equal(first.status,201,await first.clone().text()); assert.equal(replay.status,201,await replay.clone().text())
       assert.deepEqual(await first.json(),await replay.json())

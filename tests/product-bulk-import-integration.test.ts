@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -31,7 +32,6 @@ import { createSignedUploadUrl, ensurePrivateBucket } from '../lib/supabase-stor
 if (process.env.PRODUCT_BULK_IMPORT_TEST_DATABASE !== '1' || !process.env.DATABASE_URL?.includes('127.0.0.1')) {
   throw new Error('PRODUCT_BULK_IMPORT_TEST_DATABASE=1 with an isolated localhost DATABASE_URL is required')
 }
-
 process.env.SUPABASE_URL = 'https://storage.test'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test'
 process.env.ANTHROPIC_API_KEY = 'anthropic-test'

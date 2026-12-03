@@ -19,7 +19,29 @@
       "lib/session.ts",
       "lib/context.ts",
       "middleware.ts",
-      "prisma/schema.prisma"
+      "prisma/schema.prisma",
+      "app/api/cashier-realtime",
+      "app/api/payments",
+      "app/api/pos/session/update",
+      "app/api/pos-session",
+      "lib/cashier-realtime-client.ts",
+      "lib/cashier-realtime-notify.ts",
+      "lib/cloud-deferred-http.ts",
+      "lib/cloud-deferred-sale.ts",
+      "lib/order-settlement-lock.ts",
+      "app/api/dine-in/sessions/[id]/batches/[batchId]/renotify/route.ts",
+      "app/api/dine-in/sessions/[id]/kitchen/menu/route.ts",
+      "app/api/dine-in/sessions/[id]/kitchen/report/route.ts",
+      "app/desktop/dine-in/components/DiningMealBill.tsx",
+      "app/desktop/dine-in/components/DiningProductPicker.tsx",
+      "app/desktop/dine-in/page.tsx",
+      "app/management/DiningKitchenSettings.tsx",
+      "lib/dine-in/commands.ts",
+      "lib/dine-in/i18n.ts",
+      "lib/dine-in/menu-print-draft.ts",
+      "lib/dine-in/ticket-bundle.ts",
+      "lib/dine-in/ticket-renderer.ts",
+      "lib/tablet/queries.ts"
     ],
     "glob_patterns": [
       "prisma/migrations/",
@@ -35,7 +57,8 @@
   "notes": [
     "This config is used by a read-only guard script.",
     "allowed_paths is informational and does not act as a strict whitelist.",
-    "Any file matching forbidden_paths must be blocked.",
+    "Any file matching forbidden_paths must be blocked without an applicable exact exception.",
+    "FNB dedicated core paths and existing Prisma protections retain exact scope. For shared files, use the existing freeze lookup and independent review to assess changes to accepted restaurant ordering, order processing, and printing capabilities, architecture contracts, and safety behavior. Material changes require the formal frozen successor process. The original FNB release SHA, 22 paths, file hashes and acceptance evidence remain intact.",
     "Keyword scanning, git hooks, shell wrappers, and npm script integration are out of scope for Batch 1."
   ]
 }

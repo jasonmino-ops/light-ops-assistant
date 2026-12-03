@@ -11,11 +11,12 @@
 - UI Fast Path / Risk-Proportional Validation 的完整规则以 `docs/governance/ES-ENGINEERING-UI-FAST-PATH-01.md` 为准；该规则是 subordinate additive governance，不替代任何上位治理。
 - 工程流程以 `docs/governance/ES-ENG-001 Engineering Workflow Baseline V1.0 FINAL.md` 为准。
 - 具体开发工作流以 `docs/workflows/STORE_ASSISTANT_DEV_WORKFLOW_SKILL_V1.md` 为准。
-- 所有开发、工作流、仓库审查、构建和发布任务，开始前必须读取并遵守 E-Shop Founder-Gated Agent Development Workflow V2.0（`docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2.md`，含其引用的 V1 条款），并先确定任务等级（L1 / L2 / L3）。
+- 所有开发、工作流、仓库审查、构建和发布任务，开始前必须读取并遵守 E-Shop Founder-Gated Agent Development Workflow V2.1（`docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2.md`，含其引用的 V1 条款），并先确定任务等级（L1 / L2 / L3）。
 - Scope Gate 以 `scripts/guards/check-change-scope.js` 及其当前配置为准。
 - Release Lineage Gate 以 `scripts/check-release-lineage.sh` 的当前实现为准。
 - 数据库、部署、验收等专项规则，以仓库内当前冻结文档、脚本和 CI 为准。
 - 权威资产冲突时：更高层治理优先；同层以更具体且更新的已批准资产优先。
+- Codex 与 Claude 使用本文件作为仓库入口。工程 Skill 的 Git 来源及发布完整性见 `docs/skills/e-shop-engineering/`。本文件及 Skill 的来源指针服从现行生效条件。
 - 不复制权威资产全文，不用本文件中的摘要替代原文。
 - FINAL / Freeze 资产不得在普通开发任务中顺手修改；确需变更时走其正式治理流程。
 
@@ -39,6 +40,8 @@
 - Production deploy、main merge、生产 migration、破坏性操作及其他受控动作，必须取得对应明确授权。
 - 不以“完成任务”为由推定高风险授权。
 - 不输出 secrets、tokens、连接串或敏感用户数据。
+
+- 既有稳定入口与归属继续按当前实现及 Freeze 记录保护。涉及 `/home`、`/invite`、`/table-qrcodes`、`/m/[storeCode]`、`/menu`、`/cashier`、`/records`、`/products`、Telegram 身份链、订单和销售写入时，核对实际依赖和受影响的真实操作链路；入口移动保留已批准的功能归属和可达性。
 
 ## 4. 开工前自动检查
 

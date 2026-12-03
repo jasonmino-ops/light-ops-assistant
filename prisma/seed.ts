@@ -1,17 +1,17 @@
 /**
  * prisma/seed.ts
  *
- * Minimum seed data for 门店轻经营助手 v1 local/staging dev.
+ * Minimum seed data for 门店轻经营助手 v1 on a disposable loopback database.
  *
  * Idempotent: uses upsert throughout so it can be re-run safely.
  * Does NOT insert inventory, stock, or ERP data.
  *
  * Run:
- *   npx prisma db seed
+ *   With an explicit disposable DATABASE_URL: npx prisma db seed
  *   -- or --
  *   npx tsx prisma/seed.ts
  */
-import "dotenv/config";
+import "../scripts/test/require-test-database.cjs";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 

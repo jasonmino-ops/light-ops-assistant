@@ -10,7 +10,7 @@
     "test:core": "node scripts/test/run-root-full-suite.mjs --lane core",
     "test:integration": "node scripts/test/run-root-full-suite.mjs --lane integration",
     "test:full": "node scripts/test/run-root-full-suite.mjs --lane aggregate",
-    "test:smoke:prod": "playwright test tests/smoke/production-smoke.spec.ts",
+    "test:smoke:prod": "playwright test --config playwright.prod-smoke.config.ts",
     "postinstall": "prisma generate",
     "migrate:prod": "DATABASE_URL=$DIRECT_URL prisma migrate deploy",
     "rollback:freeze": "bash scripts/rollback-to-freeze.sh",

@@ -1,3 +1,4 @@
+import '../scripts/test/require-test-database.cjs'
 // Next normally initializes AsyncLocalStorage before loading route modules.
 import 'next/dist/server/node-environment'
 import assert from 'node:assert/strict'

@@ -28,31 +28,11 @@ on:
       - "package-lock.json"
       - ".github/workflows/cloud-ci.yml"
   pull_request:
-    paths:
-      - "app/api/desktop/**"
-      - "app/api/qz/**"
-      - "lib/desktop-activation/**"
-      - "lib/desktop-pos-auth.ts"
-      - "lib/qz-signing-*.ts"
-      - "lib/qzPrinterAdapter.ts"
-      - "prisma/**"
-      - "tests/desktop-activation-*.test.ts"
-      - "tests/qz-signing*.test.ts"
-      - "tests/qz-printer-adapter.test.ts"
-      - "tests/qz-store-isolation.test.ts"
-      - "tests/qz-async-store-transition.test.ts"
-      - "tests/qz-receipt-content.test.ts"
-      - "tests/subscription-lifecycle.test.ts"
-      - "tests/telegram-start-param.test.ts"
-      - "tests/customer-display-cart-sync-static.test.ts"
-      - "tests/customer-landing-journey-static.test.ts"
-      - "tests/customer-display-adapter.test.ts"
-      - "tests/customer-display-realtime-channel.test.ts"
-      - "tests/hrt-contract.test.ts"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/cloud-ci.yml"
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   cloud:
@@ -79,7 +59,9 @@ jobs:
       DESKTOP_ACTIVATION_TEST_DATABASE: "1"
       AUTH_SECRET: ci-auth-secret-not-used-for-desktop-activation
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -96,7 +78,7 @@ jobs:
         run: npx prisma generate
 
       - name: Apply current schema to temporary PostgreSQL
-        run: npx prisma db push --force-reset
+        run: node --require ./scripts/test/require-test-database.cjs ./node_modules/prisma/build/index.js db push --force-reset
 
       - name: Type check
         run: npx tsc --noEmit
@@ -132,6 +114,7 @@ jobs:
           npx tsx tests/customer-landing-journey-static.test.ts
           npx tsx tests/customer-display-adapter.test.ts
           npx tsx tests/customer-display-realtime-channel.test.ts
+          npx tsx tests/cashier-realtime-integration.test.ts
           npx tsx tests/hrt-contract.test.ts
 
       - name: Build

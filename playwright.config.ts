@@ -1,9 +1,16 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = process.env.SMOKE_BASE_URL || 'https://elifekh.com'
+const baseURL = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000'
+const target = new URL(baseURL)
+if (!['http:', 'https:'].includes(target.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) ||
+    target.username || target.password) {
+  throw new Error('Playwright integration requires an isolated loopback target')
+}
 
 export default defineConfig({
   testDir: './tests',
+  testMatch: '**/*.spec.ts',
+  testIgnore: '**/smoke/production-smoke.spec.ts',
   outputDir: 'test-results',
   timeout: 45_000,
   expect: {
