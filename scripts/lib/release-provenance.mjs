@@ -77,6 +77,41 @@ function isForbiddenPath(filePath) {
   return filePath === "prisma/schema.prisma" || filePath.startsWith("prisma/migrations/");
 }
 
+// A narrowly bound successor, consulted only by selective release. Development
+// lineage and all ordinary selective records retain the unconditional denial.
+const FNB_TASK = "ES-FNB-ORDER-PRINT-ENHANCEMENT-01";
+const FNB_RECORD = "docs/releases/ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json";
+const FNB_PRODUCT_PATHS = Object.freeze([
+  "app/api/dine-in/sessions/[id]/batches/[batchId]/renotify/route.ts",
+  "app/api/dine-in/sessions/[id]/kitchen/menu/route.ts",
+  "app/api/dine-in/sessions/[id]/kitchen/report/route.ts",
+  "app/api/me/route.ts", "app/api/store/settings/route.ts", "app/components/WorkModeProvider.tsx",
+  "app/desktop/dine-in/components/DiningMealBill.tsx", "app/desktop/dine-in/components/DiningProductPicker.tsx",
+  "app/desktop/dine-in/page.tsx", "app/management/DiningKitchenSettings.tsx", "app/management/PrintSettingsPanel.tsx",
+  "lib/dine-in/commands.ts", "lib/dine-in/i18n.ts", "lib/dine-in/menu-print-draft.ts", "lib/dine-in/ticket-bundle.ts",
+  "lib/dine-in/ticket-renderer.ts", "lib/i18n/en.ts", "lib/i18n/km.ts", "lib/i18n/zh.ts", "lib/tablet/queries.ts",
+  "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql", "prisma/schema.prisma",
+].sort());
+const FNB_SCHEMA = Object.freeze({
+  "prisma/schema.prisma": Object.freeze({ status: "M", old: "a018e6aa43f517e02467423475812bf37e315da5faa322b5aa544683cb1da14b", next: "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e" }),
+  "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql": Object.freeze({ status: "A", old: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", next: "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7" }),
+});
+
+function fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) {
+  if (record.releaseId !== FNB_TASK || JSON.stringify(record.taskIds) !== JSON.stringify([FNB_TASK])) return null;
+  const declaration = record.founderAuthorization?.fnbSchemaAuthorization;
+  if (!declaration || declaration.taskId !== FNB_TASK || declaration.status !== "APPROVED" ||
+      JSON.stringify(declaration.paths) !== JSON.stringify(FNB_SCHEMA)) return null;
+  if (!declaration.productFiles || Array.isArray(declaration.productFiles) || typeof declaration.productFiles !== "object" ||
+      JSON.stringify(Object.keys(declaration.productFiles).sort()) !== JSON.stringify(FNB_PRODUCT_PATHS) ||
+      Object.values(declaration.productFiles).some((hash) => typeof hash !== "string" || !SHA256.test(hash)) ||
+      record.includedSourceCommits.length !== 1) return null;
+  // Working-tree or caller-provided records never create authorization.
+  const trusted = git(repoRoot, ["show", `${trustedMain}:${FNB_RECORD}`], { encoding: null, allowFailure: true });
+  if (trusted.status !== 0 || !Buffer.isBuffer(recordBytes) || !trusted.stdout.equals(recordBytes)) return null;
+  return { schema: FNB_SCHEMA, productFiles: declaration.productFiles };
+}
+
 function splitNul(buffer) {
   const fields = [];
   let start = 0;
@@ -144,7 +179,7 @@ function isNonTextBlob(buffer) {
   }
 }
 
-export function fingerprintCommit(repoRoot, commit) {
+function fingerprintCommitWithPolicy(repoRoot, commit, policy = null) {
   const commitSha = resolveCommit(repoRoot, commit);
   const commitParents = parents(repoRoot, commitSha);
   if (commitParents.length !== 1) {
@@ -154,8 +189,9 @@ export function fingerprintCommit(repoRoot, commit) {
   const rawEntries = parseRawDiff(repoRoot, parent, commitSha);
   const entries = rawEntries.map((entry) => {
     const paths = [entry.filePath, entry.destinationPath];
-    if (paths.some(isForbiddenPath)) {
-      throw new ProvenanceError("SCHEMA_OR_MIGRATION", `${commitSha} touches ${paths.find(isForbiddenPath)}`);
+    const forbidden = paths.find(isForbiddenPath);
+    if (forbidden && (!policy || !Object.hasOwn(policy, forbidden))) {
+      throw new ProvenanceError("SCHEMA_OR_MIGRATION", `${commitSha} touches ${forbidden}`);
     }
     if (
       entry.statusCode === "T" ||
@@ -168,6 +204,10 @@ export function fingerprintCommit(repoRoot, commit) {
     }
     const oldBytes = blobBytes(repoRoot, entry.oldOid);
     const newBytes = blobBytes(repoRoot, entry.newOid);
+    if (forbidden && (entry.statusCode !== policy[forbidden].status ||
+        sha256(oldBytes) !== policy[forbidden].old || sha256(newBytes) !== policy[forbidden].next)) {
+      throw new ProvenanceError("SCHEMA_OR_MIGRATION", `${commitSha} touches ${forbidden}`);
+    }
     // Inspect immutable blob bytes directly. Git diff attributes can override
     // presentation-level binary classification, so they are not authoritative.
     if (isNonTextBlob(oldBytes) || isNonTextBlob(newBytes)) {
@@ -192,6 +232,10 @@ export function fingerprintCommit(repoRoot, commit) {
     entries,
     fingerprint: sha256(Buffer.from(canonical, "utf8")),
   };
+}
+
+export function fingerprintCommit(repoRoot, commit) {
+  return fingerprintCommitWithPolicy(repoRoot, commit);
 }
 
 function cherryPickSources(repoRoot, commit) {
@@ -324,14 +368,20 @@ function validateRecord(record) {
 
 export function validateSelectiveRelease(repoRoot, recordPath, productionRef, trustedRef, releaseRef = null) {
   let record;
+  let recordBytes;
   try {
-    record = JSON.parse(fs.readFileSync(recordPath, "utf8"));
+    recordBytes = fs.readFileSync(recordPath);
+    record = JSON.parse(recordBytes.toString("utf8"));
   } catch (error) {
     throw new ProvenanceError("INVALID_RECORD", `cannot read record: ${error.message}`);
   }
   validateRecord(record);
   const authoritativeProduction = resolveCommit(repoRoot, productionRef);
   const trustedMain = resolveCommit(repoRoot, trustedRef);
+  const schemaPolicy = trustedRef === "origin/main" ? fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) : null;
+  if ((record.releaseId === FNB_TASK || record.taskIds.includes(FNB_TASK)) && !schemaPolicy) {
+    throw new ProvenanceError("AUTHORIZATION_SCOPE_MISMATCH", "FNB release requires the complete trusted exact authorization");
+  }
   const releaseSha = resolveCommit(repoRoot, record.releaseSha);
   if (record.baseProductionSha !== authoritativeProduction) {
     throw new ProvenanceError("PRODUCTION_BASE_MISMATCH", `record base ${record.baseProductionSha} does not equal authoritative Production ${authoritativeProduction}`);
@@ -350,6 +400,7 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
     throw new ProvenanceError("RELEASE_DELTA_MISMATCH", "release delta count does not equal included source commit count");
   }
   const mappings = [];
+  const fnbEntries = [];
   for (let index = 1; index < record.includedSourceCommits.length; index += 1) {
     if (!isAncestor(repoRoot, record.includedSourceCommits[index - 1], record.includedSourceCommits[index])) {
       throw new ProvenanceError("SOURCE_ORDER_MISMATCH", "includedSourceCommits are not an ancestor-consistent sequence");
@@ -367,14 +418,20 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
     }
     const sourceParents = parents(repoRoot, sourceCommit);
     if (sourceParents.length !== 1) throw new ProvenanceError("MERGE_COMMIT", `${sourceCommit} is a merge commit`);
-    const sourceFingerprint = fingerprintCommit(repoRoot, sourceCommit);
-    const releaseFingerprint = fingerprintCommit(repoRoot, releaseCommit);
+    const sourceFingerprint = fingerprintCommitWithPolicy(repoRoot, sourceCommit, schemaPolicy?.schema);
+    const releaseFingerprint = fingerprintCommitWithPolicy(repoRoot, releaseCommit, schemaPolicy?.schema);
     if (sourceFingerprint.fingerprint !== releaseFingerprint.fingerprint) {
       throw new ProvenanceError("FINGERPRINT_MISMATCH", `${releaseCommit} does not match ${sourceCommit}`);
     }
     mappings.push({ releaseCommit, sourceCommit, fingerprint: sourceFingerprint.fingerprint });
+    if (schemaPolicy) fnbEntries.push(...sourceFingerprint.entries);
   }
-  const selectedPaths = new Set(mappings.flatMap((mapping) => fingerprintCommit(repoRoot, mapping.sourceCommit).entries.map((entry) => entry.path)));
+  const selectedPaths = new Set(mappings.flatMap((mapping) => fingerprintCommitWithPolicy(repoRoot, mapping.sourceCommit, schemaPolicy?.schema).entries.map((entry) => entry.path)));
+  if (schemaPolicy && (JSON.stringify([...selectedPaths].sort()) !== JSON.stringify(FNB_PRODUCT_PATHS) ||
+      fnbEntries.length !== FNB_PRODUCT_PATHS.length || fnbEntries.some((entry) => entry.status === "D" ||
+        entry.newSha256 !== schemaPolicy.productFiles[entry.path]))) {
+    throw new ProvenanceError("AUTHORIZATION_SCOPE_MISMATCH", "FNB release requires its exact authorized product paths and content");
+  }
   const overlaps = [];
   for (const filePath of selectedPaths) {
     const commits = gitText(repoRoot, ["rev-list", "--no-merges", record.sourceMainSha, "--", filePath]).trim().split(/\s+/).filter(Boolean);

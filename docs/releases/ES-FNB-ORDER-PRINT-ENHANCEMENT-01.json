@@ -1,0 +1,63 @@
+{
+  "releaseId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+  "taskIds": [
+    "ES-FNB-ORDER-PRINT-ENHANCEMENT-01"
+  ],
+  "baseProductionSha": "3ca8ea73610d1e5e00a53fc49832e8fa47447470",
+  "sourceMainSha": "b22debddc637ddd6be2da867229803861f416a4f",
+  "releaseSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+  "includedSourceCommits": [
+    "bdf772c59c6d812f20222cc4db0bf22865a6496a"
+  ],
+  "founderAuthorization": {
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "authorizationId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01-exact-selective-20261203",
+    "approvedAt": "2026-12-03",
+    "includedSourceCommits": [
+      "bdf772c59c6d812f20222cc4db0bf22865a6496a"
+    ],
+    "fnbSchemaAuthorization": {
+      "taskId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+      "status": "APPROVED",
+      "paths": {
+        "prisma/schema.prisma": {
+          "status": "M",
+          "old": "a018e6aa43f517e02467423475812bf37e315da5faa322b5aa544683cb1da14b",
+          "next": "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e"
+        },
+        "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql": {
+          "status": "A",
+          "old": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "next": "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7"
+        }
+      },
+      "productFiles": {
+        "app/api/dine-in/sessions/[id]/batches/[batchId]/renotify/route.ts": "03ba79ae5ddfb8a9ff388a6ad2207742f9828817f0736fc4930a10f690fd373e",
+        "app/api/dine-in/sessions/[id]/kitchen/menu/route.ts": "c057936f1afbd41bf3b127b4392099e37b82523b606fca137564de8e86b240c6",
+        "app/api/dine-in/sessions/[id]/kitchen/report/route.ts": "149be535b829c3337bc95a1fa1c475b672e74690cda34cd946a137bc35bb273e",
+        "app/api/me/route.ts": "30307eb1eb1cb174d91bbc4e3243c24e135b061baf3c8a4fff6d4209873c73a4",
+        "app/api/store/settings/route.ts": "bbc46601b5a8d2336393ae1c41d2e13d8635cae41c7a706f8cefc57625177e12",
+        "app/components/WorkModeProvider.tsx": "e4e30308d0a304af58d31381b4d2014445a96291bc8c957224dfe63ed6db917b",
+        "app/desktop/dine-in/components/DiningMealBill.tsx": "1cd43bceb9aca3f2f146ed8373b3461cb0f8d0654ff4f1fe943dcf1fadec9267",
+        "app/desktop/dine-in/components/DiningProductPicker.tsx": "8e315321701b2bfe980ff71e303eb681411efccbc8e2bcf2608949c8ffc5940b",
+        "app/desktop/dine-in/page.tsx": "74c50e1d22abf23685c253ea1fe728368d717847083071e1c447d88bd5b07cef",
+        "app/management/DiningKitchenSettings.tsx": "12f1150e8b5e3008fd8c88308cc871745b45578f3f7e365bd2af39ecf4ab1da8",
+        "app/management/PrintSettingsPanel.tsx": "2a76da267cbae31207cce5629c918ebbbcf35cf9c07deb93faa0a828f2b116c4",
+        "lib/dine-in/commands.ts": "3e7ba4722357fbb2e9bc17ec04ff66d313c0677dbadff83e0779a767bb7a2249",
+        "lib/dine-in/i18n.ts": "a45decaa731dce1073947aae515099f422f8b1809099faf5fa736c6bf01690fc",
+        "lib/dine-in/menu-print-draft.ts": "bf263760119e8ce0595762fee6c85988b132fb77e8ab7e140ed09dd5ca77e28d",
+        "lib/dine-in/ticket-bundle.ts": "748a67fba7e866260454d8db5771a7b7ca9c05c5f4cab0931447869e1d70f18b",
+        "lib/dine-in/ticket-renderer.ts": "406e30d715c98614c224c07a09098163a041848fff721bde1bff2dcd267df42e",
+        "lib/i18n/en.ts": "e045a8491473e648c9bb145246858885187595cb2858c90562c6280ced43b81b",
+        "lib/i18n/km.ts": "0a79af2b2c78f9254ee9597d6d72fd2e8258580314302a9701b826799f6b8098",
+        "lib/i18n/zh.ts": "99ac47d76cddf0a7c145036e26c84b0b2d598c2e41803a640609e77567a9bccd",
+        "lib/tablet/queries.ts": "bf874b5beaf08b525929783f200bbed2af1afab659c55d1a03da5e5c669df394",
+        "prisma/migrations/20261202150000_es_fnb_order_print_enhancement_01/migration.sql": "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7",
+        "prisma/schema.prisma": "ab67ea654a22661f042c3b0af6d7975f6600c590e6284e27861f7eab8314e01e"
+      }
+    }
+  },
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING"
+}
