@@ -6,7 +6,7 @@
   "baseOriginMainSha": "056efc6ee162323d92666ba69da38e7de9337c72",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/dashboard/page.tsx"
   ],
@@ -17,5 +17,8 @@
   "createdAt": "2026-12-02T21:28:20Z",
   "approvedAt": "2026-12-02T21:28:20Z",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Founder approved (2026-12-03) the minimal owner-overview change for ES-INDUSTRY-CATEGORY-OPS-01: remove the owner-facing business type card only (pure deletion of the BusinessTypeCard render, component and its styles, 89 lines). No other dashboard behaviour changes. No release or FIELD authority."
+  "reason": "Founder approved (2026-12-03) the minimal owner-overview change for ES-INDUSTRY-CATEGORY-OPS-01: remove the owner-facing business type card only (pure deletion of the BusinessTypeCard render, component and its styles, 89 lines). No other dashboard behaviour changes. No release or FIELD authority.",
+  "closedAt": "2026-12-03T03:01:37Z",
+  "featureMergeCommitSha": "bfd3917aa19ae6d3e7d71a2a7f305fc86d9a9086",
+  "closeReason": "Feature merged into main via PR #108 (merge commit bfd3917aa). The single authorized path app/dashboard/page.tsx was committed with the registered content SHA-256. No further use of this exception is permitted."
 }
