@@ -5,7 +5,7 @@
  *
  * 事务内：
  *  1. 创建 Tenant
- *  2. 创建 Store
+ *  2. 创建 Store（商户类别由运营在审批时明确选择，请求体 businessType 必填）
  *  3. 创建 User（OWNER 角色，直接写入申请人的 telegramId）
  *  4. 创建 UserStoreRole（将老板绑定到门店）
  *  5. 标记 StoreApplication 为 APPROVED，并写 createdStoreId
@@ -23,6 +23,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { checkOpsAuthContext, hasOpsRole } from '@/lib/ops-auth'
+import { isBusinessType } from '@/lib/business-type'
+import { businessTypeSetAudit } from '@/lib/ops-business-type'
 import { createTrialSubscriptionForTenant } from '@/lib/subscription'
 import { sendAndLogMessage, WELCOME_TEXT } from '@/lib/telegram'
 import { getSalesLeadTelegramAdvisoryKey } from '@/lib/sales-lead-advisory'
@@ -49,6 +51,13 @@ export async function POST(
   }
 
   const { id } = await params
+
+  // 商户类别在审批开通时必须明确选择；缺失或非法时不创建任何数据。
+  const body = await req.json().catch(() => null) as { businessType?: unknown } | null
+  const businessType = body?.businessType
+  if (!isBusinessType(businessType)) {
+    return NextResponse.json({ error: 'MISSING_BUSINESS_TYPE', message: '请选择商户类别' }, { status: 400 })
+  }
 
   const preflight = await prisma.storeApplication.findUnique({
     where: { id },
@@ -81,8 +90,11 @@ export async function POST(
       const tenant = await tx.tenant.create({ data: { name: app.storeName } })
 
       const store = await tx.store.create({
-        data: { tenantId: tenant.id, code: storeCode, name: app.storeName },
+        data: { tenantId: tenant.id, code: storeCode, name: app.storeName, businessType },
       })
+      await tx.operationLog.create({ data: businessTypeSetAudit({
+        tenantId: tenant.id, storeId: store.id, businessType, opsUserId: ops.userId, opsRole: ops.role, source: 'OPS_APPLICATION_APPROVE',
+      }) })
 
       // 直接创建已绑定 telegramId 的老板 User，无需二次绑定
       const user = await tx.user.create({
