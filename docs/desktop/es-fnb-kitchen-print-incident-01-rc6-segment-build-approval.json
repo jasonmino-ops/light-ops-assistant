@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "status": "ACTIVE",
+  "taskId": "ES-FNB-KITCHEN-PRINT-INCIDENT-01",
+  "branch": "codex/es-fnb-kitchen-print-incident-01-segment-build",
+  "version": "0.3.0-rc.6",
+  "productCommit": "90aa9f8e9039f52b3ca83e0111ea1164f0e08b5a",
+  "productTree": "e718f9aa3005697bc03e9c415fda355dd6117a7c",
+  "currentInstalledBuild": "05a12b101ae43258f6ad722fc0fb0438d27ee94e",
+  "rollbackInstallerSha256": "5bb776dc2ee7735a7075f7c6f25c977c35a44fe3e812befb09bbe21f8a93a498",
+  "mainBase": "a7c19a47fad7e607e2d90a74ed3c78af9d6d06e5",
+  "componentInputsSha256": "98cdc2323de06df00f252f0f7f58875a437f178cfb01e786ca4ca36e19150240",
+  "build": {
+    "mode": "INTERNAL TEST ONLY",
+    "platform": "win32",
+    "arch": "x64",
+    "installationScope": "current-user",
+    "elevated": false,
+    "published": false,
+    "releaseReady": false
+  },
+  "buildControlSha256": {
+    "desktop/scripts/build-single-installer.mjs": "634b66851a87079b346ac197854bb4a52c5ecbcf62b7acd019c33f92a12f5130",
+    "desktop/scripts/rc6-foundation-policy.mjs": "401945934110069dbcdb98543b5e14b33c189c2b4e8d7d4ec64c4ff29b7bf8ea",
+    "desktop/scripts/single-installer-contract.mjs": "17a2622cb03f4db1d55823ef750d0c9b148f929a812c3efddd406e3b7ffca0fa",
+    "desktop/scripts/verify-single-installer.mjs": "4f3e9cd7b73b88a27c74f72bbab20a1e5d990c398cb4143ac37d769f1b16fc0d"
+  },
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "sourceReference": "ES-FNB-KITCHEN-PRINT-INCIDENT-01，2026-12-04 更新后的精确准入后像签认",
+    "authorization": "仅授权为候选 90aa9f8e 构建、离线验包及在验收条件满足后向大东北原设备当前用户定向安装。允许登记本记录的精确后像。"
+  },
+  "delivery": {
+    "allowedMerchant": "大东北",
+    "excluded": [
+      "Diamond",
+      "V727",
+      "other merchants"
+    ]
+  },
+  "scopePolicySha256": {
+    "scripts/guards/check-change-scope.js": "2f47041bd33d968512ef52726c15756bfc6ebcaedb50a885bc5140658d5e8f9b",
+    "docs/change-gates/gate-config.json": "87fd143aed59c6dc0ca16c460818326d02112eec3affe88466b0ebeee1c9de58"
+  }
+}
