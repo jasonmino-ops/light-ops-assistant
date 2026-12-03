@@ -52,6 +52,8 @@ export async function GET(req: NextRequest) {
       checkoutMode: true,
       currencyCode: true,
       printKitchenTicket: true,
+      kitchenTicketCopies: true,
+      kitchenSingleItemEnabled: true,
     },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
@@ -65,6 +67,10 @@ export async function GET(req: NextRequest) {
     checkoutMode: store.checkoutMode,
     currencyCode: store.currencyCode,
     printKitchenTicket: store.printKitchenTicket,
+    ...(store.businessType === 'FOOD' ? {
+      kitchenTicketCopies: store.kitchenTicketCopies,
+      kitchenSingleItemEnabled: store.kitchenSingleItemEnabled,
+    } : {}),
     ...contact,
   })
 }
@@ -76,10 +82,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'FORBIDDEN', message: '只有老板可以修改店铺设置' }, { status: 403 })
   }
 
-  let body: { name?: unknown; businessType?: unknown; currencyCode?: string; printKitchenTicket?: boolean; contactPhone?: string; contactTelegram?: string; contactWhatsApp?: string }
+  let body: { expectedStoreCode?: unknown; name?: unknown; businessType?: unknown; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: unknown; kitchenSingleItemEnabled?: unknown; contactPhone?: string; contactTelegram?: string; contactWhatsApp?: string }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 }) }
 
-  const data: { name?: string; currencyCode?: string; printKitchenTicket?: boolean } = {}
+  const data: { name?: string; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: number; kitchenSingleItemEnabled?: boolean } = {}
   let requestedBusinessType: string | undefined
   const contactData: { contactPhone?: string | null; contactTelegram?: string | null; contactWhatsApp?: string | null } = {}
   if (body.name !== undefined) {
@@ -105,6 +111,14 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'INVALID_PRINT_KITCHEN_TICKET' }, { status: 400 })
     }
     data.printKitchenTicket = body.printKitchenTicket
+  }
+  if (body.kitchenTicketCopies !== undefined) {
+    if (typeof body.kitchenTicketCopies !== 'number' || !Number.isInteger(body.kitchenTicketCopies) || body.kitchenTicketCopies < 1 || body.kitchenTicketCopies > 5) return NextResponse.json({ error: 'INVALID_KITCHEN_COPIES' }, { status: 400 })
+    data.kitchenTicketCopies = body.kitchenTicketCopies
+  }
+  if (body.kitchenSingleItemEnabled !== undefined) {
+    if (typeof body.kitchenSingleItemEnabled !== 'boolean') return NextResponse.json({ error: 'INVALID_KITCHEN_ITEM_SETTING' }, { status: 400 })
+    data.kitchenSingleItemEnabled = body.kitchenSingleItemEnabled
   }
   if (body.contactPhone !== undefined) {
     const next = cleanContactValue(body.contactPhone)
@@ -132,6 +146,8 @@ export async function PATCH(req: NextRequest) {
     requestedBusinessType === undefined &&
     !data.currencyCode &&
     data.printKitchenTicket === undefined &&
+    data.kitchenTicketCopies === undefined &&
+    data.kitchenSingleItemEnabled === undefined &&
     contactData.contactPhone === undefined &&
     contactData.contactTelegram === undefined &&
     contactData.contactWhatsApp === undefined
@@ -141,9 +157,12 @@ export async function PATCH(req: NextRequest) {
 
   const store = await prisma.store.findFirst({
     where:  { id: ctx.storeId, tenantId: ctx.tenantId },
-    select: { id: true, name: true, businessType: true, currencyCode: true, printKitchenTicket: true },
+    select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
+  const kitchenChange = data.kitchenTicketCopies !== undefined || data.kitchenSingleItemEnabled !== undefined
+  if (kitchenChange && (typeof body.expectedStoreCode !== 'string' || body.expectedStoreCode !== store.code)) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
+  if (kitchenChange && store.businessType !== 'FOOD') return NextResponse.json({ error: 'FOOD_STORE_REQUIRED' }, { status: 400 })
 
   // 商户类别只由运营后台管理。必须在任何写入之前拒绝，避免部分保存。
   if (requestedBusinessType !== undefined && requestedBusinessType !== store.businessType) {
@@ -171,13 +190,26 @@ export async function PATCH(req: NextRequest) {
     throw error
   }
 
-  const updated = Object.keys(data).length > 0
-    ? await prisma.store.update({
-      where: { id: store.id },
-      data,
-      select: { id: true, name: true, businessType: true, currencyCode: true, printKitchenTicket: true },
-    })
-    : store
+  let updated = store
+  if (Object.keys(data).length > 0) {
+    if (kitchenChange) {
+      const result = await prisma.store.updateMany({
+        where: { id: store.id, tenantId: ctx.tenantId, code: store.code, businessType: 'FOOD' },
+        data,
+      })
+      if (result.count !== 1) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
+      updated = await prisma.store.findUniqueOrThrow({
+        where: { id: store.id },
+        select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
+      })
+    } else {
+      updated = await prisma.store.update({
+        where: { id: store.id },
+        data,
+        select: { id: true, name: true, businessType: true, code: true, currencyCode: true, printKitchenTicket: true, kitchenTicketCopies: true, kitchenSingleItemEnabled: true },
+      })
+    }
+  }
 
   return NextResponse.json({
     ok: true,
@@ -185,6 +217,10 @@ export async function PATCH(req: NextRequest) {
     businessType: updated.businessType,
     currencyCode: updated.currencyCode,
     printKitchenTicket: updated.printKitchenTicket,
+    ...(updated.businessType === 'FOOD' ? {
+      kitchenTicketCopies: updated.kitchenTicketCopies,
+      kitchenSingleItemEnabled: updated.kitchenSingleItemEnabled,
+    } : {}),
     ...contact,
   })
 }

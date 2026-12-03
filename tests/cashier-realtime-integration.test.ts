@@ -1,6 +1,7 @@
 import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
 import { readLocalFirstRecoveryInputs } from './support/local-first-recovery-inputs.cjs'
+import { readFnbCrossDeviceInputs } from './support/fnb-cross-device-inputs.cjs'
 import { readDirectShiftSuccessor } from '../scripts/governance/es-shift-report-direct-print-01.cjs'
 import assert from 'node:assert/strict'
 import { readShiftReportSuccessor } from '../scripts/governance/es-shift-report-follow-front-print-01.cjs'
@@ -25,7 +26,8 @@ async function main() {
   const unchangedProduct = readUnchangedProductBaseline(root)
   const recoveryInputs = readLocalFirstRecoveryInputs(root)
   const crossDevice = readCrossDevicePendingSaleSuccessor(root)
-  const currentCrossDeviceInputs = Boolean(crossDevice || recoveryInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1')
+  const fnbInputs = readFnbCrossDeviceInputs(root)
+  const currentCrossDeviceInputs = Boolean(crossDevice || recoveryInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1' || fnbInputs?.currentPaymentContractKind === 'CROSS_DEVICE_V1')
   const currentPaymentContract = currentCrossDeviceInputs || nativeInventoryM1 || unchangedProduct
   const cashier = read('app/cashier/page.tsx')
   const ticket = read('app/api/cashier-realtime/ticket/route.ts')
@@ -508,6 +510,12 @@ async function main() {
     } else {
     execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', crossDevice.taskId, '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
     }
+  } else if (fnbInputs && currentBranch === 'codex/es-fnb-order-print-enhancement-01') {
+    // The payment inputs remain exact; the real task-scoped Scope Guard must
+    // independently accept every candidate path before this branch can pass.
+    assert.deepEqual([...changed].sort(), [...fnbInputs.paths].sort(), 'complete FNB candidate path set required')
+    assertBoundary(changed, new Set(fnbInputs.paths))
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--task-id', 'ES-FNB-ORDER-PRINT-ENHANCEMENT-01', '--files', changed.join(',')], { cwd: root, stdio: 'inherit' })
   } else if (unchangedProduct) {
     // The fixed merged product is unchanged. Historical task-specific branch
     // checks remain below for changed products; current scope is still checked

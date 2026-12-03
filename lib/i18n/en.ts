@@ -221,6 +221,13 @@ const en = {
     source: 'Source',
   },
   printSettings: {
+    kitchenPolicyTitle: 'Kitchen ticket policy',
+    kitchenPolicyCopies: 'Kitchen ticket copies',
+    kitchenPolicySingle: 'Print individual dish tickets',
+    kitchenPolicySave: 'Save',
+    kitchenPolicySaved: 'Print policy saved',
+    kitchenPolicyReadFailed: 'Unable to load print policy',
+    kitchenPolicySaveFailed: 'Unable to save; try again',
     currentComputer: 'Current print computer',
     replaceButton: 'Confirm print computer replacement',
     replaceWarning: 'Check both computer IDs. Shut down the old computer or quit its print runtime, then wait for its active batch to expire before confirming. Only new orders print automatically.',

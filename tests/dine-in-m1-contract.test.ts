@@ -1,5 +1,6 @@
 import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readLocalFirstRecoveryInputs } from './support/local-first-recovery-inputs.cjs'
+import { readFnbCrossDeviceInputs } from './support/fnb-cross-device-inputs.cjs'
 import { assertCloudDeferredServiceExclusions } from './support/cross-device-pending-sale-contract.cjs'
 /**
  * ES-DINE-IN-01 M1 — rules that hold without a database: the pure kitchen-notice
@@ -268,11 +269,21 @@ test('boundary: the module reads print evidence but never produces, changes or r
     [/readOperatorRecoveryProof|eshopTray\b/, 'uses the operator reprint path'],
   ]
   for (const [file, source] of moduleSource) {
+    // The menu check is an explicitly scoped successor: it enqueues one audited
+    // ordinary V3 ticket, never a cooking batch or transaction operation.
+    if (file === 'app/api/dine-in/sessions/[id]/kitchen/menu/route.ts') {
+      assert.match(source, /await requireRecoveryGate\(req, store\)/)
+      assert.match(source, /FOR UPDATE/)
+      assert.match(source, /enqueueV3PrintIntent\(/)
+      assert.match(source, /DINING_MENU_CHECK/)
+      assert.doesNotMatch(source, /diningBatch\.(create|update)|saleRecord\.(create|update)|paymentIntent\.(create|update)/)
+      continue
+    }
     for (const [pattern, why] of forbidden) assert.doesNotMatch(source, pattern, `${file} ${why}`)
   }
   // The only reads of the print tables.
   const reads = [...moduleSource].filter(([, source]) => /eshopTrayPrintJob|v3PrintControlPlane/.test(source)).map(([file]) => file).sort()
-  assert.deepEqual(reads, ['lib/dine-in/commands.ts', 'lib/dine-in/eligibility.ts'])
+  assert.deepEqual(reads, ['app/api/dine-in/sessions/[id]/kitchen/menu/route.ts', 'lib/dine-in/commands.ts', 'lib/dine-in/eligibility.ts'])
   assert.match(moduleSource.get('lib/dine-in/commands.ts')!, /eshopTrayPrintJob\.findMany\(/)
   assert.match(moduleSource.get('lib/dine-in/eligibility.ts')!, /v3PrintControlPlane\.findUnique\(/)
 
@@ -280,7 +291,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
   const bridgeCalls = [...moduleSource].flatMap(([file, source]) => [...source.matchAll(/bridge\.submit\(/g)].map(() => file))
   assert.deepEqual(bridgeCalls, ['app/desktop/dine-in/page.tsx', 'app/desktop/dine-in/page.tsx'])
   const page = moduleSource.get('app/desktop/dine-in/page.tsx')!
-  assert.equal([...page.matchAll(/role: 'KITCHEN',/g)].length, 1)
+  assert.equal([...page.matchAll(/role: 'KITCHEN',/g)].length, 2) // One bridge submission and one menu-check queue request.
   assert.equal([...page.matchAll(/role: 'FRONT',/g)].length, 1)
   // The kitchen submit sits after the claim and nowhere inside a loop or retry.
   const submitNotice = page.slice(page.indexOf('const submitNotice = useCallback'), page.indexOf('const submitNoticeIfPending'))
@@ -290,9 +301,10 @@ test('boundary: the module reads print evidence but never produces, changes or r
   // Without a bridge nothing is claimed: the notice stays with the server for a real Desktop window.
   assert.ok(submitNotice.indexOf('if (!printBridge())') > 0 && submitNotice.indexOf('if (!printBridge())') < submitNotice.indexOf('/claim'))
   // Request keys: one per intent. The order key survives refusals and lost responses and is renewed only by editing or discarding the cart.
-  assert.deepEqual([...page.matchAll(/cartKey\.current = null/g)].length, 2)
+  assert.deepEqual([...page.matchAll(/cartKey\.current = null/g)].length, 3)
   assert.match(page, /cartKey\.current \?\?= newKey\(\)/)
-  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 6)
+  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 7)
+  assert.match(page, /onReprintSegment=\{/)
   // After an unknown payment result the dialog offers no way to start a different collection.
   const payDialog = page.slice(page.indexOf("{dialog?.kind === 'pay' && ("), page.indexOf("{dialog?.kind === 'end' && ("))
   const unknownBranch = payDialog.slice(payDialog.indexOf("dialog.phase === 'unknown' ? ("), payDialog.indexOf(') : (\n              <>\n                <div style={s.dWarn}>{t.payResend}'))
@@ -302,7 +314,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 10)
+  assert.equal(routes.length, 11)
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -312,7 +324,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -329,7 +341,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   assert.ok(orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < orderBody.indexOf('diningBatch.create('))
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
   // Everything else is recovery only.
-  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'batches/[batchId]/renotify']) {
+  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify']) {
     const source = moduleSource.get(`app/api/dine-in/sessions/[id]/${file}/route.ts`)!
     assert.doesNotMatch(source, /NewBusiness|newBusinessBlockers/, file)
   }
@@ -380,7 +392,8 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
   if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
-      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1' ||
+      readFnbCrossDeviceInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
     assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
   } else {
     assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
@@ -418,7 +431,7 @@ test('payment and kitchen: no notice gates money; after the meal ends only a voi
   // The settle digest names every input the outcome depends on.
   assert.match(settle, /requestDigest\(\{ paymentMethod, expectedAmount: money\(expectedAmount\), expectedVersion, manualPaymentConfirmed \}\)/)
   assert.match(commands, /requestDigest\(\{ lines: targets, reason: why, kitchenConfirmed \}\)/)
-  assert.match(commands, /requestDigest\(\{ refBatchId: input\.refBatchId, reason: why, duplicateRiskAccepted \}\)/)
+  assert.match(commands, /requestDigest\(\{ refBatchId: input\.refBatchId, reason: why, duplicateRiskAccepted, \.\.\.selection \}\)/)
 
   // Voiding a meal looks at payment facts before it looks at anything else about the bill.
   const end = commands.slice(commands.indexOf('async function endMeal('))
@@ -432,7 +445,9 @@ test('payment and kitchen: no notice gates money; after the meal ends only a voi
   assert.equal([...commands.matchAll(/kind: 'RENOTIFY',/g)].length, 1)
   const renotify = commands.slice(commands.indexOf('export async function renotifyBatch('), commands.indexOf('// ── Kitchen notice: claim once'))
   assert.match(renotify, /kind: 'RENOTIFY',/)
-  assert.match(renotify, /ref\.kind === 'RENOTIFY' \|\| !ref\.noticeRequired\) throw new DiningCommandError\('RENOTIFY_TARGET_INVALID'/)
+  assert.match(renotify, /ref\.kind === 'RENOTIFY' \|\| \(!ref\.noticeRequired/)
+  assert.match(renotify, /input\.allLines && ref\.kind !== 'ORDER'/)
+  assert.match(renotify, /ref\.kind === 'VOID' && input\.saleRecordId/)
   assert.match(renotify, /!diningNoticeDeliverable\(meal\.state === 'OPEN', ref\.kind === 'VOID' \? 'VOID' : 'ORDER'\)/)
   assert.equal([...commands.matchAll(/renotifyBatch\(/g)].length, 1)
   const page = moduleSource.get('app/desktop/dine-in/page.tsx')!
@@ -757,7 +772,8 @@ test('dining read queue: rejection releases the key and a queued newer revision 
 
 test('exact cross-device successor rejects excluded orders before payment effects', async () => {
   if (readCrossDevicePendingSaleSuccessor(process.cwd()) ||
-      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
+      readLocalFirstRecoveryInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1' ||
+      readFnbCrossDeviceInputs(process.cwd())?.currentPaymentContractKind === 'CROSS_DEVICE_V1') {
     await assertCloudDeferredServiceExclusions(process.cwd())
   }
 })

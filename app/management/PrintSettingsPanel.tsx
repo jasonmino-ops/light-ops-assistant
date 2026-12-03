@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
+import { DiningKitchenSettings } from './DiningKitchenSettings'
 import type { PrintSettingsReply, PrintSettingsRequest, PrintSettingsState, UsbQueueChoice } from '../../desktop/src/shared/v3PrintSettings'
 
 declare global {
@@ -325,6 +326,7 @@ export function PrintSettingsPanel({ storeCode, onLegacy, legacyBusy }: {
 
   return (
     <div data-print-settings-ui style={styles.panel}>
+      <DiningKitchenSettings storeCode={storeCode} />
       <style>{`
         [data-print-settings-ui] :is(button, input, select):focus-visible { outline: 2px solid #155dcc; outline-offset: 2px; }
         [data-print-settings-ui] button:disabled, [data-print-settings-ui] fieldset:disabled button { opacity: .55; cursor: not-allowed; }
