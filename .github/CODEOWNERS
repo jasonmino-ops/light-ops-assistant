@@ -1,0 +1,47 @@
+# Keep the owner credential outside engineering sessions. Changes here use the
+# owner from the protected base. Add only the high-risk paths requiring that role.
+/.github/ @jasonmino-ops
+/AGENTS.md @jasonmino-ops
+/CLAUDE.md @jasonmino-ops
+**/AGENTS*.md @jasonmino-ops
+/.agents/ @jasonmino-ops
+/.claude/ @jasonmino-ops
+/.codex/ @jasonmino-ops
+/docs/change-gates/ @jasonmino-ops
+/docs/freezes/ @jasonmino-ops
+/docs/governance/ @jasonmino-ops
+/docs/workflows/ @jasonmino-ops
+/docs/skills/ @jasonmino-ops
+/docs/releases/ @jasonmino-ops
+/scripts/guards/ @jasonmino-ops
+/scripts/governance/ @jasonmino-ops
+/scripts/check-release-lineage.sh @jasonmino-ops
+/scripts/check-selective-release.sh @jasonmino-ops
+/scripts/lib/release-provenance.mjs @jasonmino-ops
+/scripts/test/ @jasonmino-ops
+/tests/cashier-realtime-integration.test.ts @jasonmino-ops
+/tests/support/ @jasonmino-ops
+/desktop/ @jasonmino-ops
+/e-shop-tray/ @jasonmino-ops
+/setup-kit/ @jasonmino-ops
+/cloudflare/ @jasonmino-ops
+/prisma/ @jasonmino-ops
+**/package.json @jasonmino-ops
+**/package-lock.json @jasonmino-ops
+**/pnpm-lock.yaml @jasonmino-ops
+**/yarn.lock @jasonmino-ops
+**/.npmrc @jasonmino-ops
+**/tsconfig*.json @jasonmino-ops
+**/next.config.* @jasonmino-ops
+**/vercel.json @jasonmino-ops
+**/.env* @jasonmino-ops
+**/.gitattributes @jasonmino-ops
+**/.gitmodules @jasonmino-ops
+
+# Restore the legacy Cashier keyword review boundary for files and subtrees.
+# Formal frozen capabilities continue to require their exact approvals.
+**/*print* @jasonmino-ops
+**/*print*/** @jasonmino-ops
+**/*migration* @jasonmino-ops
+**/*migration*/** @jasonmino-ops
+/app/management/PrintSettingsPanel.tsx @jasonmino-ops

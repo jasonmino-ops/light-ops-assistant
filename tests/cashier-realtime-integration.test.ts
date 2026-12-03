@@ -848,6 +848,32 @@ async function main() {
         assert.equal(sha256(committed), digest, `Diamond committed content changed: ${path}`)
       }
     }
+  } else if (currentBranch === 'codex/es-engineering-skill-optimization-01-bootstrap' && changed.length > 0) {
+    // The exact bootstrap installs the replacement controls while the legacy boundary remains active.
+    // This test's own bytes are bound by the separately approved bootstrap tree.
+    const bootstrapFiles = [
+      ['.github/CODEOWNERS', '100644', 'cf117775de74b006c8bf2a868e74354798042b51cdd7d4dcc210766d24ee7db2'],
+      ['.github/workflows/scope-guard.yml', '100644', 'bf98d3dd888be6bd797c46b3d64b185e8901be7b1b868a498f70452a075cc639'],
+      ['scripts/guards/check-change-scope.js', '100644', '2f47041bd33d968512ef52726c15756bfc6ebcaedb50a885bc5140658d5e8f9b'],
+      ['scripts/guards/check-pr-scope.js', '100644', '54d87f23e3bf4e896b1ff2deb08c24c144a8de0de2aec524412fb70b89afe462'],
+    ] as const
+    const exactPaths = [...bootstrapFiles.map(([file]) => file), 'tests/cashier-realtime-integration.test.ts'].sort()
+    const bootstrapBase = 'a7c19a47fad7e607e2d90a74ed3c78af9d6d06e5'
+    const [head, trustedMain] = gitPaths('rev-parse', 'HEAD', 'origin/main')
+    assert.equal(trustedMain, bootstrapBase, 'bootstrap requires the pinned trusted base')
+    assert.deepEqual(gitPaths('rev-list', '--parents', '-n', '1', head)[0].split(' '), [head, bootstrapBase],
+      'bootstrap must be a single commit on the pinned base')
+    assert.deepEqual(gitPaths('status', '--porcelain', '--untracked-files=all'), [], 'bootstrap checkout must be clean')
+    assert.deepEqual([...changed].sort(), exactPaths, 'complete bootstrap path set must match')
+    assertBoundary(changed, new Set(exactPaths))
+    for (const [file, mode, digest] of bootstrapFiles) {
+      const [object] = gitPaths('ls-tree', head, '--', file)
+      assert.ok(object?.startsWith(mode + ' blob '), `bootstrap file mode changed: ${file}`)
+      const bytes = execFileSync('git', ['show', `HEAD:${file}`], { cwd: root })
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, `bootstrap file bytes changed: ${file}`)
+    }
+    execFileSync(process.execPath, ['scripts/guards/check-change-scope.js', '--files', exactPaths.join(',')],
+      { cwd: root, stdio: 'inherit' })
   } else if (currentBranch === 'codex/cashier-sales-tx-timeout-01' && diamondChanged.length > 0) {
     // This successor only admits the exact checkout package under the trusted active grant.
     const taskId = 'TASK-CASHIER-SALES-TX-TIMEOUT-01'

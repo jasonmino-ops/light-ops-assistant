@@ -456,10 +456,12 @@ function gitIsAncestor(repoRoot, ancestor, descendant) {
   return result.status === 0;
 }
 
-function validateExceptionGitProvenance(exception, currentBranch, repoRoot = process.cwd()) {
+function validateExceptionGitProvenance(
+  exception, currentBranch, repoRoot = process.cwd(), trustedMain = "origin/main", candidate = "HEAD"
+) {
   const authorizations = exceptionAuthorizations(exception);
   for (const authorization of authorizations) {
-    if (!gitIsAncestor(repoRoot, authorization.baseOriginMainSha, "origin/main")) {
+    if (!gitIsAncestor(repoRoot, authorization.baseOriginMainSha, trustedMain)) {
       throw new GuardInputError(
         `authorization ${authorization.authorizationId} base is not an ancestor of trusted origin/main`
       );
@@ -472,7 +474,7 @@ function validateExceptionGitProvenance(exception, currentBranch, repoRoot = pro
   }
 
   if (authorization.lineageMode === "PRE_COMMIT_CONTENT_SHA256") {
-    if (!gitIsAncestor(repoRoot, authorization.baseOriginMainSha, "HEAD")) {
+    if (!gitIsAncestor(repoRoot, authorization.baseOriginMainSha, candidate)) {
       throw new GuardInputError("pre-commit authorization base is not an ancestor of current HEAD");
     }
     return;
@@ -486,7 +488,7 @@ function validateExceptionGitProvenance(exception, currentBranch, repoRoot = pro
     if (index > 0 && !gitIsAncestor(repoRoot, authorization.authorizedCommits[index - 1], commit)) {
       throw new GuardInputError("exception.authorizedCommits are not in ancestor order");
     }
-    if (!gitIsAncestor(repoRoot, commit, "HEAD")) {
+    if (!gitIsAncestor(repoRoot, commit, candidate)) {
       throw new GuardInputError(`authorized commit ${commit} is not an ancestor of current HEAD`);
     }
   }
@@ -759,4 +761,5 @@ module.exports = {
   matchGlob,
   normalizeFilePath,
   validateException,
+  validateExceptionGitProvenance,
 };
