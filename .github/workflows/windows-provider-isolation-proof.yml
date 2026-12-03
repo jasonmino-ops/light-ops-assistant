@@ -1,0 +1,50 @@
+name: Windows Provider isolation proof
+
+on:
+  push:
+    branches: [codex/eshop-windows-provider-isolation-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  main-environment-from-validation-ref:
+    name: Reject validation ref from main-only environment
+    runs-on: windows-latest
+    timeout-minutes: 3
+    environment:
+      name: windows-provider-build-main
+      deployment: false
+    steps:
+      - name: Report an unexpected runner start
+        shell: pwsh
+        run: throw "The validation branch must be denied before a runner starts."
+
+  provider-package:
+    name: Check out and package the pinned Provider
+    runs-on: windows-latest
+    timeout-minutes: 12
+    environment:
+      name: windows-provider-build-reviewed
+      deployment: false
+    steps:
+      - name: Checkout Windows Provider artifact source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: jasonmino-ops/eshop-windows-provider
+          ref: 7785be145d5259991038d17839d322e2694e338c
+          ssh-key: ${{ secrets.WINDOWS_PROVIDER_READONLY_SSH_KEY }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Provider source and package build
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne "7785be145d5259991038d17839d322e2694e338c") { throw "Provider pin mismatch." }
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path artifacts/eshop-windows-provider/dist/index.js)) { throw "Provider entry is missing." }
