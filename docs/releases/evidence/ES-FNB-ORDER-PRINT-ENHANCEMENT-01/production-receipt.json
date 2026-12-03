@@ -1,0 +1,124 @@
+{
+  "task": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+  "status": "RELEASED TO PRODUCTION / FIELD PENDING / OPEN",
+  "scope": {
+    "runtimePaths": 22,
+    "V727Included": false,
+    "desktopRuntimeChanged": false
+  },
+  "app": {
+    "run": 47031586814,
+    "artifact": 15683924412,
+    "candidate": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+    "statusId": 60516161698,
+    "expires": "2026-12-03T04:46:41.000Z",
+    "main": "f855e0023f596b9562b8ec5857735ed8e19820c4",
+    "core": "9485bf3465267efb9d00ac44e1fe1ad70b330a4fdba3face026be33265d92837"
+  },
+  "recoveryPoint": {
+    "encryptedArchive": "production-backup-20261202T191506Z.sparseimage",
+    "backupSubdirectory": "fresh-20261203T035709Z",
+    "createdUtc": "2026-12-03T03:57:09.533009+00:00",
+    "restoredUtc": "2026-12-03T03:58:35.640562+00:00",
+    "bytes": 14124766,
+    "sha256": "93ac68863c3c1145d0fe311748891a40dc7059d9862e6b8b565ab749546f8ae6",
+    "tlsMode": "verify-full",
+    "verifiedRestore": true,
+    "restoreNetwork": "none",
+    "criticalTablesQueried": 3,
+    "coverage": "Logical database. Original owners/ACL and Storage objects excluded."
+  },
+  "migration": {
+    "name": "20261202150000_es_fnb_order_print_enhancement_01",
+    "transaction": "single",
+    "prismaChecksum": "45ee779129aca7bf3a641609837bd69c03c9522ace1c7b35bc7e352ea98acda7",
+    "columnsFound": 8,
+    "columnsMatched": 8,
+    "checksFound": 2,
+    "checksMatched": 2,
+    "migrationFound": 1,
+    "migrationMatched": 1,
+    "unfinished": 0,
+    "retailLedgerMatch": 1
+  },
+  "production": {
+    "releaseRecordCommit": "5fecf4a434f6ce6958e2ef47902889d568e6852f",
+    "releaseReconciliation": "d5c1b8587b3bc84cffcc08b73ce495c391cd7af5",
+    "scopeExceptionClosed": true,
+    "deploymentId": "dpl_2oLfmFbmvDtqeu2KB56azjnmpgjw",
+    "productionSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+    "lineage": "STRICT PASS",
+    "field": "PENDING",
+    "milestone": "OPEN"
+  },
+  "readOnlyChecks": {
+    "checkedUtc": "2026-12-03T04:07:29.070618+00:00",
+    "deployment": {
+      "id": "dpl_2oLfmFbmvDtqeu2KB56azjnmpgjw",
+      "state": "READY",
+      "target": "production",
+      "sha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+      "branch": "release",
+      "ready": 1796270720753
+    },
+    "health": {
+      "auth_secret": "PASS",
+      "bot_token": "PASS",
+      "tenant_id": "INFO",
+      "bot_username": "PASS",
+      "ops_bot_token": "PASS",
+      "store_open_code": "INFO",
+      "auth_ctx": "WARN",
+      "db": "PASS",
+      "bound_users": "PASS",
+      "products": "PASS"
+    },
+    "menuHttp": 400,
+    "settingsAuthHttp": 401,
+    "foodGuard": {
+      "restaurantSettings": {
+        "isFood": true,
+        "mode": "V3_ACTIVE",
+        "print": true,
+        "copies": 1,
+        "single": false
+      },
+      "anonymousRejected": true
+    },
+    "diamond": {
+      "retail": true,
+      "kitchen": false,
+      "copies": 1,
+      "single": false,
+      "salesAfterReady": 0,
+      "paidMethodsAfterReady": []
+    }
+  },
+  "obsidianCloseoutSync": false,
+  "freeze": false,
+  "preReleaseRestaurantWindow": {
+    "checkedAt": "2026-12-03T11:03:06.77291",
+    "industry": "FOOD",
+    "openTables": 0,
+    "pendingTablet": 0,
+    "recentCustomerWork": 0,
+    "lastDiningOrder": "2026-12-02T23:16:47.527",
+    "eventsLastHour": 0,
+    "historyDates": 4,
+    "historyDatesWithinComparableWindow": 0
+  },
+  "diamondPostDeploymentNaturalSales": {
+    "retail": true,
+    "kitchen": false,
+    "salesAfterReady": 1,
+    "paidMethodsAfterReady": [
+      "CASH"
+    ],
+    "observedUtc": "2026-12-03T04:11:25.977563+00:00",
+    "artificialTransactionsCreated": false
+  },
+  "parallelReleasePreparation": {
+    "v727Excluded": true,
+    "overlapHoldReleased": "https://github.com/jasonmino-ops/light-ops-assistant/pull/110#issuecomment-7367306463"
+  }
+}

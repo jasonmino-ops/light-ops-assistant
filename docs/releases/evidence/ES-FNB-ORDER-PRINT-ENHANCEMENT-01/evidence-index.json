@@ -1,0 +1,96 @@
+{
+  "taskId": "ES-FNB-ORDER-PRINT-ENHANCEMENT-01",
+  "field": {
+    "decision": "FIELD VERIFIED",
+    "confirmedBy": "Founder",
+    "localDate": "2026-12-03",
+    "timezone": "Asia/Phnom_Penh",
+    "merchant": "大东北",
+    "environment": "Production 真机现场",
+    "source": "本任务会话的 Founder 确认",
+    "productionSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+    "deploymentId": "dpl_2oLfmFbmvDtqeu2KB56azjnmpgjw"
+  },
+  "archivedProductionReceipt": {
+    "file": "production-receipt.json",
+    "sha256": "67e0883261ffb99140c12a51556cb8c6b40fef1cf45c073d0996f943c8c48bcf",
+    "historicalState": "FIELD PENDING / OPEN"
+  },
+  "releaseVerification": {
+    "scopeGuard": "PASS",
+    "scopeException": "CLOSED",
+    "releaseLineage": "STRICT PASS",
+    "releaseApp": "https://github.com/jasonmino-ops/light-ops-assistant/actions/runs/47031586814",
+    "retainedCoreArtifact": 15683924412,
+    "core": {
+      "executed": 114,
+      "passed": 114
+    },
+    "exactBuild": "PASS"
+  },
+  "historicalIntegration": {
+    "sourceCandidate": "fc7ee844b7acc7046629a38148785360bc24ae3e",
+    "result": "BLOCKED",
+    "counts": {
+      "expected": 32,
+      "collected": 32,
+      "executed": 32,
+      "passed": 17,
+      "failed": 15,
+      "knownFailures": 0,
+      "newFailures": 12,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 3
+    },
+    "retainedSource": "integration-fc7-run/summary.json"
+  },
+  "localSourceArchive": "ES-FNB-MILESTONE",
+  "sourceArchiveSha256": {
+    "2026-12-03-production-release-receipt.json": "67e0883261ffb99140c12a51556cb8c6b40fef1cf45c073d0996f943c8c48bcf",
+    "GATE1-EXECUTION-RECEIPT.md": "a0c822e40f80e2fb1ae5c120dfacd602c4f8256c239de1dd7ac43d1b65bc50ce",
+    "activation-exact/exact-afterimages.tar.gz": "e5af8fcd404c1c441683efc4657d00ac158968b4782cb13bd89a82307cc72a2e",
+    "activation-exact/FOUNDER-APPROVAL.md": "df025a759658c735b90ac560f59282e87397d5732e0e9e93764c63b82e8c0942",
+    "activation-exact/evidence/CLAUDE-SEALED-APP-REVIEW.md": "09fbaa74a405ffcba1a135be7e2021aa59a1ad9d11371b89a706f0710f9fbaf2",
+    "main-drift-addendum/addendum-afterimages.tar.gz": "f12be5ffcd9c2567d0c8b3332d2d157f110e491fb88f5176ba26b0a864757c08",
+    "main-drift-addendum/FOUNDER-ADDENDUM.md": "a2c5cf14b27584f51ae832441f71d898d4a3df5851b98526927c69ac10453f94",
+    "main-drift-addendum/evidence/CLAUDE-ADDENDUM-REVIEW.md": "093619eeb4b2c82bd33a529d37c4517bd4b7bb13f2b6daf08b466f87e7ed6750",
+    "main-drift-addendum/evidence/CLAUDE-WORKFLOW-REVIEW.md": "c7ef2e07853c4770794f7470295b38ecec3d74d21d5a2b48afa76e3eae2b26b2",
+    "integration-fc7-run/summary.json": "9ec1f57d1a50ce42252a41bb6fc1f8201f249f8ed94252e2968596d0aba023e0",
+    "integration-fc7-run/manifest.json": "d8aa36aedefd649010b484096146dcdaa7d0f33993bb005418cb663acf16dcb3",
+    "integration-fc7-run/checksums.json": "a396f1a6a9e98a79bef900b6fc3aa1bf4698a61c8fb51acac655be25f9d22905",
+    "integration-fc7-run/root-integration-suite.log": "8a4a44f490ea2054074384dece04eba2a172c5b2a4f82c0603257f8e711a631b",
+    "INTEGRATION-FC7-DISPOSITION-DRAFT.md": "85589ed1447184b782ac965aa4682611d3164b44cc6669433ef101e2283b991e",
+    "INTEGRATION-FC7-FINAL-SUPPLEMENT.md": "b6fdb92c1780bde63e0c8c5078aaaeea0435e7004e1e57823811f35e8ae522e0",
+    "INTEGRATION-ENV-CONFLICT-FACTS.md": "3f9e7b22bc30c39c797758a4b95c6b580c0efc7510fb508f1368e46f29abe6aa",
+    "CLAUDE-FC7-FINAL-REVIEW-V2.md": "e7bcbd984ff51f8af5f18105db4c1bf8100aaacd40f8d02f1124871558e09d46",
+    "claude-final-full-evidence-review.log": "f8cca645b7c2bf060547cec8b682e327bcb7ee65e0b4137efc789d3209b01f45"
+  },
+  "obsidianSync": {
+    "vault": "E-life knowledge Base",
+    "contentMatch": true,
+    "records": {
+      "development": {
+        "vaultRelativePath": "05-开发记录/开发日志/2026-12-03 ES-FNB-ORDER-PRINT-ENHANCEMENT-01 开发与发布记录.md",
+        "sha256": "ca2b9dfcd9a0c1b37afb219142f354968356844b7407d8b884a86725f1bf9995"
+      },
+      "field": {
+        "vaultRelativePath": "05-开发记录/验收记录/2026-12-03 ES-FNB-ORDER-PRINT-ENHANCEMENT-01 FIELD 验收与闭环.md",
+        "sha256": "2f4d953221a5271d92582ffd9619962089dbdbcf6b754826973103ce1a3d594a"
+      },
+      "freeze": {
+        "vaultRelativePath": "03-冻结文档/01-正式冻结/2026-12-03 ES-FNB-ORDER-PRINT-ENHANCEMENT-01 Release Baseline 与最终冻结.md",
+        "sha256": "28e888c86138c3db0b75cb4f2b1fde1abc8125ec8cf648af9dc8d220a6083f39"
+      }
+    }
+  },
+  "finalDisposition": {
+    "field": "FIELD VERIFIED",
+    "releaseBaseline": "RECORDED",
+    "freeze": "FINAL FROZEN",
+    "milestone": "CLOSED",
+    "effectiveOn": "Closure record entered trusted origin/main"
+  }
+}
