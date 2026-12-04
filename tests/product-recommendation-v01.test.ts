@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { NextRequest } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
+import { menuProductName } from '../lib/electronic-menu'
 import { shouldShowRecommendationBadge } from '../lib/product-recommendation'
 import { GET as getProducts, POST as createProduct } from '../app/api/products/route'
 import { PATCH as updateProduct } from '../app/api/products/[id]/route'
@@ -104,6 +105,7 @@ let product: ProductRecord = {
 }
 let storeBusinessType = 'GENERAL'
 let raceBarcodeVisible: string | null = null
+let createdNames: unknown[] | undefined
 
 async function main() {
   // Case 1: being first in a category is irrelevant when the explicit flag is false.
@@ -150,6 +152,7 @@ async function main() {
         code: 'P2002', clientVersion: 'test', meta: { modelName: 'Product' },
       })
     }
+    createdNames = [data.name, data.nameZh]
     return {
       ...product,
       id: 'created-recommendation-test',
@@ -193,6 +196,29 @@ async function main() {
   }]
 
   try {
+    product = { ...product, nameZh: '旧名称', nameEn: 'English translation', nameKm: 'ឈ្មោះខ្មែរ' }
+    const productPath = `/api/products/${product.id}`
+    const target = { params: Promise.resolve({ id: product.id }) }
+    const invalidName = await updateProduct(ownerRequest(productPath, 'PATCH', { name: '  ' }), target)
+    assert.equal(invalidName.status, 400)
+    assert.deepEqual([product.name, product.nameZh], ['Alpha product', '旧名称'])
+
+    const partial = await updateProduct(ownerRequest(productPath, 'PATCH', { spec: 'Updated spec' }), target)
+    assert.equal(partial.status, 200)
+    assert.deepEqual([product.name, product.nameZh], ['Alpha product', '旧名称'])
+
+    // The mobile form submits the visible name even when another field was edited.
+    const saved = await updateProduct(ownerRequest(productPath, 'PATCH', { name: product.name }), target)
+    assert.equal(saved.status, 200)
+    assert.equal(product.nameZh, 'Alpha product')
+
+    const renamed = await updateProduct(ownerRequest(productPath, 'PATCH', { name: '  最新名称  ' }), target)
+    assert.equal(renamed.status, 200)
+    assert.equal((await renamed.json()).name, '最新名称')
+    assert.deepEqual([product.id, product.barcode, product.sellPrice.toNumber()], ['product-recommendation-test', 'REC-001', 10])
+    const nameLookup = await getProducts(ownerRequest(`/api/products?barcode=${product.barcode}`))
+    assert.equal((await nameLookup.json()).name, '最新名称')
+
     // Case 5: OWNER false -> true persists and is returned by the authenticated product API.
     const enableResponse = await updateProduct(
       ownerRequest(`/api/products/${product.id}`, 'PATCH', { isRecommended: true }),
@@ -200,6 +226,7 @@ async function main() {
     )
     assert.equal(enableResponse.status, 200)
     assert.equal((await enableResponse.json()).isRecommended, true)
+    assert.deepEqual([product.name, product.nameZh], ['最新名称', '最新名称'])
     const rereadResponse = await getProducts(ownerRequest(`/api/products?barcode=${product.barcode}`))
     const rereadBody = await rereadResponse.json()
     assert.equal(rereadBody.isRecommended, true)
@@ -218,16 +245,23 @@ async function main() {
     const menuBody = await menuResponse.json()
     assert.equal(menuBody.products[0].isRecommended, false)
     assert.equal(shouldShowRecommendationBadge(menuBody.products[0]), false)
+    const menuProduct = menuBody.products[0]
+    assert.equal(menuProduct.name, '最新名称')
+    assert.deepEqual((['zh', 'en', 'km'] as const).map(lang => menuProductName(menuProduct, lang)),
+      ['最新名称', 'English translation', 'ឈ្មោះខ្មែរ'])
 
     // Compatibility check: create accepts an explicit recommendation value.
     const createResponse = await createProduct(ownerRequest('/api/products', 'POST', {
       barcode: 'REC-NEW',
-      name: 'Created recommended product',
+      name: '  Created recommended product  ',
       sellPrice: 12,
       isRecommended: true,
     }))
     assert.equal(createResponse.status, 201)
-    assert.equal((await createResponse.json()).isRecommended, true)
+    const createdBody = await createResponse.json()
+    assert.equal(createdBody.isRecommended, true)
+    assert.equal(createdBody.name, 'Created recommended product')
+    assert.deepEqual(createdNames, ['Created recommended product', 'Created recommended product'])
 
     // Kitchen routing is an independent OWNER-controlled product attribute.
     const disableKitchenResponse = await updateProduct(

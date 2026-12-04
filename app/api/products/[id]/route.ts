@@ -146,7 +146,8 @@ export async function PATCH(
   if (barcode !== undefined && !String(barcode).trim()) {
     return NextResponse.json({ error: 'INVALID_BARCODE', message: '条码不能为空' }, { status: 400 })
   }
-  if (name !== undefined && !String(name).trim()) {
+  const cleanName = name === undefined ? undefined : String(name).trim()
+  if (name !== undefined && !cleanName) {
     return NextResponse.json({ error: 'INVALID_NAME', message: '商品名不能为空' }, { status: 400 })
   }
   if (sellPrice !== undefined && (isNaN(Number(sellPrice)) || Number(sellPrice) <= 0)) {
@@ -222,7 +223,7 @@ export async function PATCH(
 
   const data = {
     ...(cleanBarcode !== undefined ? { barcode: cleanBarcode } : {}),
-    ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(cleanName === undefined ? {} : { name: cleanName, nameZh: cleanName }),
     ...(spec !== undefined ? { spec: spec ? String(spec).trim() || null : null } : {}),
     ...(sellPrice !== undefined ? { sellPrice: String(sellPrice) } : {}),
     ...(discountPrice !== undefined ? { discountPrice: discountPrice == null ? null : String(discountPrice) } : {}),
