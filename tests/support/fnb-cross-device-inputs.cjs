@@ -6,6 +6,7 @@ const { execFileSync } = require('node:child_process')
 const { lstatSync, readFileSync } = require('node:fs')
 const { dirname, resolve } = require('node:path')
 const { readPrintProtectedSourceBaseline } = require('./print-protected-source-baseline.cjs')
+const { readLf01aPrintFrozenSuccessor } = require('./lf01a-print-frozen-successor.cjs')
 const BASE = 'e4e60ca82ddce4eeb0a3a50c036c8febdd3c8fa7'
 const INPUTS = Object.freeze([
   'app/api/orders/[orderNo]/checkout/route.ts',
@@ -56,7 +57,8 @@ const FNB_PATHS = Object.freeze([
 function readFnbCrossDeviceInputs(root) {
   try {
     root = resolve(root)
-    if (!readPrintProtectedSourceBaseline(root)) return null
+    const frozenPrintSources = readLf01aPrintFrozenSuccessor(root) ?? readPrintProtectedSourceBaseline(root)
+    if (!frozenPrintSources || frozenPrintSources.blocked) return null
     const git = (...args) => execFileSync('git', ['--no-replace-objects', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', ...args], {
       cwd: root, stdio: ['ignore','pipe','pipe'], timeout: 10000, maxBuffer: 64 * 1024 * 1024,
       env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
