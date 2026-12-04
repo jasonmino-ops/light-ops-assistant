@@ -19,6 +19,7 @@ export type CashierCachedProductInput = {
   categoryId: string | null
   categoryName?: string | null
   imageUrl: string | null
+  imageUrls?: string[]
   status?: string
   updatedAt?: string | null
   mainUnitName?: string | null
@@ -44,6 +45,7 @@ export type CashierCachedProduct = {
   categoryId: string | null
   status: string
   imageUrl: string | null
+  imageUrls?: string[]
   updatedAt: string | null
   cachedAt: string
   cacheVersion: string
@@ -59,6 +61,13 @@ type CatalogCategory = { id: string; name: string; parentId: string | null }
 
 export type CashierCatalogProof = { totalCount: number; digest: string; verifiedAt: number }
 
+export type CashierCatalogContext = {
+  storeName: string
+  currencyCode: string
+  printKitchenTicket: boolean
+  multiUnitEligible: boolean
+}
+
 export type CashierProductCacheMeta = {
   storeCode: string
   storeId: string
@@ -66,6 +75,8 @@ export type CashierProductCacheMeta = {
   lastProductCacheAt: string
   productCount: number
   catalogProof?: CashierCatalogProof
+  catalogVersion?: string
+  catalogContext?: CashierCatalogContext
   categories?: CatalogCategory[]
   appVersion: string
   cacheVersion: string
@@ -213,6 +224,8 @@ export async function cacheCashierProducts(input: {
   products: CashierCachedProductInput[]
   categories: CatalogCategory[]
   proof: CashierCatalogProof
+  version?: string
+  context?: CashierCatalogContext
   signal?: AbortSignal
   appVersion?: string
 }): Promise<CashierProductCacheMeta> {
@@ -237,6 +250,7 @@ export async function cacheCashierProducts(input: {
       categoryId: product.categoryId,
       status: product.status ?? 'ACTIVE',
       imageUrl: product.imageUrl,
+      imageUrls: product.imageUrls,
       updatedAt: product.updatedAt ?? null,
       cachedAt: now,
       cacheVersion: CASHIER_CACHE_VERSION,
@@ -255,6 +269,8 @@ export async function cacheCashierProducts(input: {
     lastProductCacheAt: now,
     productCount: rows.length,
     catalogProof: input.proof,
+    catalogVersion: input.version,
+    catalogContext: input.context,
     categories: input.categories,
     appVersion: input.appVersion ?? 'web',
     cacheVersion: CASHIER_CACHE_VERSION,
@@ -272,7 +288,8 @@ export async function cacheCashierProducts(input: {
     existing.onsuccess = () => {
       const previous = existing.result as CashierProductCacheMeta | undefined
       if (previous?.tenantId === input.tenantId && previous.storeId === input.storeId &&
-          previous.catalogProof && previous.catalogProof.verifiedAt >= input.proof.verifiedAt) {
+          previous.catalogProof && (previous.catalogProof.verifiedAt >= input.proof.verifiedAt ||
+            (input.version && previous.catalogVersion === input.version))) {
         saved = previous
         return
       }

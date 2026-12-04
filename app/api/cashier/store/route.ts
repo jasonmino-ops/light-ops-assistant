@@ -45,6 +45,52 @@ function isMissingCashierProductColumn(e: unknown): boolean {
   return text.includes('imageUrls') || text.includes('imageStorageKeys') || text.includes('sku') || text.includes('column') || text.includes('does not exist')
 }
 
+// Cache only the narrow read, per tenant and process. A verified download
+// always uses a fresh read on completion. Bound memory even under cold traffic.
+const REVISION_WINDOW_MS = 10_000
+type TenantRevision = { products: string; categories: string; categoryDigest: string }
+const tenantRevisions = new Map<string, { expiresAt: number; value: Promise<TenantRevision> }>()
+
+async function readTenantRevision(tenantId: string) {
+  // Use row identities as well as updatedAt. Membership changes and updates
+  // within one timestamp tick must also invalidate even when count is unchanged.
+  const [row] = await prisma.$queryRaw<TenantRevision[]>`
+    SELECT
+      (SELECT md5(coalesce(string_agg(json_build_array(p.id, p."updatedAt", p.xmin::text)::text,
+        chr(10) ORDER BY p.id COLLATE "C"), ''))
+       FROM "Product" p WHERE p."tenantId" = ${tenantId} AND p.status = 'ACTIVE') AS products,
+      revisions.*
+    FROM (
+      SELECT md5(coalesce(string_agg(json_build_array(c.id, c."updatedAt", c.xmin::text)::text,
+        chr(10) ORDER BY c.id COLLATE "C"), '')) AS categories,
+        encode(sha256(convert_to(coalesce(string_agg(concat('[', to_json(c.id)::text, ',',
+          to_json(c.name)::text, ',', coalesce(to_json(c."parentId")::text, 'null'), ']'),
+          chr(10) ORDER BY c.id COLLATE "C"), ''), 'UTF8')), 'hex') AS "categoryDigest"
+      FROM "ProductCategory" c WHERE c."tenantId" = ${tenantId}
+    ) revisions
+  `
+  return row
+}
+
+function tenantRevision(tenantId: string, fresh: boolean) {
+  const current = tenantRevisions.get(tenantId)
+  if (!fresh && current && current.expiresAt > Date.now()) return current.value
+  const entry = {
+    expiresAt: Date.now() + REVISION_WINDOW_MS,
+    value: readTenantRevision(tenantId).catch(error => {
+      if (tenantRevisions.get(tenantId) === entry) tenantRevisions.delete(tenantId)
+      throw error
+    }),
+  }
+  tenantRevisions.delete(tenantId)
+  if (tenantRevisions.size >= 128) {
+    const oldest = tenantRevisions.keys().next().value
+    if (oldest !== undefined) tenantRevisions.delete(oldest)
+  }
+  tenantRevisions.set(tenantId, entry)
+  return entry.value
+}
+
 export async function GET(req: NextRequest) {
   const storeCode = req.nextUrl.searchParams.get('storeCode')?.trim()
   if (!storeCode) {
@@ -61,7 +107,18 @@ export async function GET(req: NextRequest) {
 
   const productWhere = { tenantId: store.tenantId, status: 'ACTIVE' as const }
   const multiUnit = isMultiUnitBusinessType(store.businessType)
-  const paged = req.nextUrl.searchParams.get('catalog') === '1'
+  const catalogMode = req.nextUrl.searchParams.get('catalog')
+  if (catalogMode === 'revision') {
+    const { products, categories, categoryDigest } = await tenantRevision(store.tenantId, req.nextUrl.searchParams.get('verify') === '1')
+    const version = createHash('sha256').update(JSON.stringify([
+      store.id, store.tenantId, storeCode, store.name, store.currencyCode, store.printKitchenTicket, multiUnit,
+      products, categories, categoryDigest,
+    ])).digest('hex')
+    return NextResponse.json({ storeCode, storeId: store.id, tenantId: store.tenantId, version, categoryDigest }, {
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
+  const paged = catalogMode === '1'
   const after = paged ? req.nextUrl.searchParams.get('after') : null
   const lookup = paged ? req.nextUrl.searchParams.get('lookup')?.trim() : null
   const pageSize = 200
