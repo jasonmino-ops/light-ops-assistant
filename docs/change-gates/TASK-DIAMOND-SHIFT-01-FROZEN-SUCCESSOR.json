@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "taskId": "TASK-DIAMOND-SHIFT-01",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "channel": "Founder user message in current Diamond incident conversation",
+    "verbatim": "批准本次 app/cashier/page.tsx 精确候选的 Scope 例外及打印冻结后继登记，前提是打印行为及冻结的业务能力保持不变。\n\n授权完成必要的治理登记及候选提交。",
+    "capturedAtUtc": "2026-12-04T12:49:06Z",
+    "timestampBasis": "Executor clock capture during verification, not source message timestamp"
+  },
+  "baseOriginMainSha": "1e1bceaefaed3054fc2f85b5920684adc82582aa",
+  "productBaseTreeSha": "d50eb23b6391a92358d4756babc6e09343c6357f",
+  "productionShaObserved": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+  "productPatchSha256": "915068d1137c8b56a5dfecdbddd4e2ee0ce1968badc58d88f40afa98443b1514",
+  "scopeRegistration": "docs/change-gates/exceptions/TASK-DIAMOND-SHIFT-01.json",
+  "scopeSha256": "e2b94adf78fcc94827cd5b9bb2c31ec18cb47a06078c468303a8d9746bed9505",
+  "predecessorRecord": "docs/change-gates/ES-PRODUCT-DATA-SYNC-01-LF-01-A-FROZEN-SUCCESSOR.json",
+  "predecessorRecordSha256": "b19c155da274f5e990bebdaf41631182e2d1ef9699b9aef3d9a0fc244d66b9a6",
+  "changedProtectedPath": "app/cashier/page.tsx",
+  "predecessorCashierSha256": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+  "cashierSha256": "d3b424465ab28a5c237af397bd674be405543f87f3bfa4e94a5e85c64f66a1a8",
+  "unchangedProtectedSha256": {
+    "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+    "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+  },
+  "scope": "Exact main-source successor. Adds two existing-state tests to the shift aggregation before totals and one type declaration. Existing print routing, renderer, close workflow, day close, sale, payment, persistence and offline synchronization behavior are outside the approved change. Scope activation requires trusted main. This record grants no admission for a different Production projection, guard execution, merge, deployment or FIELD authority."
+}

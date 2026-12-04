@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "taskId": "TASK-DIAMOND-SHIFT-01",
+  "trustedRef": "origin/main",
+  "featureBranch": "codex/diamond-shift-valid-sales-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Permit only the existing shift report to include completed paid sales. Reuse the records API's historical cash fallback and synced offline sale status. No day-close, transaction, print routing, API, local sync or persisted data change.",
+  "authorizedPaths": [
+    "app/cashier/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/cashier/page.tsx": "d3b424465ab28a5c237af397bd674be405543f87f3bfa4e94a5e85c64f66a1a8"
+  },
+  "sealedCandidatePatchSha256": "915068d1137c8b56a5dfecdbddd4e2ee0ce1968badc58d88f40afa98443b1514",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "baseOriginMainSha": "1e1bceaefaed3054fc2f85b5920684adc82582aa",
+  "createdAt": "2026-12-04T12:49:06Z",
+  "approvedAt": "2026-12-04T12:49:06Z",
+  "approvalSource": {
+    "channel": "Founder user message in current Diamond incident conversation",
+    "verbatim": "批准本次 app/cashier/page.tsx 精确候选的 Scope 例外及打印冻结后继登记，前提是打印行为及冻结的业务能力保持不变。\n\n授权完成必要的治理登记及候选提交。",
+    "capturedAtUtc": "2026-12-04T12:49:06Z",
+    "timestampBasis": "Executor clock capture during verification, not source message timestamp"
+  },
+  "approvedAtMeaning": "Explicit Founder approval observed before executor receipt capture; no separate user timestamp is available.",
+  "reviewedProductBaseSha": "377ac9c2c0bb1a330eddf679ede58945990c9a9d",
+  "verifiedBaseTreeSha": "d50eb23b6391a92358d4756babc6e09343c6357f",
+  "verificationPathSha256": {
+    "tests/cashier-retail-regression.spec.ts": "db12b2f5b29c8c3067dac165cf4bd5c265f1d9bfea6798e961e571fe7bda184a"
+  }
+}
