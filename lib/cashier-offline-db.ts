@@ -1,5 +1,7 @@
 'use client'
 
+import type { CashierCatalogNameFormat, ProductNameFields } from './electronic-menu'
+
 export const CASHIER_OFFLINE_DB_NAME = 'light_ops_cashier_offline'
 export const CASHIER_OFFLINE_DB_VERSION = 3
 export const CASHIER_CACHE_VERSION = 'cashier-offline-multi-unit-01'
@@ -9,11 +11,10 @@ const META_STORE = 'cashier_meta'
 const OFFLINE_ORDER_STORE = 'cashier_offline_orders'
 const DEVICE_ID_KEY = 'cashier:deviceId'
 
-export type CashierCachedProductInput = {
+export type CashierCachedProductInput = ProductNameFields & {
   id: string
   barcode: string
   sku?: string | null
-  name: string
   spec: string | null
   sellPrice: number
   categoryId: string | null
@@ -30,13 +31,12 @@ export type CashierCachedProductInput = {
   auxEnabled?: boolean
 }
 
-export type CashierCachedProduct = {
+export type CashierCachedProduct = ProductNameFields & {
   cacheKey: string
   tenantId: string
   storeId: string
   storeCode: string
   productId: string
-  name: string
   spec: string | null
   barcode: string
   sku?: string | null
@@ -76,6 +76,7 @@ export type CashierProductCacheMeta = {
   productCount: number
   catalogProof?: CashierCatalogProof
   catalogVersion?: string
+  nameFormat?: CashierCatalogNameFormat
   catalogContext?: CashierCatalogContext
   categories?: CatalogCategory[]
   appVersion: string
@@ -225,6 +226,7 @@ export async function cacheCashierProducts(input: {
   categories: CatalogCategory[]
   proof: CashierCatalogProof
   version?: string
+  nameFormat?: CashierCatalogNameFormat
   context?: CashierCatalogContext
   signal?: AbortSignal
   appVersion?: string
@@ -242,6 +244,9 @@ export async function cacheCashierProducts(input: {
       storeCode: input.storeCode,
       productId: product.id,
       name: product.name,
+      nameZh: product.nameZh,
+      nameEn: product.nameEn,
+      nameKm: product.nameKm,
       spec: product.spec,
       barcode: product.barcode,
       sku: product.sku ?? null,
@@ -270,6 +275,7 @@ export async function cacheCashierProducts(input: {
     productCount: rows.length,
     catalogProof: input.proof,
     catalogVersion: input.version,
+    nameFormat: input.nameFormat,
     catalogContext: input.context,
     categories: input.categories,
     appVersion: input.appVersion ?? 'web',
@@ -289,7 +295,8 @@ export async function cacheCashierProducts(input: {
       const previous = existing.result as CashierProductCacheMeta | undefined
       if (previous?.tenantId === input.tenantId && previous.storeId === input.storeId &&
           previous.catalogProof && (previous.catalogProof.verifiedAt >= input.proof.verifiedAt ||
-            (input.version && previous.catalogVersion === input.version))) {
+            (input.version && previous.catalogVersion === input.version &&
+              (!input.nameFormat || previous.nameFormat === input.nameFormat)))) {
         saved = previous
         return
       }

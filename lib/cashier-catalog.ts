@@ -9,6 +9,7 @@ import {
   type CashierCatalogProof,
   type CashierProductCacheMeta,
 } from './cashier-offline-db'
+import { CASHIER_CATALOG_NAME_FORMAT, type CashierCatalogNameFormat } from './electronic-menu'
 
 const CHECK_MS = 30_000
 const MIN_CHECK_INTERVAL_MS = 10_000
@@ -20,13 +21,14 @@ const DOWNLOAD_MS = 60_000
 export type CatalogProduct = CashierCachedProductInput & { code?: string | null }
 type Category = { id: string; name: string; parentId: string | null }
 type Scope = { storeCode: string; storeId: string; tenantId: string }
-type Revision = Scope & { version: string; categoryDigest: string }
+type Revision = Scope & { version: string; categoryDigest: string; nameFormat?: CashierCatalogNameFormat }
 type Catalog = Scope & {
   products: CatalogProduct[]
   categories: Category[]
   context: CashierCatalogContext
   proof?: CashierCatalogProof
   version?: string
+  nameFormat?: CashierCatalogNameFormat
 }
 type Snapshot = Catalog & { codes: Map<string, CatalogProduct[]> }
 type Cached = { snapshot: Snapshot; meta: CashierProductCacheMeta }
@@ -56,6 +58,11 @@ function catalogContext(value: Partial<CashierCatalogContext>): CashierCatalogCo
 
 function sameScope(a: Scope, b: Scope) {
   return a.storeCode === b.storeCode && a.storeId === b.storeId && a.tenantId === b.tenantId
+}
+
+function sameVersion(a: Catalog, b: Scope & { version?: string; nameFormat?: CashierCatalogNameFormat }) {
+  return !!a.version && sameScope(a, b) && a.version === b.version &&
+    (!b.nameFormat || a.nameFormat === b.nameFormat)
 }
 
 function cleanCode(value: string) {
@@ -89,7 +96,7 @@ export function catalogCodeMatches(snapshot: Snapshot | null, code: string) {
 }
 
 async function fetchCatalog(storeCode: string, params: Record<string, string>, signal: AbortSignal) {
-  const query = new URLSearchParams({ storeCode, ...params })
+  const query = new URLSearchParams({ storeCode, ...params, names: CASHIER_CATALOG_NAME_FORMAT })
   const result = await fetch(`/api/cashier/store?${query}`, {
     cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_MS)]),
   })
@@ -103,6 +110,7 @@ function parseRevision(value: unknown, storeCode: string): Revision | null {
   if (!row || row.storeCode !== storeCode || typeof row.tenantId !== 'string' || !row.tenantId ||
       typeof row.storeId !== 'string' || !row.storeId ||
       typeof row.version !== 'string' || !/^[a-f0-9]{64}$/.test(row.version) ||
+      (row.nameFormat !== undefined && row.nameFormat !== CASHIER_CATALOG_NAME_FORMAT) ||
       typeof row.categoryDigest !== 'string' || !/^[a-f0-9]{64}$/.test(row.categoryDigest)) throw new CatalogError()
   return row as Revision
 }
@@ -110,6 +118,7 @@ function parseRevision(value: unknown, storeCode: string): Revision | null {
 function isCatalogProduct(value: unknown): value is CatalogProduct {
   const p = value as CatalogProduct | null
   return !!p && typeof p.id === 'string' && typeof p.name === 'string' &&
+    [p.nameZh, p.nameEn, p.nameKm].every(name => name == null || typeof name === 'string') &&
     typeof p.barcode === 'string' && Number.isFinite(p.sellPrice) &&
     typeof p.updatedAt === 'string' && Number.isFinite(Date.parse(p.updatedAt)) &&
     (p.status === undefined || p.status === 'ACTIVE') &&
@@ -170,13 +179,16 @@ export async function downloadCashierCatalog(storeCode: string, revision: Revisi
     const context = catalogContext(body)
     const current: Catalog = {
       storeCode, storeId: body.storeId, tenantId: body.tenantId, products, categories: body.categories,
-      context, proof: body.proof, version: revision?.version,
+      context, proof: body.proof, version: revision?.version, nameFormat: revision?.nameFormat,
     }
     if ((revision && !sameScope(revision, current)) ||
         (previous && (!sameScope(previous, current) || JSON.stringify(previous.context) !== JSON.stringify(context)))) throw new CatalogError()
     if (!legacy) {
       for (const product of body.products as unknown[]) {
         if (!isCatalogProduct(product) || !product.id || productIds.has(product.id)) throw new CatalogError()
+        if (revision?.nameFormat && [product.nameZh, product.nameEn, product.nameKm].includes(undefined)) {
+          throw new CatalogError()
+        }
         productIds.add(product.id)
       }
       if (body.nextCursor !== null && (body.nextCursor !== body.products.at(-1)?.id ||
@@ -191,7 +203,7 @@ export async function downloadCashierCatalog(storeCode: string, revision: Revisi
       if (revision) {
         if (await categoryDigest(current.categories) !== revision.categoryDigest) throw new CatalogError()
         const confirmed = parseRevision(await fetchCatalog(storeCode, { catalog: 'revision', verify: '1' }, signal), storeCode)
-        if (!confirmed || !sameScope(confirmed, revision) || confirmed.version !== revision.version ||
+        if (!confirmed || !sameVersion(current, confirmed) || current.nameFormat !== confirmed.nameFormat ||
             confirmed.categoryDigest !== revision.categoryDigest) throw new CatalogError()
       } else if (products.some(p => missingCategory(p.categoryId)) || current.categories.some(c => missingCategory(c.parentId))) {
         throw new CatalogError()
@@ -221,9 +233,10 @@ async function restoreCatalog(storeCode: string): Promise<Cached | null> {
     snapshot: indexCatalog({
       storeCode, storeId: meta.storeId, tenantId: meta.tenantId, categories: meta.categories ?? [],
       context: meta.catalogContext ?? catalogContext({}), proof: meta.catalogProof,
-      version: meta.catalogVersion,
+      version: meta.catalogVersion, nameFormat: meta.nameFormat,
       products: products.map(p => ({
         id: p.productId, name: p.name, spec: p.spec, barcode: p.barcode, sku: p.sku,
+        nameZh: p.nameZh, nameEn: p.nameEn, nameKm: p.nameKm,
         sellPrice: p.price, categoryId: p.categoryId, imageUrl: p.imageUrl, imageUrls: p.imageUrls,
         status: p.status, updatedAt: p.updatedAt, mainUnitName: p.mainUnitName,
         auxUnitName: p.auxUnitName, auxBarcode: p.auxBarcode, auxSellPrice: p.auxSellPrice,
@@ -237,7 +250,10 @@ function createStoreSync(storeCode: string) {
   const listeners = new Set<Listener>()
   const lifetime = new AbortController()
   const { signal } = lifetime
-  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`lf01-catalog:${storeCode}`) : null
+  // Use the same store lock for writes, and share versions only with matching clients.
+  const channel = typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel(`lf01-catalog:${storeCode}:${CASHIER_CATALOG_NAME_FORMAT}`)
+    : null
   let state = emptyState
   let cached: Cached | null = null
   let pending: Snapshot | null = null
@@ -280,8 +296,7 @@ function createStoreSync(storeCode: string) {
     const revision = parseRevision(await fetchCatalog(storeCode, { catalog: 'revision' }, deadline), storeCode)
     deadline.throwIfAborted()
     const snapshot = state.snapshot
-    const sameVersion = snapshot?.version && revision && sameScope(snapshot, revision) && snapshot.version === revision.version
-    if (sameVersion && !state.cacheFailed) {
+    if (snapshot && revision && sameVersion(snapshot, revision) && !state.cacheFailed) {
       checked(snapshot, Date.now())
       channel?.postMessage({ revision, checkedAt: state.checkedAt })
       return
@@ -290,7 +305,7 @@ function createStoreSync(storeCode: string) {
       cached = null
       fallback(null)
     }
-    const staged = revision && pending && pending.version === revision.version && sameScope(pending, revision) ? pending : null
+    const staged = revision && pending && sameVersion(pending, revision) ? pending : null
     const next = staged ?? indexCatalog(await downloadCashierCatalog(storeCode, revision, deadline))
     deadline.throwIfAborted()
     if (next.proof) {
@@ -298,14 +313,14 @@ function createStoreSync(storeCode: string) {
         const names = new Map(next.categories.map(category => [category.id, category.name]))
         const meta = await cacheCashierProducts({
           tenantId: next.tenantId, storeId: next.storeId, storeCode: next.storeCode, version: next.version,
+          nameFormat: next.nameFormat,
           context: next.context, categories: next.categories, proof: next.proof, signal: deadline,
           products: next.products.map(p => ({ ...p, categoryName: names.get(p.categoryId ?? '') ?? null })),
         })
         if (meta.catalogProof === next.proof) cached = { snapshot: next, meta }
         else {
           cached = await restoreCatalog(storeCode)
-          if (!cached || !sameScope(cached.snapshot, next) || !next.version ||
-              cached.snapshot.version !== next.version) throw new CatalogError()
+          if (!cached || !sameVersion(cached.snapshot, next)) throw new CatalogError()
           checked(cached.snapshot, Date.now())
           if (revision) channel?.postMessage({ revision, checkedAt: state.checkedAt })
           return
@@ -368,15 +383,14 @@ function createStoreSync(storeCode: string) {
     try { revision = parseRevision(data.revision, storeCode) } catch { return }
     if (!revision) return
     const current = state.snapshot
-    if (current && current.version === revision.version && sameScope(current, revision) &&
-        cached?.snapshot.version === revision.version) {
+    if (current && cached && sameVersion(current, revision) && sameVersion(cached.snapshot, revision)) {
       checked(current, data.checkedAt)
       return schedule(Math.max(0, nextCheckAt - Date.now()))
     }
     const at = data.checkedAt as number
     void restoreCatalog(storeCode).then(stored => {
       if (signal.aborted || !navigator.onLine || inFlight || at <= state.checkedAt ||
-          !stored || !sameScope(stored.snapshot, revision) || stored.snapshot.version !== revision.version) return
+          !stored || !sameVersion(stored.snapshot, revision)) return
       cached = stored
       checked(stored.snapshot, at)
       schedule(Math.max(0, nextCheckAt - Date.now()))

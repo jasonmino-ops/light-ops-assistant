@@ -1,6 +1,10 @@
 import type { PublicMenuCatalog, PublicMenuProduct, PublicMenuCategory } from '@/lib/public-menu-data'
 
 export type MenuLang = 'zh' | 'en' | 'km'
+export const CASHIER_CATALOG_NAME_FORMAT = 'localized-v1'
+export type CashierCatalogNameFormat = typeof CASHIER_CATALOG_NAME_FORMAT
+export type ProductNameFields = Pick<PublicMenuProduct, 'name'> &
+  Partial<Pick<PublicMenuProduct, 'nameZh' | 'nameEn' | 'nameKm'>>
 
 export type ElectronicMenuProduct = PublicMenuProduct
 export type ElectronicMenuCategory = PublicMenuCategory
@@ -51,7 +55,7 @@ export function electronicMenuPath(code: string, lang: MenuLang): string | null 
   return `/electronic-menu?code=${encodeURIComponent(code)}&lang=${lang}`
 }
 
-export function menuProductName(product: ElectronicMenuProduct, lang: MenuLang): string {
+export function menuProductName(product: ProductNameFields, lang: MenuLang): string {
   if (lang === 'en') return product.nameEn || product.nameZh || product.name
   if (lang === 'km') return product.nameKm || product.nameZh || product.name
   return product.nameZh || product.name

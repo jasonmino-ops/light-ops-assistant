@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import type { NetworkMode, NetworkRole } from '@/e-shop-tray/src/networkContract'
 import QRCode from 'react-qr-code'
 import { useLocale } from '@/app/components/LangProvider'
+import { menuProductName, type ProductNameFields } from '@/lib/electronic-menu'
 import { useWorkMode } from '@/app/components/WorkModeProvider'
 import OrderDetailSheet from '@/app/components/OrderDetailSheet'
 import CheckoutSheet from '@/app/components/CheckoutSheet'
@@ -109,8 +110,8 @@ import { parseConfirmedCashierNetworkRoles } from '@/lib/es-tray-relay/cashier-n
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Product = {
-  id: string; barcode: string; sku?: string | null; code?: string | null; name: string
+type Product = ProductNameFields & {
+  id: string; barcode: string; sku?: string | null; code?: string | null
   spec: string | null; sellPrice: number
   categoryId: string | null; imageUrl: string | null
   status?: string; updatedAt?: string | null
@@ -4044,6 +4045,7 @@ export default function CashierPage() {
     if (!keyword) return true
     return [
       p.name,
+      menuProductName(p, lang),
       p.barcode,
       p.auxBarcode,
       p.sku,
@@ -4346,6 +4348,7 @@ export default function CashierPage() {
     const color  = COLORS[idx % COLORS.length]
     const emoji  = EMOJIS[idx % EMOJIS.length]
     const isCompactCard = isDesktopPos && compactMode
+    const displayName = menuProductName(p, lang)
     return (
       <div
         key={p.id}
@@ -4360,13 +4363,13 @@ export default function CashierPage() {
         {p.imageUrl ? (
           <div style={{ ...s.pcardImg, ...(isDesktopPos ? (isCompactCard ? s.pcardImgDesktopCompact : s.pcardImgDesktop) : {}) }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.imageUrl} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={p.imageUrl} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
         ) : (
           <div style={{ ...s.pcardImg, ...(isDesktopPos ? (isCompactCard ? s.pcardImgDesktopCompact : s.pcardImgDesktop) : {}), background: color }}>{emoji}</div>
         )}
         <div style={{ ...s.pcardBody, ...(isCompactCard ? s.pcardBodyCompact : {}) }}>
-          <div style={{ ...s.pcardName, ...(isCompactCard ? s.pcardNameCompact : {}) }}>{p.name}</div>
+          <div style={{ ...s.pcardName, ...(isCompactCard ? s.pcardNameCompact : {}) }}>{displayName}</div>
           {p.spec && <div style={{ ...s.pcardSpec, ...(isCompactCard ? s.pcardSpecCompact : {}) }}>{p.spec}</div>}
           <div style={{ ...s.pcardPriceRow, ...(isCompactCard ? s.pcardPriceRowCompact : {}) }}>
             <span style={{ ...s.pcardPrice, ...(isCompactCard ? s.pcardPriceCompact : {}) }}>{formatMoney(p.sellPrice, currencyCode)}</span>
