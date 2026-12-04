@@ -6,7 +6,7 @@
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
   "baseOriginMainSha": "8d97a00d27a4f9db9d0a9ae1365bb5c377e182be",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/cashier/store/route.ts",
     "app/cashier/page.tsx",
@@ -44,5 +44,7 @@
     "sha256": "4dc50e00302a6ac512a4b99cc642207a1e87031f7ef62d9bf2debb699a910c29",
     "capturedAtUtc": "2026-12-04T14:10:44Z",
     "timestampBasis": "Executor receipt capture. No separate source message timestamp available."
-  }
+  },
+  "featureMergeCommitSha": "f611e3718d6d933bdad34d454b11bf02a5ccb302",
+  "closedAt": "2026-12-04T15:23:30Z"
 }
