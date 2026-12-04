@@ -1,4 +1,4 @@
-name: E-Shop exact LF-01-A name Hotfix selective release
+name: E-Shop exact product name save selective release
 on:
   push:
     branches: [codex/release-validator-control]
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - name: Verify exact Hotfix, protected PRs, and CORE differential
+      - name: Verify exact product name save candidate and protected PR
         id: preflight
         env:
           GH_TOKEN: ${{ github.token }}

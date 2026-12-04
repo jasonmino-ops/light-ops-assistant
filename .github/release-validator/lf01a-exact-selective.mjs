@@ -4,7 +4,6 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gunzipSync } from 'node:zlib'
 import { verifyRules, verifyRunner } from './fnb-exact-selective.mjs'
 
 const repository = 'jasonmino-ops/light-ops-assistant'
@@ -12,45 +11,34 @@ const origin = 'https://github.com/' + repository + '.git'
 const root = '/repos/' + repository
 const context = 'eshop/selective-release-validator'
 const controlRef = 'refs/heads/codex/release-validator-control'
-const stagingRef = 'refs/heads/candidate/es-lf01a-name-hotfix-exact-selective-release'
+const stagingRef = 'refs/heads/candidate/product-name-save-production'
 const rules = '.github/release-validator/lf01a-exact-selective.json'
-const firstBase = '8d97a00d27a4f9db9d0a9ae1365bb5c377e182be'
-const governanceHead = '197c7ceeea88f8435d0a32d81a4de5f95548ac62'
-const signedMainProduct = '9e67afc52a3ec2353d95d71c5aca90c69871aec4'
-const expectedFailureSet = '1d392fd32602169eaa7a7553e2049c0d1b7d9249752974ab6ddd3c568828fd4b'
-const previousProductionTree = '5f3946d9e8c54957d08c502c94760d7e576bbd20'
-const expectedFailures = [
-  'tests/cashier-realtime-integration.test.ts',
-  'tests/es-tray-device-print-contract.test.ts',
-  'tests/tablet-order-document.test.ts',
-  'tests/v3-reprint-recovery.test.ts',
-]
-const stages = [
-  ['codex/lf01a-name-hotfix-governance', 3],
-  ['codex/lf01a-product-display-name-hotfix', 8],
-  ['codex/lf01a-name-hotfix-scope-close', 1],
-  ['codex/lf01a-name-hotfix-prod-source-admission', 0],
-]
+const productPaths = ['app/api/products/[id]/route.ts', 'app/api/products/route.ts', 'tests/product-recommendation-v01.test.ts'].sort()
 const appId = 5590705, installationId = 178077967, creatorId = 351820557
 export const binding = Object.freeze({
-  production: '714d97393876228222acb34d48efd8cf45874a9f',
-  source: '6cf7cc18b5e3d8559d78c29316acb9ba9960e260',
-  candidate: '44602e4a14cab9cb2a6b8976783193713ebd3ba1',
-  candidateTree: '7a6da29c611514c8f093b229fd8fee024436f176',
-  controlBase: '71883043d1e36406bf7ea928c560b8e258f6f183',
-  main: 'e26edd5703a4eb56aefc97c0d4e46b0af3fc1b73',
-  mainTree: 'de2a70e463c884d84adbc839c74f366c036ad8d5',
-  manifestSha256: '138c9d7811e9f56bd9b6fbc2f4ecf6f42c891ea36487b8f428c35551b5284d7f',
-  fingerprint: 'f6f6bb38e00f6f9c2f08a9e6bb81a87fe46edc2f4fdf01251d1dc5b25993ff3d',
+  production: '44602e4a14cab9cb2a6b8976783193713ebd3ba1',
+  source: '36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c',
+  candidate: '873818f04b1f1c59b37367d62696141174afec10',
+  candidateTree: '7c43a276e9845f93b31a35fb264f64815710c129',
+  controlBase: 'c1754ba1140abf959b533bcc9afd002609af5b31',
+  main: 'b9388b6496512f4107fc680799b3dff6ecd3b32e',
+  mainTree: 'b8c0e1f3c83ffb0cd613dae9adc460a21c055a47',
+  prBase: 'e26edd5703a4eb56aefc97c0d4e46b0af3fc1b73',
+  prHead: '36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c',
+  manifestSha256: '8026b68c400b2a8c193fd1d7fb8a2ff771eb647c61a3eceef73f1323fe2487b6',
+  fingerprint: '5abe7af39dc6d77d6153b64991d37c6888ce14c6a9da28b3b9616b41b0558d5b',
 })
-const { production, source, candidate, candidateTree, controlBase, main, mainTree, manifestSha256, fingerprint } = binding
+const { production, source, candidate, candidateTree, controlBase, main, mainTree, prBase, prHead, manifestSha256, fingerprint } = binding
 const controlPaths = [
   rules,
   '.github/release-validator/lf01a-exact-selective.mjs',
   '.github/release-validator/lf01a-exact-selective.test.mjs',
   '.github/workflows/lf01a-exact-selective-release.yml',
 ].sort()
-const requiredWorkflowPaths = ['.github/workflows/cloud-ci.yml', '.github/workflows/scope-guard.yml']
+const runPaths = new Map([
+  [47382759973, '.github/workflows/scope-guard.yml'],
+  [47382759977, '.github/workflows/cloud-ci.yml'],
+])
 const gitEnv = {
   PATH: process.env.PATH, LC_ALL: 'C', GIT_NO_REPLACE_OBJECTS: '1',
   GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0',
@@ -63,95 +51,35 @@ const parents = ref => git('show', '-s', '--format=%P', ref).split(' ')
 const paths = (a, b) => gitBytes('diff', '--no-renames', '--name-only', '-z', a, b).toString().split('\0').filter(Boolean).sort()
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
-const markers = ['AssertionError [ERR_ASSERTION]:', 'actual:', 'expected:', 'operator:']
-const unpack = file => gunzipSync(Buffer.from(file, 'base64'), { maxOutputLength: 150_000 })
-
-export function verifyCoreEvidence(data, now = Date.now()) {
-  const { releaseRecord, coreEvidence, coreRuns, disposition } = data
-  assert.equal(disposition.mode, 'EXACT_BASELINE_REPRODUCED')
-  assert.equal(disposition.status, 'FOUNDER_APPROVED')
-  assert(now < Date.parse(disposition.expiresAt), 'expired exact failure disposition')
-  assert.equal(sha256(disposition.verbatim), releaseRecord.founderAuthorization.coreDispositionReceiptSha256)
-  assert.equal(sha256(coreEvidence), releaseRecord.founderAuthorization.coreEvidenceSha256)
-  const proof = JSON.parse(coreEvidence)
-  assert.equal(proof.raw_status, 'BLOCKED')
-  assert.equal(proof.old_approval_inherited, false)
-  assert.equal(proof.new_candidate_failures, 0)
-  assert.equal(proof.failure_set_sha256, expectedFailureSet)
-  assert.equal(releaseRecord.founderAuthorization.authorizedFailureSetSha256, expectedFailureSet)
-  assert.deepEqual(proof.failures.map(row => row.file), expectedFailures)
-  const normalizedFailures = proof.failures.map(({ assertion, exitStatus, file, fingerprint, signature }) => {
-    assert.equal(sha256(JSON.stringify({ assertion, exitStatus, file, signature })), fingerprint)
-    return { assertion, exitStatus, file, fingerprint, signature }
-  })
-  assert.equal(sha256(JSON.stringify(normalizedFailures)), expectedFailureSet)
-  for (const [role, head, expectedTree] of [['baseline', production, previousProductionTree], ['candidate', candidate, candidateTree]]) {
-    const run = proof[role]
-    assert.equal(run.sha, head)
-    assert.equal(run.tree, expectedTree)
-    const summaryBytes = unpack(coreRuns[role].summary)
-    const rawBytes = unpack(coreRuns[role].raw)
-    assert.equal(sha256(summaryBytes), run.summarySha256)
-    assert.equal(sha256(rawBytes), run.rawSha256)
-    const summary = JSON.parse(summaryBytes)
-    assert.equal(summary.metadata.headSha, head)
-    assert.equal(summary.metadata.rawLogSha256, run.rawSha256)
-    assert.equal(summary.metadata.manifestSha256, proof.baseline.manifestSha256)
-    assert.equal(summary.overallStatus, 'BLOCKED')
-    assert.equal(summary.exitCode, 1)
-    assert.deepEqual(summary.counts, run.counts)
-    for (const [key, value] of Object.entries({ expected:110, collected:110, executed:110, passed:106, failed:4, skipped:0, environmentFailures:0, uncollected:0 })) {
-      assert.equal(summary.counts[key], value)
-    }
-    const log = rawBytes.toString()
-    const executed = summary.files.results.map(row => row.file).sort()
-    const fromLog = pattern => [...log.matchAll(pattern)].map(match => match[1]).sort()
-    assert.equal(new Set(executed).size, 110)
-    assert.deepEqual(fromLog(/^TEST_START\t([^\r\n]+)$/gm), executed)
-    assert.deepEqual(fromLog(/^TEST_RESULT\t(?:PASS|FAIL)\t([^\t\r\n]+)\t/gm), executed)
-    assert.deepEqual(summary.files.results.filter(row => row.status === 'FAIL').map(row => row.file).sort(), expectedFailures)
-    for (const row of proof.failures) {
-      const segment = log.split('TEST_START\t' + row.file + '\n')[1]?.split('\nTEST_RESULT\t')[0]
-      assert(segment && segment.includes(row.assertion))
-      assert.equal(sha256(segment + '\n'), row[role + 'SegmentSha256'])
-      const signature = [...new Set(segment.split('\n').filter(line => markers.some(marker => line.includes(marker))).map(line => line.trim()))].sort()
-      assert.deepEqual(signature, row.signature)
-      assert.equal(row.attribution, 'baseline_reproduced')
-      assert.equal(row.exitStatus, 1)
-      assert.equal(summary.files.results.find(item => item.file === row.file)?.exitStatus, 1)
-    }
-  }
-}
-
-export function readManifest(bytes, now = Date.now()) {
+export function readManifest(bytes) {
   assert.equal(sha256(bytes), manifestSha256)
   const data = JSON.parse(bytes)
-  const { releaseRecord: r, evidenceSha256, productionPathSha256, mainPathSha256, pullRequests } = data
+  const { releaseRecord: r, evidenceSha256, approvedPathSha256, browserEvidence, liveVercelBaseline } = data
   assert.equal(r.baseProductionSha, production)
   assert.equal(r.releaseSha, candidate)
   assert.equal(r.sourceMainSha, main)
   assert.deepEqual(r.includedSourceCommits, [source])
   assert.equal(r.founderAuthorization.status, 'APPROVED')
   assert.equal(r.founderAuthorization.approvedBy, 'Founder')
+  assert.equal(r.founderAuthorization.authorizedCandidateTree, candidateTree)
   assert.equal(r.founderAuthorization.authorizedCandidateSha, candidate)
   assert.equal(r.founderAuthorization.authorizedProductionSha, production)
-  assert.equal(r.founderAuthorization.authorizedCandidateTree, candidateTree)
-  assert.equal(r.founderAuthorization.authorizationReceiptSha256, evidenceSha256['AUTHORIZATION.txt'])
-  assert.equal(data.releaseFingerprint, fingerprint)
-  assert.equal(data.reviewedMainProduct, signedMainProduct)
-  assert.equal(Object.keys(productionPathSha256).length, 8)
-  assert.deepEqual(Object.keys(productionPathSha256).sort(), Object.keys(mainPathSha256).sort())
-  assert.equal(pullRequests.length, stages.length)
-  assert.equal(pullRequests[0].head, governanceHead)
-  assert.equal(pullRequests.at(-1).merge, main)
-  for (const [index, pr] of pullRequests.entries()) {
-    assert(Number.isSafeInteger(pr.number) && pr.number > 0)
-    assert.deepEqual([pr.branch, pr.files], stages[index])
-    assert.equal(pr.base, index === 0 ? firstBase : pullRequests[index - 1].merge)
-    assert.deepEqual(pr.runs.map(run => run.path).sort(), requiredWorkflowPaths)
-    assert(pr.runs.every(run => Number.isSafeInteger(run.id) && run.id > 0))
+  assert.match(r.founderAuthorization.authorizationReceiptSha256, /^[a-f0-9]{64}$/)
+  assert.equal(r.founderAuthorization.authorizationReceiptSha256, evidenceSha256['founder-release-instruction.txt'])
+  assert.match(evidenceSha256['live-vercel-baseline.json'], /^[a-f0-9]{64}$/)
+  assert.deepEqual({hostname:liveVercelBaseline.hostname, id:liveVercelBaseline.id, sha:liveVercelBaseline.sha,
+    readyState:liveVercelBaseline.readyState, target:liveVercelBaseline.target, ref:liveVercelBaseline.ref},
+  {hostname:'elifekh.com', id:'dpl_GvmaydK48vWedHUqNTmZzDoRma4z', sha:production, readyState:'READY', target:'production', ref:'release'})
+  assert.match(liveVercelBaseline.observedAt, /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/)
+  assert.deepEqual(r.founderAuthorization.includedSourceCommits, [source])
+  assert.match(evidenceSha256['selective-preflight.json'], /^[a-f0-9]{64}$/)
+  for (const name of ['production-build.log', 'production-browser.log', 'production-baseline-shift.log', 'production-candidate-shift.log', 'cashier-shift-valid-fixture.spec.ts']) {
+    assert.match(evidenceSha256[name], /^[a-f0-9]{64}$/)
   }
-  verifyCoreEvidence(data, now)
+  assert.deepEqual(browserEvidence, { originalPassed:16, originalFailed:4, alignedBaselinePassed:4, alignedCandidatePassed:4 })
+  assert.equal(data.releaseFingerprint, fingerprint)
+  assert.deepEqual(Object.keys(approvedPathSha256).sort(), productPaths)
+  assert(Object.values(approvedPathSha256).every(digest => /^[a-f0-9]{64}$/.test(digest)))
   return data
 }
 
@@ -160,13 +88,13 @@ export function verifyRefs(refs, control) {
   assert.deepEqual(refs, { main, release: production, staging: candidate, control })
 }
 
-export function verifyCloud(run, expected, pr) {
-  assert.equal(run.id, expected.id)
-  assert.equal(run.path, expected.path)
+export function verifyCloud(run) {
+  assert(runPaths.has(run.id))
+  assert.equal(run.path, runPaths.get(run.id))
   assert.equal(run.event, 'pull_request')
   assert.equal(run.repository?.full_name, repository)
-  assert.equal(run.head_sha, pr.head)
-  assert.equal(run.head_branch, pr.branch)
+  assert.equal(run.head_sha, prHead)
+  assert.equal(run.head_branch, 'codex/product-name-save')
   assert.equal(run.status, 'completed')
   assert.equal(run.conclusion, 'success')
 }
@@ -187,53 +115,40 @@ function verifyCheckout() {
   assert.deepEqual(parents(control), [controlBase])
   assert.deepEqual(paths(controlBase, control), controlPaths)
   assert.equal(tree(main), mainTree)
-  const manifest = readManifest(gitBytes('show', control + ':' + rules))
-  for (const pr of manifest.pullRequests) {
-    assert.deepEqual(parents(pr.merge), [pr.base, pr.head])
-    assert.equal(tree(pr.merge), tree(pr.head))
-    assert.equal(paths(pr.base, pr.merge).length, pr.files)
-  }
-  const admission = manifest.pullRequests.at(-1)
-  assert.deepEqual(parents(admission.head), [admission.base, source])
-  assert.deepEqual(paths(admission.base, main), [])
-  git('merge-base', '--is-ancestor', production, main)
-  assert.deepEqual(parents(source), [production])
+  assert.deepEqual(parents(main), [prBase, prHead])
+  assert.deepEqual(parents(source), [prBase])
+  assert.equal(tree(source), mainTree)
+  assert.deepEqual(paths(prBase, main), productPaths)
   assert.deepEqual(parents(candidate), [production])
-  assert.equal(tree(source), candidateTree)
   assert.equal(tree(candidate), candidateTree)
-  assert.deepEqual(paths(production, candidate), Object.keys(manifest.productionPathSha256).sort())
-  const product = manifest.pullRequests[1]
-  assert.deepEqual(paths(product.base, product.head), Object.keys(manifest.mainPathSha256).sort())
-  for (const [file, digest] of Object.entries(manifest.productionPathSha256)) {
-    assert.equal(sha256(gitBytes('show', source + ':' + file)), digest, file)
-    assert.equal(sha256(gitBytes('show', candidate + ':' + file)), digest, file)
-    assert.equal(sha256(gitBytes('show', product.head + ':' + file)), manifest.mainPathSha256[file], file)
-    assert.equal(sha256(gitBytes('show', main + ':' + file)), manifest.mainPathSha256[file], file)
+  const manifest = readManifest(gitBytes('show', control + ':' + rules))
+  assert.deepEqual(paths(production, candidate), productPaths)
+  for (const [file, digest] of Object.entries(manifest.approvedPathSha256)) {
+    for (const ref of [source, main, candidate]) {
+      assert.equal(sha256(gitBytes('show', ref + ':' + file)), digest, file)
+    }
   }
-  return manifest
+  return manifest.releaseRecord
 }
 
-async function requirePrEvidence(token, expectedPRs) {
-  for (const expected of expectedPRs) {
-    const prPath = root + '/pulls/' + expected.number
-    const pr = await request(prPath, token)
-    assert.equal(pr.merged, true)
-    assert.equal(pr.merge_commit_sha, expected.merge)
-    assert.equal(pr.head.sha, expected.head)
-    assert.equal(pr.head.ref, expected.branch)
-    assert.equal(pr.head.repo?.full_name, repository)
-    assert.equal(pr.base.sha, expected.base)
-    assert.equal(pr.base.ref, 'main')
-    assert.equal(pr.changed_files, expected.files)
-    assert.equal(pr.user?.login, 'eshop-engineer')
-    const reviews = await request(prPath + '/reviews?per_page=100&page=1', token)
-    assert(Array.isArray(reviews) && reviews.length < 100, 'incomplete review history')
-    const review = reviews.filter(item => item.user?.login === 'jasonmino-ops' &&
-      ['APPROVED', 'DISMISSED', 'CHANGES_REQUESTED'].includes(item.state)).at(-1)
-    assert.equal(review?.state, 'APPROVED')
-    assert.equal(review.commit_id, expected.head)
-    for (const run of expected.runs) verifyCloud(await request(root + '/actions/runs/' + run.id, token), run, expected)
-  }
+async function requirePrEvidence(token) {
+  const pr = await request(root + '/pulls/128', token)
+  assert.equal(pr.merged, true)
+  assert.equal(pr.merge_commit_sha, main)
+  assert.equal(pr.head.sha, prHead)
+  assert.equal(pr.base.sha, prBase)
+  assert.equal(pr.changed_files, productPaths.length)
+  assert.equal(pr.base.ref, 'main')
+  assert.equal(pr.head.ref, 'codex/product-name-save')
+  assert.equal(pr.head.repo?.full_name, repository)
+  assert.equal(pr.user?.login, 'eshop-engineer')
+  const reviews = await request(root + '/pulls/128/reviews?per_page=100&page=1', token)
+  assert(Array.isArray(reviews) && reviews.length < 100, 'incomplete review history')
+  const review = reviews.filter(item => item.user?.login === 'jasonmino-ops' &&
+    ['APPROVED', 'DISMISSED', 'CHANGES_REQUESTED'].includes(item.state)).at(-1)
+  assert.equal(review?.state, 'APPROVED')
+  assert.equal(review.commit_id, prHead)
+  for (const id of runPaths.keys()) verifyCloud(await request(root + '/actions/runs/' + id, token))
 }
 
 function verifySelective(record, prepare) {
@@ -272,7 +187,7 @@ export async function issueOnce({ sha, runId, readStatuses, revalidate, postStat
   const expires = new Date(deadline).toISOString()
   const target = 'https://github.com/' + repository + '/actions/runs/' + runId
     + '#record=' + manifestSha256 + '&expires=' + encodeURIComponent(expires) + '&main=' + main
-  const description = 'LF-01-A name Hotfix ' + manifestSha256
+  const description = 'Product name save ' + manifestSha256
   const sent = await postStatus({ state: 'success', context, description, target_url: target })
   assert(Number.isSafeInteger(sent?.id) && sent.id > 0, 'status response uncertain')
   log(JSON.stringify({ candidate, statusId: sent.id, expires, main, manifestSha256 }))
@@ -311,9 +226,9 @@ async function verifyRemoteProtection(token) {
 }
 
 async function run(mode) {
-  const manifest = verifyCheckout()
-  await requirePrEvidence(process.env.GH_TOKEN, manifest.pullRequests)
-  verifySelective(manifest.releaseRecord, mode === 'preflight')
+  const record = verifyCheckout()
+  await requirePrEvidence(process.env.GH_TOKEN)
+  verifySelective(record, mode === 'preflight')
   if (mode === 'preflight') {
     appendFileSync(process.env.GITHUB_OUTPUT, 'main=' + main + '\n')
     return
@@ -326,13 +241,11 @@ async function run(mode) {
     assert.deepEqual(repos.repositories?.map(repo => repo.full_name), [repository])
     const statusPath = root + '/commits/' + candidate + '/statuses?per_page=100&page=1'
     await issueOnce({ sha: candidate, runId: process.env.GITHUB_RUN_ID,
-      validUntil: Date.parse(manifest.disposition.expiresAt),
       readStatuses: () => request(statusPath, token),
       revalidate: async () => {
         await verifyRemoteProtection(token)
-        const latest = verifyCheckout()
-        await requirePrEvidence(process.env.GH_TOKEN, latest.pullRequests)
-        verifySelective(latest.releaseRecord, false)
+        await requirePrEvidence(process.env.GH_TOKEN)
+        verifySelective(verifyCheckout(), false)
       },
       postStatus: body => request(root + '/statuses/' + candidate, token, 'POST', body) })
   } finally {
