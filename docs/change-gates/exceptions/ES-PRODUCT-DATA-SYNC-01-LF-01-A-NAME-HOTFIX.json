@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "taskId": "ES-PRODUCT-DATA-SYNC-01-LF-01-A-NAME-HOTFIX",
+  "featureBranch": "codex/lf01a-product-display-name-hotfix",
+  "trustedRef": "origin/main",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "8d97a00d27a4f9db9d0a9ae1365bb5c377e182be",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/api/cashier/store/route.ts",
+    "app/cashier/page.tsx",
+    "app/desktop/dine-in/components/DiningProductPicker.tsx",
+    "lib/cashier-catalog.ts",
+    "lib/cashier-offline-db.ts",
+    "lib/electronic-menu.ts",
+    "tests/cashier-catalog-sync.spec.ts",
+    "tests/cashier-retail-regression.spec.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/api/cashier/store/route.ts": "deb8657d01a33275f8d712456c8855fc6d771680378c1f2f8baac0ace395f8c4",
+    "app/cashier/page.tsx": "a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a",
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "8d60906bfa0ff31056371895c5e6e3a1dda75fd64d83d91620f7e2b18eaba582",
+    "lib/cashier-catalog.ts": "1573586b3cb32e096d22f7057503fc78da0ab93ea1b802587bbffcc581f0121c",
+    "lib/cashier-offline-db.ts": "7c497b722a1750e0ef9a634ea12e8af35268f56afd9c143a26cd951574aefd19",
+    "lib/electronic-menu.ts": "662869fe6a49d16b8fb02fc19bb7819b94e777a4dd83e8c294be161e87e813ac",
+    "tests/cashier-catalog-sync.spec.ts": "2669705f6e7836f084d36698f71418ce07c67207da1918394ceefd45d244912e",
+    "tests/cashier-retail-regression.spec.ts": "fe363975d1ea7fdf6831b8612d2cf5efc02d8bbfb2289fa3abddae27e23751d8"
+  },
+  "protectedPaths": [
+    "app/api/cashier/store/route.ts",
+    "app/cashier/page.tsx",
+    "app/desktop/dine-in/components/DiningProductPicker.tsx"
+  ],
+  "createdAt": "2026-12-04T14:10:44Z",
+  "approvedAt": "2026-12-04T14:10:44Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Exact Hotfix for catalog display names. Three protected paths; all eight approved PR files byte-bound. Production projection has separate exact provenance; this record grants no independent release or FIELD result.",
+  "productPatchSha256": "f014587a4bcd315a3fa9776f13bdf3f3213683c43b8c16aff7ebe2418803611c",
+  "approvalSource": {
+    "channel": "Founder message in ES-PRODUCT-DATA-SYNC-01 / LF-01-A current Hotfix conversation",
+    "verbatim": "同意本次 Hotfix 技术方案及精确生产候选。\n\n当前 Production：\n714d97393876228222acb34d48efd8cf45874a9f\n\n生产候选：\n44602e4a14cab9cb2a6b8976783193713ebd3ba1\n\n候选树：\n7a6da29c611514c8f093b229fd8fee024436f176\n\n一次性授权本候选在现行治理机制允许的范围内完成：\n\n- 三处受保护路径及冻结后继准入。\n- 必要 Scope 登记及关闭。\n- 精确生产来源准入。\n- 现有 App 5590705 单候选签发。\n- 全部必需门禁通过后的条件式 Production 发布。\n- 上线健康检查及大东北现场验收。\n\n保持已审查业务候选及现有生产能力不变，保护并行上线的 Diamond 报表修复。\n\n妥善处理三项冻结相关失败，不削弱测试断言或绕过强制门禁。\n\n复用已有有效证据及双 Codex 工程交付机制。\n\n不重复开发、完整审查、候选签认或无必要测试，不新增治理机制。\n\n普通工程操作自主完成。同一候选在内容、风险及授权边界不变的情况下，不再逐项提交 Founder Gate。\n\n如平台强制要求本人审批，集中告知必要操作；如存在实际风险变化或候选内容变化，再提交必要决策。\n\n以尽快完成安全上线及大东北 FIELD 验收为目标。",
+    "sha256": "4dc50e00302a6ac512a4b99cc642207a1e87031f7ef62d9bf2debb699a910c29",
+    "capturedAtUtc": "2026-12-04T14:10:44Z",
+    "timestampBasis": "Executor receipt capture. No separate source message timestamp available."
+  }
+}

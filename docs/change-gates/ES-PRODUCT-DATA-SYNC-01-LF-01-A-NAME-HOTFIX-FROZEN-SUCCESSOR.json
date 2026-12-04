@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-PRODUCT-DATA-SYNC-01-LF-01-A-NAME-HOTFIX",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "baseOriginMainSha": "8d97a00d27a4f9db9d0a9ae1365bb5c377e182be",
+  "scopeRegistration": "docs/change-gates/exceptions/ES-PRODUCT-DATA-SYNC-01-LF-01-A-NAME-HOTFIX.json",
+  "scopeSha256": "60a752f9e5f7d342309309b52177cebaf7566b2354f173fe470fecab6f04d56b",
+  "registeredExecutor": "tests/support/lf01a-print-frozen-successor.cjs",
+  "productPatchSha256": "f014587a4bcd315a3fa9776f13bdf3f3213683c43b8c16aff7ebe2418803611c",
+  "preservedProtectedSha256": {
+    "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+    "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+  },
+  "predecessorRecordsSha256": {
+    "docs/change-gates/ES-PRODUCT-DATA-SYNC-01-LF-01-A-FROZEN-SUCCESSOR.json": "b19c155da274f5e990bebdaf41631182e2d1ef9699b9aef3d9a0fc244d66b9a6",
+    "docs/change-gates/TASK-DIAMOND-SHIFT-01-FROZEN-SUCCESSOR.json": "0a181ffa6bb73e39254addbbb34f0ddc70f44fa2af8faf23665dca0ce07195f5"
+  },
+  "mainCashierBefore": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+  "mainCashierAfter": "a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a",
+  "productionProjection": {
+    "baseSha": "714d97393876228222acb34d48efd8cf45874a9f",
+    "sourceSha": "6cf7cc18b5e3d8559d78c29316acb9ba9960e260",
+    "candidateSha": "44602e4a14cab9cb2a6b8976783193713ebd3ba1",
+    "treeSha": "7a6da29c611514c8f093b229fd8fee024436f176",
+    "patchSha256": "f0277d27b9ba040229be639433e6cb1bb88c0c7763f559512a81de04c0d8e2c4",
+    "authorizedPathSha256": {
+      "app/api/cashier/store/route.ts": "deb8657d01a33275f8d712456c8855fc6d771680378c1f2f8baac0ace395f8c4",
+      "app/cashier/page.tsx": "a6439bb8b6dc6842da61e963cc0d0a1f7703dd2051ed739b2fc728db3498e81b",
+      "app/desktop/dine-in/components/DiningProductPicker.tsx": "8d60906bfa0ff31056371895c5e6e3a1dda75fd64d83d91620f7e2b18eaba582",
+      "lib/cashier-catalog.ts": "1573586b3cb32e096d22f7057503fc78da0ab93ea1b802587bbffcc581f0121c",
+      "lib/cashier-offline-db.ts": "7c497b722a1750e0ef9a634ea12e8af35268f56afd9c143a26cd951574aefd19",
+      "lib/electronic-menu.ts": "662869fe6a49d16b8fb02fc19bb7819b94e777a4dd83e8c294be161e87e813ac",
+      "tests/cashier-catalog-sync.spec.ts": "2669705f6e7836f084d36698f71418ce07c67207da1918394ceefd45d244912e",
+      "tests/cashier-retail-regression.spec.ts": "fe363975d1ea7fdf6831b8612d2cf5efc02d8bbfb2289fa3abddae27e23751d8"
+    }
+  },
+  "scope": "Catalog display and exact test provenance only. Preserve print routing, close, payment, inventory, records and Diamond completed paid sales filter. Historical freeze records retain their bytes. No test waiver."
+}

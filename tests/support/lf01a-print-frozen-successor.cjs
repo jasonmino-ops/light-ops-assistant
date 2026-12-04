@@ -38,6 +38,16 @@ const PRODUCT_PATHS = [
 const PRIOR_CASHIER_SHA = '6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692'
 const CASHIER_SHA = 'a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4'
 const RECORDS_SHA = 'ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a'
+const HOTFIX_TASK = 'ES-PRODUCT-DATA-SYNC-01-LF-01-A-NAME-HOTFIX'
+const HOTFIX_BASE = '8d97a00d27a4f9db9d0a9ae1365bb5c377e182be'
+const HOTFIX_BRANCH = 'codex/lf01a-product-display-name-hotfix'
+const HOTFIX_SCOPE = `docs/change-gates/exceptions/${HOTFIX_TASK}.json`
+const HOTFIX_FREEZE = `docs/change-gates/${HOTFIX_TASK}-FROZEN-SUCCESSOR.json`
+const SHIFT_FREEZE = 'docs/change-gates/TASK-DIAMOND-SHIFT-01-FROZEN-SUCCESSOR.json'
+const SHIFT_PRINT = 'app/components/ShiftReportPrint.tsx'
+const EXECUTOR = 'tests/support/lf01a-print-frozen-successor.cjs'
+const HOTFIX_PROTECTED = ['app/api/cashier/store/route.ts', CASHIER, 'app/desktop/dine-in/components/DiningProductPicker.tsx']
+const HOTFIX_PATHS = [...HOTFIX_PROTECTED, 'lib/cashier-catalog.ts', 'lib/cashier-offline-db.ts', 'lib/electronic-menu.ts', 'tests/cashier-catalog-sync.spec.ts', 'tests/cashier-retail-regression.spec.ts']
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const samePaths = (a, b) => a.length === b.length && new Set(a).size === a.length && a.every(path => b.includes(path))
 const blocked = Object.freeze({ blocked: true })
@@ -67,6 +77,7 @@ function readLf01aPrintFrozenSuccessor(root) {
     }
     const branch = text('branch', '--show-current')
     const main = text('rev-parse', '--verify', 'refs/remotes/origin/main')
+    const hotfixRegistered = !!text('ls-tree', main, '--', HOTFIX_FREEZE)
     try { git('cat-file', '-e', `${main}:${FREEZE}`) } catch { return null }
     recordPresent = true
     const head = text('rev-parse', '--verify', 'HEAD')
@@ -93,6 +104,78 @@ function readLf01aPrintFrozenSuccessor(root) {
         /^100644 [a-f0-9]{40} 0\t/.test(text('ls-files', '--stage', '--', file)) &&
         stat.isFile() && !stat.isSymbolicLink() && !(stat.mode & 0o111) &&
         sha(blob(head, file)) === digest && sha(blob('', file)) === digest && sha(readFileSync(absolute)) === digest
+    }
+    // Before approval, the governance PR may only prove the unchanged
+    // predecessor bytes. Changed product bytes require the trusted record.
+    const hotfixRegistrationPreview = !hotfixRegistered && main === HOTFIX_BASE &&
+      !!text('ls-tree', head, '--', HOTFIX_FREEZE)
+    if (hotfixRegistered || hotfixRegistrationPreview) {
+      const registration = hotfixRegistered
+        ? text('log', '--first-parent', '-1', '--format=%H', main, '--', HOTFIX_FREEZE)
+        : head
+      if (!followsExactChange(registration, HOTFIX_BASE) ||
+          !samePaths(changed(HOTFIX_BASE, registration), [HOTFIX_SCOPE, HOTFIX_FREEZE, EXECUTOR])) return blocked
+      const freezeBytes = blob(registration, HOTFIX_FREEZE)
+      const freeze = JSON.parse(freezeBytes)
+      const scopeBytes = blob(registration, HOTFIX_SCOPE)
+      const scope = JSON.parse(scopeBytes)
+      const allowed = validateException(scope, root)
+      const oldExecutorHashes = JSON.parse(blob(HOTFIX_BASE, FREEZE)).executableSha256
+      const oldScopeBytes = blob(HOTFIX_BASE, SCOPE)
+      const oldScope = validateException(JSON.parse(oldScopeBytes), root)
+      const matches = (file, expected, ref = registration) =>
+        sha(blob(ref, file)) === expected && atHead(file, expected)
+      if (freeze.schemaVersion !== 1 || freeze.taskId !== HOTFIX_TASK || freeze.status !== 'ACTIVE' ||
+          freeze.approvedBy !== 'Founder' || freeze.baseOriginMainSha !== HOTFIX_BASE ||
+          freeze.scopeRegistration !== HOTFIX_SCOPE || freeze.scopeSha256 !== sha(scopeBytes) ||
+          freeze.registeredExecutor !== EXECUTOR || freeze.productPatchSha256 !== scope.productPatchSha256 ||
+          allowed.taskId !== HOTFIX_TASK || allowed.status !== 'ACTIVE' || allowed.featureBranch !== HOTFIX_BRANCH ||
+          allowed.baseOriginMainSha !== HOTFIX_BASE || allowed.lineageMode !== 'PRE_COMMIT_CONTENT_SHA256' ||
+          scope.additionalAuthorizations !== undefined || !samePaths(scope.protectedPaths, HOTFIX_PROTECTED) ||
+          !samePaths(allowed.authorizedPaths, HOTFIX_PATHS) || freeze.mainCashierAfter !== allowed.authorizedPathSha256[CASHIER] ||
+          !atHead(EXECUTOR, sha(blob(registration, EXECUTOR))) || !atHead(HOTFIX_FREEZE, sha(freezeBytes)) ||
+          !EXECUTABLES.every(file => file === EXECUTOR || matches(file, oldExecutorHashes[file], HOTFIX_BASE)) ||
+          oldScope.status !== 'CLOSED' || !atHead(SCOPE, sha(oldScopeBytes)) || !PROTECTED.every(file =>
+            HOTFIX_PROTECTED.includes(file) || matches(file, oldScope.authorizedPathSha256[file], HOTFIX_BASE)) ||
+          ![CONFIG, GUARD].every(file => matches(file, sha(blob(HOTFIX_BASE, file)), HOTFIX_BASE)) ||
+          ![FREEZE, SHIFT_FREEZE].every(file => matches(file, freeze.predecessorRecordsSha256[file], HOTFIX_BASE)) ||
+          ![RECORDS, SHIFT_PRINT].every(file => matches(file, freeze.preservedProtectedSha256[file], HOTFIX_BASE)) ||
+          sha(blob(HOTFIX_BASE, CASHIER)) !== freeze.mainCashierBefore) return blocked
+
+      if ((main === registration || hotfixRegistrationPreview) && head === registration && atHead(HOTFIX_SCOPE, sha(scopeBytes)) &&
+          atHead(CASHIER, freeze.mainCashierBefore)) return { cashierHash: freeze.mainCashierBefore }
+      if (!hotfixRegistered) return blocked
+
+      const product = main === registration ? head : text('rev-list', '--first-parent', '--reverse', `${registration}..${main}`).split('\n')[0]
+      if (!followsExactChange(product, registration) || !samePaths(changed(registration, product), HOTFIX_PATHS)) return blocked
+      const patch = git('diff', '--binary', '--full-index', '--no-renames', '--no-ext-diff', '--no-textconv',
+        '--no-color', '--src-prefix=a/', '--dst-prefix=b/', registration, product)
+      if (sha(patch) !== freeze.productPatchSha256 || !HOTFIX_PATHS.every(file =>
+        sha(blob(product, file)) === allowed.authorizedPathSha256[file])) return blocked
+      const currentProtectedPaths = main === registration ? HOTFIX_PATHS : HOTFIX_PROTECTED
+      if (!currentProtectedPaths.every(file => atHead(file, allowed.authorizedPathSha256[file]))) return blocked
+      if (main === registration) {
+        if ((parents(head).length === 1 && branch !== HOTFIX_BRANCH) || !atHead(HOTFIX_SCOPE, sha(scopeBytes))) return blocked
+      } else {
+        git('merge-base', '--is-ancestor', product, head)
+        const scopeAtMain = blob(main, HOTFIX_SCOPE)
+        const scopeAtHead = blob(head, HOTFIX_SCOPE)
+        const closurePreview = scopeAtMain.equals(scopeBytes) && !scopeAtHead.equals(scopeAtMain)
+        if (closurePreview && main !== product) return blocked
+        if (!scopeAtHead.equals(scopeBytes) || !scopeAtMain.equals(scopeBytes)) {
+          if (!closurePreview && !scopeAtHead.equals(scopeAtMain)) return blocked
+          const closed = JSON.parse(scopeAtHead)
+          validateException(closed, root)
+          const { closedAt, featureMergeCommitSha, closureReason, ...fields } = closed
+          const closure = closurePreview ? head : text('log', '--first-parent', '-1', '--format=%H', main, '--', HOTFIX_SCOPE)
+          if (closed.status !== 'CLOSED' || featureMergeCommitSha !== product ||
+              !isDeepStrictEqual({ ...fields, status: 'ACTIVE' }, scope) || !followsExactChange(closure, product) ||
+              !samePaths(changed(product, closure), [HOTFIX_SCOPE])) return blocked
+          git('merge-base', '--is-ancestor', closure, head)
+        }
+        if (!atHead(HOTFIX_SCOPE, sha(scopeAtHead))) return blocked
+      }
+      return { cashierHash: freeze.mainCashierAfter }
     }
     // Existing consumers retain their original proof on checkouts that
     // still carry both original protected print blobs.
