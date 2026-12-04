@@ -232,6 +232,7 @@ type ShiftRecordItem = {
   lineAmount: number
   saleType: 'SALE' | 'REFUND'
   status?: string
+  paymentStatus: string | null
   paymentMethod: string | null
   productNameSnapshot?: string
   specSnapshot?: string | null
@@ -2885,6 +2886,8 @@ export default function CashierPage() {
         return (
           item.source === 'SALE_RECORD' &&
           item.saleType === 'SALE' &&
+          item.status === 'COMPLETED' &&
+          item.paymentStatus === 'PAID' &&
           Number.isFinite(createdMs) &&
           createdMs >= startMs &&
           createdMs <= endMs
