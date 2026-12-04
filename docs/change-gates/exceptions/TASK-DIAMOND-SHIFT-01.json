@@ -30,5 +30,33 @@
   "verifiedBaseTreeSha": "d50eb23b6391a92358d4756babc6e09343c6357f",
   "verificationPathSha256": {
     "tests/cashier-retail-regression.spec.ts": "db12b2f5b29c8c3067dac165cf4bd5c265f1d9bfea6798e961e571fe7bda184a"
-  }
+  },
+  "additionalAuthorizations": [
+    {
+      "authorizationId": "PRODUCTION-PROJECTION-SOURCE",
+      "featureBranch": "codex/diamond-shift-valid-sales-01-prod-source",
+      "baseOriginMainSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "status": "ACTIVE",
+      "approvedBy": "Founder",
+      "createdAt": "2026-12-04T12:53:16Z",
+      "approvedAt": "2026-12-04T12:53:16Z",
+      "closeAfter": "FEATURE_MERGE",
+      "reason": "One-file Production projection for nondeploying main-first source admission. This approval covers candidate preparation and no Production update.",
+      "authorizedPaths": [
+        "app/cashier/page.tsx"
+      ],
+      "authorizedPathSha256": {
+        "app/cashier/page.tsx": "e30a5746adcc0aadb160b16333aa1019b9c49a656dd9f228a91be1f5346c3990"
+      },
+      "authorizationEvidence": {
+        "channel": "Founder user message in current Diamond incident conversation",
+        "verbatim": "批准以下事项：\n\n- 基于 Production `bec5fa4663`、投影树 `389b5f3b62e1d0990a71b320d1eb40a478b74034` 的 `app/cashier/page.tsx` 精确 Scope 例外。\n- 本次候选对应的打印冻结后继登记。\n- 相关治理记录及业务候选提交。\n- 全部门禁通过后，不触发生产部署的 main 源码准入。\n- 按现行选择性发布规则完成独立 Hotfix 发布候选准备。",
+        "capturedAtUtc": "2026-12-04T12:53:16Z",
+        "timestampBasis": "Executor clock capture after the Founder decision; source message timestamp unavailable"
+      },
+      "projectedTree": "389b5f3b62e1d0990a71b320d1eb40a478b74034",
+      "sealedCandidatePatchSha256": "957271c75fddfc0c169f6432609904c663a0abf4217addbaf7e323757998db09"
+    }
+  ]
 }
