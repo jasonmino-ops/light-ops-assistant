@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-PRODUCT-DATA-SYNC-01",
+  "subtask": "LF-01-A",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "approvalRef": "R3 精确 Product Candidate 签认，治理候选仍按正式登记和授权流程生效。",
+  "baseOriginMainSha": "99de06044854c6767b3ca9c960966f434493ca87",
+  "productionSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+  "productTree": "178f499fad53772bd7965baf84a3b79dec1fc849",
+  "productPatchSha256": "907a162865e511b5f9890ce841d63b3db01aaea37b99d81de7f9b2e7972ec5cb",
+  "scopeSha256": "624ec517370d0b8013e4dc69d962faaf1d689afdc60bacbdfe35fa777610ba4d",
+  "predecessorCashierSha256": "6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692",
+  "cashierSha256": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+  "recordsSha256": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+  "executableSha256": {
+    "tests/es-tray-device-print-contract.test.ts": "8a492a3e8640687ea3360bd4cca90fc3b8132956377bbe6c0706bf62fc572374",
+    "tests/support/fnb-cross-device-inputs.cjs": "5698fb7fae610ac69bb16a0fc42e9df179468b9693030f437120b61f8424edd3",
+    "tests/support/lf01a-print-frozen-successor.cjs": "a75c2269ba4b98530cb33b5a69c9e89997318e9341527b9f89663848c6fffc49",
+    "tests/v3-reprint-recovery.test.ts": "1dd590ea41b5cd1327945e0b8c0cd0980f615390baf63274b2cbc3f072ad1146"
+  },
+  "scope": "Existing print freeze checks only. Checkout must prove original or exact successor protected bytes. No CORE disposition, release or FIELD authority."
+}

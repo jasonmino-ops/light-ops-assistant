@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "taskId": "ES-PRODUCT-DATA-SYNC-01",
+  "featureBranch": "codex/es-product-data-sync-01-lf01a",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "99de06044854c6767b3ca9c960966f434493ca87",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/api/cashier/store/route.ts",
+    "app/cashier/page.tsx",
+    "app/desktop/dine-in/page.tsx",
+    "docs/architecture/ES-PRODUCT-DATA-SYNC-01-LF-01-A.md",
+    "lib/cashier-catalog.ts",
+    "lib/cashier-offline-db.ts",
+    "tests/cashier-catalog-sync.spec.ts",
+    "tests/cashier-retail-regression.spec.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/support/cashier-catalog-resources.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/api/cashier/store/route.ts": "28ffcfa8455d1bd0aefca5a0f948e2199e48dcc17456971348214aa5355c15e8",
+    "app/cashier/page.tsx": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+    "app/desktop/dine-in/page.tsx": "23e05fcd40c125d9a943550261e092ecffc9ecc6ef36b1573a5015a89cd1a3a2",
+    "docs/architecture/ES-PRODUCT-DATA-SYNC-01-LF-01-A.md": "e29b45d061a7001aeccf80c7a242b2d4d810841647362b9fc15856da52647cac",
+    "lib/cashier-catalog.ts": "0540827ace2dfa7e23ef0fcd44fc1b54103c08bd3b1dc8e9e204a70c74c070ec",
+    "lib/cashier-offline-db.ts": "4c80664260221533b2d84025d8e25d17f7c19389725d68ad381a4c5dbd076b31",
+    "tests/cashier-catalog-sync.spec.ts": "c58a0efc396521f4f5634a62ccbc8ab94a3c2c4420db855beef2e5537e6ce207",
+    "tests/cashier-retail-regression.spec.ts": "21eee3c70042d0a7afe16320cae357a64e9b1870813a114c9fc41d0f35e51a42",
+    "tests/dine-in-m1-contract.test.ts": "7f50dd97241a69379ca006a4d9160cfe7231dd0e7a9043e1e78874794a13e6f1",
+    "tests/support/cashier-catalog-resources.ts": "56aeb6b409c435176fd577ae519b82a8a8d5cb5adbe7a21f935c21ae105396ec"
+  },
+  "createdAt": "2026-12-04T09:07:20.468Z",
+  "approvedAt": "2026-12-04T09:19:04Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "完整 PR 清单仅绑定已签认 R3 的十个原字节。保护能力授权仍限原三个受保护路径。",
+  "patchSha256": "907a162865e511b5f9890ce841d63b3db01aaea37b99d81de7f9b2e7972ec5cb",
+  "productTree": "178f499fad53772bd7965baf84a3b79dec1fc849",
+  "approvalSource": {
+    "statement": "同意方案一。签认 R3 封存候选。批准准备及独立审查绑定该候选的三路径 ACTIVE Scope 例外与打印冻结精确后继登记。",
+    "approvedAtMeaning": "记录 R3 签认及隔离准备授权收到后拟具登记的时间。正式登记生效依照可信 main 的独立审查和授权。",
+    "boundary": "适用三个精确保护路径。治理登记与业务准入、main 合并、迁移、生产部署和 FIELD 授权分开。",
+    "registrationAmendment": {
+      "statement": "批准使用现有 PRE_COMMIT_CONTENT_SHA256 机制，将 R3 已签认的全部十个文件及原哈希绑定至 PR 清单。",
+      "boundary": "受保护路径仍为原三个。不扩大受保护能力修改授权，不改变 R3 业务候选。治理合入及业务生产发布仍须通过各自有效门禁。",
+      "classification": "既有签认的治理登记修正。授权登记修订、增量审查及验证。此文件仅为本地治理候选，未登记至 origin/main。"
+    }
+  },
+  "protectedPaths": [
+    "app/api/cashier/store/route.ts",
+    "app/cashier/page.tsx",
+    "app/desktop/dine-in/page.tsx"
+  ]
+}
