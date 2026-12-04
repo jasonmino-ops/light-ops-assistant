@@ -40,7 +40,6 @@ type StoreListEntry = {
   storeLng?: number | null
 }
 
-const BUSINESS_TYPES = ['FOOD', 'RETAIL', 'SERVICE', 'GENERAL'] as const
 const CURRENCIES = ['USD', 'XAF'] as const
 
 function readDesktopRuntime() {
@@ -140,7 +139,6 @@ export default function SettingsPage() {
         apiFetch('/api/store/settings', {
           method: 'PATCH',
           body: JSON.stringify({
-            businessType: draft.businessType,
             currencyCode: draft.currencyCode,
             printKitchenTicket: draft.printKitchenTicket,
             name: draft.storeName,
@@ -228,7 +226,6 @@ export default function SettingsPage() {
                   <div className="settings-fields" style={styles.fields}>
                     <label style={styles.field}><span style={styles.label}>{t('settings.storeName')}</span><input data-settings-store-name="editable" value={draft.storeName} onChange={(event) => updateDraft('storeName', event.target.value)} style={styles.input} maxLength={120} required /></label>
                     <ReadOnlyField label={t('settings.storeCode')} value={settings.storeCode || '—'} />
-                    <label style={styles.field}><span style={styles.label}>{t('settings.businessType')}</span><select value={draft.businessType} onChange={(event) => updateDraft('businessType', event.target.value)} style={styles.input}>{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{t(`settings.businessTypes.${type}`)}</option>)}</select></label>
                     <label style={styles.field}><span style={styles.label}>{t('settings.address')}</span><input value={draft.storeAddress ?? ''} onChange={(event) => updateDraft('storeAddress', event.target.value)} style={styles.input} placeholder={t('settings.addressPlaceholder')} /></label>
                     <label style={styles.field}><span style={styles.label}>{t('settings.phone')}</span><input value={draft.contactPhone ?? ''} onChange={(event) => updateDraft('contactPhone', event.target.value)} style={styles.input} placeholder={t('settings.phonePlaceholder')} /></label>
                     <label style={styles.field}><span style={styles.label}>{t('settings.telegram')}</span><input value={draft.contactTelegram ?? ''} onChange={(event) => updateDraft('contactTelegram', event.target.value)} style={styles.input} placeholder={t('settings.telegramPlaceholder')} /></label>
