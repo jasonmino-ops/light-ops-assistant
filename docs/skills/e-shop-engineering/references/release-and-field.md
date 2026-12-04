@@ -1,6 +1,6 @@
 # Release and FIELD — lineage, real-world validation, aggregation, closure
 
-See the package VERSION. Load this release reference only when release, real-world validation, FIELD or closure is in play. The authorities remain controlling.
+Release status: V2.1.0. Load this release reference only when release, real-world validation, FIELD or closure is in play. The authorities remain controlling.
 
 Authorities used here:
 
