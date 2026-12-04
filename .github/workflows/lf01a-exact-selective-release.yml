@@ -1,0 +1,42 @@
+name: E-Shop exact LF-01-A selective release
+on:
+  push:
+    branches: [codex/release-validator-control]
+    paths: [.github/workflows/lf01a-exact-selective-release.yml]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency: eshop-release-validator
+jobs:
+  validate:
+    if: github.repository == 'jasonmino-ops/light-ops-assistant' && github.ref == 'refs/heads/codex/release-validator-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: eshop-release-validator
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify the exact release, PR checks, and sealed evidence binding
+        id: preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          canonical=https://github.com/jasonmino-ops/light-ops-assistant.git
+          case "$(git remote get-url origin)" in
+            "$canonical"|"${canonical%.git}") git remote set-url origin "$canonical" ;;
+            *) exit 1 ;;
+          esac
+          node --test .github/release-validator/lf01a-exact-selective.test.mjs
+          node .github/release-validator/lf01a-exact-selective.mjs preflight
+      - name: Publish once and read back the original App status ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMISSION_MAIN: ${{ steps.preflight.outputs.main }}
+          ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
+        run: node .github/release-validator/lf01a-exact-selective.mjs publish

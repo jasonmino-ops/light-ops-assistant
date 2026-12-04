@@ -1,0 +1,55 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-PRODUCT-DATA-SYNC-01-LF-01-A",
+    "taskIds": [
+      "ES-PRODUCT-DATA-SYNC-01"
+    ],
+    "baseProductionSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+    "sourceMainSha": "1e1bceaefaed3054fc2f85b5920684adc82582aa",
+    "includedSourceCommits": [
+      "0a1a5b137e5a223b27aa94adcf60de698a878eee"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-PRODUCT-DATA-SYNC-01-LF-01-A-PROD-20261204-CF714789",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-04T12:50:51Z",
+      "capturedAt": "2026-12-04T12:50:51Z",
+      "includedSourceCommits": [
+        "0a1a5b137e5a223b27aa94adcf60de698a878eee"
+      ],
+      "authorizedCandidateSha": "cf714789cff1790a8c30affbea2a09dfb81f531a",
+      "authorizedCandidateTree": "68746028d5f32024a8b8cbfc29201dfaa292dd83",
+      "authorizedProductionSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+      "authorizationReceiptSha256": "d8ff0bb2a08b6cdd0164abad83a139a8706d23184ee4a562b7c13ded39fd833f"
+    },
+    "releaseSha": "cf714789cff1790a8c30affbea2a09dfb81f531a",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "evidenceSha256": {
+    "CANDIDATE-MANIFEST.json": "464cc60c1f73abdef94d27e913ef8ada0cbca143340c763616bc73c0a699465c",
+    "CLAUDE-DESKTOP-R3-REVIEW.md": "ae723a3384d1c4dfa6b08b2f65467a5ed3e3aa8a088e1a2d352d79db8a9f53b2",
+    "LF-01-A-PRODUCTION-ALIGNMENT-INDEPENDENT-REVIEW.md": "a3841bbd7202a2feb6855e13f332c67645daba371a22ed760e0aeba517440ce2",
+    "LF-01-A-PRODUCTION-FOUNDER-AUTHORIZATION.txt": "d8ff0bb2a08b6cdd0164abad83a139a8706d23184ee4a562b7c13ded39fd833f",
+    "r3-production-aligned-build.log": "1b1c3b23e4f4487417926f4840c1aae1abcf1b945cdf1c2617536a813d66a1d9",
+    "r3-production-aligned-dining.log": "11cf4ceeea90bc09ba759a356639faf88ecab3d09738c49e426eb0f15a58a803",
+    "r3-production-aligned-payment-negative.log": "efd84645e09b55f08cca0147d150c1df4517bb6d921a63af8c8dc12c814493be",
+    "r3-production-aligned-byte-validation.json": "f134e8a1e2d53c2445e2ecac29652a42064740472a89b2976ff00e71bb9317a2",
+    "r3-production-founder-approved-validator.log": "e9f0a437405f6ef392a0c5977f5c440e9e6d950f388b0e648b24d25764c140d3",
+    "r3-source-pr120-ready.json": "a54d82c2aa6517da958fe66ad11925bafa0bd4813edb47801273fdcbe847cc90"
+  },
+  "r3FinalSha256": {
+    "app/api/cashier/store/route.ts": "28ffcfa8455d1bd0aefca5a0f948e2199e48dcc17456971348214aa5355c15e8",
+    "app/cashier/page.tsx": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+    "app/desktop/dine-in/page.tsx": "23e05fcd40c125d9a943550261e092ecffc9ecc6ef36b1573a5015a89cd1a3a2",
+    "docs/architecture/ES-PRODUCT-DATA-SYNC-01-LF-01-A.md": "e29b45d061a7001aeccf80c7a242b2d4d810841647362b9fc15856da52647cac",
+    "lib/cashier-catalog.ts": "0540827ace2dfa7e23ef0fcd44fc1b54103c08bd3b1dc8e9e204a70c74c070ec",
+    "lib/cashier-offline-db.ts": "4c80664260221533b2d84025d8e25d17f7c19389725d68ad381a4c5dbd076b31",
+    "tests/cashier-catalog-sync.spec.ts": "c58a0efc396521f4f5634a62ccbc8ab94a3c2c4420db855beef2e5537e6ce207",
+    "tests/cashier-retail-regression.spec.ts": "21eee3c70042d0a7afe16320cae357a64e9b1870813a114c9fc41d0f35e51a42",
+    "tests/dine-in-m1-contract.test.ts": "7f50dd97241a69379ca006a4d9160cfe7231dd0e7a9043e1e78874794a13e6f1",
+    "tests/support/cashier-catalog-resources.ts": "56aeb6b409c435176fd577ae519b82a8a8d5cb5adbe7a21f935c21ae105396ec"
+  },
+  "releaseFingerprint": "186ded57501e965c75ba496c61702db395703c7c78861c0d001459b8b9bbb7f7"
+}
