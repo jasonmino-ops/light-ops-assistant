@@ -278,7 +278,8 @@ export async function POST(req: NextRequest) {
 
   const { barcode, name, spec, sellPrice, discountPrice, discountEnabled = false, isRecommended = false, printKitchenTicket = true, categoryId } = body
 
-  if (!name?.trim()) {
+  const cleanName = typeof name === 'string' ? name.trim() : ''
+  if (!cleanName) {
     return NextResponse.json({ error: 'MISSING_NAME', message: '商品名不能为空' }, { status: 400 })
   }
   if (sellPrice === undefined || isNaN(Number(sellPrice)) || Number(sellPrice) <= 0) {
@@ -333,7 +334,8 @@ export async function POST(req: NextRequest) {
       data: {
         tenantId: ctx.tenantId,
         barcode: cleanBarcode,
-        name: name.trim(),
+        name: cleanName,
+        nameZh: cleanName,
         spec: spec?.trim() || null,
         sellPrice: String(sellPrice),
         discountPrice: discountPrice == null ? null : String(discountPrice),
