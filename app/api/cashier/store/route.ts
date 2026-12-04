@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { isMultiUnitBusinessType } from '@/lib/product-unit'
+import { CASHIER_CATALOG_NAME_FORMAT } from '@/lib/electronic-menu'
 
 const CASHIER_PRODUCT_SELECT = {
   id: true,
@@ -108,17 +109,22 @@ export async function GET(req: NextRequest) {
   const productWhere = { tenantId: store.tenantId, status: 'ACTIVE' as const }
   const multiUnit = isMultiUnitBusinessType(store.businessType)
   const catalogMode = req.nextUrl.searchParams.get('catalog')
+  const namesRequested = req.nextUrl.searchParams.get('names') === CASHIER_CATALOG_NAME_FORMAT
   if (catalogMode === 'revision') {
     const { products, categories, categoryDigest } = await tenantRevision(store.tenantId, req.nextUrl.searchParams.get('verify') === '1')
     const version = createHash('sha256').update(JSON.stringify([
       store.id, store.tenantId, storeCode, store.name, store.currencyCode, store.printKitchenTicket, multiUnit,
       products, categories, categoryDigest,
     ])).digest('hex')
-    return NextResponse.json({ storeCode, storeId: store.id, tenantId: store.tenantId, version, categoryDigest }, {
+    return NextResponse.json({
+      storeCode, storeId: store.id, tenantId: store.tenantId, version, categoryDigest,
+      ...(namesRequested ? { nameFormat: CASHIER_CATALOG_NAME_FORMAT } : {}),
+    }, {
       headers: { 'Cache-Control': 'no-store' },
     })
   }
   const paged = catalogMode === '1'
+  const localizedNames = paged && namesRequested
   const after = paged ? req.nextUrl.searchParams.get('after') : null
   const lookup = paged ? req.nextUrl.searchParams.get('lookup')?.trim() : null
   const pageSize = 200
@@ -138,7 +144,7 @@ export async function GET(req: NextRequest) {
   }
   const products = await prisma.product.findMany({
     ...listOptions,
-    select: CASHIER_PRODUCT_SELECT,
+    select: { ...CASHIER_PRODUCT_SELECT, nameZh: localizedNames, nameEn: localizedNames, nameKm: localizedNames },
   }).catch(async (e) => {
     if (!isMissingCashierProductColumn(e)) throw e
     const legacyProducts = await prisma.product.findMany({
@@ -159,6 +165,9 @@ export async function GET(req: NextRequest) {
     return legacyProducts.map((p) => ({
       ...p,
       sku: null,
+      nameZh: null,
+      nameEn: null,
+      nameKm: null,
       imageUrls: null,
       mainUnitName: null,
       auxUnitName: null,
@@ -175,6 +184,7 @@ export async function GET(req: NextRequest) {
     barcode: p.barcode,
     sku: p.sku,
     name: p.name,
+    ...(localizedNames ? { nameZh: p.nameZh, nameEn: p.nameEn, nameKm: p.nameKm } : {}),
     spec: p.spec,
     sellPrice: p.sellPrice.toNumber(),
     categoryId: p.categoryId,
