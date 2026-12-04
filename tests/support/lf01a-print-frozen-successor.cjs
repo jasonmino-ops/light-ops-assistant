@@ -105,6 +105,11 @@ function readLf01aPrintFrozenSuccessor(root) {
         stat.isFile() && !stat.isSymbolicLink() && !(stat.mode & 0o111) &&
         sha(blob(head, file)) === digest && sha(blob('', file)) === digest && sha(readFileSync(absolute)) === digest
     }
+    const resourceRecord = 'docs/change-gates/ES-RESOURCE-EFFICIENCY-01-FROZEN-SUCCESSOR.json'
+    if (text('ls-tree', main, '--', resourceRecord)) {
+      const { readResourceEfficiencyFrozenSuccessor } = require('../../scripts/governance/es-resource-efficiency-01-frozen-successor.cjs')
+      return readResourceEfficiencyFrozenSuccessor({ root, main, head, branch, git, text, blob, changed, followsExactChange, atHead })
+    }
     // Before approval, the governance PR may only prove the unchanged
     // predecessor bytes. Changed product bytes require the trusted record.
     const hotfixRegistrationPreview = !hotfixRegistered && main === HOTFIX_BASE &&

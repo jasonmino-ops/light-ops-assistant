@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-RESOURCE-EFFICIENCY-01",
+  "baseOriginMainSha": "d2febddc245b2537fedacd62326fb7b8d42e36d6",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "scopeRegistration": "docs/change-gates/exceptions/ES-RESOURCE-EFFICIENCY-01.json",
+  "scopeSha256": "23e5bb22de38fc05cfc26f06e5d00019e4ec9c4c13dd3d0faaa57b49383e7269",
+  "releaseAuthority": false,
+  "fieldVerified": false,
+  "predecessorProtectedSha256": {
+    "app/cashier/page.tsx": "a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a",
+    "app/desktop/display/page.tsx": "bc2b6266ac0fe7544540dc123fca68bd7cc17caf9dfdec0412c170067290fad1"
+  },
+  "preservedSourceSha256": {
+    "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+    "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+  },
+  "executablesSha256": {
+    "scripts/governance/es-resource-efficiency-01-frozen-successor.cjs": "35a51beec4b8de63d943f9848cac64596b954ec5e98500cfe9c3cadca4c6d85f",
+    "tests/support/lf01a-print-frozen-successor.cjs": "d10506099160c250101ee71bda5af4dfaa1868e0fba4520e4c03333e9697b133",
+    "desktop/scripts/release-foundation.mjs": "70e84caeb19f0d009eb091305b70e108f41ed98c492b5775a8587b684a3f561a"
+  },
+  "productPatchSha256": "9417945cef4a893dee51c75c1057693d67f6846b8f6b9cee1fb0ca97bb60b2f1"
+}

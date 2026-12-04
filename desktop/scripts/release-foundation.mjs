@@ -19,6 +19,7 @@ const { evaluateFile, validateException } = require('../../scripts/guards/check-
 const { readUsbFrontSuccessor } = require('../../scripts/governance/es-print-usb-baseline-01.cjs')
 const { readUnifiedPrintSuccessor } = require('../../scripts/governance/es-print-unified-integration-01.cjs')
 const { readDirectShiftSuccessor } = require('../../scripts/governance/es-shift-report-direct-print-01.cjs')
+const { readLf01aPrintFrozenSuccessor } = require('../../tests/support/lf01a-print-frozen-successor.cjs')
 const { validateRegister, validatePilot, validatePilotSourcePaths } = require('../../scripts/governance/delivery-classification.cjs')
 
 const scriptDir = resolve(fileURLToPath(new URL('.', import.meta.url)))
@@ -380,6 +381,7 @@ export function inspectFrozenBoundary(options = {}) {
   const usb = allowAuthorizedSuccessors ? readUsbFrontSuccessor(repoRoot) : null
   const unified = allowAuthorizedSuccessors && !usb ? readUnifiedPrintSuccessor(repoRoot) : null
   const directShift = allowAuthorizedSuccessors ? readDirectShiftSuccessor(repoRoot) : null
+  const resourceEfficiency = allowAuthorizedSuccessors ? readLf01aPrintFrozenSuccessor(repoRoot) : null
   const frozenBoundary = []
   for (const group of FROZEN_BOUNDARY_GROUPS) {
     const changed = git(['diff', '--name-only', baseline, '--', ...group.paths])
@@ -394,12 +396,13 @@ export function inspectFrozenBoundary(options = {}) {
     const resumedCashierSnapshot = group.label === 'cashier/customer/mobile business'
       ? unified?.resumedCashierSnapshot()
       : undefined
-    const successorSnapshot = allowAuthorizedSuccessors
+    const resourceSnapshot = resourceEfficiency?.foundationSnapshot?.(group.label, group.paths)
+    const successorSnapshot = resourceSnapshot ?? (allowAuthorizedSuccessors
       ? (group.label === 'cashier/customer/mobile business'
         ? (directSnapshot === '304c03695bf904b5e179da8e19de2275eec9ea13'
           ? '332137496dd3578a0a8eb3fcc83e5e835f52aae1' : directSnapshot) ?? resumedCashierSnapshot
         : undefined) ?? softwareClosureSnapshot ?? FROZEN_BOUNDARY_SUCCESSORS.get(group.label)
-      : undefined
+      : undefined)
     const matchesAuthorizedSuccessor =
       changed.length > 0 &&
       successorSnapshot != null &&
