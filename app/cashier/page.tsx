@@ -60,19 +60,16 @@ import {
 } from '@/app/components/ShiftReportPrint'
 import {
   CASHIER_CACHE_VERSION,
-  cacheCashierProducts,
   countPendingOfflineOrders,
-  getCashierProductCache,
   getCashierDeviceId,
   getPendingOfflineOrders,
   markOfflineOrdersSyncFailed,
   markOfflineOrdersSyncing,
   saveOfflineCashierOrder,
   updateOfflineOrderSyncResult,
-  verifyCashierCatalog,
-  type CashierCatalogProof,
   type CashierProductCacheMeta,
 } from '@/lib/cashier-offline-db'
+import { catalogCodeMatches, hasValidCatalogAuxiliaryUnit, requestCashierCatalogCheck, subscribeCashierCatalog, type CatalogState } from '@/lib/cashier-catalog'
 import {
   listHoldOrders,
   removeHoldOrder,
@@ -123,19 +120,6 @@ type Product = {
 }
 
 type Category = { id: string; name: string; parentId: string | null }
-
-type CashierCatalogPage = {
-  tenantId: string
-  storeId: string
-  storeCode?: string
-  storeName?: string
-  currencyCode?: string
-  printKitchenTicket?: boolean
-  products: Product[]
-  categories: Category[]
-  nextCursor?: string | null
-  proof?: CashierCatalogProof
-}
 
 type CartLine = {
   productId: string | null; barcode: string; name: string; spec: string | null
@@ -1487,7 +1471,7 @@ export default function CashierPage() {
   const [cacheStatus,   setCacheStatus]   = useState<'idle' | 'saving' | 'ready' | 'failed' | 'empty' | 'legacy'>('idle')
   const [cacheError,    setCacheError]    = useState('')
   const [productsSource,setProductsSource]= useState<'online' | 'cache' | 'none'>('none')
-  const catalogStore = useRef('')
+  const catalogState = useRef<CatalogState | null>(null)
   const [offlinePendingCount, setOfflinePendingCount] = useState(0)
   const [offlineSyncing, setOfflineSyncing] = useState(false)
   const [offlineSyncSummary, setOfflineSyncSummary] = useState('')
@@ -1873,141 +1857,40 @@ export default function CashierPage() {
 
   useEffect(() => {
     if (!storeCode) return
-    const request = new AbortController()
-    const { signal } = request
-    const sc = storeCode
-    if (catalogStore.current !== sc) {
-      catalogStore.current = sc
-      setProducts([])
-      setCategories([])
-      setProductsSource('none')
-      setCacheMeta(null)
-      setCacheStatus('idle')
-    }
-
-    async function restoreCatalog() {
-      const cached = await getCashierProductCache(sc)
-      if (signal.aborted) return
-      if (!cached) {
-        setCacheMeta(null)
-        setCacheStatus('empty')
-        setProducts([])
-        setCategories([])
-        setProductsSource('none')
-        return
+    catalogState.current = null
+    setProducts([])
+    setCategories([])
+    setProductsSource('none')
+    setCacheMeta(null)
+    setCacheStatus('idle')
+    const unsubscribe = subscribeCashierCatalog(storeCode, next => {
+      const previous = catalogState.current
+      catalogState.current = next
+      const { snapshot, source, meta, cacheFailed, error } = next
+      if (snapshot !== previous?.snapshot) {
+        setProducts(snapshot?.products ?? [])
+        setCategories(snapshot?.categories ?? [])
       }
-      const { meta, products } = cached
+      if (snapshot && source === 'online' && (snapshot !== previous?.snapshot || source !== previous.source)) {
+        const d = snapshot.context
+        setStoreName(d.storeName)
+        setStoreId(snapshot.storeId)
+        setCurrencyCode(d.currencyCode)
+        setIsKitchenTicketEnabled(d.printKitchenTicket === true)
+      }
+      setProductsSource(source)
       setCacheMeta(meta)
-      setCacheStatus(!meta.catalogProof ? 'legacy' : meta.productCount > 0 ? 'ready' : 'empty')
-      setProducts(products.map(p => ({
-        id: p.productId,
-        barcode: p.barcode,
-        sku: p.sku,
-        name: p.name,
-        spec: p.spec,
-        sellPrice: p.price,
-        categoryId: p.categoryId,
-        imageUrl: p.imageUrl,
-        status: p.status,
-        updatedAt: p.updatedAt,
-        mainUnitName: p.mainUnitName,
-        auxUnitName: p.auxUnitName,
-        auxBarcode: p.auxBarcode,
-        auxConversionFactor: p.auxConversionFactor,
-        auxSellPrice: p.auxSellPrice,
-        auxEnabled: p.auxEnabled,
-      })).sort((a, b) => a.name.localeCompare(b.name)))
-      setCategories(meta.categories ?? [])
-      setProductsSource('cache')
+      setCacheStatus(cacheFailed ? 'failed' : meta
+        ? !meta.catalogProof ? 'legacy' : meta.productCount > 0 ? 'ready' : 'empty'
+        : error !== null ? 'failed' : source === 'none' ? 'empty' : 'idle')
+      setCacheError(cacheFailed ? '商品缓存刷新失败' : '')
+      if (snapshot || error !== null || !navigator.onLine) setLoading(false)
+    })
+    return () => {
+      unsubscribe()
+      catalogState.current = null
     }
-
-    async function loadCatalog() {
-      if (!isOnline) {
-        await restoreCatalog()
-        return
-      }
-      const catalog: Product[] = []
-      let identity: { tenantId: string; storeId: string } | undefined
-      let after: string | null = null
-      let d: CashierCatalogPage
-      do {
-        const params = new URLSearchParams({ storeCode: sc, catalog: '1' })
-        if (after) params.set('after', after)
-        const res = await fetch(`/api/cashier/store?${params}`, { signal, cache: 'no-store' })
-        if (!res.ok) throw new Error('CASHIER_CATALOG_LOAD_FAILED')
-        d = await res.json()
-        if (!Array.isArray(d.products) || !Array.isArray(d.categories) ||
-            !d.tenantId || !d.storeId ||
-            (d.nextCursor !== undefined && d.storeCode !== sc) ||
-            (identity && (d.tenantId !== identity.tenantId || d.storeId !== identity.storeId))) {
-          throw new Error('INVALID_CASHIER_CATALOG_PAGE')
-        }
-        identity ??= { tenantId: d.tenantId, storeId: d.storeId }
-        if (d.nextCursor === undefined && after) throw new Error('INCOMPLETE_CASHIER_CATALOG')
-        if (d.nextCursor && d.nextCursor === after) throw new Error('INVALID_CASHIER_CATALOG_CURSOR')
-        catalog.push(...d.products)
-        after = d.nextCursor ?? null
-      } while (after)
-      const { proof, categories } = d
-      // During a client/server version mismatch, the legacy response can
-      // still be used online. It carries no proof and never replaces a cache.
-      if (d.nextCursor !== undefined && (!proof || !await verifyCashierCatalog(catalog, proof))) {
-        throw new Error('INCOMPLETE_CASHIER_CATALOG')
-      }
-      if (signal.aborted) return
-      setProducts(catalog.sort((a, b) => a.name.localeCompare(b.name)))
-      setCategories(categories)
-      setProductsSource('online')
-      setStoreName(d.storeName ?? '')
-      setStoreId(d.storeId)
-      setCurrencyCode(d.currencyCode ?? 'USD')
-      setIsKitchenTicketEnabled(d.printKitchenTicket === true)
-      setLoading(false)
-      if (!proof || d.nextCursor === undefined) return
-
-      const catNameById = new Map(categories.map(c => [c.id, c.name]))
-      setCacheStatus('saving')
-      try {
-        const meta = await cacheCashierProducts({
-          ...identity,
-          storeCode: sc,
-          products: catalog.map(p => ({
-            ...p,
-            categoryName: p.categoryId ? catNameById.get(p.categoryId) ?? null : null,
-          })),
-          categories,
-          proof,
-          signal,
-        })
-        if (signal.aborted) return
-        setCacheMeta(meta)
-        setCacheStatus(meta.productCount > 0 ? 'ready' : 'empty')
-        setCacheError('')
-      } catch (error) {
-        if (signal.aborted) return
-        console.warn('[cashier:offline-cache] product cache failed', error)
-        setCacheStatus('failed')
-        setCacheError('商品缓存刷新失败')
-      }
-    }
-
-    void loadCatalog().catch(async error => {
-      if (signal.aborted) return
-      console.warn('[cashier:store] load failed', error)
-      try {
-        await restoreCatalog()
-      } catch (cacheReadError) {
-        if (signal.aborted) return
-        console.warn('[cashier:offline-cache] read products failed', cacheReadError)
-        setCacheMeta(null)
-        setCacheStatus('failed')
-        setProducts([])
-        setCategories([])
-        setProductsSource('none')
-      }
-    }).finally(() => { if (!signal.aborted) setLoading(false) })
-    return () => request.abort()
-  }, [storeCode, isOnline])
+  }, [storeCode])
 
   // ── Browser online/offline signal for Offline status only ─────────────────
   useEffect(() => {
@@ -4247,20 +4130,46 @@ export default function CashierPage() {
       return
     }
 
-    let matches = products.filter(p => productMatchesExactCode(p, rawCode))
-    if (matches.length === 0 && isOnline && storeCode && catalogScanRequest.current) {
+    const scannedCatalog = catalogState.current
+    if (scannedCatalog?.snapshot && scannedCatalog.snapshot.storeCode !== storeCode) return
+    let matches = catalogCodeMatches(scannedCatalog?.snapshot ?? null, rawCode)
+    if (!matches.length && isOnline && storeCode && catalogScanRequest.current) {
       const { signal } = catalogScanRequest.current
       const cartVersion = catalogScanCartVersion.current
       try {
         const params = new URLSearchParams({ storeCode, catalog: '1', lookup: rawCode })
-        const res = await fetch(`/api/cashier/store?${params}`, { signal, cache: 'no-store' })
+        const res = await fetch(`/api/cashier/store?${params}`, {
+          signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]), cache: 'no-store',
+        })
         if (!res.ok) throw new Error('CASHIER_PRODUCT_LOOKUP_FAILED')
         const result: { storeCode: string; products: Product[] } = await res.json()
         if (signal.aborted || cartVersion !== catalogScanCartVersion.current) return
         if (result.storeCode !== storeCode || !Array.isArray(result.products)) {
           throw new Error('INVALID_CASHIER_PRODUCT_LOOKUP')
         }
-        matches = result.products.filter(p => p.status === 'ACTIVE' && productMatchesExactCode(p, rawCode))
+        const latest = catalogState.current?.snapshot
+        if (latest !== scannedCatalog?.snapshot) {
+          if (latest && latest.storeCode !== storeCode) return
+          matches = catalogCodeMatches(latest ?? null, rawCode)
+        } else {
+          const exact = result.products.filter(p => p.status === 'ACTIVE' && productMatchesExactCode(p, rawCode))
+          const candidate = exact.length === 1 ? exact[0] : null
+          if (candidate?.auxEnabled && candidate.auxBarcode === rawCode && !hasValidCatalogAuxiliaryUnit(candidate)) {
+            const message = '该辅单位信息不完整，暂不能销售'
+            setDebugResult({ matchCount: 0, addToCartCalled: false, lastError: message })
+            showToast(message)
+            return
+          }
+          if (latest?.version && exact.length) {
+            const refreshing = catalogState.current?.error === null
+            if (refreshing) requestCashierCatalogCheck(storeCode)
+            const message = refreshing ? '发现新商品，目录更新后请重扫' : '商品目录更新暂时失败，恢复后请重扫'
+            setDebugResult({ matchCount: 0, addToCartCalled: false, lastError: message })
+            showToast(message)
+            return
+          }
+          matches = exact
+        }
       } catch {
         if (signal.aborted || cartVersion !== catalogScanCartVersion.current) return
         setDebugResult({ matchCount: 0, addToCartCalled: false, lastError: '商品查询失败' })

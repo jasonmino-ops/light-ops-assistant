@@ -47,26 +47,32 @@ function diningReadsFixture() {
   const tree = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const callbacks = new Map<string, string>()
   let boot = ''
+  let menuCatalog = ''
   const walk = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isCallExpression(node.initializer) &&
       node.initializer.expression.getText(tree) === 'useCallback') callbacks.set(node.name.text, node.initializer.arguments[0].getText(tree))
     if (ts.isCallExpression(node) && node.expression.getText(tree) === 'useEffect' && node.arguments[0]?.getText(tree).includes('void loadGate(storeCode)')) boot = node.arguments[0].getText(tree)
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === 'useEffect' && node.arguments[0]?.getText(tree).includes('return subscribeCashierCatalog(scope.code')) menuCatalog = node.arguments[0].getText(tree)
     ts.forEachChild(node, walk)
   }
   walk(tree)
   const ref = <T>(current: T) => ({ current })
   const state: Record<string, unknown> = { meal: null, catalog: null, gate: null, tables: null }
   const requests: { code: string; path: string; resolve: (result: unknown) => void }[] = []
-  const catalogs: { url: string; resolve: (result: unknown) => void }[] = []
+  const catalogs: { code: string; emit: (result: unknown) => void; stopped: boolean }[] = []
   let headers: Record<string, string> = { 'x-pos-device-id': 'synthetic-device-a', 'x-pos-device-token': 'synthetic-token-a' }
   const env: Record<string, any> = {
     mounted: ref(true), storeCodeRef: ref('store-a'), readScope: ref(null), gateEpoch: ref(0), gateIdentity: ref(null),
     mealEpoch: ref(0), tablesEpoch: ref(0), recoverPages: ref(1), shownRecoverable: ref(0), tablesBusy: ref('idle'),
-    viewRef: ref({ kind: 'bill', mealId: 'meal-a' }), mealRef: ref(null), readRequests: ref(new DiningReadRequests()), catalogCache: ref(null),
-    loadCatalogRef: ref(null), refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh',
+    viewRef: ref({ kind: 'bill', mealId: 'meal-a' }), mealRef: ref(null), readRequests: ref(new DiningReadRequests()), menuCatalogEnabled: true,
+    refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh',
     posDeviceHeaders: () => headers, diningText: () => ({ catalogFailed: 'catalog-failed' }),
     api: (code: string, path: string) => new Promise((resolve) => requests.push({ code, path, resolve })),
-    fetch: (url: string) => new Promise((resolve) => catalogs.push({ url, resolve })),
+    subscribeCashierCatalog: (code: string, emit: (value: unknown) => void) => {
+      const subscription = { code, emit, stopped: false }
+      catalogs.push(subscription)
+      return () => { subscription.stopped = true }
+    },
   }
   for (const name of ['Meal', 'Catalog', 'Gate', 'GateProblem', 'Tables', 'Recoverable', 'Notice', 'View', 'Receipt']) {
     const key = name[0].toLowerCase() + name.slice(1)
@@ -78,14 +84,13 @@ function diningReadsFixture() {
     vm.runInContext(js, context)
     return env.__callback
   }
-  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal', 'loadCatalog']) {
+  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal']) {
     assert.ok(callbacks.has(name), `actual callback ${name}`)
     env[name] = evaluate(callbacks.get(name)!)
   }
-  env.loadCatalogRef.current = env.loadCatalog
   env.refreshTablesRef.current = env.refreshTables
   env.resetReadScope('store-a')
-  return { env, state, requests, catalogs, boot: () => evaluate(boot)(), headers: (next: Record<string, string>) => { headers = next } }
+  return { env, state, requests, catalogs, boot: () => evaluate(boot)(), enterMenu: () => evaluate(menuCatalog)(), headers: (next: Record<string, string>) => { headers = next } }
 }
 
 const finishReads = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
@@ -638,54 +643,43 @@ test('dining reads: stale versions, mismatched meal IDs and unmounted replies ar
   assert.equal(await unmounted, null)
 })
 
-test('dining reads: scope/header changes cannot apply or reuse old meal/catalog reads', async () => {
+test('dining reads: scope/header changes cannot apply old meal or catalog notifications', async () => {
   const f = diningReadsFixture()
   const meal = f.env.refreshMeal('store-a', 'meal-a')
-  const catalog = f.env.loadCatalog()
+  const unsubscribe = f.enterMenu()
   await finishReads()
   f.headers({ 'x-pos-device-id': 'synthetic-device-b', 'x-pos-device-token': 'synthetic-token-b' })
   f.requests[0].resolve(mealRead(2))
-  f.catalogs[0].resolve({ ok: true, status: 200, json: async () => ({ products: ['old-identity'], categories: [] }) })
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['old-identity'], categories: [] } })
   assert.equal(await meal, null)
-  await catalog
   assert.equal(f.state.catalog, null)
   assert.equal(f.state.meal, null)
+  unsubscribe()
+  assert.equal(f.catalogs[0].stopped, true)
   const gate = f.env.loadGate('store-a')
   assert.equal(f.env.readScope.current.generation, 2)
-  f.requests[1].resolve({ kind: 'ok', data: { eligible: false, recoveryAvailable: true, role: 'STAFF', operatorSource: 'ACCOUNT', store: { code: 'store-a' } } })
+  f.requests[1].resolve({ kind: 'ok', data: { eligible: true, recoveryAvailable: true, role: 'STAFF', operatorSource: 'ACCOUNT', store: { code: 'store-a' } } })
   await gate
-  const next = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 2)
-  f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['current-identity'], categories: [] }) })
-  await next
+  f.enterMenu()
+  f.catalogs[1].emit({ error: null, snapshot: { products: ['current-identity'], categories: [] } })
   assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'current-identity')
 })
 
-test('dining reads: catalog single-flight, existing memory reuse, failures retry and store changes isolate results', async () => {
+test('dining reads: active menu consumes replacements, retains last-good data and drops the old store', () => {
   const f = diningReadsFixture()
-  const one = f.env.loadCatalog(), two = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 1)
-  f.catalogs[0].resolve({ ok: false, status: 500 })
-  await Promise.all([one, two])
-  assert.equal(f.state.catalog, null)
-  const retry = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 2)
+  f.enterMenu()
+  assert.equal(f.catalogs[0].code, 'store-a')
+  const original = { products: ['old-version'], categories: [] }
+  f.catalogs[0].emit({ error: 0, snapshot: original })
+  assert.equal((f.state.catalog as { products: string[] }).products[0], 'old-version')
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['new-version'], categories: [] } })
+  assert.equal((f.state.catalog as { products: string[] }).products[0], 'new-version')
   f.env.storeCodeRef.current = 'store-b'
   f.env.resetReadScope('store-b')
-  f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['store-a'], categories: [] }) })
-  await retry
+  f.catalogs[0].emit({ error: null, snapshot: original })
   assert.equal(f.state.catalog, null)
-  const current = f.env.loadCatalog()
-  await finishReads()
-  assert.match(f.catalogs[2].url, /storeCode=store-b/)
-  f.catalogs[2].resolve({ ok: true, status: 200, json: async () => ({ products: ['store-b'], categories: [] }) })
-  await current
-  await f.env.loadCatalog()
-  assert.equal(f.catalogs.length, 3, 'same-scope loaded memory is reused')
-  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'store-b')
+  f.enterMenu()
+  assert.equal(f.catalogs[1].code, 'store-b')
 })
 
 test('dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses', async () => {
@@ -714,11 +708,14 @@ test('dining reads: latest gate result wins; ineligible gate never prefetches; c
   assert.equal(await first, null)
   assert.equal((f.state.gate as { role: string }).role, 'OWNER')
   assert.equal(f.catalogs.length, 0)
-  f.env.catalogCache.current = { scope: f.env.readScope.current, data: { products: ['owner-only-memory'], categories: [] } }
+  f.env.menuCatalogEnabled = false
+  assert.equal(f.enterMenu(), undefined)
+  assert.equal(f.catalogs.length, 0)
+  f.env.setCatalog({ products: ['owner-only-memory'], categories: [] })
   const changed = f.env.loadGate('store-a')
   f.requests[2].resolve({ kind: 'ok', data: { ...gate, role: 'STAFF', operatorSource: 'ACCOUNT' } })
   await changed
-  assert.equal(f.env.catalogCache.current, null)
+  assert.equal(f.state.catalog, null)
   assert.equal((f.state.gate as { role: string }).role, 'STAFF')
 })
 
@@ -741,12 +738,11 @@ test('dining reads: old tables completion queues a refresh for the current store
 test('dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization', async () => {
   const f = diningReadsFixture()
   const read = f.env.refreshMeal('store-a', 'meal-a')
-  const catalog = f.env.loadCatalog()
+  f.enterMenu()
   await finishReads()
   f.requests[0].resolve({ kind: 'refused', code: 'POS_DEVICE_UNAUTHORIZED' })
   assert.equal(await read, null)
-  f.catalogs[0].resolve({ ok: true, status: 200, json: async () => ({ products: ['revoked'], categories: [] }) })
-  await catalog
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['revoked'], categories: [] } })
   assert.equal(f.state.catalog, null)
   assert.equal(f.state.gateProblem, 'POS_DEVICE_UNAUTHORIZED')
   const next = f.env.refreshMeal('store-a', 'meal-a')

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Route } from '@playwright/test'
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -24,7 +25,7 @@ test.beforeAll(async () => {
   bundle = readFileSync(out, 'utf8')
 })
 
-type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean }
+type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean; catalog?: (route: Route, url: URL) => Promise<void> }
 async function open(page: Page, scenario: Scenario = {}) {
   page.on('pageerror', error => { throw error })
   let summaryReads = 0, recordsReads = 0
@@ -47,6 +48,7 @@ async function open(page: Page, scenario: Scenario = {}) {
     if (!u.pathname.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script src="/harness.js"></script></body></html>' })
     if (r.request().method() !== 'GET') writes.push(u.pathname)
     if (u.pathname === '/api/cashier/access') return r.fulfill({ json: { ok: true } })
+    if (u.pathname === '/api/cashier/store' && scenario.catalog) return scenario.catalog(r, u)
     if (u.pathname === '/api/cashier/store') return r.fulfill({ json: {
       tenantId: 'tenant', storeId: 'store', storeCode: 'SYNTHETIC', storeName: 'Synthetic retail', currencyCode: 'USD',
       products: [{ id: 'product', name: 'Test item', barcode: '12345', sku: 'SKU', sellPrice: '10', status: 'ACTIVE', categoryId: 'cat0', updatedAt: start }],
@@ -129,6 +131,58 @@ for (const scenario of [
   if (scenario.reads > 1) expect(state.summaryReads()).toBeGreaterThanOrEqual(scenario.reads)
   else expect(state.summaryReads()).toBe(scenario.reads)
   await expect(page.getByText(/平板点餐 ·/)).toHaveCount((scenario.work ?? 0) > 0 ? 1 : 0)
+})
+
+test('known auxiliary barcode remains usable when online transport fails', async ({ page }) => {
+  const identities = { tenantId: 'tenant', storeId: 'store', storeCode: 'SYNTHETIC' }
+  const category = (id: string, name: string) => ({ id, name, parentId: null })
+  const categories = [category('cat0', 'Fixture'), category('cat79', 'Category 79')]
+  const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+  const categoryDigest = sha256(categories.map(c => JSON.stringify([c.id, c.name, c.parentId])).join('\n'))
+  const barcode = '6934502301867'
+  const product = { id: 'product', name: 'Test item', barcode: '12345', spec: null, imageUrl: null,
+    sellPrice: 2, status: 'ACTIVE', categoryId: 'cat0', updatedAt: '2026-01-01T00:00:00.000Z',
+    mainUnitName: null, auxEnabled: true, auxBarcode: barcode, auxUnitName: 'case', auxSellPrice: 17, auxConversionFactor: 24 }
+  const incoming = { ...product, id: 'incoming', name: 'New shipment', barcode: 'NEW00001', auxEnabled: false, sellPrice: 23 }
+  const invalidUnit = { ...incoming, auxEnabled: true, auxBarcode: 'AUX00001', auxConversionFactor: 0 }
+  let weakNetwork = false
+  let updated = false
+  let lookups = 0
+  const routeState = await open(page, { catalog(route, url) {
+    if (url.searchParams.has('lookup')) {
+      lookups++
+      return weakNetwork ? route.fulfill({ status: 503, json: {} })
+        : route.fulfill({ json: { storeCode: identities.storeCode,
+          products: [url.searchParams.get('lookup') === invalidUnit.auxBarcode ? invalidUnit : incoming] } })
+    }
+    if (url.searchParams.get('catalog') === 'revision') return weakNetwork
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { ...identities, version: (updated ? 'b' : 'a').repeat(64), categoryDigest } })
+    const products = updated ? [incoming, { ...product, auxSellPrice: 19 }] : [product]
+    return route.fulfill({ json: { ...identities, products, categories, nextCursor: null,
+      proof: { totalCount: products.length, digest: sha256(products.map(p => JSON.stringify([p.id, p.updatedAt])).sort().join('\n')), verifiedAt: Date.now() } } })
+  } })
+  const failedProbe = page.waitForResponse(res => res.url().includes('catalog=revision') && res.status() === 503)
+  weakNetwork = true
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await failedProbe
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+  const scanner = page.getByRole('textbox', { name: 'Scanner input' })
+  await scanner.pressSequentially(barcode)
+  await expect(page.getByText('$17.00', { exact: true }).first()).toBeVisible()
+  expect(lookups).toBe(0)
+  weakNetwork = false
+  await scanner.pressSequentially(incoming.barcode)
+  await expect(page.getByText('商品目录更新暂时失败，恢复后请重扫')).toBeVisible()
+  expect(lookups).toBe(1)
+  await expect(page.getByText(incoming.name, { exact: true })).toHaveCount(0)
+  updated = true
+  await expect(page.getByText(incoming.name, { exact: true })).toHaveCount(1)
+  await expect(page.getByText('$17.00', { exact: true }).first()).toBeVisible()
+  await scanner.pressSequentially(invalidUnit.auxBarcode)
+  await expect(page.getByText('该辅单位信息不完整，暂不能销售')).toBeVisible()
+  expect(lookups).toBe(2)
+  expect(routeState.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([])
 })
 
 test('records authorization failure never prints or changes the shift', async ({ page }) => {
