@@ -1,11 +1,13 @@
 'use client'
 
 import { useMemo, useState, type CSSProperties } from 'react'
+import { useLocale } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
+import { menuProductName, type ProductNameFields } from '@/lib/electronic-menu'
 import type { DiningMealView } from '@/lib/dine-in/commands'
 import type { DiningDict } from '@/lib/dine-in/i18n'
 
-export type DiningProduct = { barcode: string; name: string; spec: string | null; sellPrice: number; categoryId: string | null; imageUrl: string | null }
+export type DiningProduct = ProductNameFields & { barcode: string; spec: string | null; sellPrice: number; categoryId: string | null; imageUrl: string | null }
 export type DiningCartLine = { id: string; barcode: string; quantity: number; displayName?: string; spice?: string; otherNote?: string }
 export type DiningCategory = { id: string; name: string; parentId: string | null }
 
@@ -59,6 +61,7 @@ const s: Record<string, CSSProperties> = {
 }
 
 export default function DiningProductPicker({ t, meal, products, categories, currencyCode, cart, frozen, submitting, canSubmit, onChange, onEdit, onSubmit, onBack }: Props) {
+  const { lang } = useLocale()
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<{ id: string; displayName: string; spice: string; otherNote: string } | null>(null)
@@ -68,8 +71,8 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
     const needle = query.trim().toLowerCase()
     return products.filter((product) =>
       (!family || (product.categoryId !== null && family.has(product.categoryId)))
-      && (!needle || product.name.toLowerCase().includes(needle) || product.barcode.toLowerCase().includes(needle)))
-  }, [products, categories, categoryId, query])
+      && (!needle || [product.name, menuProductName(product, lang), product.barcode].some(value => value.toLowerCase().includes(needle))))
+  }, [products, categories, categoryId, query, lang])
   const byBarcode = useMemo(() => new Map(products.map((product) => [product.barcode, product])), [products])
   const lines = cart.filter((line) => line.quantity > 0)
   const total = lines.reduce((sum, line) => sum + (byBarcode.get(line.barcode)?.sellPrice ?? 0) * line.quantity, 0)
@@ -97,7 +100,7 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
             return (
               <button key={product.barcode} type="button" disabled={locked} style={{ ...s.product, ...(quantity > 0 ? s.productOn : {}), ...(locked ? { opacity: 0.6, cursor: 'default' } : {}) }} onClick={() => onChange(product.barcode, 1)}>
                 {quantity > 0 && <span style={s.badge}>{quantity}</span>}
-                <span style={s.pName}>{product.name}</span>
+                <span style={s.pName}>{menuProductName(product, lang)}</span>
                 {product.spec && <span style={s.pSpec}>{product.spec}</span>}
                 <span style={s.pPrice}>{formatMoney(product.sellPrice, currencyCode)}</span>
               </button>

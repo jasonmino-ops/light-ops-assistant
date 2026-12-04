@@ -16,7 +16,23 @@ test.beforeAll(async () => {
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import React from 'react'; import {createRoot} from 'react-dom/client';
       import Cashier from './app/cashier/page';
-      createRoot(document.getElementById('root')).render(<Cashier/>);` },
+      import DiningProductPicker from './app/desktop/dine-in/components/DiningProductPicker';
+      import { diningText } from './lib/dine-in/i18n';
+      const root = createRoot(document.getElementById('root'));
+      if (location.pathname === '/dining-name-fixture') {
+        window.diningSelections = [];
+        const product = { barcode: 'fixture-barcode', name: '原商品主名称', nameZh: '中文展示名称',
+          sellPrice: 36, categoryId: null, imageUrl: null, spec: null };
+        root.render(<DiningProductPicker t={diningText('zh')}
+          meal={{ table: { name: 'Fixture table' }, guestCount: 1, unpaidAmount: 0 }}
+          products={[product]} categories={[]} currencyCode="USD"
+          cart={[{ id: 'existing-line', barcode: product.barcode, quantity: 1, displayName: '原有菜品快照' }]}
+          frozen={false} submitting={false} canSubmit={true}
+          onChange={(...values) => window.diningSelections.push(values)}
+          onEdit={() => {}} onSubmit={() => {}} onBack={() => {}}/>);
+      } else {
+        root.render(<Cashier/>);
+      }` },
     plugins: [{ name: 'synthetic-navigation', setup(b) {
       b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'synthetic' }))
       b.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: `const router={push(){},replace(){},refresh(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);` }))
@@ -133,17 +149,17 @@ for (const scenario of [
   await expect(page.getByText(/平板点餐 ·/)).toHaveCount((scenario.work ?? 0) > 0 ? 1 : 0)
 })
 
-test('known auxiliary barcode remains usable when online transport fails', async ({ page }) => {
+test('known auxiliary barcode keeps the base transaction name despite a localized catalog label', async ({ page }) => {
   const identities = { tenantId: 'tenant', storeId: 'store', storeCode: 'SYNTHETIC' }
   const category = (id: string, name: string) => ({ id, name, parentId: null })
   const categories = [category('cat0', 'Fixture'), category('cat79', 'Category 79')]
   const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
   const categoryDigest = sha256(categories.map(c => JSON.stringify([c.id, c.name, c.parentId])).join('\n'))
   const barcode = '6934502301867'
-  const product = { id: 'product', name: 'Test item', barcode: '12345', spec: null, imageUrl: null,
+  const product = { id: 'product', name: 'Test item', nameZh: '已更新的中文商品名', barcode: '12345', spec: null, imageUrl: null,
     sellPrice: 2, status: 'ACTIVE', categoryId: 'cat0', updatedAt: '2026-01-01T00:00:00.000Z',
     mainUnitName: null, auxEnabled: true, auxBarcode: barcode, auxUnitName: 'case', auxSellPrice: 17, auxConversionFactor: 24 }
-  const incoming = { ...product, id: 'incoming', name: 'New shipment', barcode: 'NEW00001', auxEnabled: false, sellPrice: 23 }
+  const incoming = { ...product, id: 'incoming', name: 'New shipment', nameZh: null, barcode: 'NEW00001', auxEnabled: false, sellPrice: 23 }
   const invalidUnit = { ...incoming, auxEnabled: true, auxBarcode: 'AUX00001', auxConversionFactor: 0 }
   let weakNetwork = false
   let updated = false
@@ -168,7 +184,9 @@ test('known auxiliary barcode remains usable when online transport fails', async
   await failedProbe
   expect(await page.evaluate(() => navigator.onLine)).toBe(true)
   const scanner = page.getByRole('textbox', { name: 'Scanner input' })
+  await expect(page.getByText(product.nameZh, { exact: true })).toBeVisible()
   await scanner.pressSequentially(barcode)
+  await expect(page.getByText(product.name, { exact: true })).toBeVisible()
   await expect(page.getByText('$17.00', { exact: true }).first()).toBeVisible()
   expect(lookups).toBe(0)
   weakNetwork = false
@@ -183,6 +201,26 @@ test('known auxiliary barcode remains usable when online transport fails', async
   await expect(page.getByText('该辅单位信息不完整，暂不能销售')).toBeVisible()
   expect(lookups).toBe(2)
   expect(routeState.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([])
+})
+
+test('dining product picker displays and searches the localized name without changing the order draft', async ({ page }) => {
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname === '/harness.js') return route.fulfill({ body: bundle, contentType: 'text/javascript' })
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script src="/harness.js"></script>' })
+  })
+  await page.goto('/dining-name-fixture')
+  const product = page.getByRole('button', { name: /中文展示名称/ })
+  await expect(product).toContainText('$36.00')
+  const search = page.getByRole('textbox')
+  await search.fill('中文展示')
+  await expect(product).toBeVisible()
+  await search.fill('原商品主名称')
+  await expect(product).toBeVisible()
+  await product.click()
+  expect(await page.evaluate(() => (window as any).diningSelections)).toEqual([['fixture-barcode', 1]])
+  await expect(page.getByRole('button', { name: '原有菜品快照' })).toBeVisible()
 })
 
 test('records authorization failure never prints or changes the shift', async ({ page }) => {
