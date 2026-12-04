@@ -6,7 +6,7 @@
   "baseOriginMainSha": "99de06044854c6767b3ca9c960966f434493ca87",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/cashier/store/route.ts",
     "app/cashier/page.tsx",
@@ -52,5 +52,7 @@
     "app/api/cashier/store/route.ts",
     "app/cashier/page.tsx",
     "app/desktop/dine-in/page.tsx"
-  ]
+  ],
+  "closedAt": "2026-12-04T11:58:03Z",
+  "featureMergeCommitSha": "a06473f6763ab71f35f023370a28095e5dfb2fb1"
 }
