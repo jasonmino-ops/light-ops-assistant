@@ -1,28 +1,44 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { binding, issueOnce, readManifest, verifyCloud, verifyRefs } from './lf01a-exact-selective.mjs'
+import { binding, issueOnce, readManifest, verifyCloud, verifyCoreEvidence, verifyRefs } from './lf01a-exact-selective.mjs'
 
 const manifest = readFileSync(new URL('./lf01a-exact-selective.json', import.meta.url))
 const control = 'a'.repeat(40)
 const refs = { main: binding.main, release: binding.production, staging: binding.candidate, control }
+const manifestData = JSON.parse(manifest)
+const admitted = manifestData.pullRequests?.at(-1)
+const expectedRun = admitted?.runs.find(run => run.path === '.github/workflows/cloud-ci.yml')
 const cloud = {
-  id: 47336705237,
+  id: expectedRun?.id,
   path: '.github/workflows/cloud-ci.yml',
   event: 'pull_request',
   repository: { full_name: 'jasonmino-ops/light-ops-assistant' },
-  head_sha: binding.prHead,
-  head_branch: 'codex/lf01a-prod-source-admission',
+  head_sha: admitted?.head,
+  head_branch: admitted?.branch,
   status: 'completed',
   conclusion: 'success',
 }
 
 test('only the exact Founder record and reviewed evidence manifest are accepted', () => {
-  const expected = readManifest(manifest)
+  const now = Date.parse(manifestData.disposition.expiresAt) - 60000
+  const expected = readManifest(manifest, now)
   assert.equal(expected.releaseRecord.releaseSha, binding.candidate)
   assert.throws(() => readManifest(Buffer.concat([manifest, Buffer.from(' ')])))
   expected.releaseRecord.founderAuthorization.status = 'PENDING'
   assert.throws(() => readManifest(Buffer.from(JSON.stringify(expected))))
+})
+
+test('CORE differential needs intact evidence and its exact unexpired disposition', () => {
+  const now = Date.parse(manifestData.disposition.expiresAt) - 60000
+  verifyCoreEvidence(manifestData, now)
+  assert.throws(() => verifyCoreEvidence(manifestData, Date.parse(manifestData.disposition.expiresAt)))
+  const missingApproval = structuredClone(manifestData)
+  missingApproval.disposition.status = 'PENDING'
+  assert.throws(() => verifyCoreEvidence(missingApproval, now))
+  const mixedLogs = structuredClone(manifestData)
+  mixedLogs.coreRuns.candidate.raw = mixedLogs.coreRuns.baseline.raw
+  assert.throws(() => verifyCoreEvidence(mixedLogs, now))
 })
 
 test('all four live refs are pinned and required', () => {
@@ -34,13 +50,14 @@ test('all four live refs are pinned and required', () => {
 })
 
 test('only the exact successful PR check runs qualify', () => {
-  verifyCloud(cloud)
-  verifyCloud({ ...cloud, id: 47336705207, path: '.github/workflows/scope-guard.yml' })
+  verifyCloud(cloud, expectedRun, admitted)
+  const scope = admitted.runs.find(run => run.path === '.github/workflows/scope-guard.yml')
+  verifyCloud({ ...cloud, id: scope.id, path: scope.path }, scope, admitted)
   for (const delta of [
     { conclusion: 'failure' }, { status: 'in_progress' }, { id: 47336684851 },
     { event: 'push' }, { head_sha: binding.candidate }, { path: '.github/workflows/scope-guard.yml' },
     { repository: { full_name: 'someone-else/light-ops-assistant' } },
-  ]) assert.throws(() => verifyCloud({ ...cloud, ...delta }))
+  ]) assert.throws(() => verifyCloud({ ...cloud, ...delta }, expectedRun, admitted))
 })
 
 function issuance() {
@@ -86,6 +103,17 @@ test('wrong candidate, bad run ID or changed refs fail before POST', async () =>
   await assert.rejects(issueOnce({ ...f.args, runId: '120-override' }))
   await assert.rejects(issueOnce({ ...f.args, revalidate: async () => { throw new Error('changed ref') } }))
   assert.equal(f.getPosts(), 0)
+})
+
+test('status never outlives the authorized CORE disposition and expired authority prevents POST', async () => {
+  const remaining = issuance()
+  const cutoff = remaining.issued + 25000
+  await issueOnce({ ...remaining.args, validUntil: cutoff })
+  const target = new URL(remaining.getLatest().target_url)
+  assert.equal(Date.parse(new URLSearchParams(target.hash.slice(1)).get('expires')), cutoff)
+  const expired = issuance()
+  await assert.rejects(issueOnce({ ...expired.args, validUntil: expired.issued }), /expired exact failure disposition/)
+  assert.equal(expired.getPosts(), 0)
 })
 
 test('uncertain POST, wrong App, duplicate, missing and expired readback fail closed', async () => {
