@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "taskId": "TASK-DIAMOND-SHIFT-01",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "channel": "Founder user message in current Diamond incident conversation",
+    "verbatim": "批准本次 app/cashier/page.tsx 精确候选的 Scope 例外及打印冻结后继登记，前提是打印行为及冻结的业务能力保持不变。\n\n授权完成必要的治理登记及候选提交。",
+    "capturedAtUtc": "2026-12-04T12:49:06Z",
+    "timestampBasis": "Executor clock capture during verification, not source message timestamp"
+  },
+  "baseOriginMainSha": "1e1bceaefaed3054fc2f85b5920684adc82582aa",
+  "productBaseTreeSha": "d50eb23b6391a92358d4756babc6e09343c6357f",
+  "productionShaObserved": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+  "productPatchSha256": "915068d1137c8b56a5dfecdbddd4e2ee0ce1968badc58d88f40afa98443b1514",
+  "scopeRegistration": "docs/change-gates/exceptions/TASK-DIAMOND-SHIFT-01.json",
+  "scopeSha256": "64030ad24e90250bb71c09dbc77577cd7103b1727839fe8cd2ff5b5333885e9f",
+  "predecessorRecord": "docs/change-gates/ES-PRODUCT-DATA-SYNC-01-LF-01-A-FROZEN-SUCCESSOR.json",
+  "predecessorRecordSha256": "b19c155da274f5e990bebdaf41631182e2d1ef9699b9aef3d9a0fc244d66b9a6",
+  "changedProtectedPath": "app/cashier/page.tsx",
+  "predecessorCashierSha256": "a0cd34a031a7b7e439e8682dcf65153ef0ec56f8242fa8fc068df8053eda62b4",
+  "cashierSha256": "d3b424465ab28a5c237af397bd674be405543f87f3bfa4e94a5e85c64f66a1a8",
+  "unchangedProtectedSha256": {
+    "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+    "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+  },
+  "scope": "Exact main and Production-projection successors restricted to the separately approved postimages. Only the shift report sale/payment predicate changes. Existing print routing, renderer, close workflow, day close, sale, payment, persistence and offline synchronization behavior remain frozen. These records authorize no release-ref update, deployment or FIELD result.",
+  "productionProjection": {
+    "status": "ACTIVE",
+    "approvalSource": {
+      "channel": "Founder user message in current Diamond incident conversation",
+      "verbatim": "批准以下事项：\n\n- 基于 Production `bec5fa4663`、投影树 `389b5f3b62e1d0990a71b320d1eb40a478b74034` 的 `app/cashier/page.tsx` 精确 Scope 例外。\n- 本次候选对应的打印冻结后继登记。\n- 相关治理记录及业务候选提交。\n- 全部门禁通过后，不触发生产部署的 main 源码准入。\n- 按现行选择性发布规则完成独立 Hotfix 发布候选准备。",
+      "capturedAtUtc": "2026-12-04T12:53:16Z",
+      "timestampBasis": "Executor clock capture after the Founder decision; source message timestamp unavailable"
+    },
+    "baseSha": "bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2",
+    "treeSha": "389b5f3b62e1d0990a71b320d1eb40a478b74034",
+    "patchSha256": "957271c75fddfc0c169f6432609904c663a0abf4217addbaf7e323757998db09",
+    "predecessorCashierSha256": "6a78856f1f686bb713e599e8727abcb82a32c2d26567aa83081d8c5a13e3e692",
+    "cashierSha256": "e30a5746adcc0aadb160b16333aa1019b9c49a656dd9f228a91be1f5346c3990",
+    "preservedProtectedSha256": {
+      "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+      "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+    },
+    "authorizedScopeId": "PRODUCTION-PROJECTION-SOURCE",
+    "releaseAuthorization": false
+  }
+}
