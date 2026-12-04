@@ -46,6 +46,7 @@ import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import { staffRequest } from '../tablet/staff-ledger'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
 import { DiningReadRequests } from './readRequests'
+import { subscribeCashierCatalog } from '@/lib/cashier-catalog'
 
 type Gate = {
   eligible: boolean
@@ -200,8 +201,6 @@ export default function DineInPage() {
   const gateEpoch = useRef(0)
   const gateIdentity = useRef<string | null>(null)
   const readRequests = useRef(new DiningReadRequests())
-  const catalogCache = useRef<{ scope: ReadScope; data: Catalog } | null>(null)
-  const loadCatalogRef = useRef<(() => Promise<void>) | null>(null)
   /** How many pages of the recovery list the person has asked to see. Every refresh reads that many, from the top. */
   const recoverPages = useRef(1)
   const shownRecoverable = useRef(0)
@@ -300,7 +299,6 @@ export default function DineInPage() {
     tablesEpoch.current += 1
     recoverPages.current = 1
     shownRecoverable.current = 0
-    catalogCache.current = null
     gateIdentity.current = null
     setGate(null)
     setTables(null)
@@ -327,7 +325,6 @@ export default function DineInPage() {
       gateIdentity.current = identity
       setGate(result.data)
       setGateProblem(null)
-      if (result.data.eligible) void loadCatalogRef.current?.()
       return result.data
     }
     // A failed authorization check must also invalidate reads started alongside it.
@@ -456,38 +453,29 @@ export default function DineInPage() {
     if (storeCode) void refreshMeal(storeCode, mealId)
   }, [storeCode, refreshMeal])
 
-  const loadCatalog = useCallback(async () => {
-    const code = storeCodeRef.current
-    if (!code) return
+  const menuCatalogEnabled = view.kind === 'menu' && gate?.eligible && gate.store.code === storeCode
+  const catalogScopeGeneration = readScope.current?.generation
+  useEffect(() => {
     const scope = readScope.current
-    if (!scope || !isCurrentScope(scope)) { void loadGate(code); return }
-    if (catalogCache.current?.scope === scope) return
-    await readRequests.current.run(`catalog:${scope.generation}`, 0, async () => {
+    if (!menuCatalogEnabled || !scope || !isCurrentScope(scope)) return
+    return subscribeCashierCatalog(scope.code, state => {
       if (!isCurrentScope(scope)) return
-      try {
-        const response = await fetch(`/api/cashier/store?storeCode=${encodeURIComponent(code)}`, { cache: 'no-store' })
-        if (isCurrentScope(scope) && (response.status === 401 || response.status === 403)) {
-          resetReadScope(code)
-          setGateProblem('POS_DEVICE_UNAUTHORIZED')
-          return
-        }
-        if (!response.ok) throw new Error('catalog')
-        const data = await response.json() as Catalog
-        if (!isCurrentScope(scope)) return
-        catalogCache.current = { scope, data: { products: data.products, categories: data.categories } }
-        setCatalog(catalogCache.current.data)
-      } catch {
-        // Failures are not cached, so a later menu entry can retry.
-        if (isCurrentScope(scope)) setNotice({ tone: 'error', text: diningText(lang).catalogFailed })
+      if (state.error === 401 || state.error === 403) {
+        resetReadScope(scope.code)
+        setGateProblem('POS_DEVICE_UNAUTHORIZED')
+        return
       }
+      const next = state.snapshot
+      if (!next && state.error === null) return
+      setCatalog(previous => previous?.products === next?.products && previous?.categories === next?.categories
+        ? previous : next ? { products: next.products, categories: next.categories } : null)
+      if (state.error !== null && !next) setNotice({ tone: 'error', text: diningText(lang).catalogFailed })
     })
-  }, [isCurrentScope, loadGate, resetReadScope, lang])
-  loadCatalogRef.current = loadCatalog
+  }, [menuCatalogEnabled, catalogScopeGeneration, isCurrentScope, resetReadScope, lang])
 
   const showMenu = useCallback((mealId: string) => {
     showMeal(mealId, 'menu')
-    void loadCatalog()
-  }, [showMeal, loadCatalog])
+  }, [showMeal])
 
   const discardCart = useCallback(() => {
     setCart([])
