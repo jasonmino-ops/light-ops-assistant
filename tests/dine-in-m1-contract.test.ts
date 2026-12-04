@@ -7,6 +7,7 @@ import { assertCloudDeferredServiceExclusions } from './support/cross-device-pen
  * in tests/dine-in-m1-db.test.ts.
  */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -39,32 +40,84 @@ function files(dir: string): string[] {
 const moduleFiles = [...files('lib/dine-in'), ...files('app/api/dine-in'), ...files('app/desktop/dine-in')]
 const moduleSource = new Map(moduleFiles.map((file) => [file, read(file)]))
 
+// The approved FNB production release already runs the cross-device checkout
+// contract. Its selective history does not carry the main-only proof fixtures.
+const fnbProduction = 'bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2'
+const crossDevicePaymentInputs = [
+  'app/api/orders/[orderNo]/checkout/route.ts',
+  'app/api/orders/[orderNo]/cancel/route.ts',
+  'app/api/payments/[paymentId]/confirm/route.ts',
+  'app/api/payments/[paymentId]/cancel/route.ts',
+  'app/api/sales/route.ts',
+  'lib/cloud-deferred-http.ts',
+  'lib/cloud-deferred-sale.ts',
+  'lib/order-settlement-lock.ts',
+  'tests/support/cross-device-pending-sale-contract.cjs',
+  'tests/support/native-inventory-payment-contract.cjs',
+]
+
+function assertProductionCrossDevicePaymentInputs() {
+  const git = (...args: string[]) => execFileSync(
+    'git',
+    ['--no-replace-objects', '--literal-pathspecs', '-c', 'core.fsmonitor=false', ...args],
+    {
+      cwd: root,
+      timeout: 10_000,
+      env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
+    },
+  )
+  git('merge-base', '--is-ancestor', fnbProduction, 'origin/main')
+  git('merge-base', '--is-ancestor', fnbProduction, 'HEAD')
+
+  for (const file of crossDevicePaymentInputs) {
+    const expectedEntry = git('ls-tree', fnbProduction, '--', file).toString()
+    const blob = /^100644 blob ([a-f0-9]{40})\t/.exec(expectedEntry)?.[1]
+    assert.ok(blob, `Production payment input must be a regular file: ${file}`)
+    assert.equal(git('ls-tree', 'HEAD', '--', file).toString(), expectedEntry, file)
+    assert.equal(git('ls-files', '--stage', '--', file).toString(), `100644 ${blob} 0\t${file}\n`, file)
+
+    const full = path.join(root, file)
+    for (let parent = path.dirname(full); parent !== root; parent = path.dirname(parent)) {
+      assert.ok(fs.lstatSync(parent).isDirectory(), parent)
+    }
+    const stat = fs.lstatSync(full)
+    assert.ok(stat.isFile() && !(stat.mode & 0o111), file)
+    assert.ok(fs.readFileSync(full).equals(git('cat-file', 'blob', blob)), `Production payment input bytes differ: ${file}`)
+  }
+}
+
 /** Execute the actual page callbacks, with controlled network/state ports, without a browser or DB. */
 function diningReadsFixture() {
   const source = moduleSource.get('app/desktop/dine-in/page.tsx')!
   const tree = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const callbacks = new Map<string, string>()
   let boot = ''
+  let menuCatalog = ''
   const walk = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isCallExpression(node.initializer) &&
       node.initializer.expression.getText(tree) === 'useCallback') callbacks.set(node.name.text, node.initializer.arguments[0].getText(tree))
     if (ts.isCallExpression(node) && node.expression.getText(tree) === 'useEffect' && node.arguments[0]?.getText(tree).includes('void loadGate(storeCode)')) boot = node.arguments[0].getText(tree)
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === 'useEffect' && node.arguments[0]?.getText(tree).includes('return subscribeCashierCatalog(scope.code')) menuCatalog = node.arguments[0].getText(tree)
     ts.forEachChild(node, walk)
   }
   walk(tree)
   const ref = <T>(current: T) => ({ current })
   const state: Record<string, unknown> = { meal: null, catalog: null, gate: null, tables: null }
   const requests: { code: string; path: string; resolve: (result: unknown) => void }[] = []
-  const catalogs: { url: string; resolve: (result: unknown) => void }[] = []
+  const catalogs: { code: string; emit: (result: unknown) => void; stopped: boolean }[] = []
   let headers: Record<string, string> = { 'x-pos-device-id': 'synthetic-device-a', 'x-pos-device-token': 'synthetic-token-a' }
   const env: Record<string, any> = {
     mounted: ref(true), storeCodeRef: ref('store-a'), readScope: ref(null), gateEpoch: ref(0), gateIdentity: ref(null),
     mealEpoch: ref(0), tablesEpoch: ref(0), recoverPages: ref(1), shownRecoverable: ref(0), tablesBusy: ref('idle'),
-    viewRef: ref({ kind: 'bill', mealId: 'meal-a' }), mealRef: ref(null), readRequests: ref(new DiningReadRequests()), catalogCache: ref(null),
-    loadCatalogRef: ref(null), refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh',
+    viewRef: ref({ kind: 'bill', mealId: 'meal-a' }), mealRef: ref(null), readRequests: ref(new DiningReadRequests()), menuCatalogEnabled: true,
+    refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh',
     posDeviceHeaders: () => headers, diningText: () => ({ catalogFailed: 'catalog-failed' }),
     api: (code: string, path: string) => new Promise((resolve) => requests.push({ code, path, resolve })),
-    fetch: (url: string) => new Promise((resolve) => catalogs.push({ url, resolve })),
+    subscribeCashierCatalog: (code: string, emit: (value: unknown) => void) => {
+      const subscription = { code, emit, stopped: false }
+      catalogs.push(subscription)
+      return () => { subscription.stopped = true }
+    },
   }
   for (const name of ['Meal', 'Catalog', 'Gate', 'GateProblem', 'Tables', 'Recoverable', 'Notice', 'View', 'Receipt']) {
     const key = name[0].toLowerCase() + name.slice(1)
@@ -76,14 +129,13 @@ function diningReadsFixture() {
     vm.runInContext(js, context)
     return env.__callback
   }
-  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal', 'loadCatalog']) {
+  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal']) {
     assert.ok(callbacks.has(name), `actual callback ${name}`)
     env[name] = evaluate(callbacks.get(name)!)
   }
-  env.loadCatalogRef.current = env.loadCatalog
   env.refreshTablesRef.current = env.refreshTables
   env.resetReadScope('store-a')
-  return { env, state, requests, catalogs, boot: () => evaluate(boot)(), headers: (next: Record<string, string>) => { headers = next } }
+  return { env, state, requests, catalogs, boot: () => evaluate(boot)(), enterMenu: () => evaluate(menuCatalog)(), headers: (next: Record<string, string>) => { headers = next } }
 }
 
 const finishReads = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
@@ -267,11 +319,21 @@ test('boundary: the module reads print evidence but never produces, changes or r
     [/readOperatorRecoveryProof|eshopTray\b/, 'uses the operator reprint path'],
   ]
   for (const [file, source] of moduleSource) {
+    // The menu check is an explicitly scoped successor: it enqueues one audited
+    // ordinary V3 ticket, never a cooking batch or transaction operation.
+    if (file === 'app/api/dine-in/sessions/[id]/kitchen/menu/route.ts') {
+      assert.match(source, /await requireRecoveryGate\(req, store\)/)
+      assert.match(source, /FOR UPDATE/)
+      assert.match(source, /enqueueV3PrintIntent\(/)
+      assert.match(source, /DINING_MENU_CHECK/)
+      assert.doesNotMatch(source, /diningBatch\.(create|update)|saleRecord\.(create|update)|paymentIntent\.(create|update)/)
+      continue
+    }
     for (const [pattern, why] of forbidden) assert.doesNotMatch(source, pattern, `${file} ${why}`)
   }
   // The only reads of the print tables.
   const reads = [...moduleSource].filter(([, source]) => /eshopTrayPrintJob|v3PrintControlPlane/.test(source)).map(([file]) => file).sort()
-  assert.deepEqual(reads, ['lib/dine-in/commands.ts', 'lib/dine-in/eligibility.ts'])
+  assert.deepEqual(reads, ['app/api/dine-in/sessions/[id]/kitchen/menu/route.ts', 'lib/dine-in/commands.ts', 'lib/dine-in/eligibility.ts'])
   assert.match(moduleSource.get('lib/dine-in/commands.ts')!, /eshopTrayPrintJob\.findMany\(/)
   assert.match(moduleSource.get('lib/dine-in/eligibility.ts')!, /v3PrintControlPlane\.findUnique\(/)
 
@@ -279,7 +341,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
   const bridgeCalls = [...moduleSource].flatMap(([file, source]) => [...source.matchAll(/bridge\.submit\(/g)].map(() => file))
   assert.deepEqual(bridgeCalls, ['app/desktop/dine-in/page.tsx', 'app/desktop/dine-in/page.tsx'])
   const page = moduleSource.get('app/desktop/dine-in/page.tsx')!
-  assert.equal([...page.matchAll(/role: 'KITCHEN',/g)].length, 1)
+  assert.equal([...page.matchAll(/role: 'KITCHEN',/g)].length, 2) // One bridge submission and one menu-check queue request.
   assert.equal([...page.matchAll(/role: 'FRONT',/g)].length, 1)
   // The kitchen submit sits after the claim and nowhere inside a loop or retry.
   const submitNotice = page.slice(page.indexOf('const submitNotice = useCallback'), page.indexOf('const submitNoticeIfPending'))
@@ -289,9 +351,10 @@ test('boundary: the module reads print evidence but never produces, changes or r
   // Without a bridge nothing is claimed: the notice stays with the server for a real Desktop window.
   assert.ok(submitNotice.indexOf('if (!printBridge())') > 0 && submitNotice.indexOf('if (!printBridge())') < submitNotice.indexOf('/claim'))
   // Request keys: one per intent. The order key survives refusals and lost responses and is renewed only by editing or discarding the cart.
-  assert.deepEqual([...page.matchAll(/cartKey\.current = null/g)].length, 2)
+  assert.deepEqual([...page.matchAll(/cartKey\.current = null/g)].length, 3)
   assert.match(page, /cartKey\.current \?\?= newKey\(\)/)
-  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 6)
+  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 7)
+  assert.match(page, /onReprintSegment=\{/)
   // After an unknown payment result the dialog offers no way to start a different collection.
   const payDialog = page.slice(page.indexOf("{dialog?.kind === 'pay' && ("), page.indexOf("{dialog?.kind === 'end' && ("))
   const unknownBranch = payDialog.slice(payDialog.indexOf("dialog.phase === 'unknown' ? ("), payDialog.indexOf(') : (\n              <>\n                <div style={s.dWarn}>{t.payResend}'))
@@ -301,7 +364,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 10)
+  assert.equal(routes.length, 11)
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -311,7 +374,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -328,7 +391,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   assert.ok(orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < orderBody.indexOf('diningBatch.create('))
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
   // Everything else is recovery only.
-  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'batches/[batchId]/renotify']) {
+  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify']) {
     const source = moduleSource.get(`app/api/dine-in/sessions/[id]/${file}/route.ts`)!
     assert.doesNotMatch(source, /NewBusiness|newBusinessBlockers/, file)
   }
@@ -378,7 +441,7 @@ test('boundary: the new tables store no money, the migration only adds, the lega
   // The two legacy write entries that could reach a dining bill refuse it before touching anything.
   const checkout = read('app/api/orders/[orderNo]/checkout/route.ts')
   const cancel = read('app/api/orders/[orderNo]/cancel/route.ts')
-  if (readCrossDevicePendingSaleSuccessor(process.cwd())) {
+  if (readCrossDevicePendingSaleSuccessor(root) || checkout.includes('cloudDeferredRequest')) {
     assert.match(checkout, /return cloudDeferredRequest\(req, \{ action: 'checkout', orderNo \}\)/)
   } else {
     assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))
@@ -416,7 +479,7 @@ test('payment and kitchen: no notice gates money; after the meal ends only a voi
   // The settle digest names every input the outcome depends on.
   assert.match(settle, /requestDigest\(\{ paymentMethod, expectedAmount: money\(expectedAmount\), expectedVersion, manualPaymentConfirmed \}\)/)
   assert.match(commands, /requestDigest\(\{ lines: targets, reason: why, kitchenConfirmed \}\)/)
-  assert.match(commands, /requestDigest\(\{ refBatchId: input\.refBatchId, reason: why, duplicateRiskAccepted \}\)/)
+  assert.match(commands, /requestDigest\(\{ refBatchId: input\.refBatchId, reason: why, duplicateRiskAccepted, \.\.\.selection \}\)/)
 
   // Voiding a meal looks at payment facts before it looks at anything else about the bill.
   const end = commands.slice(commands.indexOf('async function endMeal('))
@@ -430,7 +493,9 @@ test('payment and kitchen: no notice gates money; after the meal ends only a voi
   assert.equal([...commands.matchAll(/kind: 'RENOTIFY',/g)].length, 1)
   const renotify = commands.slice(commands.indexOf('export async function renotifyBatch('), commands.indexOf('// ── Kitchen notice: claim once'))
   assert.match(renotify, /kind: 'RENOTIFY',/)
-  assert.match(renotify, /ref\.kind === 'RENOTIFY' \|\| !ref\.noticeRequired\) throw new DiningCommandError\('RENOTIFY_TARGET_INVALID'/)
+  assert.match(renotify, /ref\.kind === 'RENOTIFY' \|\| \(!ref\.noticeRequired && !\(ref\.kind === 'ORDER' && Object\.keys\(selection\)\.length\)\)\) throw new DiningCommandError\('RENOTIFY_TARGET_INVALID'/)
+  assert.match(renotify, /input\.allLines && ref\.kind !== 'ORDER'\) throw new DiningCommandError\('RENOTIFY_TARGET_INVALID'/)
+  assert.match(renotify, /ref\.kind === 'VOID' && input\.saleRecordId/)
   assert.match(renotify, /!diningNoticeDeliverable\(meal\.state === 'OPEN', ref\.kind === 'VOID' \? 'VOID' : 'ORDER'\)/)
   assert.equal([...commands.matchAll(/renotifyBatch\(/g)].length, 1)
   const page = moduleSource.get('app/desktop/dine-in/page.tsx')!
@@ -621,54 +686,43 @@ test('dining reads: stale versions, mismatched meal IDs and unmounted replies ar
   assert.equal(await unmounted, null)
 })
 
-test('dining reads: scope/header changes cannot apply or reuse old meal/catalog reads', async () => {
+test('dining reads: scope/header changes cannot apply old meal or catalog notifications', async () => {
   const f = diningReadsFixture()
   const meal = f.env.refreshMeal('store-a', 'meal-a')
-  const catalog = f.env.loadCatalog()
+  const unsubscribe = f.enterMenu()
   await finishReads()
   f.headers({ 'x-pos-device-id': 'synthetic-device-b', 'x-pos-device-token': 'synthetic-token-b' })
   f.requests[0].resolve(mealRead(2))
-  f.catalogs[0].resolve({ ok: true, status: 200, json: async () => ({ products: ['old-identity'], categories: [] }) })
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['old-identity'], categories: [] } })
   assert.equal(await meal, null)
-  await catalog
   assert.equal(f.state.catalog, null)
   assert.equal(f.state.meal, null)
+  unsubscribe()
+  assert.equal(f.catalogs[0].stopped, true)
   const gate = f.env.loadGate('store-a')
   assert.equal(f.env.readScope.current.generation, 2)
-  f.requests[1].resolve({ kind: 'ok', data: { eligible: false, recoveryAvailable: true, role: 'STAFF', operatorSource: 'ACCOUNT', store: { code: 'store-a' } } })
+  f.requests[1].resolve({ kind: 'ok', data: { eligible: true, recoveryAvailable: true, role: 'STAFF', operatorSource: 'ACCOUNT', store: { code: 'store-a' } } })
   await gate
-  const next = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 2)
-  f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['current-identity'], categories: [] }) })
-  await next
+  f.enterMenu()
+  f.catalogs[1].emit({ error: null, snapshot: { products: ['current-identity'], categories: [] } })
   assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'current-identity')
 })
 
-test('dining reads: catalog single-flight, existing memory reuse, failures retry and store changes isolate results', async () => {
+test('dining reads: active menu consumes replacements, retains last-good data and drops the old store', () => {
   const f = diningReadsFixture()
-  const one = f.env.loadCatalog(), two = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 1)
-  f.catalogs[0].resolve({ ok: false, status: 500 })
-  await Promise.all([one, two])
-  assert.equal(f.state.catalog, null)
-  const retry = f.env.loadCatalog()
-  await finishReads()
-  assert.equal(f.catalogs.length, 2)
+  f.enterMenu()
+  assert.equal(f.catalogs[0].code, 'store-a')
+  const original = { products: ['old-version'], categories: [] }
+  f.catalogs[0].emit({ error: 0, snapshot: original })
+  assert.equal((f.state.catalog as { products: string[] }).products[0], 'old-version')
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['new-version'], categories: [] } })
+  assert.equal((f.state.catalog as { products: string[] }).products[0], 'new-version')
   f.env.storeCodeRef.current = 'store-b'
   f.env.resetReadScope('store-b')
-  f.catalogs[1].resolve({ ok: true, status: 200, json: async () => ({ products: ['store-a'], categories: [] }) })
-  await retry
+  f.catalogs[0].emit({ error: null, snapshot: original })
   assert.equal(f.state.catalog, null)
-  const current = f.env.loadCatalog()
-  await finishReads()
-  assert.match(f.catalogs[2].url, /storeCode=store-b/)
-  f.catalogs[2].resolve({ ok: true, status: 200, json: async () => ({ products: ['store-b'], categories: [] }) })
-  await current
-  await f.env.loadCatalog()
-  assert.equal(f.catalogs.length, 3, 'same-scope loaded memory is reused')
-  assert.equal((f.state.catalog as unknown as { products: string[] }).products[0], 'store-b')
+  f.enterMenu()
+  assert.equal(f.catalogs[1].code, 'store-b')
 })
 
 test('dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses', async () => {
@@ -697,11 +751,14 @@ test('dining reads: latest gate result wins; ineligible gate never prefetches; c
   assert.equal(await first, null)
   assert.equal((f.state.gate as { role: string }).role, 'OWNER')
   assert.equal(f.catalogs.length, 0)
-  f.env.catalogCache.current = { scope: f.env.readScope.current, data: { products: ['owner-only-memory'], categories: [] } }
+  f.env.menuCatalogEnabled = false
+  assert.equal(f.enterMenu(), undefined)
+  assert.equal(f.catalogs.length, 0)
+  f.env.setCatalog({ products: ['owner-only-memory'], categories: [] })
   const changed = f.env.loadGate('store-a')
   f.requests[2].resolve({ kind: 'ok', data: { ...gate, role: 'STAFF', operatorSource: 'ACCOUNT' } })
   await changed
-  assert.equal(f.env.catalogCache.current, null)
+  assert.equal(f.state.catalog, null)
   assert.equal((f.state.gate as { role: string }).role, 'STAFF')
 })
 
@@ -724,12 +781,11 @@ test('dining reads: old tables completion queues a refresh for the current store
 test('dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization', async () => {
   const f = diningReadsFixture()
   const read = f.env.refreshMeal('store-a', 'meal-a')
-  const catalog = f.env.loadCatalog()
+  f.enterMenu()
   await finishReads()
   f.requests[0].resolve({ kind: 'refused', code: 'POS_DEVICE_UNAUTHORIZED' })
   assert.equal(await read, null)
-  f.catalogs[0].resolve({ ok: true, status: 200, json: async () => ({ products: ['revoked'], categories: [] }) })
-  await catalog
+  f.catalogs[0].emit({ error: null, snapshot: { products: ['revoked'], categories: [] } })
   assert.equal(f.state.catalog, null)
   assert.equal(f.state.gateProblem, 'POS_DEVICE_UNAUTHORIZED')
   const next = f.env.refreshMeal('store-a', 'meal-a')
@@ -754,5 +810,6 @@ test('dining read queue: rejection releases the key and a queued newer revision 
 })
 
 test('exact cross-device successor rejects excluded orders before payment effects', async () => {
-  if (readCrossDevicePendingSaleSuccessor(process.cwd())) await assertCloudDeferredServiceExclusions(process.cwd())
+  if (!readCrossDevicePendingSaleSuccessor(root)) assertProductionCrossDevicePaymentInputs()
+  await assertCloudDeferredServiceExclusions(root)
 })
