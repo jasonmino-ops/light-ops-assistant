@@ -1,6 +1,6 @@
 # Lanes — task level, UI Fast Path, protected and frozen dimensions
 
-See the package VERSION. This release file routes; the authorities decide. Paths are relative to the E-Shop repo root on `origin/main`.
+Release status: V2.1.0. This release file routes; the authorities decide. Paths are relative to the E-Shop repo root on `origin/main`.
 
 Authorities used here:
 

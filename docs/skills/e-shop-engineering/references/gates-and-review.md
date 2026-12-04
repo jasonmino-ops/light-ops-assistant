@@ -1,11 +1,10 @@
 # Gates and review — Founder Gates, authorization fields, independent review
 
-See the package VERSION. This release reference contains pointers only; the authorities hold the rules. The recorded independent review conditions are closed.
+Release status: V2.1.0. This release reference contains pointers only; the authorities hold the rules. The recorded independent review conditions are closed.
 
 Authorities used here:
 
-- **Current entry** — `docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V2.md` (V2.1 and applicable approved amendments).
-- **Inherited Workflow V1 clauses** — `docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V1.md` (§5 review, §6 gates, §7 reporting, §11 stop point)
+- **Workflow V1** — `docs/workflows/E_SHOP_FOUNDER_GATED_AGENT_DEVELOPMENT_WORKFLOW_V1.md` (§5 review, §6 gates, §7 reporting, §11 stop point)
 - **ES-ENG-001** — `docs/governance/ES-ENG-001 Engineering Workflow Baseline V1.0 FINAL.md`
 - **STORE_ASSISTANT workflow** — `docs/workflows/STORE_ASSISTANT_DEV_WORKFLOW_SKILL_V1.md` (§7 must-review-first, §8 must-pause)
 - **AGENTS** — `AGENTS.md` §3, §8
@@ -61,7 +60,7 @@ Definition (Workflow V1 §5.1): a read-only review by a fresh-context reviewer t
 |---|---|
 | L1 | Independent review **not required by default**. Separately triggered authority requirements still apply |
 | L2 | Fresh-context read-only review (§5). In-scope findings are fixed by the main agent and re-reviewed if needed |
-| L3 | **ES-ENG-001 CLAUDE REVIEW**, with its request template and output, where its mandatory list applies (§5.3). Apply the formal term currently in force under ES-ENG-001 |
+| L3 | **ES-ENG-001 CLAUDE REVIEW**, with its request template and output, where its mandatory list applies (§5.3). Candidate interpretation: tool-neutral independent review semantics; the authority term remains unchanged |
 
 - Output has the eight fixed parts of §5.2, including the Reviewer Declaration.
 - Self-review, a same-context sub-agent, a re-prompt, a summary-only review, or a reviewer who edited code is "仅自审" (§5.4). An independent reviewer is read-only and must not modify the Candidate, commit, push, merge, deploy, migrate or perform real FIELD operations. If no fresh-context reviewer is available, record "独立审查：未执行（仅自审）" and treat it as a Founder Gate before merge.

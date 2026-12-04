@@ -1,6 +1,10 @@
 # E-Shop Engineering Skill V2 — Execution Model
 
-Follow the current authority and review requirements linked from the Skill entry. This reference preserves the existing execution and evidence model.
+Release status: **V2.1.0 — accepted canonical execution reference**. This file is part of the release and does not modify Level 0 governance.
+
+Authority-term note: where ES-ENG-001 requires **CLAUDE REVIEW**, this Candidate preserves that Level 0 wording. Its tool-neutral independent-review explanation is a Candidate interpretation only; it is an unresolved authority tension, not a renamed authority or a requirement that the reviewer be Claude.
+
+This is a supporting reference for the in-place evolution of `e-shop-engineering`. It is subordinate to ES-GOV-001, ES-ENG-001, Workflow V1, AGENTS.md, Scope Guard, Release Lineage, Freeze/Acceptance records and Founder decisions. It reduces coordination friction only; it never lowers a gate or grants permission.
 
 ## 1. Node model
 
@@ -66,10 +70,10 @@ For the H5 baseline this means:
 
 ```text
 H5 → Ubuntu Renderer → CLOUD_H5 / RAW_BYTES → V3 → V727 Desktop/V3 bridge
-→ RAW TCP → approved FRONT / KITCHEN endpoints
+→ RAW TCP → FRONT 192.168.18.53:9100 / KITCHEN 192.168.18.229:9100
 ```
 
-Read exact endpoint identity from the applicable FIELD evidence. Ubuntu having no CUPS is expected in this architecture. V727 RAW TCP readiness is not inferred from Windows printer-driver inventory. Local First and Network/V3 delivery are separate lifecycles that share the final IP/TCP effect boundary.
+Ubuntu having no CUPS is expected in this architecture. V727 RAW TCP readiness is not inferred from Windows printer-driver inventory. Local First and Network/V3 delivery are separate lifecycles that share the final IP/TCP effect boundary.
 
 ## 5. FIELD effect-boundary trace
 
@@ -114,10 +118,10 @@ Never convert a raw non-green suite into a false 100% result. Corrected fixtures
 
 Keep two identities when governance-only work is involved:
 
-- **Product Candidate SHA** binds product/runtime bytes, tests, manifest, required independent review, Production deployment and FIELD evidence.
+- **Product Candidate SHA** binds product/runtime bytes, tests, manifest, Claude review, Production deployment and FIELD evidence.
 - **Governance Head SHA** binds authorization, evidence, merge, freeze and closure records.
 
-A governance-only descendant is acceptable only when the non-governance product diff is provably zero. It does not automatically invalidate the Product Candidate, manifest, required independent review or FIELD evidence. Conversely, any runtime-semantic diff requires re-evaluation and cannot inherit FIELD evidence by assertion.
+A governance-only descendant is acceptable only when the non-governance product diff is provably zero. It does not automatically invalidate the Product Candidate, manifest, Claude review or FIELD evidence. Conversely, any runtime-semantic diff requires re-evaluation and cannot inherit FIELD evidence by assertion.
 
 ## 8. Authorization Bootstrap Lane
 

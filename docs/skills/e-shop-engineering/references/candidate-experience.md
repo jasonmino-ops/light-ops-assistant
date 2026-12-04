@@ -56,7 +56,7 @@ Scale review depth with: auth and security, money or value transfer, irreversibl
 
 - An L1 UI change does not get L3 security depth by default.
 - High-risk changes get more context, history and blast-radius analysis.
-- Depth can go above the frozen minimum for the level (Workflow V1 §5, authoritative ES-ENG-001 CLAUDE REVIEW list). It never goes below it.
+- Depth can go above the frozen minimum for the level (Workflow V1 §5, authoritative ES-ENG-001 CLAUDE REVIEW list). Candidate interpretation: tool-neutral independent review semantics. It never goes below it.
 
 (P4, replay evaluation of the skill itself, is an evaluation method, not runtime behavior. See `../evals/replay-cases.md`.)
 
@@ -114,4 +114,4 @@ Frozen floor: STORE_ASSISTANT workflow §4.6 and §9 list the conditions for run
 ## Not in this file
 
 - **Legacy / Grandfathered** is frozen authority (ES-LEGACY-REGISTER-001), not candidate experience.
-- **FOUNDER RULING — SKILL CANDIDATE** items FR-1 to FR-5 are Founder interpretations, documented in the applicable routing references.
+- **FOUNDER RULING — SKILL CANDIDATE** items FR-1 to FR-5 are Founder interpretations, listed in `../SKILL.md` section 5 and applied in the other references.
