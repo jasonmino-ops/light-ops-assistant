@@ -6,7 +6,7 @@
   "baseOriginMainSha": "b13b0295aa533e75e08d2e3f60dd241ffd9d1df1",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/pos/session/current/route.ts",
     "app/desktop/display/page.tsx",
@@ -41,5 +41,8 @@
     "scripts/guards/check-pr-scope.js": "59b01a17cfe61b7b6f045e9e446f0c312854638d899209a862498986626b442e"
   },
   "releaseAuthority": false,
-  "fieldVerified": false
+  "fieldVerified": false,
+  "closedAt": "2026-12-05T00:14:11.658Z",
+  "featureMergeCommitSha": "13b1702639a638994c72b9d50e84a8f582ddf8d7",
+  "closureReason": "Exact Web P1 product entered trusted main through PR #135. Only its Web source grant is consumed."
 }
