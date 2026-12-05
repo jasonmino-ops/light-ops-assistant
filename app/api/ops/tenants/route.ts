@@ -6,6 +6,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { checkOpsAuthContext, hasOpsRole } from '@/lib/ops-auth'
+import { isBusinessType } from '@/lib/business-type'
+import { businessTypeSetAudit } from '@/lib/ops-business-type'
 import { createTrialSubscriptionForTenant } from '@/lib/subscription'
 import { attachOpsSubscriptionReminders } from '@/lib/ops-subscription-renewal-summary'
 
@@ -149,12 +151,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
   }
 
-  let body: { tenantName?: string; storeName?: string; tier?: string }
+  let body: { tenantName?: string; storeName?: string; tier?: string; businessType?: unknown }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 }) }
 
   const { tenantName, storeName, tier = 'LITE' } = body
   if (!tenantName?.trim()) return NextResponse.json({ error: 'MISSING_TENANT_NAME' }, { status: 400 })
   if (!storeName?.trim()) return NextResponse.json({ error: 'MISSING_STORE_NAME' }, { status: 400 })
+  // 商户类别在运营创建门店时必须明确选择；GENERAL 是合法类别，但不再作为缺省值。
+  const businessType = body.businessType
+  if (!isBusinessType(businessType)) {
+    return NextResponse.json({ error: 'MISSING_BUSINESS_TYPE', message: '请选择商户类别' }, { status: 400 })
+  }
 
   // Auto-generate owner credentials — username is unique within the tenant;
   // displayName defaults to a placeholder updated when the owner first binds.
@@ -167,8 +174,11 @@ export async function POST(req: NextRequest) {
   const [tenant, store, user] = await prisma.$transaction(async (tx) => {
     const t = await tx.tenant.create({ data: { name: tenantName.trim(), tier: validTier } })
     const s = await tx.store.create({
-      data: { tenantId: t.id, code: storeCode, name: storeName.trim() },
+      data: { tenantId: t.id, code: storeCode, name: storeName.trim(), businessType },
     })
+    await tx.operationLog.create({ data: businessTypeSetAudit({
+      tenantId: t.id, storeId: s.id, businessType, opsUserId: ops.userId, opsRole: ops.role, source: 'OPS_TENANT_CREATE',
+    }) })
     const u = await tx.user.create({
       data: {
         tenantId: t.id,
