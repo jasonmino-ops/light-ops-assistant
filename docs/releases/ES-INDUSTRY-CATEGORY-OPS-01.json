@@ -102,8 +102,8 @@
     "final": "FIELD VERIFIED = YES on 2026-12-05 after the fix (see ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json fieldVerified)"
   },
   "supersededEvidence": "Earlier candidate 4340e6153 evidence (baseline 873818f04) was superseded by the rebuild on a8afeaa5a and is kept off-repo; the archived evidence here is for the released candidate.",
-  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSURE_HOLD",
-  "closureLineage": "See ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json closureLineage (handed over to ES-RELEASE-MANAGEMENT-01)",
+  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSED",
+  "closureLineage": "See ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json closureLineage: STRICT PASS on origin/main 5d4ed6e28 after PR #143 (earlier SOURCE_ORDER_MISMATCH kept as earlierResult)",
   "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01/",
   "evidenceSha256": {
     "baseline-build.log": "374e40120c4aa3ec4fabc62da2e3c8a7749c0fd50f700c6a32f2b0cc956c7d60",

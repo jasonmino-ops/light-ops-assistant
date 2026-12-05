@@ -141,31 +141,62 @@
     "receipt": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/founder-field-acceptance.txt"
   },
   "closureLineage": {
-    "command": "./scripts/check-release-lineage.sh e11656ed9c4cd7a206b54193252983a118f87d62 (clean origin/main ea1a576b4)",
-    "mode": "CONTENT_SUBSET",
+    "command": "./scripts/check-release-lineage.sh e11656ed9c4cd7a206b54193252983a118f87d62 (clean origin/main 5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b)",
+    "mode": "STRICT",
+    "productionAncestorOfMain": "YES",
     "workingTree": "CLEAN",
-    "safeDevelopmentBase": "NO",
-    "result": "BLOCKED",
-    "reason": "SOURCE_ORDER_MISMATCH",
-    "preExisting": "Same result for the previous Production 2a7ae427c before this release (pre-release-lineage-2a7ae427c.log); root cause is the parallel selective lines 939c492e5 (this task, original release) and f181ab1e9 (ES-RELEASE-MANAGEMENT-01 P1), see docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6",
-    "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/post-release-lineage.log",
-    "disposition": "Founder 2026-12-05: handed over to ES-RELEASE-MANAGEMENT-01; no main -> release reconciliation to close this task; the gate is not modified, relaxed or bypassed.",
-    "owner": "ES-RELEASE-MANAGEMENT-01"
+    "safeDevelopmentBase": "YES",
+    "result": "PASS",
+    "reason": "NONE",
+    "checkedAt": "2026-12-05T03:15Z",
+    "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/closure-lineage-5d4ed6e28.log",
+    "resolvedBy": "PR #143 (ES-RESOURCE-EFFICIENCY-02, Founder-approved lineage reconciliation): merge commit 52b89c6b6 with first parent main ea1a576b4 and second parent Production e11656ed9, tree identical to main (507759e44); merged to main as 5d4ed6e28 at 2026-12-05T03:11:40Z. No repository content, deployment, release branch or gate change. Not a main -> release release; this task did not perform or request it.",
+    "earlierResult": {
+      "command": "./scripts/check-release-lineage.sh e11656ed9c4cd7a206b54193252983a118f87d62 (clean origin/main ea1a576b4)",
+      "mode": "CONTENT_SUBSET",
+      "safeDevelopmentBase": "NO",
+      "result": "BLOCKED",
+      "reason": "SOURCE_ORDER_MISMATCH",
+      "preExisting": "Same result for the previous Production 2a7ae427c before this release (pre-release-lineage-2a7ae427c.log); root cause is the parallel selective lines 939c492e5 (this task, original release) and f181ab1e9 (ES-RELEASE-MANAGEMENT-01 P1), see docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6",
+      "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/post-release-lineage.log",
+      "disposition": "Founder 2026-12-05: handed over to ES-RELEASE-MANAGEMENT-01; no main -> release reconciliation to close this task; the gate is not modified, relaxed or bypassed."
+    }
   },
   "acceptance": {
     "implementedOnMain": true,
     "releasedToProduction": true,
     "fieldVerified": "YES",
-    "finalFrozen": "HOLD",
-    "closed": "HOLD",
-    "holdReason": "Freeze and CLOSED both require a passing Release Closure Lineage Check (STORE_ASSISTANT_DEV_WORKFLOW_SKILL_V1 §4.9/§13; AGENTS.md §11). The gate is BLOCKED (SOURCE_ORDER_MISMATCH), owned by ES-RELEASE-MANAGEMENT-01."
+    "finalFrozen": "FROZEN",
+    "closed": "CLOSED",
+    "registeredAt": "2026-12-05",
+    "basis": "STORE_ASSISTANT_DEV_WORKFLOW_SKILL_V1 §4.9 (CLOSED = FIELD VERIFIED + code in origin/main + Production lineage consistent with main + Known Regression NO; freeze conditions incl. Release Closure Lineage Check passed) and AGENTS.md §11. Lineage was BLOCKED when the closure record was first drafted (HOLD); it passed after PR #143, so the HOLD was released per the Founder ruling to register strictly by the current rules.",
+    "knownRegression": "NO"
   },
-  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSURE_HOLD",
+  "productionReadbackAtClosure": {
+    "readAt": "2026-12-05T03:16:13Z",
+    "webSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "webRef": "release",
+    "releaseRef": "refs/heads/release = e11656ed9c4cd7a206b54193252983a118f87d62 (git ls-remote)",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1 (not yet synced; handed over to ES-RELEASE-MANAGEMENT-01, see openItems)",
+    "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/closure-api-version.json"
+  },
+  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSED",
+  "openItems": [
+    {
+      "item": "/api/version releaseId/summary still ES-RELEASE-MANAGEMENT-01-P1 while webSha is e11656ed9 (ES-RELEASE-VERSION-POLICY-01 step 5 sync)",
+      "owner": "ES-RELEASE-MANAGEMENT-01",
+      "blocksClosure": false,
+      "disposition": "Founder 2026-12-05: handled by the unified release mechanism; no separate redeploy.",
+      "record": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §7"
+    }
+  ],
   "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/",
   "evidenceSha256": {
     "candidate-build.log": "77ce36462338270571f2a015b18919f3dba1bba68383196b241b460a0be3378d",
     "candidate-core.log": "bb2b0495e1d3ed050ee556bb95ea7b12b2e759765d688eb3b94b9b13eb8ddd10",
     "candidate-static-test.log": "26180723560b7bddbbd36abc7f4e8c5557244ac1840497ae7c9d91cef71d98c6",
+    "closure-api-version.json": "432ecd1857951448bab4218d9ebe0c9352195f5aeef59e6aa83972effc50d953",
+    "closure-lineage-5d4ed6e28.log": "1b895fca06a9473004fa211935e78a23229a176292b132c240a1e83bca172d57",
     "control-manifest.es-ico-01-field-fix-exact-selective.json": "871032756ce31df479a124baa1f40b2ba2ca1de9f78d4896f2697e9dc9261bf0",
     "founder-field-acceptance.txt": "f2f2aca046d689c6e2a4741a0161ce4fc169d6bb5ffe2d890141fb5c6783ded6",
     "founder-release-instruction.txt": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76",

@@ -1,6 +1,6 @@
 # ES-INDUSTRY-CATEGORY-OPS-01 — 商户类别收归运营管理：候选记录
 
-状态（2026-12-05 更新）：**已上线 Production `e11656ed9`；FIELD VERIFIED = YES；FINAL FROZEN = HOLD；CLOSED = HOLD**（Release Lineage BLOCKED，移交 ES-RELEASE-MANAGEMENT-01）。详见 [生产现场验收、冻结与关闭状态](../acceptance/ES-INDUSTRY-CATEGORY-OPS-01%20Production%20FIELD,%20Freeze%20and%20Closure%20Status.md)。以下为候选阶段原始记录，保留不改。
+状态（2026-12-05 更新）：**已上线 Production `e11656ed9`；FIELD VERIFIED = YES；FINAL FROZEN；CLOSED**（Release Lineage STRICT PASS）。详见 [生产现场验收、冻结与关闭状态](../acceptance/ES-INDUSTRY-CATEGORY-OPS-01%20Production%20FIELD,%20Freeze%20and%20Closure%20Status.md)。以下为候选阶段原始记录，保留不改。
 原候选状态：CANDIDATE — 等待 Founder Production Gate（未部署、未合入 main）
 日期：2026-12-03
 分支：`codex/es-industry-category-ops-01`（基于 `origin/main` `68a4a112e`，含例外登记 #107）
@@ -188,6 +188,8 @@ ES_BUSINESS_TYPE_TEST_DATABASE=1 ES_BUSINESS_TYPE_TEST_DISPOSABLE=1 ES_BUSINESS_
 - **合入**：PR #140 合入 main `12eb43d0b`。并行 fork 候选核实无独有改动，已停止，未推送。
 - **发布**：在 Production `2a7ae427c` 上 selective 发布，得到 Production `e11656ed9`（`dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4`，READY）。记录见 `docs/releases/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json`。原功能发布（`eea0d7274`）的记录同期归档为 `docs/releases/ES-INDUSTRY-CATEGORY-OPS-01.json`。
 - **FIELD VERIFIED = YES**：Founder 2026-12-05 确认 Telegram 手机端现场验收通过（汇总确认，未改任何门店类别）。
-- **FINAL FROZEN / CLOSED = HOLD**：闭环 Release Lineage 门禁 BLOCKED / SOURCE_ORDER_MISMATCH，属既有跨任务问题。按 Founder 裁决移交 ES-RELEASE-MANAGEMENT-01，不执行整体发布、不放宽门禁。
+- **FINAL FROZEN / CLOSED**：
+  - 首次闭环门禁在 main `ea1a576b4` 上为 BLOCKED / SOURCE_ORDER_MISMATCH。按 Founder 裁决登记 HOLD，移交 ES-RELEASE-MANAGEMENT-01，不执行整体发布、不放宽门禁。
+  - 随后 Founder 批准的 PR #143（ES-RESOURCE-EFFICIENCY-02，零内容血统对账）合入 main `5d4ed6e28`。复跑门禁为 STRICT PASS，据此登记 FINAL FROZEN 与 CLOSED。
 - **releaseId/summary 不一致**：同样移交 ES-RELEASE-MANAGEMENT-01，不单独再次部署。
 - 详见 `docs/acceptance/ES-INDUSTRY-CATEGORY-OPS-01 Production FIELD, Freeze and Closure Status.md`。本任务停止进一步工程开发。

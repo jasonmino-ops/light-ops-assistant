@@ -13,7 +13,7 @@
 | 项 | 值 | 证据 |
 | --- | --- | --- |
 | Production SHA | `e11656ed9c4cd7a206b54193252983a118f87d62`（`release`，READY 部署 `dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4`，2026-12-05 03:03Z 读回；父链 `cbfca6e70` → `2a7ae427c`，为 ES-INDUSTRY-CATEGORY-OPS-01 可见性补缺 selective 发布）。此前登记值 `2a7ae427c` 已过期 | [平台] Vercel `list_deployments` 只读 + `GET https://elifekh.com/api/version` 回传 `webSha` 相同（`docs/releases/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json`） |
-| 与 main 血统 | `./scripts/check-release-lineage.sh e11656ed9…`（干净 `origin/main` `ea1a576b4`）→ **BLOCKED / SOURCE_ORDER_MISMATCH**（`docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/post-release-lineage.log`）；自 `2a7ae427c` 起即如此，由 ES-RELEASE-MANAGEMENT-01 处理（`07-发布机制优化输入.md` §6） | [仓库] 2026-12-05 执行 |
+| 与 main 血统 | `./scripts/check-release-lineage.sh e11656ed9…`（干净 `origin/main` `5d4ed6e28`）→ **STRICT PASS**（`docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/closure-lineage-5d4ed6e28.log`）。此前在 `ea1a576b4` 上为 BLOCKED / SOURCE_ORDER_MISMATCH，由 PR #143（ES-RESOURCE-EFFICIENCY-02 血统对账）解除；机制问题仍归 ES-RELEASE-MANAGEMENT-01（`07-发布机制优化输入.md` §6） | [仓库] 2026-12-05 执行 |
 | 自动部署 | `vercel.json` `git.deploymentEnabled`: `main=false`、`release=true`；合入 main 不会部署 Production | [仓库] `vercel.json` |
 | 对应 Release 记录 | `docs/releases/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json`（当前 Production head）；其祖先依次为 `ES-RELEASE-MANAGEMENT-01-P1.json`（`2a7ae427c`）、`ES-INDUSTRY-CATEGORY-OPS-01.json`（`eea0d7274`）及更早的 `ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json` 等记录 | [仓库] |
 | 包含的行业改动 | 平板点餐 `ed4b92306`、平板 FIELD UX `863c1f176`、零售回归修复 `dc68a052b` 均为 Production 祖先 | [仓库] `git merge-base --is-ancestor` |
@@ -40,7 +40,7 @@ Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts
 
 | Release | 主要类别 | 状态 | 对其他类别 |
 | --- | --- | --- | --- |
-| `ES-INDUSTRY-CATEGORY-OPS-01`（Production `eea0d7274`）+ 可见性补缺（Production `e11656ed9`） | COMMON（运营端类别管理；老板端隐藏类别） | `FIELD VERIFIED`（Founder 2026-12-05，Telegram 运营后台）；FINAL FROZEN / CLOSED = HOLD（Lineage BLOCKED，移交 ES-RELEASE-MANAGEMENT-01） | 大东北（FOOD）与 Diamond（RETAIL）均现场确认类别显示与营业门店保护；未改任何门店类别 |
+| `ES-INDUSTRY-CATEGORY-OPS-01`（Production `eea0d7274`）+ 可见性补缺（Production `e11656ed9`） | COMMON（运营端类别管理；老板端隐藏类别） | `FIELD VERIFIED`（Founder 2026-12-05，Telegram 运营后台）；FINAL FROZEN、CLOSED（2026-12-05，Lineage STRICT PASS） | 大东北（FOOD）与 Diamond（RETAIL）均现场确认类别显示与营业门店保护；未改任何门店类别 |
 | `ES-FNB-ORDER-PRINT-ENHANCEMENT-01`（Production `bec5fa46`） | FOOD 餐饮点餐与厨房打印 | `FIELD VERIFIED`，大东北真机通过 | Diamond 行业隔离与上线后自然 CASH 销售经只读验证。详见本任务 Release Baseline |
 | `ES-CASHIER-REGRESSION-01`（Production `3ca8ea73`） | RETAIL 修复（公共收银外壳） | DEPLOYED_READY_FIELD_PENDING | FOOD：`cashier-retail-regression.spec.ts` 含餐饮启停场景（软件证据，非 FIELD） |
 | `ES-TABLET-ORDER-01`（`eb258e0f`） | FOOD | DEPLOYED_READY_FIELD_PENDING | RETAIL：当时无零售回归，后由 `ES-CASHIER-REGRESSION-01` 补齐 |
