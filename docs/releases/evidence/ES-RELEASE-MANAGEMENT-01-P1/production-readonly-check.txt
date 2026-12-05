@@ -1,0 +1,13 @@
+READ_ONLY_PRODUCTION_CHECK 2026-12-05T02:40:01Z host elifekh.com deployment dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL
+/                                HTTP 200 16745B 0.342168s  signals: [telegram] [UNAUTHORIZED]
+/home                            HTTP 200 14051B 0.258000s  signals: [telegram] [UNAUTHORIZED]
+/members                         HTTP 200 13658B 0.255606s  signals: [telegram] [UNAUTHORIZED]
+/cashier?storeCode=ST169E7000    HTTP 200 16054B 0.277067s  signals: [telegram] [UNAUTHORIZED]
+/records                         HTTP 200 22218B 0.284686s  signals: [telegram] [销售记录] [UNAUTHORIZED]
+/relogin                         HTTP 200 14675B 0.284754s  signals: [telegram] [UNAUTHORIZED]
+/api/me                          HTTP 200 50B 0.274305s  signals:
+/api/version                     HTTP 200 565B 0.256213s  signals: [webSha]
+/m/ST169E7000                    HTTP 200 24734B 1.179509s  signals: [telegram] [UNAUTHORIZED]
+/menu                            HTTP 200 13940B 0.309019s  signals: [telegram] [UNAUTHORIZED]
+--- /api/version full body
+{"schemaVersion":1,"webSha":"2a7ae427caf6a0c569fcb2266be20706695c56a9","webShaShort":"2a7ae427c","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P1","summary":"P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stable":null},"addon":{"stable":null},"tray":{"stable":"0.1.3"}},"min":{"desktop":null,"tray":"0.1.3","addon":null},"paused":[],"generatedAt":"2026-12-05T02:40:06.707Z"}
