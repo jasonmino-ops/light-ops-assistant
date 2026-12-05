@@ -50,3 +50,11 @@ test('renderMarkdown emits a table and a draft block without claiming authorizat
   assert.match(md, /\| `abc1234` \| 2026-12-01 \| fix \\\| thing \| WEB \| 否 \| — \| COMMON \|/)
   assert.match(md, /不构成就绪判定或发布授权/)
 })
+
+test('parseArgs rejects option-like, empty or whitespace refs (no git option injection)', () => {
+  assert.throws(() => parseArgs(['--release-ref', '--upload-pack=x']), /invalid --release-ref/)
+  assert.throws(() => parseArgs(['--main-ref', '']), /invalid --main-ref/)
+  assert.throws(() => parseArgs(['--main-ref', 'origin/main extra']), /invalid --main-ref/)
+  assert.throws(() => parseArgs(['--release-ref']), /invalid --release-ref/)
+  assert.deepEqual(parseArgs(['--release-ref', 'origin/release', '--main-ref', 'origin/main']).mainRef, 'origin/main')
+})

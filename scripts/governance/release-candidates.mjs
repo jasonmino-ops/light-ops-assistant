@@ -74,12 +74,19 @@ export function classifyPaths(paths, gateConfig) {
   return { docsOnly, deliveryClass, migration, protectedPaths, industryHint, fileCount: files.length }
 }
 
+function assertRef(name, value) {
+  if (typeof value !== 'string' || value.length === 0 || value.startsWith('-') || /\s/.test(value)) {
+    throw new Error(`invalid ${name}: ${JSON.stringify(value)}`)
+  }
+  return value
+}
+
 export function parseArgs(argv) {
   const out = { releaseRef: 'origin/release', mainRef: 'origin/main', format: 'md' }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
-    if (a === '--release-ref') out.releaseRef = argv[++i]
-    else if (a === '--main-ref') out.mainRef = argv[++i]
+    if (a === '--release-ref') out.releaseRef = assertRef('--release-ref', argv[++i])
+    else if (a === '--main-ref') out.mainRef = assertRef('--main-ref', argv[++i])
     else if (a === '--format') out.format = argv[++i]
     else throw new Error(`unknown argument: ${a}`)
   }

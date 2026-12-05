@@ -5,7 +5,8 @@
  * - webSha：部署环境的 VERCEL_GIT_COMMIT_SHA（Production = release 分支 head）；本地或非 Vercel 环境为 null。
  * - 其余字段：lib/release/current-release.json（人工维护，随 release record 更新）。
  *
- * 本模块不读数据库、不读请求头、不含任何密钥；min.* 在 P1 全部为 null（不阻断，见 02-MVP设计方案 §5.1 / §5.2）。
+ * 本模块不读数据库、不读请求头、不含任何密钥；min.desktop / min.addon 在 P1 为 null（不阻断，见 02-MVP设计方案 §5.1 / §5.2）；
+ * min.tray 只记录已运行的 Tray 426 协商版本 0.1.3（当前实现为精确匹配而非 >=，见 lib/es-tray-relay/auth.ts），本模块不执行任何阻断。
  */
 
 import currentRelease from './current-release.json'

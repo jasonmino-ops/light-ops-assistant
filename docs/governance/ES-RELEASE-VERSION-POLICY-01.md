@@ -9,10 +9,10 @@
 | 对象 | 真源 | 读取方式 | 禁止 |
 |---|---|---|---|
 | 云端 Web | Production 部署的 Git SHA（`release` 分支 head，Vercel `githubCommitSha`） | `GET /api/version.webSha`（来自 `VERCEL_GIT_COMMIT_SHA`）；`npm run vercel:current` | 不引入 Web SemVer；`package.json` 的 `1.0.0` 无语义 |
-| 云端放行事实（releaseId / summary / 已放行终端版本 / min / paused） | `lib/release/current-release.json` | `GET /api/version` | 不从 release record 以外的来源手工改写；`min.*` 在 P1/P2 保持 null |
+| 云端放行事实（releaseId / summary / 已放行终端版本 / min / paused） | `lib/release/current-release.json` | `GET /api/version` | 不从 release record 以外的来源手工改写；`min.desktop` / `min.addon` 在 P1/P2 保持 null；`min.tray` 仅记录已运行的 426 协商版本，`/api/version` 本身不执行阻断 |
 | Desktop Shell | `desktop/package.json` `version`（SemVer；prerelease → 渠道：无 = stable，`rc.N` = rc，`pilot.N` = pilot） | 构建与 provenance | 脚本内硬编码版本常量（现存 `0.2.0-pilot.2` 常量在 P2 rc 构建线中清除，见 §5） |
 | Provider / Add-on | 随 Desktop 安装包，由 `release-provenance-<version>.json` pin | provenance | 不单独自更新（ADR-003） |
-| Tray | `x-es-tray-version` | 服务端 426 协商（已运行） | — |
+| Tray | `x-es-tray-version` | 服务端 426 协商（已运行；legacy profile 为**精确匹配** `0.1.3`，network-v2 profile 另接受 `network-0.1.1` / `network-0.1.2`，见 `lib/es-tray-relay/auth.ts`） | — |
 | **门店实际运行版本** | **终端心跳上报值**（P2 落地 `DesktopDevice` 可空字段） | ops 设备页 | **不得凭安装包 provenance、构建记录或 Vault 记录推断**；未上报 = UNKNOWN |
 
 ## 2. 变更分类（机器可判定）
