@@ -1,0 +1,17 @@
+{
+  "id": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+  "target": "production",
+  "readyState": "READY",
+  "createdAt": 1796435897009,
+  "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+  "ref": "release",
+  "url": "light-ops-assistant-69ir0u3h6-sunxiaojian0910-2556s-projects.vercel.app",
+  "hostname": "elifekh.com",
+  "observedAt": "2026-12-05T02:07:30Z",
+  "previous": {
+    "id": "dpl_4ZHeCqjvBxkh16q1N8QEiUyYMcvA",
+    "sha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "createdAt": 1796431845196
+  },
+  "source": "Vercel MCP list_deployments(target=production) read-only, plus GET https://elifekh.com/api/version -> 404 before release"
+}

@@ -1,0 +1,47 @@
+HEAD 2a7ae427caf6a0c569fcb2266be20706695c56a9
+TREE 23ed039992003f2d78b1e1c57808606d883fdc48
+STATUS_LINES 0
+NODE_MODULES real-directory hardlink copy (no symlink)
+---
+SUITE_START	root-top-level	lane=AGGREGATE	expected=141	head=2a7ae427caf6a0c569fcb2266be20706695c56a9
+SUITE_SUMMARY	root-top-level	expected=141	collected=0	executed=0	pass=0	fail=0	known=0	new=0	recovered=0	known_environment_blocked=0	environment_failures=0	unassigned=1	duplicate=0	environment=BLOCKED	overall=BLOCKED
+
+ROOT-TOP-LEVEL SUMMARY
+FULL SUITE STATUS: BLOCKED
+Expected: 141
+Collected: 0
+Executed: 0
+Passed: 0
+Failed: 0
+Known Failures: 0
+New Failures: 0
+Recovered Failures: 0
+Known but Environment Blocked: 0
+Skipped / Not Collected: 0 / 141
+Environment Failures: 0
+TEST ENVIRONMENT HEALTH: BLOCKED
+OVERALL STATUS: BLOCKED
+EXIT CODE: 2
+Known Failures:
+- NONE
+New Failures:
+- NONE
+Recovered Failures:
+- NONE
+Known but Environment Blocked:
+- NONE
+Skipped:
+- NONE
+Uncollected:
+- NONE
+Unexpected Collected:
+- tests/api-version.test.ts
+Blocking Reasons:
+- MANIFEST/ADDED_UNASSIGNED_TEST: filesystem tests absent from both manifests: tests/api-version.test.ts
+- ENVIRONMENT/CORE_LANE_NOT_EXECUTED: CORE lane was not executed
+- ENVIRONMENT/INTEGRATION_LANE_NOT_EXECUTED: INTEGRATION lane was not executed
+EXPECTED DURABLE EVIDENCE PATH: /Users/jason/worktrees/es-release-candidate/docs/change-gates/evidence/ES-ENGINEERING-EVIDENCE-02B/2a7ae427caf6/20261205T021419Z-2a7ae427caf6
+EVIDENCE STATUS: NOT_DURABLE
+RUNTIME EVIDENCE: /Users/jason/worktrees/es-release-candidate/test-results/test-evidence/root-lanes/20261205T021419Z-2a7ae427caf6
+CHECKSUMS: /Users/jason/worktrees/es-release-candidate/test-results/test-evidence/root-lanes/20261205T021419Z-2a7ae427caf6/checksums.json
+RUNNER_EXIT 2

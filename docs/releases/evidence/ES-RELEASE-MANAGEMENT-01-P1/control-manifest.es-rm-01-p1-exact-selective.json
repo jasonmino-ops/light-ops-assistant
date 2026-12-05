@@ -1,0 +1,115 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+    "taskIds": [
+      "ES-RELEASE-MANAGEMENT-01"
+    ],
+    "baseProductionSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "sourceMainSha": "194abda89a135351f0e21afd7b3f410a6318470e",
+    "includedSourceCommits": [
+      "f181ab1e91c18f7224795fa345630c52d9472f3e"
+    ],
+    "releaseSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "founderAuthorization": {
+      "authorizationId": "ES-RELEASE-MANAGEMENT-01-P1-PRODUCTION",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-05T02:26:46Z",
+      "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+      "includedSourceCommits": [
+        "f181ab1e91c18f7224795fa345630c52d9472f3e"
+      ],
+      "scope": "Release only the exact P1 candidate via the protected GitHub App selective release process; no other pending features, no migration, no Desktop installer, no reconciliation.",
+      "authorizedCandidateTree": "23ed039992003f2d78b1e1c57808606d883fdc48",
+      "authorizedCandidateSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "authorizedProductionSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+      "authorizationReceiptSha256": "38a686fe7802befab057898df40fcaa5704246b45768db758afbfcee3f7b8bc6"
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "migrationAuthorized": false,
+    "releaseExecutionAuthorized": true,
+    "releaseStatusPublished": false
+  },
+  "approvedPathSha256": {
+    "app/api/version/route.ts": "e398fb3420b12619ec74c41982c16395a01f6f31dfedf9cdbe4d8cb9a7e0840d",
+    "docs/governance/ES-RELEASE-VERSION-POLICY-01.md": "7a9bf21dc5e59ed05f9f12496e62c78ddc629bd0d91e317120cc3b268f942cf7",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/01-现状调查报告.md": "be2f870baae08c50cd9de5b3596b742e8cc1968acfcb0ae3bf1129578ab7eef2",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/02-MVP设计方案.md": "cf569058940fde6783e60ca2e504d9128c33c9e136d923409940866dcb10048a",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/03-分阶段开发蓝图.md": "5fce634eed8db71b1075a52a6595e61f039a3fba3b4ae5cb78b483fe028354f5",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/04-设计冻结记录-R2.md": "44403d43e544ca70dd32f83a0d5641cbccf3a6e6115accb8f5f83f742bd7685a",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/05-P1-待发布内容候选清单.md": "1ba359860d409ab630abe3aad4dfacde776abac77307875344a435454d3c4e41",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/06-P1-任务状态与证据.md": "5814486d58054b2d6ab3167528a186e3a4e501b42b6682dfc893e838d2911643",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/README.md": "772ffdae38fad5fee900298c2adf65e417fa19ce1b41af20199e3c49a388ce8d",
+    "lib/release/current-release.json": "d55c4cdb90bcab8ba6a929372c606448b16c9de06be8b9fcdd900da37fccbe1a",
+    "lib/release/version.ts": "032aa06cd6ba0e2e2864ca19e944bfcd1e18805437b1556db2f13e877508d8f3",
+    "scripts/governance/release-candidates.mjs": "1e05db5f04303df10f0ae0cd4c6f0cbe34388349dfafa7b0e77b1b5fedeba1c2",
+    "scripts/governance/release-candidates.test.mjs": "b51fc4ddeb1080ddb6f745c4528ebf18c67755fc3a83aed61e0f55f7ab16d808",
+    "tests/api-version.test.ts": "75f3d8c8384d19a7581095cc395ef19c8556c87ecb97683c5b326729d1df728d"
+  },
+  "releaseFingerprint": "df26f501d6f68a516561e7e5395254fa96b1b08687791c7875b004d5f76c0578",
+  "liveVercelBaseline": {
+    "id": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+    "target": "production",
+    "readyState": "READY",
+    "createdAt": 1796435897009,
+    "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "ref": "release",
+    "url": "light-ops-assistant-69ir0u3h6-sunxiaojian0910-2556s-projects.vercel.app",
+    "hostname": "elifekh.com",
+    "observedAt": "2026-12-05T02:07:30Z",
+    "previous": {
+      "id": "dpl_4ZHeCqjvBxkh16q1N8QEiUyYMcvA",
+      "sha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+      "createdAt": 1796431845196
+    },
+    "source": "Vercel MCP list_deployments(target=production) read-only, plus GET https://elifekh.com/api/version -> 404 before release"
+  },
+  "coreEvidence": {
+    "evidenceLevel": "PER_FILE_RUNNER_EQUIVALENT",
+    "note": "Official CORE runner cannot execute on the candidate tree (tests/api-version.test.ts is unassigned in the Production manifest -> collection BLOCKED, see candidate-core-runner-blocked.log). Both trees were run file-by-file with the runner's exact invocation (node node_modules/tsx/dist/cli.mjs <file>, NODE_ENV=test). The official runner on the Production tree reports the same 106/110 with the same 4 failures (production-core-runner.log). Both worktrees were git-clean (git status --porcelain --untracked-files=all empty; node_modules is a real directory, not an untracked symlink), so the 4 shared failures are not Git-state artifacts: they are pre-existing Production-tree test/product version skew in paths disjoint from the 14 P1 paths (checkout notify count, merged shift report successor, tablet bridge count) and reproduce identically on both trees. Trusted main (0609fedbe tree) passes 115/115.",
+    "production": {
+      "head": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "candidate": {
+      "head": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "sharedFailures": {
+      "tests/cashier-realtime-integration.test.ts": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+      "tests/es-tray-device-print-contract.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/v3-reprint-recovery.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/tablet-order-document.test.ts": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+    },
+    "candidateOnlyFailures": [],
+    "productionOnlyFailures": [],
+    "apiVersionTestNote": "manifest-run does not execute tests/api-version.test.ts (unregistered in the Production manifest); its execution evidence is candidate-api-version-test.log (runner-equivalent invocation on the candidate tree) and PR #139 cloud-ci run 47463025241 on f433117a2 (same blob).",
+    "officialRunnerOnProduction": {
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4,
+      "overall": "BLOCKED(NEW_FAILURES, same 4 files)"
+    }
+  },
+  "evidenceSha256": {
+    "founder-release-instruction.txt": "38a686fe7802befab057898df40fcaa5704246b45768db758afbfcee3f7b8bc6",
+    "live-vercel-baseline.json": "b714b6fe36bcb3b1f1e74f38cd3b7ae01568036982868086a1a611fa998d200d",
+    "selective-rehearsal.log": "583d2e37ed9c3dd8686d0926624dee5cc27687d6dd584a0e5055d999d8a59795",
+    "candidate-build.log": "f249c66637120a21ac6a043deeb72226d497e10dd53c90760da836e6261889ff",
+    "manifest-run-candidate.json": "52d8998e1c741cc11dd4ea4791124bb3a621dececfe3891b5eb957ec907d832d",
+    "manifest-run-production.json": "1bbe0129b8584db8004af7bd35fc28e71fc564c5179b2d7e7749a33244fae3fb",
+    "manifest-run.mjs": "9a9ef846758b4c0a9022c210230c70c41d15fa68b85d0fdbfdbee9625dc983c5",
+    "production-core-runner.log": "26c1f756b220781ad0e128ed7f9ff0c084f734d053767e40152e732811e53c1c",
+    "candidate-core-runner-blocked.log": "513a51223966582d1a07fa11b0697fcd45e4790d09f34160bce2dcbca44e30c9",
+    "candidate-api-version-test.log": "5480e4d18497f24c2b2531b853025c956fc64fbed1657aff5ed765f25ba06cac",
+    "independent-review.md": "593fb46001a25fbffe6cebadf390de0530807666ec6268b1fec61ad659187b19"
+  }
+}

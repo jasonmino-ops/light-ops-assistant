@@ -1,0 +1,470 @@
+{
+  "summary": {
+    "root": "/Users/jason/worktrees/es-release-prodbase",
+    "head": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "expected": 110,
+    "executed": 110,
+    "pass": 106,
+    "fail": 4,
+    "failures": {
+      "tests/cashier-realtime-integration.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify"
+      },
+      "tests/es-tray-device-print-contract.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+      },
+      "tests/v3-reprint-recovery.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+      },
+      "tests/tablet-order-document.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      }
+    }
+  },
+  "results": {
+    "tests/inventory-profit-feed.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/inventory-profit-provider-access.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/inventory-profit-ui.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/inventory-profit-apps-script.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/dine-in-m1-contract.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/ops-release-status-auth.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/ops-release-status-static.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-order-submission.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-order-renderer.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/bd-ops-permission-closure.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/browser-order-sync-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/browser-pos-customer-display-entry.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/browser-print-readiness.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/browser-transaction-security.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/cash-helper.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/cashier-inline-style-conflicts-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/cashier-network-confirmation.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/cashier-realtime-gateway-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/native-inventory-m1-successor.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/cashier-realtime-integration.test.ts": {
+      "exit": 1,
+      "firstAssertion": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify"
+    },
+    "tests/diamond-founder-recovery-readout.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/computer-console-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-adapter.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-cart-sync-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-panel-state.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-persistent-panel-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-public-entry-url.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-realtime-channel.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-display-session-current-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-landing-journey-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-activation-concurrency-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-print-child-lifecycle.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-activation-crypto.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-activation-security-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-activation-subscription.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-operator-boundary-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-owner-web-session-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/desktop-owner-web-session.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/electronic-menu-data.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/electronic-menu-layout.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/electronic-menu-media.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/es-tray-desktop-compatibility.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/es-tray-desktop-pos-entry.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/es-tray-device-print-contract.test.ts": {
+      "exit": 1,
+      "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+    },
+    "tests/es-tray-relay-config.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/es-tray-relay-contract.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/hrt-contract.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/kitchen-ticket-content.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/kitchen-ticket-print-window.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/management-center-static.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/management-legacy-navigation-static.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/mino-bos-cashier-realtime-observation.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/network-release-deployment-policy.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/ops-subscription-renewal-summary.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/owner-multi-store-hub.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/print-settings-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-bulk-import-core.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-discount-v01-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-recommendation-v01.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-sku-search.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-category-reorder.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-sales-api.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-sales-image.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-sales-print.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/product-sales-report.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-async-store-transition.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-cashier-raw-handoff-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-dual-queue-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-dual-queue.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-escpos-bit-image.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-printer-adapter.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-raw-scope-alignment-runtime.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-receipt-content.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-signing-runtime-boundaries.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-signing-static.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-signing.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/qz-store-isolation.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-conversion.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-data-layer.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-ops-guard.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-public-invite.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-support-config.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-support-context.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-lead-telegram-claim.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-onboarding-webhook.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-permission-closure.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-unlinked-inquiries.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-workspace-conversion.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-workspace-ux.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/sales-workspace.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/settings-center-static.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/subscription-expiry-reminder.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/subscription-lifecycle.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/telegram-start-param.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/governance-delivery-classification.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v2-invariance-extension-points.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v2-invariance-frozen-files.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v2-invariance-service-regions.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-order-fulfillment.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-order-payment-intent.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/customer-order-recovery.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v3-print-control-plane-contract.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v3-print-control-plane-service.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v3-print-execution-start.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v3-print-job-adapter.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/v3-reprint-recovery.test.ts": {
+      "exit": 1,
+      "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+    },
+    "tests/tablet-order-contract.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/tablet-order-security.test.ts": {
+      "exit": 0,
+      "firstAssertion": ""
+    },
+    "tests/tablet-order-document.test.ts": {
+      "exit": 1,
+      "firstAssertion": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+    },
+    "tests/tablet-order-successor.test.cjs": {
+      "exit": 0,
+      "firstAssertion": ""
+    }
+  }
+}

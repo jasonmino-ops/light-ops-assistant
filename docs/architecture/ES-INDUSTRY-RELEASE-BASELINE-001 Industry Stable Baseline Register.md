@@ -12,10 +12,10 @@
 
 | 项 | 值 | 证据 |
 | --- | --- | --- |
-| Production SHA | `bec5fa46631f876d6dbc13bca4dbe36dcbfa1fa2`（`release`，READY 部署 `dpl_2oLfmFbmvDtqeu2KB56azjnmpgjw`） | [平台] 生产域名及部署实际读回 |
-| 与 main 血统 | `./scripts/check-release-lineage.sh bec5fa46…` → STRICT PASS，Safe Development Base = YES | [仓库] 2026-12-03 执行 |
+| Production SHA | `2a7ae427caf6a0c569fcb2266be20706695c56a9`（`release`，READY 部署 `dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL`，2026-12-05 02:36Z 读回；父 `eea0d7274` 为 ES-INDUSTRY-CATEGORY-OPS-01 selective 发布）。此前登记值 `bec5fa46…` 已过期 | [平台] Vercel `list_deployments` 只读 + `GET https://elifekh.com/api/version` 回传 `webSha` 相同（`docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json`） |
+| 与 main 血统 | `./scripts/check-release-lineage.sh 2a7ae427c…`（干净 `origin/main` `194abda89`）→ 见 `docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage.log`；selective 发布线下 Production 不在 main 祖先中，以 CONTENT_SUBSET 证明来源 | [仓库] 2026-12-05 执行 |
 | 自动部署 | `vercel.json` `git.deploymentEnabled`: `main=false`、`release=true`；合入 main 不会部署 Production | [仓库] `vercel.json` |
-| 对应 Release 记录 | `docs/releases/ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json`，现场及冻结结论见本任务归档 | [仓库] |
+| 对应 Release 记录 | `docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json`（当前 Production head；之前 `ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json` 等记录仍为其祖先） | [仓库] |
 | 包含的行业改动 | 平板点餐 `ed4b92306`、平板 FIELD UX `863c1f176`、零售回归修复 `dc68a052b` 均为 Production 祖先 | [仓库] `git merge-base --is-ancestor` |
 
 Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts:25,106`；`windowManager.ts:220`）。**所有类别、所有 Desktop 版本共用同一个 Web Production**；Desktop 版本固定只隔离壳层、本地 Runtime 和打印，不隔离 Web 收银页面。

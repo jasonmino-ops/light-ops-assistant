@@ -1,0 +1,189 @@
+{
+  "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+  "taskIds": [
+    "ES-RELEASE-MANAGEMENT-01"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling",
+  "industryScope": [
+    "COMMON"
+  ],
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+  "sourceMainSha": "194abda89a135351f0e21afd7b3f410a6318470e",
+  "includedSourceCommits": [
+    "f181ab1e91c18f7224795fa345630c52d9472f3e"
+  ],
+  "sourcePullRequests": [
+    137,
+    139
+  ],
+  "releaseSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+  "releaseTree": "23ed039992003f2d78b1e1c57808606d883fdc48",
+  "releaseFingerprint": "df26f501d6f68a516561e7e5395254fa96b1b08687791c7875b004d5f76c0578",
+  "founderAuthorization": {
+    "authorizationId": "ES-RELEASE-MANAGEMENT-01-P1-PRODUCTION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-05T02:26:46Z",
+    "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+    "includedSourceCommits": [
+      "f181ab1e91c18f7224795fa345630c52d9472f3e"
+    ],
+    "scope": "Release only the exact P1 candidate via the protected GitHub App selective release process; no other pending features, no migration, no Desktop installer, no reconciliation.",
+    "authorizedCandidateTree": "23ed039992003f2d78b1e1c57808606d883fdc48",
+    "authorizedCandidateSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "authorizedProductionSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "authorizationReceiptSha256": "38a686fe7802befab057898df40fcaa5704246b45768db758afbfcee3f7b8bc6"
+  },
+  "deploymentId": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL",
+  "productionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L2",
+  "rollback": {
+    "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "deploymentId": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw"
+  },
+  "relandNote": "The original P1 commits f2fc702ca/498b7bf40 (PR #137) touched three test files that differ between main and Production and could not be projected byte-for-byte; PR #139 re-landed the same content as one Production-projectable product commit (f181ab1e9) plus one main-only test commit (f433117a2). Final main tree equals the PR #137 tree plus releaseId/summary.",
+  "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/",
+  "status": "RELEASED_TO_PRODUCTION_CLOSURE_BLOCKED",
+  "sourceMainMergeOfPr139": "2af56f33b2ce418c3d48568d6d8a63a1bd5e3ff2",
+  "sourceMainNote": "sourceMainSha is trusted origin/main at control binding (PR #134 zero-file merge on top of the PR #139 merge 2af56f33b; identical tree 0609fedbe).",
+  "reprojectionNote": "First candidate d0c422413 (tree 9e9bccd28, base a8afeaa5a) was never pushed to release; Production advanced to eea0d7274 (ES-INDUSTRY-CATEGORY-OPS-01, disjoint paths) before the P1 status was issued. The same source commit f181ab1e9 was cherry-picked -x unchanged onto eea0d7274 giving 2a7ae427c (fingerprint unchanged df26f501…).",
+  "control": "b3a512e30b79c55b29d543de099e24852e1890ad",
+  "controlBase": "0e198af372855f06235786ca6cff14e9d5074f74",
+  "manifestSha256": "84103f05f5621405dcf50fce89c7e233b9c00f6c2e1b9b42417bf2ecddd91340",
+  "controllerSha256": {
+    ".github/release-validator/es-rm-01-p1-exact-selective.json": "84103f05f5621405dcf50fce89c7e233b9c00f6c2e1b9b42417bf2ecddd91340",
+    ".github/release-validator/es-rm-01-p1-exact-selective.mjs": "cb2678fa50543c26fbb34491d8f4ce29fd845759d587a610b1b48491effef2e7",
+    ".github/release-validator/es-rm-01-p1-exact-selective.test.mjs": "6a6720e77566f77b736f8ace85e119f29282ab2de011981f1e720c4428413fe3",
+    ".github/workflows/es-rm-01-p1-exact-selective-release.yml": "0ef575e6894217195f7787b3d1aaa6c8748189440f03bf2fe6327238985fabc6"
+  },
+  "controllerDigest": "7f84f70dd772a5a9c0261b219b1461f9d2bee2321f9972fac1e150ab48dd2620",
+  "statusIssuance": {
+    "context": "eshop/selective-release-validator",
+    "creator": "e-shop-release-validator[bot]",
+    "workflowRun": 47468242952,
+    "issuedAt": "2026-12-05T02:34:40Z",
+    "expiresAt": "2026-12-05T03:19:40Z",
+    "description": "ES-RM-01 P1 84103f05f5621405dcf50fce89c7e233b9c00f6c2e1b9b42417bf2ecddd91340"
+  },
+  "releasePush": {
+    "from": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "to": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "fastForward": true,
+    "pushedAt": "2026-12-05T02:35:20Z"
+  },
+  "evidenceSha256": {
+    "founder-release-instruction.txt": "38a686fe7802befab057898df40fcaa5704246b45768db758afbfcee3f7b8bc6",
+    "live-vercel-baseline.json": "b714b6fe36bcb3b1f1e74f38cd3b7ae01568036982868086a1a611fa998d200d",
+    "selective-rehearsal.log": "583d2e37ed9c3dd8686d0926624dee5cc27687d6dd584a0e5055d999d8a59795",
+    "candidate-build.log": "f249c66637120a21ac6a043deeb72226d497e10dd53c90760da836e6261889ff",
+    "manifest-run-candidate.json": "52d8998e1c741cc11dd4ea4791124bb3a621dececfe3891b5eb957ec907d832d",
+    "manifest-run-production.json": "1bbe0129b8584db8004af7bd35fc28e71fc564c5179b2d7e7749a33244fae3fb",
+    "manifest-run.mjs": "9a9ef846758b4c0a9022c210230c70c41d15fa68b85d0fdbfdbee9625dc983c5",
+    "production-core-runner.log": "26c1f756b220781ad0e128ed7f9ff0c084f734d053767e40152e732811e53c1c",
+    "candidate-core-runner-blocked.log": "513a51223966582d1a07fa11b0697fcd45e4790d09f34160bce2dcbca44e30c9",
+    "candidate-api-version-test.log": "5480e4d18497f24c2b2531b853025c956fc64fbed1657aff5ed765f25ba06cac",
+    "independent-review.md": "593fb46001a25fbffe6cebadf390de0530807666ec6268b1fec61ad659187b19"
+  },
+  "independentReview": {
+    "round": 3,
+    "verdict": "PASS WITH NITS",
+    "blockers": 0,
+    "receipt": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/independent-review.md"
+  },
+  "coreEvidence": {
+    "evidenceLevel": "PER_FILE_RUNNER_EQUIVALENT",
+    "note": "Official CORE runner cannot execute on the candidate tree (tests/api-version.test.ts is unassigned in the Production manifest -> collection BLOCKED, see candidate-core-runner-blocked.log). Both trees were run file-by-file with the runner's exact invocation (node node_modules/tsx/dist/cli.mjs <file>, NODE_ENV=test). The official runner on the Production tree reports the same 106/110 with the same 4 failures (production-core-runner.log). Both worktrees were git-clean (git status --porcelain --untracked-files=all empty; node_modules is a real directory, not an untracked symlink), so the 4 shared failures are not Git-state artifacts: they are pre-existing Production-tree test/product version skew in paths disjoint from the 14 P1 paths (checkout notify count, merged shift report successor, tablet bridge count) and reproduce identically on both trees. Trusted main (0609fedbe tree) passes 115/115.",
+    "production": {
+      "head": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "candidate": {
+      "head": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "sharedFailures": {
+      "tests/cashier-realtime-integration.test.ts": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+      "tests/es-tray-device-print-contract.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/v3-reprint-recovery.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/tablet-order-document.test.ts": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+    },
+    "candidateOnlyFailures": [],
+    "productionOnlyFailures": [],
+    "apiVersionTestNote": "manifest-run does not execute tests/api-version.test.ts (unregistered in the Production manifest); its execution evidence is candidate-api-version-test.log (runner-equivalent invocation on the candidate tree) and PR #139 cloud-ci run 47463025241 on f433117a2 (same blob).",
+    "officialRunnerOnProduction": {
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4,
+      "overall": "BLOCKED(NEW_FAILURES, same 4 files)"
+    }
+  },
+  "fieldVerified": false,
+  "deployment": {
+    "id": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL",
+    "createdAt": 1796438115690,
+    "readyObservedAt": "2026-12-05T02:36:52Z",
+    "url": "light-ops-assistant-hcmvnpviw-sunxiaojian0910-2556s-projects.vercel.app",
+    "hostname": "elifekh.com",
+    "githubCommitRef": "release",
+    "source": "Vercel MCP list_deployments(target=production) read-only"
+  },
+  "versionConsistency": {
+    "endpoint": "GET https://elifekh.com/api/version",
+    "http": 200,
+    "cacheControl": "no-store",
+    "webSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "webRef": "release",
+    "environment": "production",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+    "matchesReleaseSha": true,
+    "matchesDeploymentSha": true,
+    "observedAt": "2026-12-05T02:36:52Z"
+  },
+  "postRelease": {
+    "smoke": "PARTIAL_READ_ONLY",
+    "smokeDetail": "npm run test:smoke:prod (Playwright, unauthenticated, non-GET aborted): 5 cases, 2 passed (GET /api/version production SHA case; /records), 3 failed (/home, /members, /cashier soft page-signal assertion only). All four pages returned HTTP 200, none showed failure texts, no page errors; the three soft-signal failures are the unauthenticated login gate (Telegram login / \"请先登录本店账号\") rendered to an anonymous browser. The release changed no page code (diff eea0d7274..2a7ae427c is 14 add-only paths: app/api/version, lib/release, docs, scripts/governance, tests), so this rendering is identical to the previous Production; the suite is not in CI and its page signals assume an authenticated session. Not treated as a P1 regression; registered as evidence in production-smoke.log / production-smoke-page-context.txt.",
+    "readOnlyCheck": "production-readonly-check.txt: /, /home, /members, /cashier, /records, /relogin, /m/ST169E7000, /menu all HTTP 200 (login gate for anonymous), /api/me 200 (unauthenticated body), /api/version 200 no-store with the Production SHA. No 404/500.",
+    "benchmarkStoreReadback": "NOT_PERFORMED (requires an authenticated merchant session; COMMON scope, no page or store data touched)",
+    "fieldVerified": "NOT_REQUIRED (WEB-only public read-only endpoint plus docs/tooling; no device, hardware, payment or store flow)"
+  },
+  "closureLineage": {
+    "command": "./scripts/check-release-lineage.sh 2a7ae427caf6a0c569fcb2266be20706695c56a9 (clean origin/main 194abda89)",
+    "mode": "CONTENT_SUBSET",
+    "workingTree": "CLEAN",
+    "safeDevelopmentBase": "NO",
+    "result": "BLOCKED",
+    "reason": "SOURCE_ORDER_MISMATCH",
+    "detail": "Production chain sources ef31bc552 -> 939c492e5 (ES-INDUSTRY-CATEGORY-OPS-01) -> f181ab1e9 (P1): 939c492e5 and f181ab1e9 are not ancestors of each other, so the ordered-chain proof fails irrespective of release order. Pre-release gate against base eea0d7274 was PASS; the official selective validator does not check cross-release chain order.",
+    "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage.log",
+    "founderDecisionRequired": true,
+    "registered": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6"
+  },
+  "acceptance": {
+    "implementedOnMain": true,
+    "releasedToProduction": true,
+    "visualAcceptance": "NOT REQUIRED",
+    "fieldVerified": "NOT REQUIRED",
+    "closed": false,
+    "closedNote": "NOT CLOSED: AGENTS closure requires Production lineage consistent with main; the closure lineage gate is BLOCKED (SOURCE_ORDER_MISMATCH) because of two concurrent selective lines. Founder decision required (reconciliation or governance ruling). P1 content itself is released and verified."
+  },
+  "closureRecords": {
+    "releaseRecord": "docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json",
+    "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/",
+    "mechanismIssues": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md",
+    "taskState": "docs/releases/ES-RELEASE-MANAGEMENT-01/06-P1-任务状态与证据.md"
+  }
+}
