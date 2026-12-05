@@ -7,6 +7,7 @@ import { enqueueV3ManualReprintWithDb, V3ReprintError } from '../lib/v3-print-re
 import { cancelPendingV3PrintIntent, cancelUnclaimedV3PrintReprints, deliverV3PrintIntent, enqueueHeldV3PrintIntent, enqueueV3PrintIntent, materializeHeldV3PrintIntents, parseV3PrintRole, reportV3Execution, type V3Intent } from '../lib/v3-print-job-adapter'
 import { canonicalV3PrintEffectKey } from '../lib/v3-print-identity'
 import { canonicalV3OriginalPrintJobId } from '../lib/v3-print-operator-status'
+import { printStartId } from '../lib/v3-print-execution-start'
 
 const now = new Date('2026-09-23T00:00:00.000Z')
 const expiresAt = new Date('2026-09-23T01:00:00.000Z')
@@ -610,6 +611,81 @@ test('a higher-version terminal fact safely reconciles an earlier UNKNOWN report
     { ok: true, acknowledged: true })
   assert.equal(db.jobs[0].resultStatus, 'CROSSED')
   assert.equal(db.jobs[0].status, 'SUCCEEDED')
+})
+
+async function terminalLocalReport(role: 'FRONT' | 'KITCHEN' = 'FRONT') {
+  const db = database()
+  const report = { printJobId: 'job-historical-001', source: 'LOCAL_DESKTOP' as const, role,
+    executionId: 'execution-historical', ownerEpoch: 7, reportVersion: 1, outcome: 'CROSSED' as const }
+  assert.deepEqual(await reportV3Execution(db, identity, { ...report, reportVersion: 2 }, now), { ok: true, acknowledged: true })
+  const before = structuredClone(db.jobs)
+  db.eshopTrayPrintJob.create = async () => assert.fail('a historical receipt must not create a job')
+  db.eshopTrayPrintJob.updateMany = async () => assert.fail('a historical receipt must not update a job')
+  return { db, report, before }
+}
+
+for (const role of ['FRONT', 'KITCHEN'] as const) {
+  test(`historical ${role} report uses one scoped proof and leaves the terminal job untouched`, async () => {
+    const { db, report, before } = await terminalLocalReport(role)
+    const row = before[0]
+    let reads = 0
+    db.$queryRaw = async (query: TemplateStringsArray, ...values: unknown[]) => {
+      reads++
+      assert.match(query.join('?'), /SELECT EXISTS \(/)
+      assert.deepEqual(values, [scope.tenantId, scope.storeId, identity.batchId, identity.deviceId, report.ownerEpoch,
+        report.printJobId, report.executionId, role, JSON.stringify(row.payload), row.requestHash, printStartId(scope, report.ownerEpoch)])
+      return [{ eligible: true }]
+    }
+    assert.deepEqual(await reportV3Execution(db, identity, report, now), { ok: true, acknowledged: true })
+    assert.equal(reads, 1)
+    assert.deepEqual(db.jobs, before)
+  })
+}
+
+test('historical report still conflicts when continuity is absent or cannot be proven', async () => {
+  const { db, report, before } = await terminalLocalReport()
+  for (const result of [[{ eligible: false }], [], [{ eligible: 'true' }]]) {
+    db.$queryRaw = async () => result
+    assert.deepEqual(await reportV3Execution(db, identity, report, now), { ok: false, code: 'V3_REPORT_CONFLICT' })
+  }
+  db.$queryRaw = undefined
+  assert.deepEqual(await reportV3Execution(db, identity, report, now), { ok: false, code: 'V3_REPORT_CONFLICT' })
+  assert.deepEqual(db.jobs, before)
+})
+
+test('exact and controlled-replacement receipts precede the same-owner proof', async () => {
+  const { db, report, before } = await terminalLocalReport()
+  db.$queryRaw = async () => assert.fail('existing receipts must skip the new proof')
+  db.operationLog.findFirst = async () => assert.fail('an exact receipt must skip both proofs')
+  assert.deepEqual(await reportV3Execution(db, identity, { ...report, reportVersion: 2 }, now), { ok: true, acknowledged: true })
+  const audit = { userId: 'operator-a', requestId: 'handoff-a', createdAt: now,
+    payloadSnapshot: { action: 'HANDOFF_CONFIRMED', confirmationId: 'handoff-a', replacement: true, previousDeviceStopped: true,
+      ownerEpoch: report.ownerEpoch, intendedOwnerDeviceId: identity.deviceId, previousOwnerDeviceId: 'device-previous',
+      stateVersion: db.batch.stateVersion, occurredAt: now.toISOString() } }
+  let reads = 0
+  db.operationLog.findFirst = async ({ where }: { where: { id: string } }) => {
+    assert.equal(where.id, printStartId(scope, report.ownerEpoch))
+    return ++reads === 1 ? audit : { id: where.id }
+  }
+  assert.deepEqual(await reportV3Execution(db, identity, report, now), { ok: true, acknowledged: true })
+  assert.equal(reads, 2)
+  assert.deepEqual(db.jobs, before)
+})
+
+test('unrelated reports never enter the historical terminal proof', async () => {
+  const { db, report, before } = await terminalLocalReport()
+  db.$queryRaw = async () => assert.fail('unrelated reports must never run the new proof')
+  db.operationLog.findFirst = async () => assert.fail('unrelated reports must never run the replacement proof')
+  for (const mismatch of [{ executionId: 'execution-other' }, { source: 'CLOUD_H5' },
+    { reportVersion: 3 }, { outcome: 'FAILED_NOT_CROSSED' }, { outcome: 'CROSSING_UNKNOWN' }] as const) {
+    assert.deepEqual(await reportV3Execution(db, identity, { ...report, ...mismatch }, now),
+      { ok: false, code: 'V3_REPORT_CONFLICT' })
+  }
+  assert.deepEqual(await reportV3Execution(db, { ...identity, deviceId: 'device-other' }, report, now),
+    { ok: false, code: 'V3_REPORT_PROVENANCE_STALE' })
+  assert.deepEqual(await reportV3Execution(db, identity, { ...report, ownerEpoch: 8 }, now),
+    { ok: false, code: 'V3_REPORT_PROVENANCE_STALE' })
+  assert.deepEqual(db.jobs, before)
 })
 
 test('delayed Cloud intent recognizes the terminal Local reconciliation without creating a second job', async () => {
