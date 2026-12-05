@@ -1,0 +1,63 @@
+PRE/POST LINEAGE CONSISTENCY 2026-12-05T03:20:18Z
+current module = origin/main:scripts/lib/release-provenance.mjs (5d4ed6e28); new module = working tree implementation
+
+## A. Frozen real topology at the time of the P1 closure block (trusted main ea1a576b4e61f0b1812ed131276e2dd4025a5294, Production 2a7ae427caf6a0c569fcb2266be20706695c56a9)
+current: REASON: SOURCE_ORDER_MISMATCH DETAIL: source commit order is not an ancestor-consistent sequence 
+new:     CONTENT_SUBSET: PASS MAPPINGS: eea0d72746c6312a71f6873f1d72e54b78da4b49->939c492e547147b6c54c51e2e1d52b25e946ac89,2a7ae427caf6a0c569fcb2266be20706695c56a9->f181ab1e91c18f7224795fa345630c52d9472f3e 
+
+## B. Current real topology after ES-RESOURCE-EFFICIENCY-02 reconciliation (PR #143, main 5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b, Production e11656ed9c4cd7a206b54193252983a118f87d62 = /api/version webSha)
+Production ancestor of origin/main: YES
+P1 candidate 2a7ae427caf6a0c569fcb2266be20706695c56a9 ancestor of Production: YES
+current content-subset: REASON: NO_PRODUCTION_ONLY_COMMITS DETAIL: no production-only commits were found 
+new content-subset:     REASON: NO_PRODUCTION_ONLY_COMMITS DETAIL: no production-only commits were found 
+(NO_PRODUCTION_ONLY_COMMITS from both = nothing left for CONTENT_SUBSET to prove; the canonical gate takes the STRICT branch)
+
+## C. Canonical gate ./scripts/check-release-lineage.sh with the new module in the working tree
+### C1 Production e11656ed9c4cd7a206b54193252983a118f87d62
+E-Shop Release Lineage Gate
+Production SHA:
+e11656ed9c4cd7a206b54193252983a118f87d62
+origin/main:
+5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+YES
+Working tree:
+DIRTY
+Safe Development Base:
+NO
+RESULT:
+BLOCKED
+REASON:
+WORKING_TREE_DIRTY
+EXIT 1
+### C2 P1 candidate 2a7ae427caf6a0c569fcb2266be20706695c56a9 (closure re-check target)
+E-Shop Release Lineage Gate
+Production SHA:
+2a7ae427caf6a0c569fcb2266be20706695c56a9
+origin/main:
+5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+YES
+Working tree:
+DIRTY
+Safe Development Base:
+NO
+RESULT:
+BLOCKED
+REASON:
+WORKING_TREE_DIRTY
+EXIT 1
+
+## D. Pre-release selective validator vs post-release gate on the same P1 record (new module)
+pre-release (--production eea0d7274 --release-ref 2a7ae427caf6a0c569fcb2266be20706695c56a9 --trusted-ref ea1a576b4e61f0b1812ed131276e2dd4025a5294): AUTHORIZED_SELECTIVE_RELEASE: PASS
+post-release content-subset on frozen topology (A new): see A
+post-release with current module on frozen topology: SOURCE_ORDER_MISMATCH (see A current) = the inconsistency this correction removes
+
+## C'. Canonical gate rerun on the CLEAN committed implementation tree (HEAD 702d7e36b6137397472ae7c578330dc2ad8ee255, 2026-12-05T03:21:06Z; evidence logs untracked are excluded by the gate's tracked-file check: see status below)
+status: ?? docs/governance/evidence/ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01/governance-suite-run.log
+status: ?? docs/governance/evidence/ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01/historical-records-regression.log
+status: ?? docs/governance/evidence/ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01/lineage-consistency.log

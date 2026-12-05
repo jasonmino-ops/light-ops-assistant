@@ -1,0 +1,42 @@
+HEAD da4f214d2e9ec7d542716a3ae75fcbafe9c1e7aa (working tree with the implementation, before commit)
+RUN_AT 2026-12-05T03:14:58Z
+---
+✔ STRICT remains the default development proof (271.327875ms)
+✔ CONTENT_SUBSET passes a P5-like mapped cherry-pick (495.006791ms)
+✔ CONTENT_SUBSET rejects whitespace-only mutation (518.341916ms)
+✔ CONTENT_SUBSET rejects a path mismatch (558.124292ms)
+✔ selective validator passes an exact added file (1222.773875ms)
+✔ selective validator ignores a low-similarity Git copy heuristic and validates exact paths (1036.730875ms)
+✔ selective validator validates an exact delete plus add path transition (1056.280959ms)
+✔ selective validator rejects exact provenance mismatch: changed-bytes (521.5255ms)
+✔ selective validator rejects exact provenance mismatch: different-path (523.76375ms)
+✔ selective validator rejects exact provenance mismatch: whitespace (519.693042ms)
+✔ selective validator rejects exact provenance mismatch: extra-path (551.33775ms)
+✔ selective validator rejects exact provenance mismatch: conflict-resolved (509.8485ms)
+✔ selective validator rejects binary (460.60025ms)
+✔ selective validator rejects binary-attribute-override (496.320375ms)
+✔ selective validator rejects mode (442.104916ms)
+✔ selective validator rejects submodule (742.867ms)
+✔ selective validator rejects schema (428.268375ms)
+✔ selective validator rejects migration (439.326833ms)
+✔ selective validator rejects unmatched (385.330625ms)
+✔ selective validator rejects distinct non-UTF-8 paths before lossy decoding can collide (443.10425ms)
+✔ selective validator fingerprints raw path bytes so a leading UTF-8 BOM cannot collide (549.355416ms)
+✔ selective validator rejects a source commit outside trusted main (479.325041ms)
+✔ selective validator rejects a merge source commit (513.906083ms)
+✔ normal release requires merge tree equality (452.891833ms)
+✔ CONTENT_SUBSET accepts independent disjoint sources in either Production order (1432.352875ms)
+✔ CONTENT_SUBSET keeps accepting an ordered chain and rejects a descendant projected before its ancestor (1535.901541ms)
+✔ CONTENT_SUBSET rejects independent sources that touch the same path (983.345417ms)
+✔ selective validator admits two independent disjoint releases in sequence and both close (2707.910958ms)
+✔ selective validator refuses a candidate whose post-release lineage would fail (644.912334ms)
+✔ selective validator re-validates a record whose releaseSha already reached trusted main (628.565375ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21627.322666
+EXIT 0
