@@ -26,13 +26,13 @@ Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts
 | --- | --- | --- |
 | 商户类别（生产值） | `FOOD`；2026-12-05 Founder 在运营后台现场确认显示“餐饮”且受保护不可变更（ES-INDUSTRY-CATEGORY-OPS-01） | `RETAIL`；2026-12-05 Founder 在运营后台现场确认显示“零售”且受保护不可变更（同上） |
 | 云端页面版本 | Production `e11656ed9`（共用） | Production `e11656ed9`（共用） |
-| Desktop 版本 | [仓库] 2026-11-28 签认要求"保留原版 RC6"（`0.3.0-rc.6`，`docs/releases/evidence/ES-STD9E5497D-FIELD-STABILITY-01-B/founder-release.md:28,86`；RC6 构建记录 `docs/desktop/es-print-device-takeover-rc6-foundation.json`）。**当前实际安装：UNKNOWN**（之后未重新读回） | [Vault] 2026-11-10 记录"仍为已验收 Desktop 0.2.0.0"；[Vault] 2026-11-28 记录"Diamond 当前实时安装未知"。**当前实际安装：UNKNOWN** |
-| Runtime / Add-on | UNKNOWN（本地打印运行在 V3 Local First 下；[推断] 堂食新业务要求 `V3_ACTIVE`，`lib/dine-in/eligibility.ts:63-69`） | UNKNOWN（[仓库] Diamond V3 打印验收记录见 `docs/diamond/`） |
+| Desktop 版本（**读取来源：终端上报** `DesktopDevice.desktopVersion`，ops「设备版本」页 `/ops/device-center`；R2 决策 5） | 上报值：**UNKNOWN**（该店 Desktop 尚未运行带版本上报的版本，或尚未启动一次）。历史参考（不再作为运行版本依据）：[仓库] 2026-11-28 签认要求"保留原版 RC6"（`0.3.0-rc.6`，`docs/releases/evidence/ES-STD9E5497D-FIELD-STABILITY-01-B/founder-release.md:28,86`；RC6 构建记录 `docs/desktop/es-print-device-takeover-rc6-foundation.json`） | 上报值：**UNKNOWN**。历史参考：[Vault] 2026-11-10 记录"仍为已验收 Desktop 0.2.0.0"；[Vault] 2026-11-28 记录"Diamond 当前实时安装未知" |
+| Runtime / Add-on（**读取来源：终端上报** `DesktopDevice.providerVersion` / `addonVersion`，同上页） | 上报值：**UNKNOWN**（本地打印运行在 V3 Local First 下；[推断] 堂食新业务要求 `V3_ACTIVE`，`lib/dine-in/eligibility.ts:63-69`） | 上报值：**UNKNOWN**（[仓库] Diamond V3 打印验收记录见 `docs/diamond/`） |
 | Installer | RC6 构建记录见上；RC7 `0.3.0-rc.7` 仅登记为 pre-build admission，`installerBuildExecutionAuthorized=false`（`docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-approval.json`），**未安装** | UNKNOWN |
 | 源码提交 | RC6 `productCommit e1a72d49d2dffee30840d501592440491f44576b`（构建记录） | UNKNOWN |
 | FIELD 状态 | 本次餐饮增强 `FIELD VERIFIED`，大东北经 Founder 确认。平板 `ES-TABLET-ORDER-01`：`DEPLOYED_READY_FIELD_PENDING`；大东北平板 FIELD "not run"（`docs/tablet/ES-TABLET-ORDER-01 Acceptance Plan.md:57`）；堂食 B 性能发布 `ES-STD9E5497D-FIELD-STABILITY-01-B` 无 FIELD VERIFIED 记录 | `ES-CASHIER-REGRESSION-01`：`DEPLOYED_READY_FIELD_PENDING`；扫码入库 `ES-INVENTORY-SCAN-RECEIVING-01` **FIELD VERIFIED = YES**（`docs/acceptance/ES-INVENTORY-SCAN-RECEIVING-01 Final Closure Record.md:16`，手机 Mini App） |
 
-**解读**：两家门店都运行在同一 Production 上；Desktop 实际版本两家都需要现场只读读回才能确认。读回方式应复用现有电脑客户端管理（`ComputerBinding.agentVersion`、`/api/computer-client/terminals`、`/api/desktop/devices` 的 `lastSeenAt`），不新建平台。
+**解读**：两家门店都运行在同一 Production 上。自 ES-RELEASE-MANAGEMENT-01 P2 起，Desktop 主机的实际运行版本**只以终端上报为准**：Desktop 在启动 verify 请求上附带 `x-es-desktop-version` / `x-es-provider-version` / `x-es-addon-version`，云端写入 `DesktopDevice` 四个可空列（值变化才写），ops「设备版本」页展示；安装记录、签认 RC 号与 `release-provenance` 只证明"安装包里装了什么"，不再用于推断运行版本（R2 决策 5）。上报为空即登记 UNKNOWN，不以推断填补。电脑客户端（子终端）版本仍由 `ComputerBinding.agentVersion` / `/api/computer-client/terminals` 表达，与 Desktop 主机版本分开。
 
 ## 3. Release 对各类别的验证状态（现有记录未分类别字段）
 
