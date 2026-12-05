@@ -1,149 +1,560 @@
 {
   "releaseRecord": {
-    "releaseId": "ES-RESOURCE-EFFICIENCY-01-WEB-P1",
+    "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01",
     "taskIds": [
-      "ES-RESOURCE-EFFICIENCY-01-WEB-P1"
+      "ES-INDUSTRY-CATEGORY-OPS-01"
     ],
-    "baseProductionSha": "873818f04b1f1c59b37367d62696141174afec10",
-    "sourceMainSha": "8d7bb0751b52859109b8183ef9a942def7aa0d6e",
+    "baseProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "sourceMainSha": "194abda89a135351f0e21afd7b3f410a6318470e",
     "includedSourceCommits": [
-      "ef31bc552b64090ab5ba297932af8215ae95b2b1"
+      "939c492e547147b6c54c51e2e1d52b25e946ac89"
     ],
-    "releaseSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
     "founderAuthorization": {
-      "authorizationId": "ES-RESOURCE-EFFICIENCY-01-WEB-P1-PRODUCTION",
+      "authorizationId": "FOUNDER-2026-12-05-ES-INDUSTRY-CATEGORY-OPS-01-INDEPENDENT-RELEASE",
       "approvedBy": "Founder",
       "status": "APPROVED",
-      "approvedAt": "2026-12-05T00:47:12Z",
+      "approvedAt": "2026-12-05",
       "includedSourceCommits": [
-        "ef31bc552b64090ab5ba297932af8215ae95b2b1"
+        "939c492e547147b6c54c51e2e1d52b25e946ac89"
       ],
-      "scope": "Release only the exact Web P1 candidate using the protected GitHub App release process.",
-      "authorizedCandidateTree": "74c6ba0bfc14fd7c869270474e00626b98fbd4f7",
-      "authorizedCandidateSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
-      "authorizedProductionSha": "873818f04b1f1c59b37367d62696141174afec10",
-      "authorizationReceiptSha256": "fcf8c5e4b5a2b6a838fb846fa5dc5443e6ca3698924a36ca56ff335ce0618b89"
+      "authorizedCandidateSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+      "authorizedCandidateTree": "6b20934bd1363e42ab1488f8c25b864d05771221",
+      "authorizedProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+      "conditions": [
+        "Exact 13 reviewed paths only",
+        "Independent eshop-engineer admission PR approved by jasonmino-ops at the exact head",
+        "Required GitHub App 5590705 signing and protected gates",
+        "Verify the live Vercel production alias before signing and before updating release",
+        "Equivalent candidate rebuilt on Production a8afeaa5a under the Founder rebuild clause; release fingerprint unchanged 541b9681"
+      ],
+      "authorizationReceiptSha256": "90c57f98174dbaa59a9b536bb18fe585e724273054f82da86806b00fea80407d"
     },
+    "releaseSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
     "deploymentId": "PENDING",
     "productionSha": "PENDING",
-    "releaseExecutionAuthorized": true,
-    "releaseStatusPublished": false
+    "releaseExecutionAuthorized": true
   },
+  "releaseFingerprint": "541b96810701b14a73054e35cdb02978f710f85fbce47e23d7cda28e077329b2",
   "approvedPathSha256": {
-    "app/api/pos/session/current/route.ts": "b4b965fda602927c749dee8fb5d783d5f1f673566459d5cc402c959941c600a1",
-    "app/desktop/display/page.tsx": "05561e390aab12c3884ad3d3bf53ebfa8052a3e3b60e8cc3a5a54bde6fe47f94",
-    "lib/merchant-config.ts": "6df100960392588ae6b696cd2cff368ed44b46029794ea91dc14df64cdb2fc1a",
-    "tests/customer-display-session-current-static.test.ts": "45c4dd7f33fd9559c2066a6c6fafd317974a344563186920346a2c49ac210107"
+    "app/api/ops/applications/[id]/approve/route.ts": "cd78d2c4345d4b8052247e916acdb9d6e11f532f785f5c6346f0a1b265702f4c",
+    "app/api/ops/stores/[storeId]/business-type/route.ts": "21e30a97f230ebd87da2c8221dde7a8abf0d250868647e2dfd48f285357feef7",
+    "app/api/ops/tenants/route.ts": "7d13e0a241737da54ec045d7021dbc8b8d43222cf24ce6992ef7e4bee207ac6d",
+    "app/api/store/settings/route.ts": "0d75dd37077e11da37f4a868934d49575f66ba26ccbd722ba72e0166f27e37f5",
+    "app/dashboard/page.tsx": "c6fcb1794174d8d15775e8679718c63a102ec44d8415879a7043cdc7448e8f80",
+    "app/ops/[tenantId]/page.tsx": "9a6ba016f3ffeb77ff397f350bc2a2c1736b32d34633fe924527c889e51d9b6d",
+    "app/ops/page.tsx": "2a983f226e2467a69b3dde1b9bb7eda7a9d3bee979068cc6ab30a82f37536bfe",
+    "app/settings/page.tsx": "a46882bd84c8f9fbb33d46b747e07181126064d758b3e091f2c03501ca168d29",
+    "lib/business-type.ts": "bcc834ab7a80425b68bf0546b7cfba0a0f83a1ca36161e7d082bfed71dda04a0",
+    "lib/ops-business-type.ts": "02e268f2354648c717cc83965e16f175cf3f483df6e8797e1f59ead9513d202d",
+    "tests/business-type-ops/dashboard-hidden.static.test.cjs": "dcd665c9df61ebe3e6fb81a6df437df36caefcc76b5c27d9ba5d0ada58f748ec",
+    "tests/business-type-ops/db.test.ts": "6c12e0214547ca58634056567336770844445828768158a50dedd51f2e870a7a",
+    "tests/business-type-ops/static.test.cjs": "ef32db60d00a8348c6bef91e3c41eff9c141989e378c1f825295d940f84a8168"
   },
-  "releaseFingerprint": "2f7a5f8c82b3b4e9255bf9b2322dd60ee678fd34b4f7cc084c1a193e97e42191",
-  "liveVercelBaseline": {
-    "id": "dpl_8aYpQad25mom5MYfRk9JswLWALyT",
-    "target": "production",
-    "readyState": "READY",
-    "createdAt": 1796418180820,
-    "sha": "873818f04b1f1c59b37367d62696141174afec10",
-    "ref": "release",
-    "url": "light-ops-assistant-qkn04g4ku-sunxiaojian0910-2556s-projects.vercel.app",
-    "hostname": "elifekh.com",
-    "observedAt": "2026-12-05T00:45:23Z"
+  "admission": {
+    "pr": 134,
+    "branch": "codex/es-industry-category-ops-01-prod-source-admission",
+    "base": "2af56f33b2ce418c3d48568d6d8a63a1bd5e3ff2",
+    "head": "d5c1b103f3351a9b2d7e1ec320acf068e0ffd157",
+    "merge": "194abda89a135351f0e21afd7b3f410a6318470e",
+    "files": 0,
+    "author": "eshop-engineer",
+    "approvedBy": "jasonmino-ops",
+    "runs": [
+      47463570302,
+      47463570412
+    ]
   },
-  "browserEvidence": {
-    "coldResponseBytes": 120578,
-    "steadyVersionResponseBytes": 240,
-    "steadyRendersExistingImage": true,
-    "cloudReplacementRendered": true,
-    "cloudDeletionClearsImage": true,
-    "installedClientPath": "/desktop/display?storeCode=TESTP1WEB&lang=en"
+  "evidenceSha256": {
+    "AUTHORIZATION.txt": "90c57f98174dbaa59a9b536bb18fe585e724273054f82da86806b00fea80407d",
+    "live-vercel-baseline.json": "6ab1136939db446638cf87db0444bb2425572be9f3f79a677aae7dbf47c44261",
+    "selective-preflight.txt": "18dd550c989bd3371f3f0fcfeac3d8ed521c45fbfdf5250309caa8d0ab274692",
+    "candidate-core.log": "98001a07ba4e9aefc14ce556977bde259f82dc15185b75cde877718f996a151f",
+    "candidate-build.log": "02b3014b019840335dae46100ee3dfca1a4edbc810c1004ca37b1d0211c65e74",
+    "candidate-tsc.log": "12bfb082d866217a116c52a49a0bb9036cb49469a118f4975abcd1d40799d1fa",
+    "candidate-task-tests.log": "9e08902171c2bbfdbf0b3aab00b3710cc174e0cd381fd07dec1f97accf484edd",
+    "baseline-core.log": "4135e18944bf2fe25c733dbfe4391839b47c3bcf66d3260bcf9cbf7f82e7739c",
+    "baseline-build.log": "374e40120c4aa3ec4fabc62da2e3c8a7749c0fd50f700c6a32f2b0cc956c7d60",
+    "baseline-tsc.log": "3f54e69747a9a86a52315ce739b4752e1e85771dd19515fc25a6f295656cc1bc",
+    "trusted-main-core.log": "7d424d1240949f73cc28ea337d722b3aa6582d2a23263e2d1b2364bf2913221f",
+    "candidate-browser-hermetic.log": "10a32c1b12b77aa326f46f65149d10a0796d60a631908e026999faf2421f38ee",
+    "candidate-browser-settings.log": "66e683ef63693e00b8d97e781ee48174026dc281ddf95096063ead7d2ff6e0a8",
+    "browser-evidence-carryover.txt": "418c3413dd0bcadd8b67e7e5c2d72986fc8f782eaa93eca49623449a668e8dfe"
   },
+  "candidateEvidenceTree": "6b20934bd1363e42ab1488f8c25b864d05771221",
   "coreEvidence": {
-    "trustedMainCounts": {
-      "expected": 114,
-      "collected": 114,
-      "executed": 114,
-      "passed": 114,
-      "failed": 0,
-      "knownFailures": 0,
-      "newFailures": 0,
-      "recoveredFailures": 1,
-      "knownEnvironmentBlocked": 0,
-      "skipped": 0,
-      "uncollected": 0,
-      "environmentFailures": 0
-    },
     "production": {
       "expected": 110,
       "collected": 110,
       "executed": 110,
-      "passed": 106,
-      "failed": 4,
-      "knownFailures": 0,
-      "newFailures": 4,
-      "recoveredFailures": 1,
-      "knownEnvironmentBlocked": 0,
+      "pass": 106,
+      "fail": 4,
+      "known": 0,
+      "new": 4,
+      "recovered": 1,
+      "known_environment_blocked": 0,
+      "environment_failures": 0,
       "skipped": 0,
       "uncollected": 0,
-      "environmentFailures": 0
+      "environment": "PASS",
+      "overall": "BLOCKED"
     },
     "candidate": {
       "expected": 110,
       "collected": 110,
       "executed": 110,
-      "passed": 106,
-      "failed": 4,
-      "knownFailures": 0,
-      "newFailures": 4,
-      "recoveredFailures": 1,
-      "knownEnvironmentBlocked": 0,
+      "pass": 106,
+      "fail": 4,
+      "known": 0,
+      "new": 4,
+      "recovered": 1,
+      "known_environment_blocked": 0,
+      "environment_failures": 0,
       "skipped": 0,
       "uncollected": 0,
-      "environmentFailures": 0
+      "environment": "PASS",
+      "overall": "BLOCKED"
+    },
+    "failingFiles": [
+      "tests/cashier-realtime-integration.test.ts",
+      "tests/es-tray-device-print-contract.test.ts",
+      "tests/tablet-order-document.test.ts",
+      "tests/v3-reprint-recovery.test.ts"
+    ],
+    "productionFailingFiles": [
+      "tests/cashier-realtime-integration.test.ts",
+      "tests/es-tray-device-print-contract.test.ts",
+      "tests/tablet-order-document.test.ts",
+      "tests/v3-reprint-recovery.test.ts"
+    ],
+    "candidateOnlyFailures": [],
+    "matchingFailureAssertions": {
+      "tests/cashier-realtime-integration.test.ts": {
+        "production": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "0 !== 1",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 0
+        },
+        "candidate": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+            "0 !== 1",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: 0,",
+            "expected: 1,",
+            "operator: 'strictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 0
+        }
+      },
+      "tests/es-tray-device-print-contract.test.ts": {
+        "production": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 33
+        },
+        "candidate": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 33
+        }
+      },
+      "tests/tablet-order-document.test.ts": {
+        "production": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+            "10 !== 8",
+            "generatedMessage: true,",
+            "code: 'ERR_ASSERTION',",
+            "actual: 10,",
+            "expected: 8,",
+            "operator: 'strictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [
+            "✖ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch",
+            "✖ failing tests:",
+            "✖ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch"
+          ],
+          "counters": {
+            "tests": 4,
+            "suites": 0,
+            "pass": 3,
+            "fail": 1,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "passedChecks": 3
+        },
+        "candidate": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+            "10 !== 8",
+            "generatedMessage: true,",
+            "code: 'ERR_ASSERTION',",
+            "actual: 10,",
+            "expected: 8,",
+            "operator: 'strictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [
+            "✖ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch",
+            "✖ failing tests:",
+            "✖ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch"
+          ],
+          "counters": {
+            "tests": 4,
+            "suites": 0,
+            "pass": 3,
+            "fail": 1,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "passedChecks": 3
+        }
+      },
+      "tests/v3-reprint-recovery.test.ts": {
+        "production": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 38
+        },
+        "candidate": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 38
+        }
+      }
     },
     "rawResult": "BLOCKED",
-    "matchingFailureAssertions": {
-      "tests/cashier-realtime-integration.test.ts": [
-        "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
-        "generatedMessage: false,",
-        "code: 'ERR_ASSERTION',",
-        "actual: 0,",
-        "expected: 1,",
-        "operator: 'strictEqual',"
+    "trustedMain": {
+      "head": "8d7bb0751b52859109b8183ef9a942def7aa0d6e",
+      "summary": {
+        "expected": 114,
+        "collected": 114,
+        "executed": 114,
+        "pass": 111,
+        "fail": 3,
+        "known": 0,
+        "new": 3,
+        "recovered": 1,
+        "known_environment_blocked": 0,
+        "environment_failures": 0,
+        "skipped": 0,
+        "uncollected": 0,
+        "environment": "PASS",
+        "overall": "BLOCKED"
+      },
+      "failingFiles": [
+        "tests/dine-in-m1-contract.test.ts",
+        "tests/es-tray-device-print-contract.test.ts",
+        "tests/v3-reprint-recovery.test.ts"
       ],
-      "tests/es-tray-device-print-contract.test.ts": [
-        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
-        "generatedMessage: false,",
-        "code: 'ERR_ASSERTION',",
-        "actual: true,",
-        "expected: true,",
-        "operator: 'notStrictEqual',"
-      ],
-      "tests/v3-reprint-recovery.test.ts": [
-        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
-        "generatedMessage: false,",
-        "code: 'ERR_ASSERTION',",
-        "actual: true,",
-        "expected: true,",
-        "operator: 'notStrictEqual',"
-      ],
-      "tests/tablet-order-document.test.ts": [
-        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
-        "generatedMessage: true,",
-        "code: 'ERR_ASSERTION',",
-        "actual: 10,",
-        "expected: 8,",
-        "operator: 'strictEqual',"
+      "failureAssertions": {
+        "tests/dine-in-m1-contract.test.ts": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+            "assert.ok(checkout.indexOf('DINING_CHECKOUT_REQUIRED') > 0 && checkout.indexOf('DINING_CHECKOUT_REQUIRED') < checkout.indexOf('paymentIntent.findFirst'))",
+            "generatedMessage: true,",
+            "code: 'ERR_ASSERTION',",
+            "actual: false,",
+            "expected: true,",
+            "operator: '==',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [
+            "✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded",
+            "✖ failing tests:",
+            "✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded"
+          ],
+          "counters": {
+            "tests": 25,
+            "suites": 0,
+            "pass": 24,
+            "fail": 1,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "passedChecks": 24
+        },
+        "tests/es-tray-device-print-contract.test.ts": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 33
+        },
+        "tests/v3-reprint-recovery.test.ts": {
+          "firstError": [
+            "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+            "generatedMessage: false,",
+            "code: 'ERR_ASSERTION',",
+            "actual: true,",
+            "expected: true,",
+            "operator: 'notStrictEqual',",
+            "diff: 'simple'",
+            "}"
+          ],
+          "failedSubtests": [],
+          "counters": {},
+          "passedChecks": 38
+        }
+      },
+      "passingFiles": [
+        "tests/bd-ops-permission-closure.test.ts",
+        "tests/browser-order-sync-static.test.ts",
+        "tests/browser-pos-customer-display-entry.test.ts",
+        "tests/browser-print-readiness.test.ts",
+        "tests/browser-transaction-security.test.ts",
+        "tests/cash-helper.test.ts",
+        "tests/cashier-inline-style-conflicts-static.test.ts",
+        "tests/cashier-network-confirmation.test.ts",
+        "tests/cashier-realtime-gateway-static.test.ts",
+        "tests/cashier-realtime-integration.test.ts",
+        "tests/computer-console-static.test.ts",
+        "tests/customer-display-adapter.test.ts",
+        "tests/customer-display-cart-sync-static.test.ts",
+        "tests/customer-display-panel-state.test.ts",
+        "tests/customer-display-persistent-panel-static.test.ts",
+        "tests/customer-display-public-entry-url.test.ts",
+        "tests/customer-display-realtime-channel.test.ts",
+        "tests/customer-display-session-current-static.test.ts",
+        "tests/customer-landing-journey-static.test.ts",
+        "tests/customer-order-fulfillment.test.ts",
+        "tests/customer-order-payment-intent.test.ts",
+        "tests/customer-order-recovery.test.ts",
+        "tests/customer-order-renderer.test.ts",
+        "tests/customer-order-submission.test.ts",
+        "tests/desktop-activation-concurrency-static.test.ts",
+        "tests/desktop-activation-crypto.test.ts",
+        "tests/desktop-activation-security-static.test.ts",
+        "tests/desktop-activation-subscription.test.ts",
+        "tests/desktop-operator-boundary-static.test.ts",
+        "tests/desktop-owner-web-session-static.test.ts",
+        "tests/desktop-owner-web-session.test.ts",
+        "tests/desktop-print-child-lifecycle.test.ts",
+        "tests/diamond-founder-recovery-readout.test.ts",
+        "tests/electronic-menu-data.test.ts",
+        "tests/electronic-menu-layout.test.ts",
+        "tests/electronic-menu-media.test.ts",
+        "tests/es-tray-desktop-compatibility.test.ts",
+        "tests/es-tray-desktop-pos-entry.test.ts",
+        "tests/es-tray-relay-config.test.ts",
+        "tests/es-tray-relay-contract.test.ts",
+        "tests/fnb-cross-device-inputs.test.cjs",
+        "tests/fnb-known-oversized.test.ts",
+        "tests/fnb-menu-draft.test.ts",
+        "tests/fnb-order-ui.test.ts",
+        "tests/governance-delivery-classification.test.cjs",
+        "tests/hrt-contract.test.ts",
+        "tests/inventory-profit-apps-script.test.cjs",
+        "tests/inventory-profit-feed.test.ts",
+        "tests/inventory-profit-provider-access.test.ts",
+        "tests/inventory-profit-ui.test.ts",
+        "tests/kitchen-ticket-content.test.ts",
+        "tests/kitchen-ticket-print-window.test.ts",
+        "tests/management-center-static.test.cjs",
+        "tests/management-legacy-navigation-static.test.cjs",
+        "tests/mino-bos-cashier-realtime-observation.test.ts",
+        "tests/native-inventory-m1-successor.test.cjs",
+        "tests/network-release-deployment-policy.test.cjs",
+        "tests/ops-release-status-auth.test.ts",
+        "tests/ops-release-status-static.test.cjs",
+        "tests/ops-subscription-renewal-summary.test.ts",
+        "tests/owner-multi-store-hub.test.ts",
+        "tests/print-settings-static.test.ts",
+        "tests/product-bulk-import-core.test.ts",
+        "tests/product-category-reorder.test.ts",
+        "tests/product-discount-v01-static.test.ts",
+        "tests/product-recommendation-v01.test.ts",
+        "tests/product-sales-api.test.ts",
+        "tests/product-sales-image.test.ts",
+        "tests/product-sales-print.test.ts",
+        "tests/product-sales-report.test.ts",
+        "tests/product-sku-search.test.ts",
+        "tests/qz-async-store-transition.test.ts",
+        "tests/qz-cashier-raw-handoff-static.test.ts",
+        "tests/qz-dual-queue-static.test.ts",
+        "tests/qz-dual-queue.test.ts",
+        "tests/qz-escpos-bit-image.test.ts",
+        "tests/qz-printer-adapter.test.ts",
+        "tests/qz-raw-scope-alignment-runtime.test.ts",
+        "tests/qz-receipt-content.test.ts",
+        "tests/qz-signing-runtime-boundaries.test.ts",
+        "tests/qz-signing-static.test.ts",
+        "tests/qz-signing.test.ts",
+        "tests/qz-store-isolation.test.ts",
+        "tests/sales-lead-conversion.test.ts",
+        "tests/sales-lead-data-layer.test.ts",
+        "tests/sales-lead-ops-guard.test.ts",
+        "tests/sales-lead-public-invite.test.ts",
+        "tests/sales-lead-support-config.test.ts",
+        "tests/sales-lead-support-context.test.ts",
+        "tests/sales-lead-telegram-claim.test.ts",
+        "tests/sales-onboarding-webhook.test.ts",
+        "tests/sales-permission-closure.test.ts",
+        "tests/sales-unlinked-inquiries.test.ts",
+        "tests/sales-workspace-conversion.test.ts",
+        "tests/sales-workspace-ux.test.ts",
+        "tests/sales-workspace.test.ts",
+        "tests/settings-center-static.test.cjs",
+        "tests/subscription-expiry-reminder.test.ts",
+        "tests/subscription-lifecycle.test.ts",
+        "tests/tablet-order-contract.test.ts",
+        "tests/tablet-order-document.test.ts",
+        "tests/tablet-order-security.test.ts",
+        "tests/tablet-order-successor.test.cjs",
+        "tests/telegram-start-param.test.ts",
+        "tests/v2-invariance-extension-points.test.cjs",
+        "tests/v2-invariance-frozen-files.test.cjs",
+        "tests/v2-invariance-service-regions.test.cjs",
+        "tests/v3-print-control-plane-contract.test.cjs",
+        "tests/v3-print-control-plane-service.test.ts",
+        "tests/v3-print-execution-start.test.ts",
+        "tests/v3-print-job-adapter.test.ts"
       ]
-    },
-    "candidateOnlyFailures": []
+    }
   },
-  "evidenceSha256": {
-    "founder-release-instruction.txt": "fcf8c5e4b5a2b6a838fb846fa5dc5443e6ca3698924a36ca56ff335ce0618b89",
-    "live-vercel-baseline.json": "e914566e3c53e169a2baa1fcae6c549cdce1f979099e84753ce4ec2728ae5429",
-    "selective-preflight.log": "447738d16162f0bb2920e420df4b13f5898466a7d2995ca520ec7959486b33ee",
-    "web-build.log": "424201d81fe4948c5314d82b6d80b2b8954783ef39e42ead83cd8e344d450a24",
-    "web-browser.log": "76d21f30b609e334efa2549fe1f8fc9f26f29a8a0396ff155794039a49eb3e7e",
-    "trusted-main-core.json": "e94819fea1b3c09058434c7c20c72fd3b9896d51bbe5d8f48cdb9214eaf55fd5",
-    "baseline-core.log": "ceb0b5ad37a31e48927904ab29415c42a7373e5f0d5a086372cef12f2e292087",
-    "candidate-core.log": "10143adb6bc9ea422cfe7456e740e802816f34b0dd12f10c76e447b6393218ac",
-    "core-differential-reasons.json": "49641548f08aebe26cd81b82ee2b9a1cd051af7b034f150c486ef7543011dc99"
+  "tscEvidence": {
+    "production": [
+      "tests/dine-in-m1-contract.test.ts(66,7): error TS2769: No overload matches this call."
+    ],
+    "candidate": [
+      "tests/dine-in-m1-contract.test.ts(66,7): error TS2769: No overload matches this call."
+    ],
+    "productionExit": 2,
+    "candidateExit": 2
+  },
+  "taskTests": {
+    "static": [
+      "business-type-ops-static: OK",
+      "business-type-ops dashboard-hidden: OK"
+    ],
+    "db": {
+      "tests": 41,
+      "suites": 0,
+      "pass": 41,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "browserEvidenceCarryover": {
+    "fromCandidate": "4340e6153d7763ff0a23145b610323ebe10913ab",
+    "fromEvidenceCommit": "6bd2c467d49207bc53573dee59a08f6bf543b398",
+    "baseChangedPaths": [
+      "app/api/pos/session/current/route.ts",
+      "app/desktop/display/page.tsx",
+      "lib/merchant-config.ts",
+      "tests/customer-display-session-current-static.test.ts"
+    ],
+    "approvedPathsIdentical": true,
+    "importClosureModules": 46,
+    "importClosureHits": [],
+    "settingsBrowser": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "exit": 0,
+      "failedTests": []
+    },
+    "hermeticBrowser": {
+      "passed": 80,
+      "failed": 4,
+      "skipped": 4,
+      "flaky": 0,
+      "exit": 1,
+      "failedTests": [
+        "[chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1024x600",
+        "[chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1366x768",
+        "[chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1920x1080",
+        "[chromium] › tests/cashier-retail-regression.spec.ts:275:5 › paginated records retain shift totals; UNKNOWN print never falls back or resets the shift"
+      ]
+    }
+  },
+  "residualRisks": [
+    "Browser carry-over is proven by static import closure only. It is regression evidence for the settings UI (settings spec 5/5, the 13-path surface). The hermetic suite also covers /sale, which calls /api/pos/session/current at runtime, a route the Production base changed; that log is therefore not regression evidence for R2 on that surface. Its 4 failures are in cashier-retail-regression shift cases, as accepted in v1.",
+    "tests/es-tray-device-print-contract.test.ts and tests/v3-reprint-recovery.test.ts fail at their first assertion (frozen shift report successor) on Production a8afeaa5a, on the candidate and on trusted main 8d7bb0751, so no run executes their later assertions; neither references any of the 13 paths. Cloud CI does not run the full CORE lane.",
+    "Build logs are hashed but not bound to a head and not parsed (unchanged from v1)."
+  ],
+  "liveVercelBaseline": {
+    "hostname": "elifekh.com",
+    "observedAt": "2026-12-05T01:55:49Z",
+    "id": "dpl_4ZHeCqjvBxkh16q1N8QEiUyYMcvA",
+    "target": "production",
+    "readyState": "READY",
+    "sha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "ref": "release"
   }
 }
