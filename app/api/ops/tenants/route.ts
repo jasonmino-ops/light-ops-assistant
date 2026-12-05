@@ -54,8 +54,9 @@ export async function GET(req: NextRequest) {
   const reminderNow = new Date()
 
   const [storeGroups, users, todaySummaries, lastSaleRows, subscriptions] = await Promise.all([
+    // 按商户 + 类别分组：门店数为各组之和（口径不变），类别为该商户营业门店的实际类别（只读展示）。
     prisma.store.groupBy({
-      by: ['tenantId'],
+      by: ['tenantId', 'businessType'],
       where: { tenantId: { in: ids }, status: 'ACTIVE' },
       _count: { id: true },
     }),
@@ -86,7 +87,14 @@ export async function GET(req: NextRequest) {
   ])
 
   // Build lookup maps
-  const storeCountMap = new Map(storeGroups.map((g) => [g.tenantId, g._count.id]))
+  const storeCountMap = new Map<string, number>()
+  const businessTypesMap = new Map<string, string[]>()
+  for (const g of storeGroups) {
+    storeCountMap.set(g.tenantId, (storeCountMap.get(g.tenantId) ?? 0) + g._count.id)
+    const types = businessTypesMap.get(g.tenantId) ?? []
+    types.push(g.businessType)
+    businessTypesMap.set(g.tenantId, types.sort())
+  }
 
   const userMap = new Map<string, { ownerBound: number; ownerTotal: number; staffBound: number; staffTotal: number }>()
   for (const u of users) {
@@ -136,6 +144,7 @@ export async function GET(req: NextRequest) {
     tier: t.tier,
     createdAt: t.createdAt.toISOString(),
     storeCount: storeCountMap.get(t.id) ?? 0,
+    businessTypes: businessTypesMap.get(t.id) ?? [],
     ...(userMap.get(t.id) ?? { ownerBound: 0, ownerTotal: 0, staffBound: 0, staffTotal: 0 }),
     todaySaleCount: todaySaleCountMap.get(t.id) ?? 0,
     lastActiveAt: lastActiveMap.get(t.id) ?? null,

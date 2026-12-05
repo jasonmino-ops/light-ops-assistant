@@ -249,6 +249,11 @@ export default function TenantDetailPage() {
           <TierPanel tenantId={detail.id} currentTier={detail.tier} onChanged={load} />
         </Section>
 
+        {/* Business type — 与产品档次独立的管理维度；按门店存储，仅运营可调整 */}
+        <Section title="商户类别">
+          <BusinessTypeCard stores={detail.stores} onChanged={load} />
+        </Section>
+
         {/* Subscription sidecar */}
         <Section title="订阅">
           <SubscriptionPanel tenantId={detail.id} />
@@ -391,15 +396,18 @@ function BusinessTypePanel({ st, onChanged }: { st: Store; onChanged: () => void
     finally { setSaving(false) }
   }
 
-  const box: React.CSSProperties = { borderTop: '1px solid #e2e8f0', padding: '8px 12px', fontSize: 12, color: '#475569' }
+  const box: React.CSSProperties = { fontSize: 12, color: '#475569' }
   const input: React.CSSProperties = { width: '100%', minHeight: 36, boxSizing: 'border-box', background: '#f8fafc', border: '1px solid #64748b', borderRadius: 6, color: '#0f172a', fontSize: 13, padding: '0 8px' }
 
   if (!open) {
     return (
       <div style={{ ...box, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span>商户类别：<b style={{ color: '#0f172a' }}>{BIZ_LABELS[st.businessType] ?? st.businessType}</b>（仅运营可调整）</span>
+        <span data-testid={`business-type-current-${st.code}`} style={{ ...s.tierBadge, background: '#f1f5f9', color: '#0f172a', borderColor: '#64748b' }}>
+          {BIZ_LABELS[st.businessType] ?? st.businessType}
+        </span>
+        <span style={{ color: '#888' }}>仅运营可调整</span>
         <button type="button" data-testid={`business-type-open-${st.code}`} onClick={openPanel}
-          style={{ minHeight: 32, padding: '0 10px', fontSize: 12, cursor: 'pointer', borderRadius: 6, background: '#f1f5f9', color: '#334155', border: '1px solid #64748b' }}>
+          style={{ ...s.adjustBtn, minHeight: 36, marginLeft: 'auto' }}>
           调整类别
         </button>
       </div>
@@ -444,6 +452,25 @@ function BusinessTypePanel({ st, onChanged }: { st: Store; onChanged: () => void
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** 商户类别卡片：单门店直接显示；多门店逐店显示各自的实际类别。类别调整入口只在这里。 */
+function BusinessTypeCard({ stores, onChanged }: { stores: Store[]; onChanged: () => void }) {
+  if (stores.length === 0) return <div style={{ fontSize: 12, color: '#888' }}>该商户暂无门店</div>
+  if (stores.length === 1) return <BusinessTypePanel st={stores[0]} onChanged={onChanged} />
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {stores.map((st) => (
+        <div key={st.id} style={{ border: '1px solid #e8e8e8', borderRadius: 10, padding: '10px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#333' }}>{st.name}</span>
+            <span style={{ fontSize: 11, color: '#888', fontFamily: 'monospace' }}>{st.code}</span>
+          </div>
+          <BusinessTypePanel st={st} onChanged={onChanged} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -521,8 +548,6 @@ function StoreRow({ tenantId, st, onChanged }: { tenantId: string; st: Store; on
           </Link>
         </div>
       </div>
-
-      <BusinessTypePanel st={st} onChanged={onChanged} />
 
       <PrintModePanel tenantId={tenantId} store={st} />
 
