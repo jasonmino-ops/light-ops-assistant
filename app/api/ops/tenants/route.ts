@@ -91,10 +91,9 @@ export async function GET(req: NextRequest) {
   const businessTypesMap = new Map<string, string[]>()
   for (const g of storeGroups) {
     storeCountMap.set(g.tenantId, (storeCountMap.get(g.tenantId) ?? 0) + g._count.id)
-    const types = businessTypesMap.get(g.tenantId) ?? []
-    types.push(g.businessType)
-    businessTypesMap.set(g.tenantId, types.sort())
+    businessTypesMap.set(g.tenantId, [...(businessTypesMap.get(g.tenantId) ?? []), g.businessType])
   }
+  for (const types of businessTypesMap.values()) types.sort()
 
   const userMap = new Map<string, { ownerBound: number; ownerTotal: number; staffBound: number; staffTotal: number }>()
   for (const u of users) {
