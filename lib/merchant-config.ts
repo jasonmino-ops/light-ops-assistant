@@ -9,6 +9,7 @@ import type { KhqrProviderConfig } from './khqr'
 export type MerchantKhqrConfig = KhqrProviderConfig & {
   id: string
   khqrImageUrl: string | null
+  updatedAt?: Date
 }
 
 /**
@@ -29,4 +30,31 @@ export async function findKhqrConfig(
   return prisma.merchantPaymentConfig.findFirst({
     where: { tenantId, storeId: null, khqrEnabled: true, isActive: true, isDefault: true },
   })
+}
+
+/** 静态 KHQR 版本号：配置行 id + updatedAt（所有写入均经 Prisma @updatedAt）。 */
+export function khqrConfigVersion(config: { id: string; updatedAt?: Date | null }): string | null {
+  return config.updatedAt ? `${config.id}:${config.updatedAt.getTime()}` : null
+}
+
+/**
+ * ES-RESOURCE-EFFICIENCY-01：与 findKhqrConfig 相同的查找条件与优先级，
+ * 但只读取 id / updatedAt，不读取内联图片大字段。用于高频轮询判断静态码是否变化。
+ */
+export async function findKhqrConfigVersion(
+  tenantId: string,
+  storeId: string,
+): Promise<string | null> {
+  const select = { id: true, updatedAt: true } as const
+  const storeConfig = await prisma.merchantPaymentConfig.findFirst({
+    where: { tenantId, storeId, khqrEnabled: true, isActive: true },
+    select,
+  })
+  if (storeConfig) return khqrConfigVersion(storeConfig)
+
+  const tenantConfig = await prisma.merchantPaymentConfig.findFirst({
+    where: { tenantId, storeId: null, khqrEnabled: true, isActive: true, isDefault: true },
+    select,
+  })
+  return tenantConfig ? khqrConfigVersion(tenantConfig) : null
 }
