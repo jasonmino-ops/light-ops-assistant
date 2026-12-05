@@ -31,6 +31,13 @@ const CORE_ADDITIONS = [
     "reason": "Checks trusted merged cross-device inputs and rejects working-tree and staged tampering using an isolated Git fixture.",
     "dependencyType": "NONE",
     "evidence": "tests/fnb-cross-device-inputs.test.cjs:1"
+  },
+  {
+    "file": "tests/api-version.test.ts",
+    "lane": "CORE",
+    "reason": "GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.",
+    "dependencyType": "NONE",
+    "evidence": "tests/api-version.test.ts:1"
   }
 ];
 const INTEGRATION_ADDITIONS = [
@@ -62,7 +69,7 @@ test('security headers are scoped and allow only formal image origins, not arbit
     assert.doesNotMatch(config, /img-src[^;]*https:;|Access-Control-Allow-Origin/);
 });
 test('old test entries are preserved verbatim as objects and new tests are accurately registered', () => {
-    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 114], ['scripts/test/manifests/root-integration-tests.json', 32]] as const) {
+    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 115], ['scripts/test/manifests/root-integration-tests.json', 32]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
         assert.deepEqual(next.tests.slice(0, old.tests.length), old.tests);
         // Preserve the complete signed release-baseline entries and check the exact new registrations.
