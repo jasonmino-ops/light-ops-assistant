@@ -11,7 +11,7 @@ import {
   readPackagedAddonVersion,
   resolvePackagedComponentVersions,
 } from '../src/main/desktopVersionHeaders'
-import { readPackagedProviderVersion } from '../src/main/provider/providerProcess'
+import { readPackagedProviderVersion, resolveWindowsProviderEntry } from '../src/main/provider/providerProcess'
 import { getHealthSnapshot, updateHealth } from '../src/main/runtimeHealth'
 
 function tempResources(input: { providerVersion?: unknown; addonVersion?: unknown; providerPackageJson?: string }) {
@@ -90,8 +90,21 @@ describe('ES-RELEASE-MANAGEMENT-01 P2 ⑤ desktop version headers', () => {
       [DESKTOP_VERSION_HEADER_NAMES.addon]: '0.1.0-commercial-rc.10',
     })
 
-    // A second resolution attempt is a no-op (resources are static for an installation).
+    // Once both are known a later attempt is a no-op (resources are static for an installation).
     resolvePackagedComponentVersions({ resourcesPath: tempResources({ providerVersion: '9.9.9' }), env: {} })
     expect(getHealthSnapshot().componentVersions.provider).toBe('1.2.3')
+  })
+
+  it('does not report a Provider version from an explicit dev entry override', () => {
+    const resourcesPath = tempResources({ providerVersion: '1.2.3' })
+    const entryPath = join(resourcesPath, 'eshop-windows-provider', 'dist', 'index.js')
+    expect(buildDesktopVersionHeaders({
+      desktopVersion: null,
+      providerVersion: null,
+      addonVersion: null,
+    })).toEqual({})
+    // resolveWindowsProviderEntry classifies ESHOP_WINDOWS_PROVIDER_ENTRY as 'env-entry'; that source is skipped by the resolver.
+    expect(resolveWindowsProviderEntry({ env: { ESHOP_WINDOWS_PROVIDER_ENTRY: entryPath }, resourcesPath }).source).toBe('env-entry')
+    expect(resolveWindowsProviderEntry({ env: {}, resourcesPath }).source).toBe('resources')
   })
 })

@@ -34,7 +34,7 @@ export class WindowsProviderSupervisor {
       return
     }
     // P2 ⑤: record the packaged Provider version the supervisor is about to run (read-only, no behaviour change).
-    const providerVersion = readPackagedProviderVersion(entry.entryPath)
+    const providerVersion = entry.source === 'env-entry' ? null : readPackagedProviderVersion(entry.entryPath)
     if (providerVersion && providerVersion !== getHealthSnapshot().componentVersions.provider) {
       updateHealth({ componentVersions: { ...getHealthSnapshot().componentVersions, provider: providerVersion } }, 'provider.version')
     }

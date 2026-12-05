@@ -66,13 +66,15 @@ export function readPackagedAddonVersion(resourcesPath: string | null | undefine
 let componentVersionsResolved = false
 
 /**
- * Fills runtimeHealth.componentVersions once from packaged resources so the first startup verify
- * already carries Provider / Add-on versions (the Provider process itself starts only after authorization).
- * Resources are static for the lifetime of an installation, so a single attempt is enough.
+ * Fills runtimeHealth.componentVersions from packaged resources so the first startup verify already
+ * carries Provider / Add-on versions (the Provider process itself starts only after authorization).
+ * Resources are static for the lifetime of an installation: once both are known no further lookup
+ * happens; while one is still unknown the (cheap, once-per-startup-request) lookup is retried.
+ * An explicit `ESHOP_WINDOWS_PROVIDER_ENTRY` override (dev only) has no trustworthy package.json
+ * next to it, so no Provider version is reported from that source.
  */
 export function resolvePackagedComponentVersions(options: { resourcesPath?: string | null; env?: NodeJS.ProcessEnv } = {}): void {
   if (componentVersionsResolved) return
-  componentVersionsResolved = true
   const current = getHealthSnapshot().componentVersions
   const resourcesPath = options.resourcesPath ?? process.resourcesPath ?? null
   let provider = current.provider
@@ -80,12 +82,13 @@ export function resolvePackagedComponentVersions(options: { resourcesPath?: stri
   try {
     if (!provider) {
       const entry = resolveWindowsProviderEntry({ env: options.env, ...(resourcesPath ? { resourcesPath } : {}) })
-      provider = readPackagedProviderVersion(entry.entryPath)
+      if (entry.source !== 'env-entry') provider = readPackagedProviderVersion(entry.entryPath)
     }
   } catch {
     provider = current.provider
   }
   if (!addon) addon = readPackagedAddonVersion(resourcesPath)
+  if (provider && addon) componentVersionsResolved = true
   if (provider !== current.provider || addon !== current.addon) {
     updateHealth({ componentVersions: { provider, addon } }, 'component-versions.resolved')
   }
