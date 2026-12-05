@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import test from "node:test";
+import { validateContentSubset, validateSelectiveRelease } from "../../lib/release-provenance.mjs" /* proposed module under test; in the CANDIDATE evidence folder this file is documentation, not a collected test */;
+const git=(repo,...a)=>execFileSync("git",["-C",repo,...a],{encoding:"utf8"}).trim();
+const write=(repo,f,c)=>{const t=path.join(repo,f);fs.mkdirSync(path.dirname(t),{recursive:true});fs.writeFileSync(t,c);};
+const commit=(repo,m)=>{git(repo,"add","--all");git(repo,"commit","-q","-m",m);return git(repo,"rev-parse","HEAD");};
+function init(){const repo=fs.mkdtempSync(path.join(os.tmpdir(),"es-lineage-proto-"));git(repo,"init","-q","-b","main");git(repo,"config","user.email","t@example.invalid");git(repo,"config","user.name","T");write(repo,"README.md","base\n");const base=commit(repo,"base");fs.appendFileSync(path.join(repo,".git/info/exclude"),"record.json\n");return {repo,base};}
+// Build two independent lines A and B from base (each one commit), merged into main; production = base + cherry-picks.
+function twoLines({overlap=false}={}){
+  const {repo,base}=init();
+  git(repo,"checkout","-q","-b","lineA",base); write(repo,"a.txt","A\n"); if(overlap) write(repo,"shared.txt","from A\n"); const A=commit(repo,"A");
+  git(repo,"checkout","-q","-b","lineB",base); write(repo,"b.txt","B\n"); if(overlap) write(repo,"shared.txt","from B\n"); const B=commit(repo,"B");
+  git(repo,"checkout","-q","main"); git(repo,"merge","-q","--no-ff","-m","merge A",A); 
+  if(overlap){ try{git(repo,"merge","--no-ff","-m","merge B",B);}catch{ write(repo,"shared.txt","from B\n"); git(repo,"add","--all"); git(repo,"-c","core.editor=true","commit","-q","-m","merge B"); } } else git(repo,"merge","-q","--no-ff","-m","merge B",B);
+  const main=git(repo,"rev-parse","HEAD"); git(repo,"update-ref","refs/remotes/origin/main",main);
+  return {repo,base,A,B,main};
+}
+function pick(repo,from,src){git(repo,"checkout","-q","--detach",from);git(repo,"cherry-pick","-x",src);return git(repo,"rev-parse","HEAD");}
+const code=(fn)=>{try{fn();return "PASS";}catch(e){return e.code;}};
+test("independent disjoint sources: A then B passes, B then A passes", () => {
+  const f=twoLines(); const pAB=pick(f.repo,pick(f.repo,f.base,f.A),f.B); const pBA=pick(f.repo,pick(f.repo,f.base,f.B),f.A);
+  assert.equal(code(()=>validateContentSubset(f.repo,pAB,"origin/main")),"PASS");
+  assert.equal(code(()=>validateContentSubset(f.repo,pBA,"origin/main")),"PASS");
+});
+test("ordered chain still passes; reversed order (descendant before ancestor) is rejected", () => {
+  const {repo,base}=init(); write(repo,"a.txt","A\n"); const A=commit(repo,"A"); write(repo,"b.txt","B\n"); const B=commit(repo,"B");
+  git(repo,"update-ref","refs/remotes/origin/main",B);
+  const ok=pick(repo,pick(repo,base,A),B); assert.equal(code(()=>validateContentSubset(repo,ok,"origin/main")),"PASS");
+  const bad=pick(repo,pick(repo,base,B),A); assert.equal(code(()=>validateContentSubset(repo,bad,"origin/main")),"SOURCE_ORDER_MISMATCH");
+});
+test("independent sources touching the same path are rejected", () => {
+  const f=twoLines({overlap:true});
+  // production: A then B -> B's pre-image of shared.txt differs from its source pre-image -> fingerprint mismatch or overlap
+  git(f.repo,"checkout","-q","--detach",f.base); git(f.repo,"cherry-pick","-x",f.A);
+  let r; try{ git(f.repo,"cherry-pick","-x",f.B); r=code(()=>validateContentSubset(f.repo,git(f.repo,"rev-parse","HEAD"),"origin/main")); }
+  catch{ r="CHERRY_PICK_CONFLICT"; }
+  assert.ok(["INDEPENDENT_SOURCE_PATH_OVERLAP","FINGERPRINT_MISMATCH","CHERRY_PICK_CONFLICT"].includes(r), r);
+});
+test("selective validator refuses a candidate whose post-release lineage would fail", () => {
+  // Production already carries a commit with NO -x mapping (unmapped). A perfectly valid selective record on top of it
+  // passes the per-record checks but the closure gate would fail -> the validator must now fail the same way.
+  const {repo,base}=init(); write(repo,"x.txt","X\n"); const X=commit(repo,"X"); git(repo,"update-ref","refs/remotes/origin/main",X);
+  git(repo,"checkout","-q","--detach",base); write(repo,"hot.txt","hotfix without mapping\n"); const prod=commit(repo,"unmapped production commit");
+  const rel=pick(repo,prod,X);
+  const rec=path.join(repo,"record.json"); fs.writeFileSync(rec,JSON.stringify({releaseId:"R",taskIds:["T"],baseProductionSha:prod,sourceMainSha:X,includedSourceCommits:[X],founderAuthorization:{authorizationId:"F",approvedBy:"Founder",status:"APPROVED",approvedAt:"2026-01-01T00:00:00Z",includedSourceCommits:[X]},releaseSha:rel,deploymentId:"PENDING",productionSha:"PENDING"}));
+  const r=code(()=>validateSelectiveRelease(repo,rec,prod,"origin/main",rel));
+  assert.equal(r,"LINEAGE_AFTER_RELEASE_SOURCE_MAPPING_UNKNOWN");
+});
+test("selective validator: two independent disjoint lines released one after another both pass and close", () => {
+  const f=twoLines(); const p1=pick(f.repo,f.base,f.A);
+  const rec=(prod,src,rel)=>{const p=path.join(f.repo,"record.json");fs.writeFileSync(p,JSON.stringify({releaseId:"R",taskIds:["T"],baseProductionSha:prod,sourceMainSha:f.main,includedSourceCommits:[src],founderAuthorization:{authorizationId:"F",approvedBy:"Founder",status:"APPROVED",approvedAt:"2026-01-01T00:00:00Z",includedSourceCommits:[src]},releaseSha:rel,deploymentId:"PENDING",productionSha:"PENDING"}));return p;};
+  assert.equal(code(()=>validateSelectiveRelease(f.repo,rec(f.base,f.A,p1),f.base,"origin/main",p1)),"PASS");
+  const p2=pick(f.repo,p1,f.B);
+  assert.equal(code(()=>validateSelectiveRelease(f.repo,rec(p1,f.B,p2),p1,"origin/main",p2)),"PASS");
+  assert.equal(code(()=>validateContentSubset(f.repo,p2,"origin/main")),"PASS");
+});
