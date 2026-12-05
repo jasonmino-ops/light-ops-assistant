@@ -1,0 +1,64 @@
+TASK_TESTS head=eea0d72746c6312a71f6873f1d72e54b78da4b49 tree=6b20934bd1363e42ab1488f8c25b864d05771221
+=== static (tests/business-type-ops/static.test.cjs + dashboard-hidden.static.test.cjs)
+business-type-ops-static: OK
+business-type-ops dashboard-hidden: OK
+=== db (tests/business-type-ops/db.test.ts, disposable loopback PostgreSQL 18 business_type_test_1)
+✔ database availability: a required run cannot pass by skipping (0.606ms)
+✔ merchant settings: owner cannot change businessType; other fields stay editable (222.377375ms)
+✔ merchant settings: a FOOD store keeps its category and can still edit its name (4.836417ms)
+✔ merchant settings: a RETAIL store keeps its category and can still edit its name (4.191ms)
+✔ merchant settings: a SERVICE store keeps its category and can still edit its name (4.391625ms)
+✔ merchant settings: a GENERAL store keeps its category and can still edit its name (3.47775ms)
+✔ ops tenant create: category is required, stored, and audited (40.0315ms)
+✔ ops application approve: category is required before anything is created (30.905209ms)
+✔ ops change: only a real active OPS_ADMIN/SUPER_ADMIN row may change a category (12.255542ms)
+✔ ops change: a never-traded store can be corrected, with confirmation, concurrency guard and audit (64.608792ms)
+✔ ops change: two concurrent changes — exactly one wins, the other sees the new value (18.753417ms)
+✔ ops change: if the audit row cannot be written, the category change is rolled back (15.780208ms)
+✔ ops change is blocked by a sale record (HAS_SALES) (21.767416ms)
+✔ ops change is blocked by a cashier sale attempt (HAS_SALE_ATTEMPTS) (14.931417ms)
+✔ ops change is blocked by an uploaded offline sale (HAS_OFFLINE_SALES) (13.229708ms)
+✔ ops change is blocked by a payment intent (HAS_PAYMENTS) (13.695541ms)
+✔ ops change is blocked by a customer order (HAS_CUSTOMER_ORDERS) (13.40125ms)
+✔ ops change is blocked by a dining meal (HAS_DINING) (18.598ms)
+✔ ops change is blocked by a paired tablet (HAS_TABLET_DEVICES) (15.87125ms)
+✔ ops change is blocked by a cashier order awaiting payment (CASHIER_IN_PROGRESS) (13.612084ms)
+✔ ops change is blocked by a cashier draft with items (CASHIER_IN_PROGRESS) (16.099875ms)
+✔ ops change is blocked by an activated Desktop terminal (ACTIVE_TERMINAL_OFFLINE_STATE_UNKNOWN) (17.1495ms)
+✔ ops change is blocked by an activated Browser POS terminal (ACTIVE_TERMINAL_OFFLINE_STATE_UNKNOWN) (12.286334ms)
+✔ ops change: an empty cashier draft and a revoked terminal do not block a never-traded store (12.14325ms)
+✔ ops change: another store’s activity never blocks or unblocks this store (14.9985ms)
+✔ R1 protection: a FOOD store with dine-in and tablet activity cannot be switched away (14.989ms)
+✔ R4 protection: a RETAIL store with an activated terminal is blocked even with zero server-side sales (10.729375ms)
+✔ UNKNOWN: a failed check blocks the change and the remaining checks still run (16.699292ms)
+✔ UNKNOWN: a never-traded store is still blocked when any check cannot be completed (6.295125ms)
+✔ lock coverage: every preflight table is serialised by the Store row lock or is a declared recheck-only table (2.707833ms)
+prisma:error 
+Invalid `prisma.$queryRaw()` invocation:
+
+
+Raw query failed. Code: `55P03`. Message: `could not obtain lock on row in relation "Store"`
+✔ concurrency: an uncommitted first sale makes the change back off, and blocks it once committed (51.203958ms)
+✔ concurrency: a committed customer order blocks the change even when it lands just before the lock (8.553667ms)
+✔ documented residual: an uncommitted customer order (no Store FK) neither delays nor blocks the change, and is itself never delayed (13.639833ms)
+✔ concurrency: a committed payment intent blocks the change even when it lands just before the lock (8.931625ms)
+✔ documented residual: an uncommitted payment intent (no Store FK) neither delays nor blocks the change, and is itself never delayed (13.733375ms)
+✔ concurrency: a committed cashier order awaiting payment blocks the change even when it lands just before the lock (7.101375ms)
+✔ documented residual: an uncommitted cashier order awaiting payment (no Store FK) neither delays nor blocks the change, and is itself never delayed (20.35525ms)
+✔ concurrency: while the change holds its lock, FK-backed records cannot be written for that store; nothing is locked for anyone else (935.363709ms)
+✔ no shared table is ever locked: the change takes exactly one row lock and no table lock above row level (5.559583ms)
+✔ concurrency: a trading store is rejected before any lock is requested (18.738875ms)
+prisma:error 
+Invalid `prisma.$queryRaw()` invocation:
+
+
+Raw query failed. Code: `55P03`. Message: `could not obtain lock on row in relation "Store"`
+✔ concurrency: the change never waits — a held Store row makes it fail fast instead of queueing (18.419167ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11783.198792

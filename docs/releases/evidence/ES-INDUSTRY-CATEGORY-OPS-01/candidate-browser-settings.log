@@ -1,0 +1,11 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › tests/settings-center-browser.spec.ts:34:5 › Browser Settings renders owner-safe Store settings without Desktop-only sections (1.4s)
+  ✓  2 [chromium] › tests/settings-center-browser.spec.ts:48:5 › OWNER can edit a Store name through the existing Settings save flow (1.5s)
+  ✓  3 [chromium] › tests/settings-center-browser.spec.ts:76:5 › Store name cannot be submitted empty from Settings (1.3s)
+  ✓  4 [chromium] › tests/settings-center-browser.spec.ts:84:5 › Store name remains in the form when the save request fails (1.4s)
+  ✓  5 [chromium] › tests/settings-center-browser.spec.ts:105:5 › Desktop Settings exposes only the authorized Desktop-only preferences (1.2s)
+
+  5 passed (7.2s)
+PW_EXIT=0

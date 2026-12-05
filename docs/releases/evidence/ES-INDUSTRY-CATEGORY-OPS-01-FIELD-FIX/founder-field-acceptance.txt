@@ -1,0 +1,29 @@
+Founder field acceptance received in the current conversation on 2026-12-05 (after Production e11656ed9 / dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4 and the Telegram mobile checklist in telegram-acceptance-checklist.md were delivered):
+
+Founder 确认本轮 Telegram 手机端现场验收通过。
+目标
+完成 ES-INDUSTRY-CATEGORY-OPS-01 的产品交付收口，并准确登记剩余治理阻塞。
+裁决
+
+* 确认实际现场验收结果，完成 FIELD VERIFIED 证据登记。
+* 完成产品版本、发布记录、验收证据及冻结材料归档，同步真实 Obsidian Vault。
+* Release Lineage 的 SOURCE_ORDER_MISMATCH 作为既有跨任务发布治理问题，移交 ES-RELEASE-MANAGEMENT-01 统一版本与发布机制专项处理。
+* 不为关闭本任务而执行 main → release 整体发布。
+* 不修改、放宽或绕过现有 Lineage 门禁。
+* FINAL FROZEN 和 CLOSED 严格按照现行规则登记；若门禁不满足，则继续 HOLD。
+* 当前版本 releaseId/summary 不一致问题纳入统一发布机制专项处理，不单独为此再次部署。
+
+禁止项
+不新增产品开发，不重新部署，不重复测试，不修改生产数据，不扩大工程范围。
+最终报告明确区分：
+
+* 产品交付状态
+* FIELD VERIFIED 状态
+* 冻结及归档状态
+* Release Lineage 状态
+* 正式 CLOSED 状态
+* 剩余阻塞及其责任专项
+
+完成后停止本任务的进一步工程开发，等待关联治理阻塞解决。
+
+Agent note: this is an aggregate Founder confirmation. Per-item logs, screenshots and exact test times were not supplied. No store category was changed during acceptance or closure.

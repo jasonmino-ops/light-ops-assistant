@@ -1,0 +1,20 @@
+E-Shop Release Lineage Gate
+Production SHA:
+e11656ed9c4cd7a206b54193252983a118f87d62
+origin/main:
+ea1a576b4e61f0b1812ed131276e2dd4025a5294
+Lineage Mode:
+CONTENT_SUBSET
+Production ancestor of origin/main:
+NO
+Working tree:
+CLEAN
+Safe Development Base:
+NO
+RESULT:
+BLOCKED
+REASON:
+SOURCE_ORDER_MISMATCH
+REASON: SOURCE_ORDER_MISMATCH
+DETAIL: source commit order is not an ancestor-consistent sequence
+EXIT 1
