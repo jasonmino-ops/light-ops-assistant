@@ -133,3 +133,51 @@ ES_BUSINESS_TYPE_TEST_DATABASE=1 ES_BUSINESS_TYPE_TEST_DISPOSABLE=1 ES_BUSINESS_
 1. 本分支全部提交作为一个发布单元（不可只发其中一部分）；feature 合入 main 后把例外记录改为 `CLOSED`。
 2. 走现有发布准入；上线后先用一个新建测试门店验证“建店选类别 → 调整类别 → 审计”，再让 Diamond、大东北各做一次日常收银冒烟（类别应不变、设置页可正常保存）。
 3. 上线前通知运营：建店和审批从此必须选类别。
+
+## 现场验收补缺：运营后台类别可见性（2026-12-05）
+
+**来源**：Founder 在 Telegram Mini App 运营后台验收时，大东北详情页首屏没有类别。只读调查结论：Production `eea0d7274` 已含类别功能，但入口只在页面底部“门店列表”的门店行里；`/ops` 商户列表不显示类别；不可调整的原因要点击后才出现。发布、缓存、权限都不是原因。Founder 授权按最小范围补缺（开发、测试、提交、PR、必要审查；发布另行决定）。
+
+**ROUTE**：L2（运营列表接口增加只读字段）；UI Fast Path = EXITED（接口响应变化）；Protected Path = NO（Scope Guard PASS）；Frozen Surface = NO（`docs/freezes`、`docs/acceptance`、Obsidian `03-冻结文档` 按路径查找无冻结范围命中）；Path Exception / Readiness = NOT_REQUIRED；Review = FRESH-CONTEXT；Real-World Validation = VISUAL_RUNTIME_ACCEPTANCE（并入本任务 Founder 现场验收）。
+
+**INDUSTRY SCOPE**：COMMON（运营后台，所有类别）。只读展示类别，不改变任何类别的商户端页面、收银、平板或打印路径；不调用类别判断函数。跨类别 Playwright 回归按 §5 选取表：触及 `Store.businessType` 读取，但三类行业交叉路径均未触及 → N/A。
+
+**RELEASE IMPACT**：只影响云端运营页面与运营列表接口；不涉及 Desktop/Runtime/Add-on、数据库或商户端。接口新增字段向后兼容（前端对缺失字段按空处理）。四个改动路径在 `main` 与 Production `eea0d7274` 上逐字节一致，可按精确选择性发布投影。可信回滚目标：`dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw`（`eea0d7274`）。
+
+**改动**（产品提交 `4f3875f9f`，父提交 `194abda89`）：
+
+| 文件 | 改动 |
+|---|---|
+| `app/ops/[tenantId]/page.tsx` | “产品档次”下方新增“商户类别”卡片，复用 `BusinessTypePanel`；单店简洁显示，多店逐店显示；门店行保留类别标签、移除重复的调整入口 |
+| `app/ops/page.tsx` | 商户卡片按类别显示标签 |
+| `app/api/ops/tenants/route.ts` | 原有门店分组改为按商户 + 类别分组；`storeCount` 仍为营业门店总数；新增只读 `businessTypes` |
+| `tests/business-type-ops/static.test.cjs` | 断言卡片位置、唯一入口、点击才预检（无自动/轮询）、阻断原因显示、列表接口只读且门店数口径不变 |
+
+未改：数据库结构、权限、类别保护规则、预检/变更接口语义；没有加载时预检，也没有轮询。
+
+**测试证据**（本地，候选 `4f3875f9f` 工作树）：
+
+| 检查 | 结果 |
+|---|---|
+| `tests/business-type-ops/static.test.cjs`、`dashboard-hidden.static.test.cjs` | PASS；反向验证：把入口放回门店行后断言失败 |
+| 读取改动文件的 5 个 CORE 测试（`v3-print-control-plane-contract`、`ops-release-status-static`、`sales-permission-closure`、`bd-ops-permission-closure`、`ops-subscription-renewal-summary`） | PASS（`tsx` 部分 11/11） |
+| 列表接口行为核对（进程内 Prisma 桩，未提交） | PASS：混合类别商户 `storeCount` = 2+1 = 3，类别去重排序；无门店商户为 `[]` |
+| 390×844 手机视口（`next dev` + 全部 `/api/**` 拦截，不连数据库，未提交） | 3/3 PASS：单店类别卡片与“调整类别”按钮在首屏内（y = 607–643）；打开页面时 0 次预检，点击后 1 次；阻断原因显示、无提交按钮；多店逐店显示；门店列表无调整入口；商户列表显示类别标签。浏览器控制台：Root layout `<html>` Telegram 视口变量水合警告（既有，与本改动无关）与未模拟接口的 404 |
+| `npx tsc --noEmit --incremental false` | 0 错误 |
+| `npm run build` | 通过（仅既有的 workspace root 推断提示） |
+
+未执行：完整 CORE（交由 PR 必需检查）；`tests/business-type-ops/db.test.ts`（需要一次性测试库，且未覆盖本次改动路径）；Telegram 真机。
+
+**验收建议**：Founder 在 Telegram 运营后台打开大东北详情页，确认首屏“产品档次”下方显示“餐饮”，点击“调整类别”后显示“不允许变更”及原因；打开 Diamond 详情确认显示“零售”；商户列表显示类别标签。不需要真实变更任何门店类别。
+
+**独立审查**（新上下文、只读，审查 `4f3875f9f` + `90ca700d6`）：PASS，无 P0/P1。
+
+- P2-1：“打开页面不预检”只在面板内断言，卡片层的加载预检拦不住。已修复（`b4a93b610`）：改为对整页断言预检调用只有 1 处、类别接口调用只有 2 处，并且卡片自身不含 effect 或 fetch。反向验证：在卡片层加入加载时预检会失败；在“产品档次”和“商户类别”之间插入其他分区也会失败。
+- P2-2：门店数口径只有文本断言。保持现状：行为核对结果已登记，逻辑为对各组求和，风险低，不另加测试文件。
+- Nit：组件更名为 `BusinessTypeSection`，避免与已删除的商户端卡片同名；类别排序改为分组后统一排一次。
+- 其余 Nit 不改：
+  - 列表 testid 跨商户重名，E2E 需先限定到具体卡片；
+  - 展开态 testid 不带门店编号，这是原有问题；
+  - INDUSTRY SCOPE 措辞偏宽。
+
+**修正后复验**（`b4a93b610`）：两个类别静态测试 PASS；5 个相关 CORE 测试 PASS；列表接口行为核对 PASS；`tsc` 0 错误；`npm run build` 结果见 PR。

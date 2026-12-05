@@ -74,6 +74,38 @@ assert.match(ui, /confirmCode\.trim\(\) !== st\.code/, 'Ops UI requires typing t
 assert.match(ui, /expectedFrom: preflight\.businessType/, 'Ops UI sends the value it displayed')
 assert.match(ui, /!preflight\?\.allowed \|\| !to \|\| !reason\.trim\(\)/, 'Ops UI requires preflight, target and reason')
 
+// 现场验收补缺：类别在商户详情“产品档次”下方可见，调整入口唯一，预检只在点击时发起。
+const sectionAt = (title) => ui.indexOf(`<Section title="${title}">`)
+assert.ok(sectionAt('产品档次') > 0 && sectionAt('产品档次') < sectionAt('商户类别') && sectionAt('商户类别') < sectionAt('订阅'),
+  'Business type card sits between the tier and subscription cards')
+assert.ok(!ui.slice(sectionAt('产品档次') + 1, sectionAt('商户类别')).includes('<Section'), 'Business type card sits directly below the tier card')
+assert.match(ui, /<Section title="商户类别">\s*<BusinessTypeSection stores=\{detail\.stores\} onChanged=\{load\} \/>/, 'The card lists every store of the merchant')
+const card = ui.slice(ui.indexOf('function BusinessTypeSection('), ui.indexOf('function StoreRow('))
+assert.match(card, /stores\.length === 1\) return <BusinessTypePanel st=\{stores\[0\]\}/, 'A single store is shown compactly')
+assert.match(card, /stores\.map\(\(st\) => \([\s\S]*<BusinessTypePanel st=\{st\}/, 'Multiple stores each show their own category')
+assert.equal((ui.match(/<BusinessTypePanel /g) || []).length, 2, 'The adjust entry exists only in the business type card')
+const storeRow = ui.slice(ui.indexOf('function StoreRow('), ui.indexOf('function PrintModePanel('))
+assert.ok(storeRow.length > 0 && !/<BusinessTypePanel/.test(storeRow), 'The store list no longer repeats the adjust entry')
+assert.match(storeRow, /\{BIZ_LABELS\[st\.businessType\] \?\? st\.businessType\}/, 'The store list keeps the category label')
+const panel = ui.slice(ui.indexOf('function BusinessTypePanel('), ui.indexOf('function BusinessTypeSection('))
+assert.equal((ui.match(/\/business-type`, \{ cache: 'no-store' \}/g) || []).length, 1, 'Exactly one preflight request in the whole page')
+assert.equal((ui.match(/\/business-type`/g) || []).length, 2, 'Only the existing preflight GET and change POST call the category API')
+assert.doesNotMatch(card, /useEffect|setInterval|setTimeout|apiFetch/, 'The section never preflights on its own')
+assert.ok(panel.indexOf('async function openPanel()') < panel.indexOf("business-type`, { cache: 'no-store' }")
+  && panel.indexOf("business-type`, { cache: 'no-store' }") < panel.indexOf('async function submit()'), 'Preflight runs only when the operator opens the panel')
+assert.doesNotMatch(panel, /useEffect|setInterval|setTimeout/, 'No automatic or polling preflight')
+assert.match(panel, /data-testid="business-type-blocked"[\s\S]*preflight\.blockers\.map/, 'A blocked store shows its reasons')
+
+// 运营商户列表：只读显示营业门店的实际类别，门店数口径不变。
+const tenantsRoute = read('app/api/ops/tenants/route.ts')
+const listGet = tenantsRoute.slice(tenantsRoute.indexOf('export async function GET'), tenantsRoute.indexOf('export async function POST'))
+assert.match(listGet, /store\.groupBy\(\{\s*(\/\/[^\n]*\n\s*)?by: \['tenantId', 'businessType'\],\s*where: \{ tenantId: \{ in: ids \}, status: 'ACTIVE' \}/, 'List groups active stores by category')
+assert.match(listGet, /storeCountMap\.set\(g\.tenantId, \(storeCountMap\.get\(g\.tenantId\) \?\? 0\) \+ g\._count\.id\)/, 'Store count still totals all active stores')
+assert.match(listGet, /businessTypes: businessTypesMap\.get\(t\.id\) \?\? \[\]/, 'List returns each merchant’s categories')
+assert.doesNotMatch(listGet, /\.(update|updateMany|create|upsert|delete)\(/, 'List stays read-only')
+const tenantCard = ops.slice(ops.indexOf('function TenantCard('), ops.indexOf('function StatPill('))
+assert.match(tenantCard, /\(t\.businessTypes \?\? \[\]\)\.map\(\(bt\) =>[\s\S]*OPS_BUSINESS_TYPE_OPTIONS\.find\(\(o\) => o\.value === bt\)\?\.label \?\? bt/, 'Merchant list shows a label per category')
+
 // 标杆门店只作验收样板，不得写进产品逻辑。
 for (const file of ['lib/business-type.ts', 'lib/ops-business-type.ts', 'app/api/ops/stores/[storeId]/business-type/route.ts', 'app/api/store/settings/route.ts']) {
   assert.doesNotMatch(read(file), /ST883DC00C|STD9E5497D|Diamond|大东北/, `${file} must not hardcode a benchmark store`)
