@@ -1,0 +1,35 @@
+{
+  "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01",
+  "taskIds": [
+    "ES-INDUSTRY-CATEGORY-OPS-01"
+  ],
+  "baseProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+  "sourceMainSha": "194abda89a135351f0e21afd7b3f410a6318470e",
+  "includedSourceCommits": [
+    "939c492e547147b6c54c51e2e1d52b25e946ac89"
+  ],
+  "founderAuthorization": {
+    "authorizationId": "FOUNDER-2026-12-05-ES-INDUSTRY-CATEGORY-OPS-01-INDEPENDENT-RELEASE",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-05",
+    "includedSourceCommits": [
+      "939c492e547147b6c54c51e2e1d52b25e946ac89"
+    ],
+    "authorizedCandidateSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "authorizedCandidateTree": "6b20934bd1363e42ab1488f8c25b864d05771221",
+    "authorizedProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "conditions": [
+      "Exact 13 reviewed paths only",
+      "Independent eshop-engineer admission PR approved by jasonmino-ops at the exact head",
+      "Required GitHub App 5590705 signing and protected gates",
+      "Verify the live Vercel production alias before signing and before updating release",
+      "Equivalent candidate rebuilt on Production a8afeaa5a under the Founder rebuild clause; release fingerprint unchanged 541b9681"
+    ],
+    "authorizationReceiptSha256": "90c57f98174dbaa59a9b536bb18fe585e724273054f82da86806b00fea80407d"
+  },
+  "releaseSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING",
+  "releaseExecutionAuthorized": true
+}

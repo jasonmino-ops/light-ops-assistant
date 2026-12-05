@@ -1,0 +1,34 @@
+Founder instruction received in the current conversation on 2026-12-05 (queued 2026-12-05T02:45:37Z, after PR #140 independent review PASS + delta PASS; preceded by the Founder button reply "授权合入并发布"):
+
+同意 PR #140 合入并完成生产发布。
+目标
+完成商户类别管理体验修正的正式上线、现场验收及原任务最终闭环。
+授权范围
+
+* PR #140 作为唯一正式开发候选。
+* 核实 fork 并行候选无独有有效改动后，停止其推进并保留必要记录。
+* 确认最新 Head 的必需 CI 全部通过后，按现行规则合入 main。
+* 基于最新可信 Production 和当前有效发布机制完成生产发布。
+* 发布后完成版本核验、必要冒烟及现场验收准备。
+* Founder 确认现场验收通过后，自主完成冻结、基线、证据归档、Obsidian 同步及任务关闭。
+
+不能破坏
+
+* 当前 Production 已上线的全部有效能力。
+* 正常收银、支付、打印及门店营业。
+* 商户类别保护、运营权限及老板端限制。
+* 按需预检机制，不增加页面加载时的额外预检请求。
+
+禁止项
+
+* 不重复开发或合入两个并行候选。
+* 不夹带其他未授权产品改动。
+* 不重复有效审查及测试。
+* 不新增治理脚本或扩大工程范围。
+* 不执行数据库迁移或 Desktop 升级。
+* 不绕过现行强制发布门禁。
+
+普通工程问题自主处理。仅在存在实质性阻塞、必须由 Founder 执行的审批或现场验收时通知我。
+发布完成后直接提供简洁的生产发布结果及 Telegram 手机端验收清单。
+
+Agent note: the approvedAt timestamp in the release record is the agent's recording time of this instruction, not a Founder signature.

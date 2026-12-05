@@ -1,0 +1,191 @@
+{
+  "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
+  "taskIds": [
+    "ES-INDUSTRY-CATEGORY-OPS-01"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "运营后台商户类别可见性补缺：商户详情“产品档次”下方显示类别管理卡片（按需预检），商户列表显示类别标签",
+  "industryScope": [
+    "COMMON"
+  ],
+  "industryScopeNote": "Ops console only; shows each store's actual category for every category; no merchant-facing page changed",
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+  "sourceMainSha": "12eb43d0b4dc365d5804d8f6f17c95e1075a7a2a",
+  "includedSourceCommits": [
+    "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+    "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+  ],
+  "sourcePullRequests": [
+    140
+  ],
+  "releaseCommits": [
+    "cbfca6e70c18eac2b2bb515a8cec5e98ef51ff30",
+    "e11656ed9c4cd7a206b54193252983a118f87d62"
+  ],
+  "releaseSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+  "releaseTree": "bc57744744f422845ebdbe355cfeefa2ef75d3b7",
+  "releaseFingerprints": [
+    "0816639bce2bf8f5841b3c1d833a3abdf693ba889fea08656c074987dcc8e331",
+    "1ace3ab2bd293dc78833ca5d6d450414932a26a1a60006ceed2ca8a11eb59962"
+  ],
+  "paths": [
+    "app/api/ops/tenants/route.ts",
+    "app/ops/[tenantId]/page.tsx",
+    "app/ops/page.tsx",
+    "tests/business-type-ops/static.test.cjs"
+  ],
+  "founderAuthorization": {
+    "authorizationId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX-PRODUCTION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-05T02:45:37Z",
+    "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+    "includedSourceCommits": [
+      "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+      "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+    ],
+    "scope": "Release only the PR #140 product commits (ops merchant-detail category card, ops merchant-list category labels, static test) via the protected GitHub App selective release process; no other pending features, no migration, no Desktop upgrade.",
+    "authorizedCandidateTree": "bc57744744f422845ebdbe355cfeefa2ef75d3b7",
+    "authorizedCandidateSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "authorizedProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "authorizationReceiptSha256": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76"
+  },
+  "deploymentId": "dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4",
+  "productionSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L2",
+  "rollback": {
+    "sha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "deploymentId": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL"
+  },
+  "control": "a7120b4f0010b46679ca2778296d1e28718f7739",
+  "controlBase": "b3a512e30b79c55b29d543de099e24852e1890ad",
+  "manifestSha256": "871032756ce31df479a124baa1f40b2ba2ca1de9f78d4896f2697e9dc9261bf0",
+  "mainAtSigning": "ea1a576b4e61f0b1812ed131276e2dd4025a5294",
+  "mainAtSigningNote": "PR #141 (ES-RELEASE-MANAGEMENT-01 P1 closure, docs only) merged after PR #140; the 4 release paths are byte-identical on 12eb43d0b and ea1a576b4",
+  "statusIssuance": {
+    "context": "eshop/selective-release-validator",
+    "creator": "e-shop-release-validator[bot]",
+    "statusId": 60727988373,
+    "workflowRun": 47470699234,
+    "issuedAt": "2026-12-05T03:00:45Z",
+    "expiresAt": "2026-12-05T03:45:45Z"
+  },
+  "releasePush": {
+    "from": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "to": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "fastForward": true,
+    "pushedAt": "2026-12-05T03:01:32Z",
+    "stagingRef": "candidate/es-industry-category-ops-01-field-fix-production"
+  },
+  "deployment": {
+    "id": "dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4",
+    "createdAt": 1796439687962,
+    "readyState": "READY",
+    "hostname": "elifekh.com",
+    "githubCommitRef": "release",
+    "source": "Vercel MCP list_deployments(target=production) read-only"
+  },
+  "versionConsistency": {
+    "endpoint": "GET https://elifekh.com/api/version",
+    "http": 200,
+    "cacheControl": "no-store",
+    "webSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "webRef": "release",
+    "environment": "production",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+    "releaseIdMismatch": "lib/release/current-release.json was not part of this release; releaseId/summary still describe P1. Founder 2026-12-05: handed over to ES-RELEASE-MANAGEMENT-01; no separate redeploy.",
+    "firstServedAt": "2026-12-05T03:03:07Z"
+  },
+  "independentReview": {
+    "rounds": 2,
+    "verdict": "PASS (round 1) + DELTA VERDICT PASS (round 2)",
+    "reused": true,
+    "receipt": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/independent-review.md"
+  },
+  "coreEvidence": {
+    "evidenceLevel": "PER_FILE_RUNNER_EQUIVALENT",
+    "production": {
+      "head": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "executed": 110,
+      "passed": 106,
+      "failed": 4,
+      "reused": "ES-RELEASE-MANAGEMENT-01-P1 candidate run"
+    },
+    "candidate": {
+      "head": "e11656ed9c4cd7a206b54193252983a118f87d62",
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "candidateOnlyFailures": [],
+    "productionOnlyFailures": []
+  },
+  "postRelease": {
+    "smoke": "PARTIAL_READ_ONLY",
+    "smokeDetail": "HTTP matrix: /api/version 200 no-store with matching webSha; ops pages 307 to /ops/login; ops APIs 403; merchant pages 200. Playwright prod smoke 2 passed, 3 soft page-signal failures behind the anonymous login gate (/home, /members, /cashier), same as the ES-RELEASE-MANAGEMENT-01 P1 baseline; not a regression (no such page in the diff)."
+  },
+  "fieldVerified": {
+    "status": "YES",
+    "confirmedBy": "Founder",
+    "confirmedAt": "2026-12-05",
+    "environment": "Production elifekh.com, Telegram Mini App ops console on a real phone",
+    "scope": "Aggregate Founder confirmation of the delivered checklist (telegram-acceptance-checklist.md): merchant-list category labels (大东北 FOOD/餐饮, Diamond RETAIL/零售); detail first screen shows the 商户类别 card directly below 产品档次; 调整类别 runs the on-demand preflight and shows 不允许变更 with reasons and no submit button for trading stores; store list keeps the label without a second adjust entry; no store category changed; normal cashier, payment, printing and trading unaffected.",
+    "notSupplied": "Per-item logs, screenshots and exact test times were not supplied.",
+    "notExercised": "No real category change was performed (operating stores are protected; no production data change was authorized). Ops creation/approval with a chosen category was not field-exercised in this round.",
+    "receipt": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/founder-field-acceptance.txt"
+  },
+  "closureLineage": {
+    "command": "./scripts/check-release-lineage.sh e11656ed9c4cd7a206b54193252983a118f87d62 (clean origin/main ea1a576b4)",
+    "mode": "CONTENT_SUBSET",
+    "workingTree": "CLEAN",
+    "safeDevelopmentBase": "NO",
+    "result": "BLOCKED",
+    "reason": "SOURCE_ORDER_MISMATCH",
+    "preExisting": "Same result for the previous Production 2a7ae427c before this release (pre-release-lineage-2a7ae427c.log); root cause is the parallel selective lines 939c492e5 (this task, original release) and f181ab1e9 (ES-RELEASE-MANAGEMENT-01 P1), see docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6",
+    "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/post-release-lineage.log",
+    "disposition": "Founder 2026-12-05: handed over to ES-RELEASE-MANAGEMENT-01; no main -> release reconciliation to close this task; the gate is not modified, relaxed or bypassed.",
+    "owner": "ES-RELEASE-MANAGEMENT-01"
+  },
+  "acceptance": {
+    "implementedOnMain": true,
+    "releasedToProduction": true,
+    "fieldVerified": "YES",
+    "finalFrozen": "HOLD",
+    "closed": "HOLD",
+    "holdReason": "Freeze and CLOSED both require a passing Release Closure Lineage Check (STORE_ASSISTANT_DEV_WORKFLOW_SKILL_V1 §4.9/§13; AGENTS.md §11). The gate is BLOCKED (SOURCE_ORDER_MISMATCH), owned by ES-RELEASE-MANAGEMENT-01."
+  },
+  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSURE_HOLD",
+  "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/",
+  "evidenceSha256": {
+    "candidate-build.log": "77ce36462338270571f2a015b18919f3dba1bba68383196b241b460a0be3378d",
+    "candidate-core.log": "bb2b0495e1d3ed050ee556bb95ea7b12b2e759765d688eb3b94b9b13eb8ddd10",
+    "candidate-static-test.log": "26180723560b7bddbbd36abc7f4e8c5557244ac1840497ae7c9d91cef71d98c6",
+    "control-manifest.es-ico-01-field-fix-exact-selective.json": "871032756ce31df479a124baa1f40b2ba2ca1de9f78d4896f2697e9dc9261bf0",
+    "founder-field-acceptance.txt": "f2f2aca046d689c6e2a4741a0161ce4fc169d6bb5ffe2d890141fb5c6783ded6",
+    "founder-release-instruction.txt": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76",
+    "independent-review.md": "971088e20cb94529994243c508b37fa18cff87454e3a15ca8a9f35182eaf372d",
+    "live-vercel-baseline.json": "f7ecd6718afdba4f441aeb9b07de318e83366a4b583331d02a807655f919d26a",
+    "manifest-run-candidate.json": "b13e137a24d3a798069637d581357e303c6f81749d3b50c2d2840fb86d7e5b6f",
+    "manifest-run-production.json": "52d8998e1c741cc11dd4ea4791124bb3a621dececfe3891b5eb957ec907d832d",
+    "manifest-run.mjs": "9a9ef846758b4c0a9022c210230c70c41d15fa68b85d0fdbfdbee9625dc983c5",
+    "post-release-lineage.log": "9477facaf3f9493dd5a9005e65408d526f60b614635c3d69253f612784555373",
+    "pre-release-lineage-2a7ae427c.log": "a58b41bc7409b6dd5cb573555e6509a9a0a2ddfd4861c8931300c75c0b690d30",
+    "prod-smoke-e11656ed9.log": "c5bf587be050cca862285d03da2c51812bedd6513734dbfd992f82390acb4687",
+    "prod-smoke-playwright-e11656ed9.log": "167fca33a4b3c075b7c0bb28579ffd050de35acf8baea4d1c78000340b75f48c",
+    "release-record-at-release.json": "7cb2c930d7e3bc310af333d5f92898bc47bba2f8e8a74eac7461a9f29cd519ba",
+    "release-result.json": "0638af17029adda7d863c22569fa2a61f93186a18b94212c83b8ec338954046a",
+    "selective-rehearsal.log": "b4c95ce909dae01f88a80781a77db86e84a5f985607f3c2c399a67a0e160826c",
+    "telegram-acceptance-checklist.md": "5c5301c41b952301876f8c174cfb8757801fea45c027680379ae3f387b095758"
+  },
+  "closureRecords": {
+    "acceptance": "docs/acceptance/ES-INDUSTRY-CATEGORY-OPS-01 Production FIELD, Freeze and Closure Status.md",
+    "candidateRecord": "docs/audits/ES-INDUSTRY-CATEGORY-OPS-01 Candidate Record.md",
+    "originalRelease": "docs/releases/ES-INDUSTRY-CATEGORY-OPS-01.json"
+  }
+}

@@ -1,0 +1,9 @@
+TSC_CLEAN head=eea0d72746c6312a71f6873f1d72e54b78da4b49 tree=6b20934bd1363e42ab1488f8c25b864d05771221 next_dir_removed=yes incremental=false
+tests/dine-in-m1-contract.test.ts(66,7): error TS2769: No overload matches this call.
+  Overload 1 of 8, '(file: string, args: readonly string[], options: ExecFileSyncOptionsWithStringEncoding): string', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ PATH: string | undefined; GIT_CONFIG_GLOBAL: string; GIT_CONFIG_NOSYSTEM: string; GIT_NO_LAZY_FETCH: string; GIT_OPTIONAL_LOCKS: string; GIT_TERMINAL_PROMPT: string; }' but required in type 'ProcessEnv'.
+  Overload 2 of 8, '(file: string, args: readonly string[], options: ExecFileSyncOptionsWithBufferEncoding): NonSharedBuffer', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ PATH: string | undefined; GIT_CONFIG_GLOBAL: string; GIT_CONFIG_NOSYSTEM: string; GIT_NO_LAZY_FETCH: string; GIT_OPTIONAL_LOCKS: string; GIT_TERMINAL_PROMPT: string; }' but required in type 'ProcessEnv'.
+  Overload 3 of 8, '(file: string, args?: readonly string[] | undefined, options?: ExecFileSyncOptions | undefined): string | NonSharedBuffer', gave the following error.
+    Property 'NODE_ENV' is missing in type '{ PATH: string | undefined; GIT_CONFIG_GLOBAL: string; GIT_CONFIG_NOSYSTEM: string; GIT_NO_LAZY_FETCH: string; GIT_OPTIONAL_LOCKS: string; GIT_TERMINAL_PROMPT: string; }' but required in type 'ProcessEnv'.
+TSC_EXIT=2

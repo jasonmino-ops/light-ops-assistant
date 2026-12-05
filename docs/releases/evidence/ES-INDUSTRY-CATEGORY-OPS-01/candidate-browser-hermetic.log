@@ -1,0 +1,251 @@
+
+Running 88 tests using 1 worker
+
+{"multiWindowColdProbes":1,"unchangedCatalogPages":0,"unchangedLocalWrites":0,"revisionResponseBytes":235,"retryRecoveryMs":2906,"interruptedWriteRollbacks":1}
+  ✓   1 [chromium] › tests/cashier-catalog-sync.spec.ts:115:5 › catalog recovers automatically and commits one complete snapshot across windows (4.6s)
+{"foregroundTimerUpdateMs":30222}
+  ✓   2 [chromium] › tests/cashier-catalog-sync.spec.ts:225:5 › open foreground catalog learns a localized rename on its normal timer (30.4s)
+  ✓   3 [chromium] › tests/cashier-catalog-sync.spec.ts:272:5 › a window whose first write failed adopts the committed copy from another window (320ms)
+  ✓   4 [chromium] › tests/cashier-catalog-sync.spec.ts:299:5 › upgrades a legacy snapshot at the same online version and keeps localized names on offline reopen (370ms)
+  ✘   5 [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1024x600 (10.5s)
+  ✘   6 [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1366x768 (10.4s)
+  ✘   7 [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1920x1080 (10.5s)
+  ✓   8 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › retail: reminder and request isolation (564ms)
+  ✓   9 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › food disabled: reminder and request isolation (552ms)
+  ✓  10 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › food enabled: reminder and request isolation (580ms)
+  ✓  11 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › disabled food with pending recovery: reminder and request isolation (568ms)
+  ✓  12 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › food not admitted: reminder and request isolation (557ms)
+  ✓  13 [chromium] › tests/cashier-retail-regression.spec.ts:143:8 › not admitted food with pending recovery: reminder and request isolation (588ms)
+  ✓  14 [chromium] › tests/cashier-retail-regression.spec.ts:152:5 › known auxiliary barcode keeps the base transaction name despite a localized catalog label (3.0s)
+  ✓  15 [chromium] › tests/cashier-retail-regression.spec.ts:206:5 › dining product picker displays and searches the localized name without changing the order draft (256ms)
+  ✓  16 [chromium] › tests/cashier-retail-regression.spec.ts:226:5 › records authorization failure never prints or changes the shift (353ms)
+  ✓  17 [chromium] › tests/cashier-retail-regression.spec.ts:235:5 › policy changes stop idle polling; failed explicit refresh retries and recovers pending work (2.8s)
+  ✓  18 [chromium] › tests/cashier-retail-regression.spec.ts:260:5 › transient eligibility recheck preserves pending reminder and sound state (461ms)
+  ✘  19 [chromium] › tests/cashier-retail-regression.spec.ts:275:5 › paginated records retain shift totals; UNKNOWN print never falls back or resets the shift (10.4s)
+  ✓  20 [chromium] › tests/cashier-retail-regression.spec.ts:292:5 › unknown eligibility during focus does not suppress later work for an admitted enabled store (487ms)
+  ✓  21 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout phone-360 (349ms)
+  ✓  22 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout phone-390 (342ms)
+  ✓  23 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout phone-430 (353ms)
+  ✓  24 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout phone-landscape (513ms)
+  ✓  25 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-portrait-768 (390ms)
+  ✓  26 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-portrait-820 (363ms)
+  ✓  27 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-portrait-1024 (369ms)
+  ✓  28 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-landscape-1024 (350ms)
+  ✓  29 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-landscape-1180 (368ms)
+  ✓  30 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout tablet-landscape-1366 (382ms)
+  ✓  31 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout desktop-1280 (373ms)
+  ✓  32 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout desktop-1440 (387ms)
+  ✓  33 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout desktop-1920 (403ms)
+  ✓  34 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout low-height (400ms)
+  ✓  35 [chromium] › tests/customer-responsive.spec.ts:139:8 › menu layout split-view (329ms)
+  ✓  36 [chromium] › tests/customer-responsive.spec.ts:168:142 › phone baseline comparison 360x800 (908ms)
+  ✓  37 [chromium] › tests/customer-responsive.spec.ts:168:142 › phone baseline comparison 390x844 (879ms)
+  ✓  38 [chromium] › tests/customer-responsive.spec.ts:168:142 › phone baseline comparison 430x932 (901ms)
+  ✓  39 [chromium] › tests/customer-responsive.spec.ts:168:142 › phone baseline comparison 844x390 (913ms)
+  ✓  40 [chromium] › tests/customer-responsive.spec.ts:189:5 › rotation, split view and low height preserve cart/checkout and original submission payload (450ms)
+  ✓  41 [chromium] › tests/customer-responsive.spec.ts:213:5 › UNKNOWN original submission is never replayed by rotation or resize (313ms)
+  ✓  42 [chromium] › tests/customer-responsive.spec.ts:222:5 › touch tablet preserves sugar, coupon, address and remarks through rotation (856ms)
+  ✓  43 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /m/H5QA01 390 (325ms)
+  ✓  44 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /m/H5QA01 820 (393ms)
+  ✓  45 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /m/H5QA01 1440 (419ms)
+  ✓  46 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /menu/orders 390 (255ms)
+  ✓  47 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /menu/orders 820 (278ms)
+  ✓  48 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /menu/orders 1440 (302ms)
+  ✓  49 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me 390 (262ms)
+  ✓  50 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me 820 (273ms)
+  ✓  51 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me 1440 (310ms)
+  ✓  52 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me/coupons 390 (255ms)
+  ✓  53 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me/coupons 820 (264ms)
+  ✓  54 [chromium] › tests/customer-responsive.spec.ts:255:191 › associated /me/coupons 1440 (270ms)
+  ✓  55 [chromium] › tests/customer-responsive.spec.ts:267:44 › language and long content zh (302ms)
+  ✓  56 [chromium] › tests/customer-responsive.spec.ts:267:44 › language and long content en (366ms)
+  ✓  57 [chromium] › tests/customer-responsive.spec.ts:267:44 › language and long content km (355ms)
+  ✓  58 [chromium] › tests/customer-responsive.spec.ts:276:91 › empty/error/no-category {"empty":true} (279ms)
+  ✓  59 [chromium] › tests/customer-responsive.spec.ts:276:91 › empty/error/no-category {"noCategories":true} (286ms)
+  ✓  60 [chromium] › tests/customer-responsive.spec.ts:276:91 › empty/error/no-category {"menuError":true} (231ms)
+  ✓  61 [chromium] › tests/customer-responsive.spec.ts:285:61 › FIELD01 image proportions, full original preview and all dismissal methods FOOD (1.0s)
+  ✓  62 [chromium] › tests/customer-responsive.spec.ts:285:61 › FIELD01 image proportions, full original preview and all dismissal methods RETAIL (1.0s)
+  ✓  63 [chromium] › tests/customer-responsive.spec.ts:320:5 › FIELD01 sticky categories independently scroll, track sections and reveal current category (472ms)
+  ✓  64 [chromium] › tests/customer-responsive.spec.ts:338:5 › FIELD01 phone category filtering survives wide scroll navigation and rotation (357ms)
+  ✓  65 [chromium] › tests/customer-responsive.spec.ts:349:51 › FIELD01 fullscreen page fallback unsupported preserves cart and pending UNKNOWN (463ms)
+  ✓  66 [chromium] › tests/customer-responsive.spec.ts:349:51 › FIELD01 fullscreen page fallback denied preserves cart and pending UNKNOWN (461ms)
+  ✓  67 [chromium] › tests/customer-responsive.spec.ts:377:5 › FIELD01 native fullscreen attempt and browser exit retain mounted business state (396ms)
+  ✓  68 [chromium] › tests/customer-responsive.spec.ts:392:100 › FIELD01 before-after actual component comparison 820 (667ms)
+  ✓  69 [chromium] › tests/customer-responsive.spec.ts:392:100 › FIELD01 before-after actual component comparison 1180 (668ms)
+  ✓  70 [chromium] › tests/customer-responsive.spec.ts:392:100 › FIELD01 before-after actual component comparison 1920 (686ms)
+  ✓  71 [chromium] › tests/tablet-order-ui.spec.ts:18:5 › strict ledger CAS prevents stale second-tab DRAFT from replacing SEND_STARTED, including stale clear (358ms)
+  ✓  72 [chromium] › tests/tablet-order-ui.spec.ts:48:5 › component harness: lost submit response survives reload and recovers by GET with zero repeat POST (725ms)
+  ✓  73 [chromium] › tests/tablet-order-ui.spec.ts:92:5 › reminder preserves last count when manual refresh fails (393ms)
+  ✓  74 [chromium] › tests/tablet-order-ui.spec.ts:106:5 › same-store ACCOUNT identity change suppresses an old fresh-accept print callback (508ms)
+  ✓  75 [chromium] › tests/tablet-order-ui.spec.ts:139:5 › idle operations require a fresh positive tablet summary flag (281ms)
+  -  76 [chromium] › tests/tablet-order-ui.spec.ts:168:5 › assigned STAFF can prebind an idle tablet only while the restaurant exposes tablet operations
+  -  77 [chromium] › tests/tablet-order-ui.spec.ts:274:5 › actual Next root and HTTP chain: pairing, one lost-response request, employee batch and reusable handoff
+  ✓  78 [chromium] › tests/tablet-order-ui.spec.ts:333:5 › staff strict ledger prevents a second window from resending an UNKNOWN acceptance (292ms)
+  ✓  79 [chromium] › tests/tablet-order-ui.spec.ts:338:5 › late pairing response from a previous store is never displayed in the current store (579ms)
+  ✓  80 [chromium] › tests/tablet-order-ui.spec.ts:374:5 › configured with zero work stays out of cashier; new work appears and clears after resolution (262ms)
+  ✓  81 [chromium] › tests/tablet-order-ui.spec.ts:395:5 › summary background interval, failure backoff and unmount cancellation follow the read-only contract (563ms)
+  ✓  82 [chromium] › tests/tablet-order-ui.spec.ts:401:5 › print effect capability is rechecked after callback handoff and is denied after actor change or unmount (546ms)
+  ✓  83 [chromium] › tests/tablet-order-ui.spec.ts:429:78 › V2.3 1024x600: 16 categories, picker reset, rotation and new-session scroll reset (1.3s)
+  ✓  84 [chromium] › tests/tablet-order-ui.spec.ts:429:78 › V2.3 1920x1200: 16 categories, picker reset, rotation and new-session scroll reset (1.4s)
+  ✓  85 [chromium] › tests/tablet-order-ui.spec.ts:435:5 › strict IndexedDB write failure disables guest business writes (244ms)
+  -  86 [chromium] › tests/tablet-order-ui.spec.ts:439:5 › B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requests and safely recovers shared tablets
+  -  87 [chromium] › tests/tablet-order-ui.spec.ts:539:5 › actual pages keep retail and disabled restaurant workspaces free of tablet controls
+  ✓  88 [chromium] › tests/tablet-order-ui.spec.ts:604:5 › device fence remains discoverable after UNKNOWN or unread confirmed receipt, including reload (380ms)
+
+
+  1) [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1024x600 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('$38.00', { exact: true }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 10000ms
+      - waiting for getByText('$38.00', { exact: true }).first()
+
+
+      118 |     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+      119 |     await button.click()
+    > 120 |     await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+          |                                                                     ^
+      121 |     await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+      122 |     await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+      123 |     const payload = await page.evaluate(() => (window as any).printCalls[0])
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/cashier-retail-regression.spec.ts:120:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--03f6d-ktop-print-handoff-1024x600-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cashier-retail-regression--03f6d-ktop-print-handoff-1024x600-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--03f6d-ktop-print-handoff-1024x600-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cashier-retail-regression--03f6d-ktop-print-handoff-1024x600-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1366x768 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('$38.00', { exact: true }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 10000ms
+      - waiting for getByText('$38.00', { exact: true }).first()
+
+
+      118 |     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+      119 |     await button.click()
+    > 120 |     await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+          |                                                                     ^
+      121 |     await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+      122 |     await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+      123 |     const payload = await page.evaluate(() => (window as any).printCalls[0])
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/cashier-retail-regression.spec.ts:120:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--00ba1-ktop-print-handoff-1366x768-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cashier-retail-regression--00ba1-ktop-print-handoff-1366x768-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--00ba1-ktop-print-handoff-1366x768-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cashier-retail-regression--00ba1-ktop-print-handoff-1366x768-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1920x1080 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('$38.00', { exact: true }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 10000ms
+      - waiting for getByText('$38.00', { exact: true }).first()
+
+
+      118 |     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+      119 |     await button.click()
+    > 120 |     await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+          |                                                                     ^
+      121 |     await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+      122 |     await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+      123 |     const payload = await page.evaluate(() => (window as any).printCalls[0])
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/cashier-retail-regression.spec.ts:120:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--36b2c-top-print-handoff-1920x1080-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cashier-retail-regression--36b2c-top-print-handoff-1920x1080-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--36b2c-top-print-handoff-1920x1080-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cashier-retail-regression--36b2c-top-print-handoff-1920x1080-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › tests/cashier-retail-regression.spec.ts:275:5 › paginated records retain shift totals; UNKNOWN print never falls back or resets the shift 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('$38.00', { exact: true }).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 10000ms
+      - waiting for getByText('$38.00', { exact: true }).first()
+
+
+      282 |   const before = await page.evaluate(() => localStorage.getItem('cashier:shiftStart:SYNTHETIC'))
+      283 |   await page.getByRole('button', { name: '查看交班报表', exact: true }).click()
+    > 284 |   await expect(page.getByText('$38.00', { exact: true }).first()).toBeVisible()
+          |                                                                   ^
+      285 |   await page.getByRole('button', { name: '打印交班单', exact: true }).click()
+      286 |   await expect.poll(() => page.evaluate(() => (window as any).printCalls.length)).toBe(1)
+      287 |   expect(state.recordsReads()).toBe(2)
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/cashier-retail-regression.spec.ts:284:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--89a96-ls-back-or-resets-the-shift-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/cashier-retail-regression--89a96-ls-back-or-resets-the-shift-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cashier-retail-regression--89a96-ls-back-or-resets-the-shift-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cashier-retail-regression--89a96-ls-back-or-resets-the-shift-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1024x600 
+    [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1366x768 
+    [chromium] › tests/cashier-retail-regression.spec.ts:111:7 › 80 categories: shift visible, statistics and Desktop print handoff 1920x1080 
+    [chromium] › tests/cashier-retail-regression.spec.ts:275:5 › paginated records retain shift totals; UNKNOWN print never falls back or resets the shift 
+  4 skipped
+  80 passed (2.0m)
+PW_EXIT=1

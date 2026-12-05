@@ -1,0 +1,39 @@
+{
+  "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
+  "taskIds": [
+    "ES-INDUSTRY-CATEGORY-OPS-01"
+  ],
+  "baseProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+  "sourceMainSha": "12eb43d0b4dc365d5804d8f6f17c95e1075a7a2a",
+  "includedSourceCommits": [
+    "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+    "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+  ],
+  "releaseSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+  "founderAuthorization": {
+    "authorizationId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX-PRODUCTION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-05T02:45:37Z",
+    "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+    "includedSourceCommits": [
+      "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+      "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+    ],
+    "scope": "Release only the PR #140 product commits (ops merchant-detail category card, ops merchant-list category labels, static test) via the protected GitHub App selective release process; no other pending features, no migration, no Desktop upgrade.",
+    "authorizedCandidateTree": "bc57744744f422845ebdbe355cfeefa2ef75d3b7",
+    "authorizedCandidateSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "authorizedProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "authorizationReceiptSha256": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76"
+  },
+  "deploymentId": "dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4",
+  "productionSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+  "summary": "运营后台商户类别可见性补缺：商户详情“产品档次”下方显示类别管理卡片，商户列表显示类别标签",
+  "industryScope": [
+    "COMMON"
+  ],
+  "components": {},
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "releaseStatusPublished": true
+}

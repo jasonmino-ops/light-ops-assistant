@@ -1,0 +1,61 @@
+{
+  "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
+  "production": {
+    "deploymentId": "dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4",
+    "readyState": "READY",
+    "githubCommitSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "githubCommitRef": "release",
+    "createdAt": 1796439687962,
+    "hostname": "elifekh.com"
+  },
+  "rollbackTarget": {
+    "deploymentId": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL",
+    "sha": "2a7ae427caf6a0c569fcb2266be20706695c56a9"
+  },
+  "versionEndpoint": {
+    "webSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "webRef": "release",
+    "environment": "production",
+    "cacheControl": "no-store",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+    "releaseIdNote": "lib/release/current-release.json is not in the release diff; per ES-RELEASE-VERSION-POLICY-01 §3.5 its releaseId/summary sync is a post-release step, carried by the closure change and visible in Production only after a later release",
+    "firstServedAt": "2026-12-05T03:03:07Z"
+  },
+  "signing": {
+    "controlCommit": "a7120b4f0010b46679ca2778296d1e28718f7739",
+    "controlBase": "b3a512e30b79c55b29d543de099e24852e1890ad",
+    "workflowRun": 47470699234,
+    "statusId": 60727988373,
+    "statusCreatedAt": "2026-12-05T03:00:45Z",
+    "statusExpires": "2026-12-05T03:45:45Z",
+    "creator": "e-shop-release-validator[bot]",
+    "manifestSha256": "871032756ce31df479a124baa1f40b2ba2ca1de9f78d4896f2697e9dc9261bf0",
+    "mainAtSigning": "ea1a576b4e61f0b1812ed131276e2dd4025a5294",
+    "genericValidatorRun47470699095": "failure (pre-existing generic Local First validator triggered by every control push; not part of this release)"
+  },
+  "releasePush": {
+    "from": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "to": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "fastForward": true,
+    "at": "2026-12-05T03:01:32Z",
+    "stagingRef": "candidate/es-industry-category-ops-01-field-fix-production"
+  },
+  "releaseLineage": {
+    "result": "BLOCKED",
+    "reason": "SOURCE_ORDER_MISMATCH",
+    "mode": "CONTENT_SUBSET",
+    "preExisting": true,
+    "preReleaseCheckOn2a7ae427c": "BLOCKED SOURCE_ORDER_MISMATCH",
+    "reference": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6 (Founder decision item)"
+  },
+  "smoke": {
+    "httpMatrix": "prod-smoke-e11656ed9.log: /api/version 200 no-store webSha match; ops pages 307 to /ops/login; ops APIs 403 FORBIDDEN; merchant pages 200",
+    "playwright": "prod-smoke-playwright-e11656ed9.log: 2 passed (/api/version, /records), 3 failed on soft page-signal assertions behind the anonymous login gate (/home, /members, /cashier); same pattern as the ES-RM-01 baseline; PARTIAL_READ_ONLY"
+  },
+  "notDone": [
+    "FIELD acceptance (Founder, Telegram mobile)",
+    "benchmark-store authenticated read-only check (needs Founder ops session)"
+  ],
+  "migration": "NONE",
+  "desktopUpgrade": "NONE"
+}
