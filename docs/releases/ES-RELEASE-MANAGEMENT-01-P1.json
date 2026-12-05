@@ -50,7 +50,7 @@
   },
   "relandNote": "The original P1 commits f2fc702ca/498b7bf40 (PR #137) touched three test files that differ between main and Production and could not be projected byte-for-byte; PR #139 re-landed the same content as one Production-projectable product commit (f181ab1e9) plus one main-only test commit (f433117a2). Final main tree equals the PR #137 tree plus releaseId/summary.",
   "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/",
-  "status": "RELEASED_TO_PRODUCTION_CLOSURE_BLOCKED",
+  "status": "CLOSED",
   "sourceMainMergeOfPr139": "2af56f33b2ce418c3d48568d6d8a63a1bd5e3ff2",
   "sourceMainNote": "sourceMainSha is trusted origin/main at control binding (PR #134 zero-file merge on top of the PR #139 merge 2af56f33b; identical tree 0609fedbe).",
   "reprojectionNote": "First candidate d0c422413 (tree 9e9bccd28, base a8afeaa5a) was never pushed to release; Production advanced to eea0d7274 (ES-INDUSTRY-CATEGORY-OPS-01, disjoint paths) before the P1 status was issued. The same source commit f181ab1e9 was cherry-picked -x unchanged onto eea0d7274 giving 2a7ae427c (fingerprint unchanged df26f501…).",
@@ -161,29 +161,55 @@
     "fieldVerified": "NOT_REQUIRED (WEB-only public read-only endpoint plus docs/tooling; no device, hardware, payment or store flow)"
   },
   "closureLineage": {
-    "command": "./scripts/check-release-lineage.sh 2a7ae427caf6a0c569fcb2266be20706695c56a9 (clean origin/main 194abda89)",
-    "mode": "CONTENT_SUBSET",
+    "command": "./scripts/check-release-lineage.sh 2a7ae427caf6a0c569fcb2266be20706695c56a9 and ./scripts/check-release-lineage.sh e11656ed9c4cd7a206b54193252983a118f87d62 (clean origin/main 3ca40047a, module after PR #142)",
+    "mode": "STRICT",
+    "productionShaAtClosure": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "productionContainsReleaseSha": true,
+    "originMain": "3ca40047ab4c4c5c7b9e0330d93190acd1c50411",
     "workingTree": "CLEAN",
-    "safeDevelopmentBase": "NO",
-    "result": "BLOCKED",
-    "reason": "SOURCE_ORDER_MISMATCH",
-    "detail": "Production chain sources ef31bc552 -> 939c492e5 (ES-INDUSTRY-CATEGORY-OPS-01) -> f181ab1e9 (P1): 939c492e5 and f181ab1e9 are not ancestors of each other, so the ordered-chain proof fails irrespective of release order. Pre-release gate against base eea0d7274 was PASS; the official selective validator does not check cross-release chain order.",
-    "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage.log",
-    "founderDecisionRequired": true,
-    "registered": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6"
+    "safeDevelopmentBase": "YES",
+    "result": "PASS",
+    "reason": "NONE",
+    "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage-final.log",
+    "resolution": "Two Founder/CTO-ruled steps: (1) ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01 corrected the selective lineage judgment (independent disjoint sources accepted, pre/post-release lineage mirror; PR #142 merged as 3ca40047ab4c4c5c7b9e0330d93190acd1c50411); (2) ES-RESOURCE-EFFICIENCY-02 reconciled the parallel release ancestry into main without content change (PR #143, 52b89c6b64725c41e0a08bdb9e20b104f6a3b6c3, release e11656ed9 merged into main with an identical tree). After (2) Production is an ancestor of origin/main, so the canonical gate takes the STRICT branch; (1) keeps future parallel selective releases consistent between the pre-release validator and the closure gate.",
+    "founderDecisionRequired": false,
+    "registered": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6 (处置已登记)"
   },
   "acceptance": {
     "implementedOnMain": true,
     "releasedToProduction": true,
     "visualAcceptance": "NOT REQUIRED",
     "fieldVerified": "NOT REQUIRED",
-    "closed": false,
-    "closedNote": "NOT CLOSED: AGENTS closure requires Production lineage consistent with main; the closure lineage gate is BLOCKED (SOURCE_ORDER_MISMATCH) because of two concurrent selective lines. Founder decision required (reconciliation or governance ruling). P1 content itself is released and verified."
+    "closed": true,
+    "closedNote": "CLOSED per AGENTS §11: acceptance passed (independent review PASS WITH NITS, build PASS, per-file CORE equivalence, production smoke PARTIAL_READ_ONLY with no page code changed, version consistency verified); change is in origin/main (3ca40047a contains 2a7ae427c); Production e11656ed9 contains the release SHA with STRICT lineage PASS against main; required regression shows no P1-attributable degradation (4 pre-existing projection-skew failures identical on the Production base tree). Closure authorized by the Founder/CTO instruction of 2026-12-05 (\"修正合入后，基于最新真实 Production 重新核验 Lineage，补齐 P1 剩余验收证据并完成正式闭环\"). FIELD VERIFIED: NOT REQUIRED (web-only read-only endpoint, docs and tooling).",
+    "closedAt": "2026-12-05T03:38:34Z"
   },
   "closureRecords": {
     "releaseRecord": "docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json",
     "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/",
     "mechanismIssues": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md",
     "taskState": "docs/releases/ES-RELEASE-MANAGEMENT-01/06-P1-任务状态与证据.md"
+  },
+  "closureLineageHistory": [
+    {
+      "command": "./scripts/check-release-lineage.sh 2a7ae427caf6a0c569fcb2266be20706695c56a9 (clean origin/main 194abda89)",
+      "mode": "CONTENT_SUBSET",
+      "workingTree": "CLEAN",
+      "safeDevelopmentBase": "NO",
+      "result": "BLOCKED",
+      "reason": "SOURCE_ORDER_MISMATCH",
+      "detail": "Production chain sources ef31bc552 -> 939c492e5 (ES-INDUSTRY-CATEGORY-OPS-01) -> f181ab1e9 (P1): 939c492e5 and f181ab1e9 are not ancestors of each other, so the ordered-chain proof fails irrespective of release order. Pre-release gate against base eea0d7274 was PASS; the official selective validator does not check cross-release chain order.",
+      "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage.log",
+      "founderDecisionRequired": true,
+      "registered": "docs/releases/ES-RELEASE-MANAGEMENT-01/07-发布机制优化输入.md §6",
+      "recordedAt": "2026-12-05T02:45Z (closure attempt 1)"
+    }
+  ],
+  "productionAtClosure": {
+    "sha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "source": "GET https://elifekh.com/api/version webSha (HTTP 200, cache-control: no-store) and Vercel production deployment read-back",
+    "containsReleaseSha": true,
+    "note": "Production moved past the P1 release SHA by the ES-INDUSTRY-CATEGORY-OPS-01 field-gap selective release (cbfca6e70, e11656ed9); P1 content (app/api/version, lib/release, release tooling) is unchanged and /api/version still reports releaseId ES-RELEASE-MANAGEMENT-01-P1.",
+    "observedAt": "2026-12-05T03:38:34Z"
   }
 }

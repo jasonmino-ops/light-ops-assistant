@@ -1,0 +1,32 @@
+HISTORICAL RELEASE RECORD REGRESSION 2026-12-05T03:15:20Z
+current = scripts/lib/release-provenance.mjs at origin/main 5d4ed6e28; new = working tree implementation
+selective records: validator run with --production <record.baseProductionSha> --trusted-ref origin/main (no --release-ref)
+---
+ES-CASHIER-REGRESSION-01.json                           mode=NORMAL SKIP(not selective)
+ES-CROSS-DEVICE-PENDING-SALE-01.json                    mode=NORMAL SKIP(not selective)
+ES-DESKTOP-PRINT-CANDIDATE-CONSOLIDATION-01-WEB.json    current=[REASON: INVALID_RECORD] new=[REASON: INVALID_RECORD] SAME
+ES-DIAMOND-CHECKOUT-LATENCY-02-SIN1.json                current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-DIAMOND-NORMAL-CASH-QUERY-FIX-01.json                current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json                  current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-NATIVE-INVENTORY-AUTO-DEDUCTION-CONTROL-01.json      mode=? SKIP(not selective)
+ES-POS-CHECKOUT-LATENCY-01.json                         current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-PRINT-DEVICE-TAKEOVER-P2028.json                     current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-PRINT-DEVICE-TAKEOVER.json                           current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-PRODUCT-CATEGORY-SORT-01.json                        mode=NORMAL SKIP(not selective)
+ES-RELEASE-MANAGEMENT-01-P1.json                        current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-STD9E5497D-FIELD-STABILITY-01-B.json                 current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-TABLET-ORDER-01.json                                 mode=NORMAL SKIP(not selective)
+ES-V3-NEW-STORE-PRINT-CLOSEOUT-RECEIPTED.json           current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-V3-NEW-STORE-PRINT-CLOSEOUT.json                     current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+ES-V3-REPORT-STALE-ACK-01.json                          current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+TASK-VERCEL-DEFAULT-SIN1-01.json                        current=[AUTHORIZED_SELECTIVE_RELEASE: PASS] new=[AUTHORIZED_SELECTIVE_RELEASE: PASS] SAME
+---
+content-subset on real Production 2a7ae427c vs origin/main:
+current: REASON: NO_PRODUCTION_ONLY_COMMITS
+new:     REASON: NO_PRODUCTION_ONLY_COMMITS DETAIL: no production-only commits were found 
+P1 record pre-release state (--production eea0d7274 --release-ref 2a7ae427c): new: AUTHORIZED_SELECTIVE_RELEASE: PASS
+---
+NOTE (appended 2026-12-05): the "content-subset on real Production 2a7ae427c vs origin/main" line above returns NO_PRODUCTION_ONLY_COMMITS
+from both modules because origin/main 5d4ed6e28 already contains the ES-RESOURCE-EFFICIENCY-02 reconciliation merge (PR #143,
+52b89c6b6: release e11656ed9 merged into main with an identical tree). 2a7ae427c is therefore an ancestor of origin/main and
+CONTENT_SUBSET has nothing left to prove; the frozen pre-reconciliation topology is replayed in lineage-consistency.log section A.

@@ -429,3 +429,148 @@ test("normal release requires merge tree equality", () => {
   assert.match(result.output, /NORMAL_RELEASE_TREE_EQUALITY: PASS/);
   assert.equal(base.length, 40);
 });
+
+// ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01: source ordering (ordered / reversed / independent-disjoint)
+// and the post-release lineage mirror inside the selective validator.
+
+function writeRecord(repo, { base, main, sources, release, deploymentId = "PENDING", productionSha = "PENDING" }) {
+  const recordPath = path.join(repo, "release-record.json");
+  fs.writeFileSync(recordPath, JSON.stringify({
+    releaseId: "fixture-parallel",
+    taskIds: ["ES-RELEASE-FIXTURE-02"],
+    baseProductionSha: base,
+    sourceMainSha: main,
+    includedSourceCommits: sources,
+    founderAuthorization: {
+      authorizationId: "FOUNDER-FIXTURE-02",
+      approvedBy: "Founder",
+      status: "APPROVED",
+      approvedAt: "2026-12-05T00:00:00Z",
+      includedSourceCommits: sources,
+    },
+    releaseSha: release,
+    deploymentId,
+    productionSha,
+  }, null, 2));
+  return recordPath;
+}
+
+function pickOnto(repo, from, source) {
+  git(repo, "checkout", "-q", "--detach", from);
+  git(repo, "cherry-pick", "-x", source);
+  return git(repo, "rev-parse", "HEAD");
+}
+
+// Two parallel lines A and B from base, both merged into main. shared === true makes both lines touch shared.txt
+// in a way that still cherry-picks cleanly (B first adds the identical file, then changes it).
+function parallelLines({ shared = false } = {}) {
+  const { repo, base } = initRepository();
+  git(repo, "checkout", "-q", "-b", "line-a", base);
+  write(repo, "a.txt", "A\n");
+  if (shared) write(repo, "shared.txt", "X\n");
+  const sourceA = commit(repo, "fixture: parallel A");
+  git(repo, "checkout", "-q", "-b", "line-b", base);
+  write(repo, "b.txt", "B\n");
+  if (shared) {
+    write(repo, "shared.txt", "X\n");
+    commit(repo, "fixture: parallel B identical add");
+    write(repo, "shared.txt", "Y\n");
+  }
+  const sourceB = commit(repo, "fixture: parallel B");
+  git(repo, "checkout", "-q", "main");
+  git(repo, "merge", "-q", "--no-ff", "-m", "merge A", sourceA);
+  try {
+    git(repo, "merge", "--no-ff", "-m", "merge B", sourceB);
+  } catch {
+    write(repo, "shared.txt", "Y\n");
+    git(repo, "add", "--all");
+    git(repo, "commit", "-q", "--no-edit");
+  }
+  const main = git(repo, "rev-parse", "HEAD");
+  git(repo, "update-ref", "refs/remotes/origin/main", main);
+  return { repo, base, sourceA, sourceB, main };
+}
+
+test("CONTENT_SUBSET accepts independent disjoint sources in either Production order", () => {
+  const fixture = parallelLines();
+  const ab = pickOnto(fixture.repo, pickOnto(fixture.repo, fixture.base, fixture.sourceA), fixture.sourceB);
+  const ba = pickOnto(fixture.repo, pickOnto(fixture.repo, fixture.base, fixture.sourceB), fixture.sourceA);
+  for (const production of [ab, ba]) {
+    git(fixture.repo, "checkout", "-q", "--detach", fixture.main);
+    const result = run(lineageScript, [production], fixture.repo);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /Lineage Mode:\nCONTENT_SUBSET/);
+    assert.match(result.output, /CONTENT_SUBSET: PASS/);
+  }
+});
+
+test("CONTENT_SUBSET keeps accepting an ordered chain and rejects a descendant projected before its ancestor", () => {
+  const { repo, base } = initRepository();
+  write(repo, "a.txt", "A\n");
+  const first = commit(repo, "fixture: ordered first");
+  write(repo, "b.txt", "B\n");
+  const second = commit(repo, "fixture: ordered second");
+  git(repo, "update-ref", "refs/remotes/origin/main", second);
+  const ordered = pickOnto(repo, pickOnto(repo, base, first), second);
+  const reversed = pickOnto(repo, pickOnto(repo, base, second), first);
+  git(repo, "checkout", "-q", "--detach", second);
+  const ok = run(lineageScript, [ordered], repo);
+  assert.equal(ok.status, 0, ok.output);
+  const bad = run(lineageScript, [reversed], repo);
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.output, /REASON:\nSOURCE_ORDER_MISMATCH/);
+});
+
+test("CONTENT_SUBSET rejects independent sources that touch the same path", () => {
+  const fixture = parallelLines({ shared: true });
+  const production = pickOnto(fixture.repo, pickOnto(fixture.repo, fixture.base, fixture.sourceA), fixture.sourceB);
+  git(fixture.repo, "checkout", "-q", "--detach", fixture.main);
+  const result = run(lineageScript, [production], fixture.repo);
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /REASON:\nINDEPENDENT_SOURCE_PATH_OVERLAP/);
+});
+
+test("selective validator admits two independent disjoint releases in sequence and both close", () => {
+  const fixture = parallelLines();
+  const firstRelease = pickOnto(fixture.repo, fixture.base, fixture.sourceA);
+  const firstRecord = writeRecord(fixture.repo, { base: fixture.base, main: fixture.main, sources: [fixture.sourceA], release: firstRelease });
+  const first = run(selectiveScript, ["--record", firstRecord, "--production", fixture.base, "--trusted-ref", "origin/main", "--release-ref", firstRelease], fixture.repo);
+  assert.equal(first.status, 0, first.output);
+  const secondRelease = pickOnto(fixture.repo, firstRelease, fixture.sourceB);
+  const secondRecord = writeRecord(fixture.repo, { base: firstRelease, main: fixture.main, sources: [fixture.sourceB], release: secondRelease });
+  const second = run(selectiveScript, ["--record", secondRecord, "--production", firstRelease, "--trusted-ref", "origin/main", "--release-ref", secondRelease], fixture.repo);
+  assert.equal(second.status, 0, second.output);
+  git(fixture.repo, "checkout", "-q", "--detach", fixture.main);
+  const closure = run(lineageScript, [secondRelease], fixture.repo);
+  assert.equal(closure.status, 0, closure.output);
+  assert.match(closure.output, /CONTENT_SUBSET: PASS/);
+});
+
+test("selective validator refuses a candidate whose post-release lineage would fail", () => {
+  const { repo, base } = initRepository();
+  write(repo, "x.txt", "X\n");
+  const source = commit(repo, "fixture: mapped source");
+  git(repo, "update-ref", "refs/remotes/origin/main", source);
+  git(repo, "checkout", "-q", "--detach", base);
+  write(repo, "hot.txt", "production commit without a -x mapping\n");
+  const production = commit(repo, "fixture: unmapped production commit");
+  const release = pickOnto(repo, production, source);
+  const recordPath = writeRecord(repo, { base: production, main: source, sources: [source], release });
+  const result = run(selectiveScript, ["--record", recordPath, "--production", production, "--trusted-ref", "origin/main", "--release-ref", release], repo);
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /REASON: LINEAGE_AFTER_RELEASE_SOURCE_MAPPING_UNKNOWN/);
+});
+
+test("selective validator re-validates a record whose releaseSha already reached trusted main", () => {
+  const { repo, base } = initRepository();
+  write(repo, "x.txt", "X\n");
+  const source = commit(repo, "fixture: reconciled source");
+  const release = pickOnto(repo, base, source);
+  git(repo, "checkout", "-q", "main");
+  git(repo, "merge", "-q", "--no-ff", "-m", "reconcile", release);
+  git(repo, "update-ref", "refs/remotes/origin/main", git(repo, "rev-parse", "HEAD"));
+  const recordPath = writeRecord(repo, { base, main: source, sources: [source], release, deploymentId: "dpl_fixture", productionSha: release });
+  const result = run(selectiveScript, ["--record", recordPath, "--production", base, "--trusted-ref", "origin/main", "--release-ref", release], repo);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /AUTHORIZED_SELECTIVE_RELEASE: PASS/);
+});
