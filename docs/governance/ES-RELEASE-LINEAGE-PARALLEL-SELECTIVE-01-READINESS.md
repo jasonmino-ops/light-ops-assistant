@@ -21,8 +21,8 @@ ES-GOV-001 / ES-ENG-001 → AGENTS.md §5 §11 → Founder-Gated Workflow V1 →
 
 ## Scope
 
-- `scripts/lib/release-provenance.mjs`：`assertSourceOrder()`（ordered / reversed / independent-disjoint）替换链式顺序循环；`validateSelectiveRelease()` 末尾增加 `validateContentSubset(releaseSha, trustedMain)` 模拟，失败码 `LINEAGE_AFTER_RELEASE_<code>`。
-- `scripts/test/selective-release-governance.test.mjs`：增加 5 类用例。
+- `scripts/lib/release-provenance.mjs`：`assertSourceOrder()`（ordered / reversed / independent-disjoint）替换链式顺序循环；`validateSelectiveRelease()` 末尾增加闭环 gate 镜像（STRICT 短路，否则 `validateContentSubset(releaseSha, trustedMain)`；FNB schema 例外不模拟），失败码 `LINEAGE_AFTER_RELEASE_<code>`。
+- `scripts/test/selective-release-governance.test.mjs`：增加 6 类用例（该套件不在 CI lane 中，实施 PR 须本地运行并登记输出）。
 - `docs/governance/ES-RELEASE-SELECTIVE-LINEAGE-GOVERNANCE-01.md`：§2 CONTENT_SUBSET 增加源顺序三态规则；§5 增加"发布后 lineage 模拟"一条。
 
 ## Non-Scope
@@ -33,8 +33,8 @@ ES-GOV-001 / ES-ENG-001 → AGENTS.md §5 §11 → Founder-Gated Workflow V1 →
 ## Risk Assessment
 
 - 放宽面：仅"互不为祖先且路径无交集"的源对。同路径依赖缺失仍由指纹旧 blob 拦截；后代先于祖先仍拒绝。
-- 收紧面：validator 新增发布后 lineage 模拟，只会把"本来会在闭环失败"的候选提前拒绝，不会放行此前被拒的候选。
-- 回归：既有 24 个用例在原型上全部通过。
+- 收紧面：validator 新增闭环 gate 镜像。对尚未进入 main 的候选，它把 validator 可见的闭环失败原因提前拒绝；对已进入 main 的 record（审计复验）走 STRICT 短路，与 V1 结论相同；FNB schema 例外 record 不模拟。它不会放行此前被拒的候选。
+- 回归：既有 24 个用例在原型 r2 上全部通过；已 CLOSED 的 FNB record 复验 PASS（r1 曾回归，已修正）。
 - 残余：跨路径语义依赖不被证明（与 V1 相同）。
 
 ## Production Impact
@@ -56,6 +56,12 @@ fresh-context 独立审查（reviewer_mode，只读）：核对拓扑事实、�
 ## Decision
 
 PENDING FOUNDER APPROVAL。本 Readiness 由 P1 发布线作者起草。
+
+## Independent Review Record
+
+- 第一轮（2026-12-05，fresh-context，只读）：**READINESS REVIEW FAIL（针对设计文本）**。无 BLOCKER。§2.1 三态规则通过可进 Founder Gate。SHOULD-FIX-1：§2.2 模拟与真实闭环 gate 不等价（未做 STRICT 短路、未处理 FNB policy），导致已 CLOSED 的 FNB record 复验回归、FNB 例外被静默废止；SHOULD-FIX-2：同路径用例因 cherry-pick 冲突未调用模块，`INDEPENDENT_SOURCE_PATH_OVERLAP` 零覆盖。NIT：test 文件 CODEOWNERS 应为 @jasonmino-ops；trusted main 读回时点；错误码遮蔽措辞；该测试套件不在 CI lane。
+- 作者处置（r2）：§2.2 改为 STRICT 短路 + CONTENT_SUBSET 模拟、FNB policy record 不模拟；重构同路径用例并新增已 reconcile record 复验用例（6/6）；FNB record 复验 PASS；CODEOWNERS、时点、措辞、CI 事实均已修正。
+- 增量复审（§2.2 与用例）：PENDING。
 
 ## Exact paths
 
