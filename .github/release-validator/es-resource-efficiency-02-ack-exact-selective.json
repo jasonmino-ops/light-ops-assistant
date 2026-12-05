@@ -1,0 +1,106 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-RESOURCE-EFFICIENCY-02",
+    "taskIds": [
+      "ES-RESOURCE-EFFICIENCY-02"
+    ],
+    "baseProductionSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "sourceMainSha": "7f60b000fbd7acb9249a9f4c87933f724e03a1b9",
+    "includedSourceCommits": [
+      "5afaa8a3b672ddb96a1e1b66109310010e3198e5"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-RESOURCE-EFFICIENCY-02-PR150-7432775745",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-05T05:38:27Z",
+      "includedSourceCommits": [
+        "5afaa8a3b672ddb96a1e1b66109310010e3198e5"
+      ],
+      "authorizationReceiptSha256": "c56be7015188d5e6ade21ba36331bf5585e6cae3f0b915f36dc0d33a1a4aee2d",
+      "sourceCommentId": 7432775745,
+      "sourceCommentUrl": "https://github.com/jasonmino-ops/light-ops-assistant/pull/150#issuecomment-7432775745",
+      "conditionalOnProductionGates": true
+    },
+    "releaseSha": "1ae27fb02c18065fb376854ebafac8d75497de78",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "founderReceipt": {
+    "id": 7432775745,
+    "body": "Founder 正式签认 ES-RESOURCE-EFFICIENCY-02 / PR #150\r\n\r\n我确认以下精确绑定，并批准这两份已审查文件的冻结后继、限域 CORE / TypeScript 处置、受保护合入及条件性生产发布。\r\n\r\nPR Base = 53a8def70a346db3af58246c1d5271855bd4be53\r\nPR Head = 698b2ee9ba81ea23272afa3188263c82304acc12\r\nGitHub 当前试合并 commit = 78d7381e25f1e3264e7cdc20d62bc3dd22df91a8\r\n合入 Tree = 2548a780179a4b5303519094a718bc2cb2b79179\r\nPR 正文 SHA-256 = fc921440044854e9600d83cfe073ed03610909ec6f438ae9b62db87fc2308c65\r\n\r\n承接冻结记录 = docs/freezes/ES-DIAMOND-V3-FINALIZE-HELD-UPDATE-OPTIMIZATION-01.md\r\n承接冻结记录 SHA-256 = 651a95eecb395c4a522ec469fc9d3e954e3bd33fa5290e350aed17bae0d1d5b7\r\n\r\nlib/v3-print-job-adapter.ts SHA-256 = d417f2d8060834bcbf97e97d7eac11d6c88d40a5113d5a967a846a0c65bbd665\r\ntests/v3-print-job-adapter.test.ts SHA-256 = a1270ab5d2821dac5af42fb7b88031a24a3e582228d0dcde0cb60e564a5cc1c9\r\n\r\n唯一发布来源 = 5afaa8a3b672ddb96a1e1b66109310010e3198e5\r\n指定生产父树 commit = e11656ed9c4cd7a206b54193252983a118f87d62\r\n选择性发布 commit = 1ae27fb02c18065fb376854ebafac8d75497de78\r\n选择性发布 Tree = e1ca6d666ed0bf7a655d8b70d1eeda7e00f90a62\r\n\r\n限域处置仅覆盖上述生产父树和发布候选。canonical CORE 原始结果为 BLOCKED，因 tests/api-version.test.ts 未登记，收集前拦截、实际执行 0 项。补充逐文件验证两侧均为 106/110，四项相同失败分别为旧结账通知位置断言、两项旧冻结来源断言、平板旧 newKey() 计数断言。独立 TypeScript 两侧均为 tests/dine-in-m1-contract.test.ts:66 的 TS2769。原始 BLOCKED 和 FAIL 如实保留。本裁决不将其认定为 PASS。候选、适用输入或失败集合变化时，停止沿用本签认。\r\n\r\n生产发布以实际 Scope Guard、Cloud CI、独立 Codeowner 审批及 Release App 5590705 检查全部通过为条件。切换前须确认门店营业低峰窗口、实际验收人员，以及可立即回退的兼容直接前序部署。\r\n\r\n维持本次发布窗口内的紧急回退预授权。出现可能与本次相关的正常收银、支付或打印异常时，由 Codex 立即按已锁定的锚点回退，无需再次请示。回退后立即核验两个正式域名、生产版本、正常收银和实际出纸，保留异常证据。",
+    "created_at": "2026-12-05T05:38:27Z",
+    "updated_at": "2026-12-05T05:38:27Z",
+    "author_association": "OWNER"
+  },
+  "approvedPathSha256": {
+    "lib/v3-print-job-adapter.ts": "d417f2d8060834bcbf97e97d7eac11d6c88d40a5113d5a967a846a0c65bbd665",
+    "tests/v3-print-job-adapter.test.ts": "a1270ab5d2821dac5af42fb7b88031a24a3e582228d0dcde0cb60e564a5cc1c9"
+  },
+  "limitedDisposition": {
+    "taskId": "ES-RESOURCE-EFFICIENCY-02",
+    "archiveSha256": "4d2181f702e54465d620df82edac1414e9260f59d11593f7e5e0e3f79f320de6",
+    "candidates": {
+      "production-base": {
+        "head": "e11656ed9c4cd7a206b54193252983a118f87d62",
+        "canonicalCore": {
+          "state": "BLOCKED",
+          "executed": 0,
+          "summarySlot": "canonical/production-base/20261205T033825Z-e11656ed9c4c/aggregate/summary.json",
+          "sha256": "09409660fc10ad5386584b73906dee6bfff94cba45802bfe729d2020514358d7"
+        },
+        "supplemental": {
+          "passed": 106,
+          "executed": 110,
+          "slot": "release-verification/production-base.clean-manifest.json",
+          "sha256": "90f4582a459bae73377649c2e19d3fe90e09032fd8a49dadb959b4dbfb5bed52"
+        },
+        "typeCheck": {
+          "state": "FAIL",
+          "slot": "release-verification/production-base.types.log",
+          "sha256": "21ad9bc410038689002a36945674a7aa6ab56b86692d3a7001f70f51d7119abe"
+        }
+      },
+      "release-candidate": {
+        "head": "1ae27fb02c18065fb376854ebafac8d75497de78",
+        "canonicalCore": {
+          "state": "BLOCKED",
+          "executed": 0,
+          "summarySlot": "canonical/release-candidate/20261205T033825Z-1ae27fb02c18/aggregate/summary.json",
+          "sha256": "212a77ecb3d56dd835d8e10a27d788c76d1cac885dd8a99937755348e28955e9"
+        },
+        "supplemental": {
+          "passed": 106,
+          "executed": 110,
+          "slot": "release-verification/release-candidate.clean-manifest.json",
+          "sha256": "7c9936addd92356c962e187f10c49f1deb5d9826e3170323799106d9a50d67fd"
+        },
+        "typeCheck": {
+          "state": "FAIL",
+          "slot": "release-verification/release-types.log",
+          "sha256": "21ad9bc410038689002a36945674a7aa6ab56b86692d3a7001f70f51d7119abe"
+        }
+      }
+    },
+    "supplementalFailureSet": {
+      "tests/cashier-realtime-integration.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify"
+      },
+      "tests/es-tray-device-print-contract.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+      },
+      "tests/v3-reprint-recovery.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout"
+      },
+      "tests/tablet-order-document.test.ts": {
+        "exit": 1,
+        "firstAssertion": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      }
+    },
+    "supplementalAll110FileResultsSame": true,
+    "independentTypeCheckByteIdentical": true
+  }
+}
