@@ -536,6 +536,116 @@ async function confirmsEarlierLocalReport(db: Db, batch: V3BatchRecord, job: Esh
   return proof !== null
 }
 
+// Prove that the existing terminal fact belongs to the same uninterrupted
+// owner epoch. A retired batch is evidence of the original effect only.
+async function confirmsSameOwnerTerminalReport(db: Db, batch: V3BatchRecord,
+  evidence: { printJobId: string; role: V3PrintRole; executionId: string }) {
+  if (!db.$queryRaw) return false
+  const payload = JSON.stringify(evidence)
+  const [proof] = await db.$queryRaw<Array<{ eligible: boolean }>>`
+    WITH evidence AS (
+      SELECT ${batch.tenantId}::text AS tenant_id, ${batch.storeId}::text AS store_id,
+        ${batch.id}::text AS batch_id, ${batch.ownerDeviceId}::text AS device_id, ${batch.ownerEpoch}::int AS epoch,
+        ${evidence.printJobId}::text AS job_key, ${evidence.executionId}::text AS exec_id, ${evidence.role}::text AS role,
+        ${payload}::jsonb AS expected_payload, ${sha(payload)}::text AS expected_hash,
+        ${printStartId(persistenceScope(batch), batch.ownerEpoch)}::text AS handoff_id,
+        (statement_timestamp() AT TIME ZONE 'UTC') AS as_of
+    )
+    SELECT EXISTS (
+      SELECT 1
+      FROM evidence AS receipt
+      JOIN "V3PrintExecutionBatch" AS submitted ON submitted.id = receipt.batch_id
+      JOIN "V3PrintControlPlane" AS plane ON plane.id = submitted."controlPlaneId"
+      JOIN "EshopTrayPrintJob" AS job
+        ON job."tenantId" = receipt.tenant_id AND job."storeId" = receipt.store_id AND job."idempotencyKey" = receipt.job_key
+      WHERE receipt.role IN ('FRONT','KITCHEN') AND receipt.epoch > 0
+        AND submitted."tenantId" = receipt.tenant_id AND submitted."storeId" = receipt.store_id
+        AND submitted."ownerDeviceId" = receipt.device_id AND submitted."ownerEpoch" = receipt.epoch AND submitted.mode = 'V3_ACTIVE'
+        AND submitted."createdAt" <= receipt.as_of AND submitted."expiresAt" > submitted."createdAt"
+        AND plane."tenantId" = receipt.tenant_id AND plane."storeId" = receipt.store_id AND plane."ownerDeviceId" = receipt.device_id
+        AND plane."ownerEpoch" = receipt.epoch AND plane.mode = 'V3_ACTIVE'
+        AND plane."leaseId" IS NOT NULL AND plane."leaseExpiresAt" > receipt.as_of
+        AND plane."handoffRequestedAt" IS NULL AND plane."handoffQuarantineUntil" IS NULL
+        AND submitted."stateVersion" BETWEEN 1 AND plane."stateVersion"
+        AND job."schemaVersion" = 3 AND job.status = 'SUCCEEDED'
+        AND job."completedAt" IS NOT NULL AND job."completedAt" <= receipt.as_of
+        AND job."resultCode" = 'V3:'||receipt.exec_id||':'||receipt.epoch||':2:CROSSED'
+        AND job."resultStatus" = 'CROSSED' AND job."effectBoundary" = 'CROSSED'
+        AND job."physicalCompletionKnown" = false
+        AND job."claimAttempt" = 0 AND job."attemptCount" = 0
+        AND job."claimedByComputerBindingId" IS NULL AND job."executingAt" IS NULL
+        AND job."resultMessage" IS NULL AND job."claimTokenHash" IS NULL AND job."leaseExpiresAt" IS NULL
+        AND job.payload = receipt.expected_payload AND job."requestHash" = receipt.expected_hash
+        AND EXISTS (
+          SELECT 1 FROM "V3PrintExecutionBatch" AS witness
+          WHERE witness."controlPlaneId" = plane.id AND witness."tenantId" = receipt.tenant_id AND witness."storeId" = receipt.store_id
+            AND witness."ownerDeviceId" = receipt.device_id AND witness."ownerEpoch" = receipt.epoch AND witness.mode = 'V3_ACTIVE'
+            AND witness."leaseId" = submitted."leaseId"
+            AND witness."createdAt" <= job."completedAt" AND witness."expiresAt" > job."completedAt"
+            AND (witness."revokedAt" IS NULL OR witness."revokedAt" > job."completedAt")
+            AND witness."revokedAt" IS NOT DISTINCT FROM submitted."revokedAt"
+            AND witness."stateVersion" BETWEEN 1 AND plane."stateVersion"
+            AND (
+              (submitted."leaseId" = plane."leaseId" AND submitted."revokedAt" IS NULL)
+              OR (
+                submitted."leaseId" <> plane."leaseId"
+                AND submitted."revokedAt" > job."completedAt"
+                AND submitted."revokedAt" >= submitted."expiresAt"
+                AND submitted."revokedAt" <= receipt.as_of
+                AND EXISTS (
+                  SELECT 1 FROM "OperationLog" AS recovery
+                  WHERE recovery."tenantId" = receipt.tenant_id AND recovery."storeId" = receipt.store_id
+                    AND recovery."targetType" = 'V3PrintControlPlane' AND recovery."targetId" = plane.id
+                    AND recovery."actionType" = 'RECOVER_EXPIRED_SELF_SUCCESS'
+                    AND recovery.status = 'SUCCESS' AND recovery.message = 'RECOVERY_SUCCEEDED'
+                    AND recovery."userId" IS NULL AND NULLIF(recovery."requestId",'') IS NOT NULL
+                    AND recovery."payloadSnapshot"->>'reason' = 'RECOVERY_SUCCEEDED'
+                    AND recovery."payloadSnapshot"->>'ownerDeviceId' = receipt.device_id
+                    AND jsonb_typeof(recovery."payloadSnapshot"->'ownerEpoch') = 'number'
+                    AND recovery."payloadSnapshot"->>'ownerEpoch' = receipt.epoch::text
+                    AND recovery."payloadSnapshot"->>'oldLeaseId' = submitted."leaseId"
+                    AND jsonb_typeof(recovery."payloadSnapshot"->'newLeaseId') = 'string'
+                    AND COALESCE(recovery."payloadSnapshot"->>'newLeaseId','') NOT IN ('',submitted."leaseId")
+                    AND recovery."payloadSnapshot"->>'occurredAt' = to_char(submitted."revokedAt",'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                    AND CASE
+                      WHEN jsonb_typeof(recovery."payloadSnapshot"->'oldStateVersion') = 'number'
+                        AND jsonb_typeof(recovery."payloadSnapshot"->'newStateVersion') = 'number'
+                        AND recovery."payloadSnapshot"->>'oldStateVersion' ~ '^[1-9][0-9]{0,15}$'
+                        AND recovery."payloadSnapshot"->>'newStateVersion' ~ '^[1-9][0-9]{0,15}$'
+                      THEN (recovery."payloadSnapshot"->>'oldStateVersion')::numeric >= greatest(submitted."stateVersion",witness."stateVersion")
+                        AND (recovery."payloadSnapshot"->>'newStateVersion')::numeric = (recovery."payloadSnapshot"->>'oldStateVersion')::numeric+1
+                        AND (recovery."payloadSnapshot"->>'newStateVersion')::numeric <= plane."stateVersion"
+                      ELSE false
+                    END
+                )
+              )
+            )
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM "V3PrintExecutionBatch" AS competitor
+          WHERE competitor."controlPlaneId" = plane.id AND competitor."tenantId" = receipt.tenant_id AND competitor."storeId" = receipt.store_id
+            AND competitor."ownerEpoch" = receipt.epoch AND competitor."ownerDeviceId" <> receipt.device_id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM "OperationLog" AS exact_marker WHERE exact_marker.id = receipt.handoff_id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM "OperationLog" AS handoff
+          WHERE handoff."tenantId" = receipt.tenant_id AND handoff."storeId" = receipt.store_id
+            AND handoff."actionType" = 'V3_PRINT_CONTROLLED_HANDOFF'
+            AND CASE
+              WHEN jsonb_typeof(handoff."payloadSnapshot"->'ownerEpoch') = 'number'
+                AND handoff."payloadSnapshot"->>'ownerEpoch' ~ '^[1-9][0-9]{0,15}$'
+              THEN (handoff."payloadSnapshot"->>'ownerEpoch')::numeric = receipt.epoch
+                OR (handoff."payloadSnapshot"->>'ownerEpoch')::numeric > 9007199254740991
+              ELSE true
+            END
+        )
+    ) AS eligible
+  `
+  return proof?.eligible === true
+}
+
 export async function reportV3Execution(db: Db, identity: { tenantId: string; storeId: string; deviceId: string; batchId: string }, report: {
   printJobId: string; source: V3PrintSource; role: V3PrintRole; executionId: string; ownerEpoch: number; reportVersion: number; outcome: 'CROSSED' | 'FAILED_NOT_CROSSED' | 'CROSSING_UNKNOWN'
 }, now = new Date()) {
@@ -575,7 +685,8 @@ export async function reportV3Execution(db: Db, identity: { tenantId: string; st
     }
     if (localReconciliation && report.reportVersion === 1 && report.outcome === 'CROSSED' &&
       job.resultCode === `V3:${report.executionId}:${report.ownerEpoch}:2:CROSSED` &&
-      await confirmsEarlierLocalReport(db, batch, job, localReconciliation)) {
+      (await confirmsEarlierLocalReport(db, batch, job, localReconciliation) ||
+        await confirmsSameOwnerTerminalReport(db, batch, localReconciliation))) {
       return { ok: true as const, acknowledged: true as const }
     }
     return { ok: false as const, code: 'V3_REPORT_CONFLICT' }
