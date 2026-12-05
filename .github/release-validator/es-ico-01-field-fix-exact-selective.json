@@ -1,0 +1,137 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
+    "taskIds": [
+      "ES-INDUSTRY-CATEGORY-OPS-01"
+    ],
+    "baseProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "sourceMainSha": "12eb43d0b4dc365d5804d8f6f17c95e1075a7a2a",
+    "includedSourceCommits": [
+      "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+      "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+    ],
+    "releaseSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+    "founderAuthorization": {
+      "authorizationId": "ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX-PRODUCTION",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-05T02:45:37Z",
+      "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+      "includedSourceCommits": [
+        "4f3875f9fd48dc1b237d88dc6e174d49c58f9f2e",
+        "b4a93b610c43bea468f560cb8500018c4bc0d5fa"
+      ],
+      "scope": "Release only the PR #140 product commits (ops merchant-detail category card, ops merchant-list category labels, static test) via the protected GitHub App selective release process; no other pending features, no migration, no Desktop upgrade.",
+      "authorizedCandidateTree": "bc57744744f422845ebdbe355cfeefa2ef75d3b7",
+      "authorizedCandidateSha": "e11656ed9c4cd7a206b54193252983a118f87d62",
+      "authorizedProductionSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "authorizationReceiptSha256": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76"
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "migrationAuthorized": false,
+    "releaseExecutionAuthorized": true,
+    "releaseStatusPublished": false
+  },
+  "approvedPathSha256": {
+    "app/api/ops/tenants/route.ts": "4a2bc2a2cba46e1def55f3e7c35b4868ca9600e506b899a90667b2173e7a3243",
+    "app/ops/[tenantId]/page.tsx": "51832643897dacaaf982bc406c99781b9744718c2a5ef0f1ce867d0a041a984e",
+    "app/ops/page.tsx": "4b2393e2de917a66f54a3eb19711bda34aabaa734e0623ccafb02ab7b2367f62",
+    "tests/business-type-ops/static.test.cjs": "ab4ca96967541c13b597720ac4944c68e7ffca7cd83c3724091edc3ec248d5b0"
+  },
+  "releaseFingerprints": [
+    "0816639bce2bf8f5841b3c1d833a3abdf693ba889fea08656c074987dcc8e331",
+    "1ace3ab2bd293dc78833ca5d6d450414932a26a1a60006ceed2ca8a11eb59962"
+  ],
+  "releaseFingerprintMeaning": "scripts/lib/release-provenance.mjs fingerprintCommit(...).fingerprint of cbfca6e70 and e11656ed9; each equals the fingerprint of its source commit 4f3875f9f / b4a93b610",
+  "liveVercelBaseline": {
+    "id": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL",
+    "target": "production",
+    "readyState": "READY",
+    "createdAt": 1796438115690,
+    "sha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "ref": "release",
+    "url": "light-ops-assistant-hcmvnpviw-sunxiaojian0910-2556s-projects.vercel.app",
+    "hostname": "elifekh.com",
+    "observedAt": "2026-12-05T02:52:41Z",
+    "previous": {
+      "id": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+      "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+      "createdAt": 1796435897009
+    },
+    "liveVersionEndpoint": {
+      "schemaVersion": 1,
+      "webSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "webShaShort": "2a7ae427c",
+      "webRef": "release",
+      "environment": "production",
+      "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+      "summary": "P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling",
+      "industryScope": [
+        "COMMON"
+      ],
+      "components": {
+        "desktop": {
+          "stable": null,
+          "rc": null
+        },
+        "provider": {
+          "stable": null
+        },
+        "addon": {
+          "stable": null
+        },
+        "tray": {
+          "stable": "0.1.3"
+        }
+      },
+      "min": {
+        "desktop": null,
+        "tray": "0.1.3",
+        "addon": null
+      },
+      "paused": [],
+      "generatedAt": "2026-12-05T02:52:41.777Z"
+    },
+    "source": "Vercel MCP list_deployments(target=production) read-only, plus GET https://elifekh.com/api/version"
+  },
+  "coreEvidence": {
+    "evidenceLevel": "PER_FILE_RUNNER_EQUIVALENT",
+    "note": "Same method as ES-RELEASE-MANAGEMENT-01 P1: the official CORE runner cannot collect on these trees (tests/api-version.test.ts is unassigned in the root-core manifest). Every manifest test was run file-by-file with the runner invocation (node node_modules/tsx/dist/cli.mjs <file>, NODE_ENV=test) on a git-clean candidate worktree. The Production 2a7ae427c result is reused unchanged from the ES-RM-01 P1 release evidence (it was that release's candidate run), per the Founder instruction not to repeat valid tests.",
+    "production": {
+      "head": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "candidate": {
+      "head": "e11656ed9c4cd7a206b54193252983a118f87d62",
+      "expected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4
+    },
+    "sharedFailures": {
+      "tests/cashier-realtime-integration.test.ts": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+      "tests/es-tray-device-print-contract.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/v3-reprint-recovery.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/tablet-order-document.test.ts": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+    },
+    "candidateOnlyFailures": [],
+    "productionOnlyFailures": []
+  },
+  "evidenceSha256": {
+    "founder-release-instruction.txt": "04826e516813646e31ead8761a92ce293e18e6321898d0aea6e99b8483964c76",
+    "live-vercel-baseline.json": "f7ecd6718afdba4f441aeb9b07de318e83366a4b583331d02a807655f919d26a",
+    "selective-rehearsal.log": "b4c95ce909dae01f88a80781a77db86e84a5f985607f3c2c399a67a0e160826c",
+    "candidate-build.log": "77ce36462338270571f2a015b18919f3dba1bba68383196b241b460a0be3378d",
+    "candidate-static-test.log": "26180723560b7bddbbd36abc7f4e8c5557244ac1840497ae7c9d91cef71d98c6",
+    "manifest-run-candidate.json": "b13e137a24d3a798069637d581357e303c6f81749d3b50c2d2840fb86d7e5b6f",
+    "manifest-run-production.json": "52d8998e1c741cc11dd4ea4791124bb3a621dececfe3891b5eb957ec907d832d",
+    "manifest-run.mjs": "9a9ef846758b4c0a9022c210230c70c41d15fa68b85d0fdbfdbee9625dc983c5",
+    "candidate-core.log": "bb2b0495e1d3ed050ee556bb95ea7b12b2e759765d688eb3b94b9b13eb8ddd10",
+    "independent-review.md": "971088e20cb94529994243c508b37fa18cff87454e3a15ca8a9f35182eaf372d",
+    "release-record.json": "12ea3bfff3dad4eb36da50cdc99abc6d1b398ed2a7450e87790a7894086bc79f"
+  }
+}
