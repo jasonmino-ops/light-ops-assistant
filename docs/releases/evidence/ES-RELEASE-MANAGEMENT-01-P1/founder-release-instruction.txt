@@ -1,0 +1,34 @@
+Founder instruction received in the current conversation on 2026-12-05 (after PR #137 independent review PASS WITH NITS):
+
+批准 P1 独立发布及闭环。
+待 CI 全部通过后，按 Engineering Skill 2.1.0 自主完成：
+
+* 合并 PR #137 至 main。
+* 采用 selective 路径独立发布 P1。
+* 完成 Production 部署、smoke、实际版本一致性验证。
+* 完成 Release Baseline、发布记录、冻结及 Obsidian 同步。
+
+禁止混入其他待发布功能，不执行数据库迁移、不制作 Desktop 安装包、不执行整体 reconciliation。
+若出现实质性阻塞或超出授权边界，提交 CTO / Founder 裁决；否则无需重复请求普通工程授权。
+P1 正式闭环后，按冻结蓝图及 Skill 直接推进 P2，在必要的 schema、迁移及 L3 Gate 处提交决策。
+
+Agent note: the approvedAt timestamp in the release record is the agent's recording time of this instruction, not a Founder signature.
+
+---
+Second Founder instruction received in the same conversation on 2026-12-05 (after Production advanced to eea0d7274 by ES-INDUSTRY-CATEGORY-OPS-01 and the first candidate d0c422413 became stale):
+
+继续按现有授权及 Engineering Skill 2.1.0 完成 P1 独立发布与闭环，无需暂停等待普通工程决策。
+要求：
+1. 完成候选树与 Production 基线树的测试对照、发布控制校验、独立审查及正式发布。
+2. 如实区分逐文件测试与完整 CORE runner 的验证结果，不降低发布准入标准。
+3. 不混入其他待发布功能，不修改现有发布规则，不扩大本轮开发范围。
+4. 完成 Production smoke、实际版本一致性核验、Release Baseline、冻结及 Obsidian 同步。
+同时，将本轮暴露的以下问题登记为后续发布机制优化输入：
+* Selective 投影与测试资产冲突。
+* 重复 PR、构建及发布操作的成本。
+* 发布记录与发布控制件的自动生成。
+仅记录问题及证据，本轮不额外实施优化。
+除实质性阻塞或超出授权边界外，自主执行至 P1 正式闭环。
+P1 闭环后，按冻结蓝图及 Skill 继续推进 P2，在真正需要 Founder 决策的 Gate 处暂停。
+
+Agent note: the authorization is scope-based (exact P1 source commit f181ab1e9 only, selective path). The candidate was re-projected unchanged (same fingerprint df26f501…) onto the new Production base eea0d7274; the authorized candidate SHA/tree in the release record therefore changed while the authorized source commit and scope did not.
