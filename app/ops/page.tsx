@@ -70,6 +70,8 @@ type TenantRow = {
   tier: string
   createdAt: string
   storeCount: number
+  /** 营业门店的实际商户类别（去重）；单店即一个值。 */
+  businessTypes?: string[]
   ownerBound: number
   ownerTotal: number
   staffBound: number
@@ -739,7 +741,12 @@ function TenantCard({ tenant: t }: { tenant: TenantRow }) {
     <Link href={`/ops/${t.id}`} style={s.card}>
       <div style={s.cardTop}>
         <div style={s.cardName}>{t.name}</div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {(t.businessTypes ?? []).map((bt) => (
+            <span key={bt} data-testid={`tenant-business-type-${bt}`} style={{ ...s.statusBadge, background: '#f1f5f9', color: '#334155', borderColor: '#94a3b8' }}>
+              {OPS_BUSINESS_TYPE_OPTIONS.find((o) => o.value === bt)?.label ?? bt}
+            </span>
+          ))}
           {(() => { const tm = TIER_META[t.tier] ?? TIER_META.LITE; return (
             <span style={{ ...s.statusBadge, background: tm.bg, color: tm.color, borderColor: tm.border }}>{tm.label}</span>
           )})()}
