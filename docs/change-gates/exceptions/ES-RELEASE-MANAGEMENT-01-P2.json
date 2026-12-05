@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "taskId": "ES-RELEASE-MANAGEMENT-01-P2",
+  "featureBranch": "codex/es-release-management-01-p2-schema",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "53a8def70a346db3af58246c1d5271855bd4be53",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql"
+  ],
+  "authorizedPathSha256": {
+    "prisma/schema.prisma": "5d13a84748a4d7805002510f6cea9fde46b5fbb136f4b993d0f0508ed3d938c8",
+    "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql": "7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100"
+  },
+  "createdAt": "2026-12-05T04:28:12Z",
+  "approvedAt": "2026-12-05T04:28:12Z",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "source": "Explicit Founder authorization in the ES-RELEASE-MANAGEMENT-01 P2 task conversation: approval of 08-P2-开线与Preflight.md §9 Gate (a) (and (c)), 2026-12-05, relayed by the originating E-Shop release-management design session",
+    "statement": "Founder 原话（2026-12-05）：“批准 (a)(c)”。按 08-P2-开线与Preflight.md §9 (a) 的授权文本，批准 task-scoped Path Exception：仅 prisma/schema.prisma 为 DesktopDevice 增加四个可空列 desktopVersion / providerVersion / addonVersion / versionReportedAt，并恰好新增一个对应 ALTER TABLE ADD COLUMN 的 migration 文件；不改其他模型、索引、约束或数据。Gate (b) 初次转述为未批准；Founder 于 2026-12-05 后续指令明确批准 Gate (b) ⑦–⑩ 的工程实施（RC 渠道、release-foundation 后继、compat-matrix、updater），该批准不扩大本记录的 authorizedPaths。Production 执行 migration、首个 RC 正式发布及营业门店更新的授权属 RELEASE 阶段，未批准。",
+    "approvedAtMeaning": "Registration time of the exact Founder authorization received in the current task; not an invented historical message timestamp."
+  },
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Authorize only the ES-RELEASE-MANAGEMENT-01 P2 ① change on codex/es-release-management-01-p2-schema: four nullable columns on DesktopDevice (desktopVersion, providerVersion, addonVersion VARCHAR(64); versionReportedAt TIMESTAMP(3)) and the matching additive migration. No backfill, no index, no constraint, no change to any other model, token, activation, order, payment or print path. Production migration remains a separate RELEASE Gate."
+}
