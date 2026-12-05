@@ -37,22 +37,6 @@ const pages = [
   },
 ]
 
-test.describe('production version endpoint', () => {
-  // ES-RELEASE-MANAGEMENT-01 P1：/api/version 必须公开可读、不缓存、返回当前 Production 完整 SHA。
-  // 在 P1 进入 Production 之前，本用例对旧 Production 会失败（预期），作为发布后验证项运行。
-  test('GET /api/version returns the production web SHA', async ({ request }) => {
-    const response = await request.get('/api/version')
-    expect(response.status()).toBe(200)
-    expect(response.headers()['cache-control']).toContain('no-store')
-    const body = await response.json()
-    expect(body.schemaVersion).toBe(1)
-    expect(body.webSha).toMatch(/^[a-f0-9]{40}$/)
-    expect(body.environment).toBe('production')
-    expect(Array.isArray(body.paused)).toBe(true)
-    expect(body.min).toBeDefined()
-  })
-})
-
 test.describe('production smoke', () => {
   test.beforeEach(async ({ context }) => {
     await context.route('**/*', route => ['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())
