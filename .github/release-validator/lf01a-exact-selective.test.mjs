@@ -7,12 +7,12 @@ const manifest = readFileSync(new URL('./lf01a-exact-selective.json', import.met
 const control = 'a'.repeat(40)
 const refs = { main: binding.main, release: binding.production, staging: binding.candidate, control }
 const cloud = {
-  id: 47382759977,
+  id: 47452241115,
   path: '.github/workflows/cloud-ci.yml',
   event: 'pull_request',
   repository: { full_name: 'jasonmino-ops/light-ops-assistant' },
   head_sha: binding.prHead,
-  head_branch: 'codex/product-name-save',
+  head_branch: 'codex/es-resource-efficiency-01-web-p1',
   status: 'completed',
   conclusion: 'success',
 }
@@ -35,7 +35,7 @@ test('all four live refs are pinned and required', () => {
 
 test('only the exact successful PR check runs qualify', () => {
   verifyCloud(cloud)
-  verifyCloud({ ...cloud, id: 47382759973, path: '.github/workflows/scope-guard.yml' })
+  verifyCloud({ ...cloud, id: 47452241092, path: '.github/workflows/scope-guard.yml' })
   for (const delta of [
     { conclusion: 'failure' }, { status: 'in_progress' }, { id: 47336684851 },
     { event: 'push' }, { head_sha: binding.candidate }, { path: '.github/workflows/scope-guard.yml' },

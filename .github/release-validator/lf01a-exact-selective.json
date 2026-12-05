@@ -1,64 +1,149 @@
 {
   "releaseRecord": {
-    "releaseId": "PRODUCT-NAME-SAVE",
+    "releaseId": "ES-RESOURCE-EFFICIENCY-01-WEB-P1",
     "taskIds": [
-      "PRODUCT-NAME-SAVE"
+      "ES-RESOURCE-EFFICIENCY-01-WEB-P1"
     ],
-    "baseProductionSha": "44602e4a14cab9cb2a6b8976783193713ebd3ba1",
-    "sourceMainSha": "b9388b6496512f4107fc680799b3dff6ecd3b32e",
+    "baseProductionSha": "873818f04b1f1c59b37367d62696141174afec10",
+    "sourceMainSha": "8d7bb0751b52859109b8183ef9a942def7aa0d6e",
     "includedSourceCommits": [
-      "36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c"
+      "ef31bc552b64090ab5ba297932af8215ae95b2b1"
     ],
-    "releaseSha": "873818f04b1f1c59b37367d62696141174afec10",
+    "releaseSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
     "founderAuthorization": {
-      "authorizationId": "PRODUCT-NAME-SAVE-CONDITIONAL-873818f0",
+      "authorizationId": "ES-RESOURCE-EFFICIENCY-01-WEB-P1-PRODUCTION",
       "approvedBy": "Founder",
       "status": "APPROVED",
-      "approvedAt": "2026-12-04T17:13:58.486Z",
+      "approvedAt": "2026-12-05T00:47:12Z",
       "includedSourceCommits": [
-        "36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c"
+        "ef31bc552b64090ab5ba297932af8215ae95b2b1"
       ],
-      "authorizedCandidateSha": "873818f04b1f1c59b37367d62696141174afec10",
-      "authorizedCandidateTree": "7c43a276e9845f93b31a35fb264f64815710c129",
-      "conditions": [
-        "Verify the live Vercel production alias",
-        "Required GitHub App 5590705 signing and protected gates"
-      ],
-      "authorizationReceiptSha256": "c79a3a015f2fd5d6cbc7761623772628e02a38d59d791b0252aeda0b5410fa74",
-      "authorizedProductionSha": "44602e4a14cab9cb2a6b8976783193713ebd3ba1"
+      "scope": "Release only the exact Web P1 candidate using the protected GitHub App release process.",
+      "authorizedCandidateTree": "74c6ba0bfc14fd7c869270474e00626b98fbd4f7",
+      "authorizedCandidateSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+      "authorizedProductionSha": "873818f04b1f1c59b37367d62696141174afec10",
+      "authorizationReceiptSha256": "fcf8c5e4b5a2b6a838fb846fa5dc5443e6ca3698924a36ca56ff335ce0618b89"
     },
     "deploymentId": "PENDING",
-    "productionSha": "PENDING"
+    "productionSha": "PENDING",
+    "releaseExecutionAuthorized": true,
+    "releaseStatusPublished": false
   },
-  "releaseFingerprint": "5abe7af39dc6d77d6153b64991d37c6888ce14c6a9da28b3b9616b41b0558d5b",
   "approvedPathSha256": {
-    "app/api/products/[id]/route.ts": "30ddc1c35db46c056d0e2ccb655a2f0d19f8727286dfafb7a0d64586e4d16fc5",
-    "app/api/products/route.ts": "936e57b3ca6bb82d89756007a972314014294ac0f786f031195b3cae5571b42f",
-    "tests/product-recommendation-v01.test.ts": "be526a201e77a5a1fb1e923f87c096ba54c4456850b87aa73e5f203374d2121e"
+    "app/api/pos/session/current/route.ts": "b4b965fda602927c749dee8fb5d783d5f1f673566459d5cc402c959941c600a1",
+    "app/desktop/display/page.tsx": "05561e390aab12c3884ad3d3bf53ebfa8052a3e3b60e8cc3a5a54bde6fe47f94",
+    "lib/merchant-config.ts": "6df100960392588ae6b696cd2cff368ed44b46029794ea91dc14df64cdb2fc1a",
+    "tests/customer-display-session-current-static.test.ts": "45c4dd7f33fd9559c2066a6c6fafd317974a344563186920346a2c49ac210107"
   },
-  "evidenceSha256": {
-    "production-build.log": "cfb8c4e22c219ceae21f38444dce0ddc326f38977e8b505d7879c46ddb7b26b7",
-    "production-browser.log": "fbb5ae0c19d2fb40575c4e77dca67e839e6025fd5ba150c76300b63bc3aed789",
-    "production-baseline-shift.log": "3e36c8b6c3bc7c73d151c64f435aa4b5627779c3b608ac8b83ec0a688b7f9dde",
-    "production-candidate-shift.log": "b78240428991dbd99248e9bf1bfd6da45b36b8996b78b14c3d96ed063cc7086d",
-    "selective-preflight.json": "ccc52d587c6ad2ef1dc36452296a3b2f541f5382becfdf80b942b64b82364f55",
-    "cashier-shift-valid-fixture.spec.ts": "85ff5a91e293cc8c4d0f0d45145aad74fb3af124f6bd162fcb5cc8a1c82b2af1",
-    "founder-release-instruction.txt": "c79a3a015f2fd5d6cbc7761623772628e02a38d59d791b0252aeda0b5410fa74",
-    "live-vercel-baseline.json": "84ebe11a165ebe14ee2eea293229e9cc007a2e860354d50b401fa1995ef1d528"
-  },
-  "browserEvidence": {
-    "originalPassed": 16,
-    "originalFailed": 4,
-    "alignedBaselinePassed": 4,
-    "alignedCandidatePassed": 4
-  },
+  "releaseFingerprint": "2f7a5f8c82b3b4e9255bf9b2322dd60ee678fd34b4f7cc084c1a193e97e42191",
   "liveVercelBaseline": {
-    "hostname": "elifekh.com",
-    "observedAt": "2026-12-04T20:36:17Z",
-    "id": "dpl_GvmaydK48vWedHUqNTmZzDoRma4z",
+    "id": "dpl_8aYpQad25mom5MYfRk9JswLWALyT",
     "target": "production",
     "readyState": "READY",
-    "sha": "44602e4a14cab9cb2a6b8976783193713ebd3ba1",
-    "ref": "release"
+    "createdAt": 1796418180820,
+    "sha": "873818f04b1f1c59b37367d62696141174afec10",
+    "ref": "release",
+    "url": "light-ops-assistant-qkn04g4ku-sunxiaojian0910-2556s-projects.vercel.app",
+    "hostname": "elifekh.com",
+    "observedAt": "2026-12-05T00:45:23Z"
+  },
+  "browserEvidence": {
+    "coldResponseBytes": 120578,
+    "steadyVersionResponseBytes": 240,
+    "steadyRendersExistingImage": true,
+    "cloudReplacementRendered": true,
+    "cloudDeletionClearsImage": true,
+    "installedClientPath": "/desktop/display?storeCode=TESTP1WEB&lang=en"
+  },
+  "coreEvidence": {
+    "trustedMainCounts": {
+      "expected": 114,
+      "collected": 114,
+      "executed": 114,
+      "passed": 114,
+      "failed": 0,
+      "knownFailures": 0,
+      "newFailures": 0,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "production": {
+      "expected": 110,
+      "collected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4,
+      "knownFailures": 0,
+      "newFailures": 4,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "candidate": {
+      "expected": 110,
+      "collected": 110,
+      "executed": 110,
+      "passed": 106,
+      "failed": 4,
+      "knownFailures": 0,
+      "newFailures": 4,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "rawResult": "BLOCKED",
+    "matchingFailureAssertions": {
+      "tests/cashier-realtime-integration.test.ts": [
+        "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "generatedMessage: false,",
+        "code: 'ERR_ASSERTION',",
+        "actual: 0,",
+        "expected: 1,",
+        "operator: 'strictEqual',"
+      ],
+      "tests/es-tray-device-print-contract.test.ts": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "generatedMessage: false,",
+        "code: 'ERR_ASSERTION',",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "tests/v3-reprint-recovery.test.ts": [
+        "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+        "generatedMessage: false,",
+        "code: 'ERR_ASSERTION',",
+        "actual: true,",
+        "expected: true,",
+        "operator: 'notStrictEqual',"
+      ],
+      "tests/tablet-order-document.test.ts": [
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "generatedMessage: true,",
+        "code: 'ERR_ASSERTION',",
+        "actual: 10,",
+        "expected: 8,",
+        "operator: 'strictEqual',"
+      ]
+    },
+    "candidateOnlyFailures": []
+  },
+  "evidenceSha256": {
+    "founder-release-instruction.txt": "fcf8c5e4b5a2b6a838fb846fa5dc5443e6ca3698924a36ca56ff335ce0618b89",
+    "live-vercel-baseline.json": "e914566e3c53e169a2baa1fcae6c549cdce1f979099e84753ce4ec2728ae5429",
+    "selective-preflight.log": "447738d16162f0bb2920e420df4b13f5898466a7d2995ca520ec7959486b33ee",
+    "web-build.log": "424201d81fe4948c5314d82b6d80b2b8954783ef39e42ead83cd8e344d450a24",
+    "web-browser.log": "76d21f30b609e334efa2549fe1f8fc9f26f29a8a0396ff155794039a49eb3e7e",
+    "trusted-main-core.json": "e94819fea1b3c09058434c7c20c72fd3b9896d51bbe5d8f48cdb9214eaf55fd5",
+    "baseline-core.log": "ceb0b5ad37a31e48927904ab29415c42a7373e5f0d5a086372cef12f2e292087",
+    "candidate-core.log": "10143adb6bc9ea422cfe7456e740e802816f34b0dd12f10c76e447b6393218ac",
+    "core-differential-reasons.json": "49641548f08aebe26cd81b82ee2b9a1cd051af7b034f150c486ef7543011dc99"
   }
 }

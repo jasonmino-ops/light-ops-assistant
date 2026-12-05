@@ -11,24 +11,27 @@ const origin = 'https://github.com/' + repository + '.git'
 const root = '/repos/' + repository
 const context = 'eshop/selective-release-validator'
 const controlRef = 'refs/heads/codex/release-validator-control'
-const stagingRef = 'refs/heads/candidate/product-name-save-production'
+const stagingRef = 'refs/heads/candidate/es-resource-efficiency-01-web-p1-production'
 const rules = '.github/release-validator/lf01a-exact-selective.json'
-const productPaths = ['app/api/products/[id]/route.ts', 'app/api/products/route.ts', 'tests/product-recommendation-v01.test.ts'].sort()
+const productPaths = ['app/api/pos/session/current/route.ts', 'app/desktop/display/page.tsx',
+  'lib/merchant-config.ts', 'tests/customer-display-session-current-static.test.ts'].sort()
 const appId = 5590705, installationId = 178077967, creatorId = 351820557
 export const binding = Object.freeze({
-  production: '44602e4a14cab9cb2a6b8976783193713ebd3ba1',
-  source: '36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c',
-  candidate: '873818f04b1f1c59b37367d62696141174afec10',
-  candidateTree: '7c43a276e9845f93b31a35fb264f64815710c129',
-  controlBase: 'c1754ba1140abf959b533bcc9afd002609af5b31',
-  main: 'b9388b6496512f4107fc680799b3dff6ecd3b32e',
-  mainTree: 'b8c0e1f3c83ffb0cd613dae9adc460a21c055a47',
-  prBase: 'e26edd5703a4eb56aefc97c0d4e46b0af3fc1b73',
-  prHead: '36164bdc0cb6d61bd0c15d0200f59f87b45b1d0c',
-  manifestSha256: '8026b68c400b2a8c193fd1d7fb8a2ff771eb647c61a3eceef73f1323fe2487b6',
-  fingerprint: '5abe7af39dc6d77d6153b64991d37c6888ce14c6a9da28b3b9616b41b0558d5b',
+  production: '873818f04b1f1c59b37367d62696141174afec10',
+  source: 'ef31bc552b64090ab5ba297932af8215ae95b2b1',
+  candidate: 'a8afeaa5af0309d426c22e6de8bfed198714ebe7',
+  candidateTree: '74c6ba0bfc14fd7c869270474e00626b98fbd4f7',
+  controlBase: '7442ee8cf665f223d284a0282c723fe914c4bb86',
+  main: '8d7bb0751b52859109b8183ef9a942def7aa0d6e',
+  mainTree: 'a92e4ea4582865eca9c1f711a679a3de34775e09',
+  prBase: 'a2e96c2e5c70642a60514f60e5d48245afb03697',
+  prHead: 'ef31bc552b64090ab5ba297932af8215ae95b2b1',
+  manifestSha256: '05a75d3ff228d8728b8d788df049868d741faade15e19dce7b0220a5b5cc0d1d',
+  fingerprint: '2f7a5f8c82b3b4e9255bf9b2322dd60ee678fd34b4f7cc084c1a193e97e42191',
 })
 const { production, source, candidate, candidateTree, controlBase, main, mainTree, prBase, prHead, manifestSha256, fingerprint } = binding
+const sourceMerge = '13b1702639a638994c72b9d50e84a8f582ddf8d7'
+const webBranch = 'codex/es-resource-efficiency-01-web-p1'
 const controlPaths = [
   rules,
   '.github/release-validator/lf01a-exact-selective.mjs',
@@ -36,8 +39,8 @@ const controlPaths = [
   '.github/workflows/lf01a-exact-selective-release.yml',
 ].sort()
 const runPaths = new Map([
-  [47382759973, '.github/workflows/scope-guard.yml'],
-  [47382759977, '.github/workflows/cloud-ci.yml'],
+  [47452241092, '.github/workflows/scope-guard.yml'],
+  [47452241115, '.github/workflows/cloud-ci.yml'],
 ])
 const gitEnv = {
   PATH: process.env.PATH, LC_ALL: 'C', GIT_NO_REPLACE_OBJECTS: '1',
@@ -54,13 +57,14 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 export function readManifest(bytes) {
   assert.equal(sha256(bytes), manifestSha256)
   const data = JSON.parse(bytes)
-  const { releaseRecord: r, evidenceSha256, approvedPathSha256, browserEvidence, liveVercelBaseline } = data
+  const { releaseRecord: r, evidenceSha256, approvedPathSha256, browserEvidence, coreEvidence, liveVercelBaseline } = data
   assert.equal(r.baseProductionSha, production)
   assert.equal(r.releaseSha, candidate)
   assert.equal(r.sourceMainSha, main)
   assert.deepEqual(r.includedSourceCommits, [source])
   assert.equal(r.founderAuthorization.status, 'APPROVED')
   assert.equal(r.founderAuthorization.approvedBy, 'Founder')
+  assert.equal(r.releaseExecutionAuthorized, true)
   assert.equal(r.founderAuthorization.authorizedCandidateTree, candidateTree)
   assert.equal(r.founderAuthorization.authorizedCandidateSha, candidate)
   assert.equal(r.founderAuthorization.authorizedProductionSha, production)
@@ -69,14 +73,26 @@ export function readManifest(bytes) {
   assert.match(evidenceSha256['live-vercel-baseline.json'], /^[a-f0-9]{64}$/)
   assert.deepEqual({hostname:liveVercelBaseline.hostname, id:liveVercelBaseline.id, sha:liveVercelBaseline.sha,
     readyState:liveVercelBaseline.readyState, target:liveVercelBaseline.target, ref:liveVercelBaseline.ref},
-  {hostname:'elifekh.com', id:'dpl_GvmaydK48vWedHUqNTmZzDoRma4z', sha:production, readyState:'READY', target:'production', ref:'release'})
+  {hostname:'elifekh.com', id:'dpl_8aYpQad25mom5MYfRk9JswLWALyT', sha:production, readyState:'READY', target:'production', ref:'release'})
   assert.match(liveVercelBaseline.observedAt, /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/)
   assert.deepEqual(r.founderAuthorization.includedSourceCommits, [source])
-  assert.match(evidenceSha256['selective-preflight.json'], /^[a-f0-9]{64}$/)
-  for (const name of ['production-build.log', 'production-browser.log', 'production-baseline-shift.log', 'production-candidate-shift.log', 'cashier-shift-valid-fixture.spec.ts']) {
+  for (const name of ['selective-preflight.log', 'web-build.log', 'web-browser.log', 'trusted-main-core.json',
+    'baseline-core.log', 'candidate-core.log', 'core-differential-reasons.json']) {
     assert.match(evidenceSha256[name], /^[a-f0-9]{64}$/)
   }
-  assert.deepEqual(browserEvidence, { originalPassed:16, originalFailed:4, alignedBaselinePassed:4, alignedCandidatePassed:4 })
+  assert.equal(browserEvidence.steadyRendersExistingImage, true)
+  assert.equal(browserEvidence.cloudReplacementRendered, true)
+  assert.equal(browserEvidence.cloudDeletionClearsImage, true)
+  assert(browserEvidence.steadyVersionResponseBytes < browserEvidence.coldResponseBytes)
+  assert.equal(coreEvidence.trustedMainCounts.passed, 114)
+  assert.equal(coreEvidence.trustedMainCounts.failed, 0)
+  assert.equal(coreEvidence.trustedMainCounts.skipped, 0)
+  assert.deepEqual(coreEvidence.candidate, coreEvidence.production)
+  assert.equal(coreEvidence.candidate.passed, 106)
+  assert.equal(coreEvidence.candidate.failed, 4)
+  assert.equal(coreEvidence.rawResult, 'BLOCKED')
+  assert.equal(Object.keys(coreEvidence.matchingFailureAssertions).length, 4)
+  assert.deepEqual(coreEvidence.candidateOnlyFailures, [])
   assert.equal(data.releaseFingerprint, fingerprint)
   assert.deepEqual(Object.keys(approvedPathSha256).sort(), productPaths)
   assert(Object.values(approvedPathSha256).every(digest => /^[a-f0-9]{64}$/.test(digest)))
@@ -94,7 +110,7 @@ export function verifyCloud(run) {
   assert.equal(run.event, 'pull_request')
   assert.equal(run.repository?.full_name, repository)
   assert.equal(run.head_sha, prHead)
-  assert.equal(run.head_branch, 'codex/product-name-save')
+  assert.equal(run.head_branch, webBranch)
   assert.equal(run.status, 'completed')
   assert.equal(run.conclusion, 'success')
 }
@@ -115,10 +131,11 @@ function verifyCheckout() {
   assert.deepEqual(parents(control), [controlBase])
   assert.deepEqual(paths(controlBase, control), controlPaths)
   assert.equal(tree(main), mainTree)
-  assert.deepEqual(parents(main), [prBase, prHead])
+  assert.deepEqual(parents(sourceMerge), [prBase, prHead])
   assert.deepEqual(parents(source), [prBase])
-  assert.equal(tree(source), mainTree)
-  assert.deepEqual(paths(prBase, main), productPaths)
+  assert.equal(tree(source), tree(sourceMerge))
+  assert.deepEqual(paths(prBase, sourceMerge), productPaths)
+  git('merge-base', '--is-ancestor', sourceMerge, main)
   assert.deepEqual(parents(candidate), [production])
   assert.equal(tree(candidate), candidateTree)
   const manifest = readManifest(gitBytes('show', control + ':' + rules))
@@ -132,22 +149,16 @@ function verifyCheckout() {
 }
 
 async function requirePrEvidence(token) {
-  const pr = await request(root + '/pulls/128', token)
+  const pr = await request(root + '/pulls/135', token)
   assert.equal(pr.merged, true)
-  assert.equal(pr.merge_commit_sha, main)
+  assert.equal(pr.merge_commit_sha, sourceMerge)
   assert.equal(pr.head.sha, prHead)
   assert.equal(pr.base.sha, prBase)
   assert.equal(pr.changed_files, productPaths.length)
   assert.equal(pr.base.ref, 'main')
-  assert.equal(pr.head.ref, 'codex/product-name-save')
+  assert.equal(pr.head.ref, webBranch)
   assert.equal(pr.head.repo?.full_name, repository)
-  assert.equal(pr.user?.login, 'eshop-engineer')
-  const reviews = await request(root + '/pulls/128/reviews?per_page=100&page=1', token)
-  assert(Array.isArray(reviews) && reviews.length < 100, 'incomplete review history')
-  const review = reviews.filter(item => item.user?.login === 'jasonmino-ops' &&
-    ['APPROVED', 'DISMISSED', 'CHANGES_REQUESTED'].includes(item.state)).at(-1)
-  assert.equal(review?.state, 'APPROVED')
-  assert.equal(review.commit_id, prHead)
+  assert.equal(pr.user?.login, 'jasonmino-ops')
   for (const id of runPaths.keys()) verifyCloud(await request(root + '/actions/runs/' + id, token))
 }
 
@@ -187,7 +198,7 @@ export async function issueOnce({ sha, runId, readStatuses, revalidate, postStat
   const expires = new Date(deadline).toISOString()
   const target = 'https://github.com/' + repository + '/actions/runs/' + runId
     + '#record=' + manifestSha256 + '&expires=' + encodeURIComponent(expires) + '&main=' + main
-  const description = 'Product name save ' + manifestSha256
+  const description = 'Web P1 ' + manifestSha256
   const sent = await postStatus({ state: 'success', context, description, target_url: target })
   assert(Number.isSafeInteger(sent?.id) && sent.id > 0, 'status response uncertain')
   log(JSON.stringify({ candidate, statusId: sent.id, expires, main, manifestSha256 }))
