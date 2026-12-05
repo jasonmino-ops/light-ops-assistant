@@ -989,6 +989,8 @@ async function listPublishedReleaseAssetNames(releaseDir, facts) {
 
 async function verifyManifests(options) {
   const facts = await loadReleaseFacts()
+  // Same admission as writeManifests/policy: verify must fail closed for any version outside the controlled lines.
+  assertSupportedReleaseVersion(facts)
   const releaseDir = resolve(desktopDir, options['release-dir'] ?? 'release')
   const shaManifestPath = join(releaseDir, SHA_MANIFEST_NAME)
   const provenancePath = join(releaseDir, expectedProvenanceName(facts.version))

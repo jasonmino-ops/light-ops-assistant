@@ -165,7 +165,7 @@ describe('DesktopUpdater', () => {
     expect(result.downloadedFile).toMatch(/0\.4\.0-rc\.1\.exe$/)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
     expect(engine.calls).toEqual(['setFeedURL', 'checkForUpdates', 'downloadUpdate'])
-    expect(engine.feed).toEqual({ provider: 'generic', url: result.feedUrl, channel: 'latest', updaterCacheDirName: 'eshop-desktop-updater' })
+    expect(engine.feed).toEqual({ provider: 'generic', url: result.feedUrl, channel: 'latest', updaterCacheDirName: 'eshop-desktop-updater', useMultipleRangeRequest: false })
     // P2 never installs and never downgrades.
     expect(engine.autoDownload).toBe(false)
     expect(engine.autoInstallOnAppQuit).toBe(false)
@@ -192,6 +192,14 @@ describe('DesktopUpdater', () => {
     const stateFile = join(dir, 'update-state.json')
     writeFileSync(stateFile, JSON.stringify({ schemaVersion: 1, state: 'DOWNLOADED', currentVersion: '0.2.0-pilot.2', targetVersion: '0.4.0-rc.1', downloadedFile: 'C:\\x.exe', lastCheckedAt: null, updatedAt: '' }))
     const updater = new DesktopUpdater({ currentVersion: '0.4.0-rc.1', cloudBaseUrl: 'https://elifekh.com', isPackaged: true, env: {}, stateFilePath: stateFile, fileExists: () => true })
+    expect(updater.getSnapshot()).toMatchObject({ state: 'IDLE', targetVersion: null, downloadedFile: null })
+  })
+
+  it('a persisted DOWNLOADED record whose file is gone is dropped (no blind trust in the state file)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eshop-updater-'))
+    const stateFile = join(dir, 'update-state.json')
+    writeFileSync(stateFile, JSON.stringify({ schemaVersion: 1, state: 'DOWNLOADED', currentVersion: '0.2.0-pilot.2', targetVersion: '0.4.0-rc.1', downloadedFile: 'C:\\gone.exe', lastCheckedAt: null, updatedAt: '' }))
+    const updater = new DesktopUpdater({ currentVersion: '0.2.0-pilot.2', cloudBaseUrl: 'https://elifekh.com', isPackaged: true, env: {}, stateFilePath: stateFile, fileExists: () => false })
     expect(updater.getSnapshot()).toMatchObject({ state: 'IDLE', targetVersion: null, downloadedFile: null })
   })
 

@@ -236,7 +236,7 @@ export type NsisUpdaterLike = {
   allowDowngrade: boolean
   allowPrerelease: boolean
   logger: { info(message?: unknown): void; warn(message?: unknown): void; error(message?: unknown): void } | null
-  setFeedURL(options: { provider: 'generic'; url: string; channel: string; updaterCacheDirName: string }): void
+  setFeedURL(options: { provider: 'generic'; url: string; channel: string; updaterCacheDirName: string; useMultipleRangeRequest: boolean }): void
   checkForUpdates(): Promise<{ isUpdateAvailable: boolean; updateInfo: { version: string } } | null>
   downloadUpdate(): Promise<string[]>
   on(event: string, handler: (...args: unknown[]) => void): unknown
@@ -371,7 +371,9 @@ export class DesktopUpdater {
         previous.downloadedFile &&
         this.fileExists(previous.downloadedFile)
       ) {
-        // Same target already downloaded and still on disk (electron-updater re-validates sha512 before any reuse).
+        // Same target already downloaded and still on disk. P2 only displays this fact; nothing re-hashes the file here.
+        // P3 MUST NOT install from snapshot.downloadedFile directly — it has to go back through
+        // checkForUpdates()/downloadUpdate(), whose cache path re-validates sha512 before reuse.
         this.transition({
           state: 'DOWNLOADED', targetVersion: decision.targetVersion, targetSource: decision.targetSource, feedUrl,
           downloadedFile: previous.downloadedFile, belowMinimum: decision.belowMinimum, lastCheckedAt: checkedAt,
@@ -422,7 +424,14 @@ export class DesktopUpdater {
       warn: (message) => logger.warn('updater.engine', { message: String(message).slice(0, MAX_ERROR_CHARS) }),
       error: (message) => logger.error('updater.engine', { message: String(message).slice(0, MAX_ERROR_CHARS) }),
     }
-    updater.setFeedURL({ provider: 'generic', url: feedUrl, channel: UPDATER_CHANNEL_FILE, updaterCacheDirName: UPDATER_CACHE_DIR_NAME })
+    // useMultipleRangeRequest=false: GitHub release assets do not honour multipart Range requests (electron-updater's own
+    // GitHubProvider hardcodes this); without it the differential path always throws and falls back to the full installer.
+    // updaterCacheDirName is informational here: at runtime electron-updater reads it from app-update.yml, which
+    // electron-builder writes from electron-builder.yml `publish:` (keep that block even with --publish never).
+    updater.setFeedURL({
+      provider: 'generic', url: feedUrl, channel: UPDATER_CHANNEL_FILE,
+      updaterCacheDirName: UPDATER_CACHE_DIR_NAME, useMultipleRangeRequest: false,
+    })
     updater.on('error', (error) => logger.warn('updater.engine.error', { message: truncateError(error) }))
     this.updater = updater
     this.updaterFeedUrl = feedUrl
