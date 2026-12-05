@@ -1,0 +1,126 @@
+{
+  "releaseId": "ES-INDUSTRY-CATEGORY-OPS-01",
+  "taskIds": [
+    "ES-INDUSTRY-CATEGORY-OPS-01"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "商户类别收归运营管理：老板端不再设置类别，运营开通时必须选择类别，运营变更需强身份、业务预检、二次确认、并发保护与审计",
+  "industryScope": [
+    "COMMON"
+  ],
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+  "sourceMainSha": "194abda89a135351f0e21afd7b3f410a6318470e",
+  "includedSourceCommits": [
+    "939c492e547147b6c54c51e2e1d52b25e946ac89"
+  ],
+  "sourcePullRequests": [
+    108,
+    134
+  ],
+  "sourceNote": "Feature merged to main via PR #108 (bfd3917aa); the exact Production-base source 939c492e5 (parent a8afeaa5a, 13 paths) was admitted to main via the zero-file PR #134 (194abda89).",
+  "releaseSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+  "releaseTree": "6b20934bd1363e42ab1488f8c25b864d05771221",
+  "releaseFingerprint": "541b96810701b14a73054e35cdb02978f710f85fbce47e23d7cda28e077329b2",
+  "founderAuthorization": {
+    "authorizationId": "FOUNDER-2026-12-05-ES-INDUSTRY-CATEGORY-OPS-01-INDEPENDENT-RELEASE",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-05",
+    "includedSourceCommits": [
+      "939c492e547147b6c54c51e2e1d52b25e946ac89"
+    ],
+    "authorizedCandidateSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "authorizedCandidateTree": "6b20934bd1363e42ab1488f8c25b864d05771221",
+    "authorizedProductionSha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "conditions": [
+      "Exact 13 reviewed paths only",
+      "Independent eshop-engineer admission PR approved by jasonmino-ops at the exact head",
+      "Required GitHub App 5590705 signing and protected gates",
+      "Verify the live Vercel production alias before signing and before updating release",
+      "Equivalent candidate rebuilt on Production a8afeaa5a under the Founder rebuild clause; release fingerprint unchanged 541b9681"
+    ],
+    "authorizationReceiptSha256": "90c57f98174dbaa59a9b536bb18fe585e724273054f82da86806b00fea80407d"
+  },
+  "deploymentId": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+  "productionSha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "riskLevel": "L2",
+  "rollback": {
+    "sha": "a8afeaa5af0309d426c22e6de8bfed198714ebe7",
+    "deploymentId": "dpl_4ZHeCqjvBxkh16q1N8QEiUyYMcvA"
+  },
+  "admission": {
+    "pr": 134,
+    "head": "d5c1b103f3351a9b2d7e1ec320acf068e0ffd157",
+    "base": "2af56f33b2ce418c3d48568d6d8a63a1bd5e3ff2",
+    "merge": "194abda89a135351f0e21afd7b3f410a6318470e",
+    "approvedBy": "jasonmino-ops",
+    "approvedAt": "2026-12-05T01:54:55Z",
+    "author": "eshop-engineer",
+    "files": 0
+  },
+  "signing": {
+    "controlCommit": "0e198af372855f06235786ca6cff14e9d5074f74",
+    "controlBase": "2b96cd8b497fc4accf28c77c77cf3791d5c0d596",
+    "workflowRun": 47464551660,
+    "statusId": 60725582956,
+    "statusCreatedAt": "2026-12-05T01:57:26Z",
+    "expires": "2026-12-05T02:42:25Z",
+    "manifestSha256": "d27e3a06b5f11c342779cb08a11c0731e08b12bfcd1b0f8725847cf91e1a35a8",
+    "creator": "e-shop-release-validator[bot] (351820557)"
+  },
+  "release": {
+    "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "tree": "6b20934bd1363e42ab1488f8c25b864d05771221",
+    "fastForwardAt": "2026-12-05T01:58:21Z",
+    "deploymentId": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+    "readyState": "READY",
+    "target": "production",
+    "alias": "elifekh.com",
+    "liveObservedAt": "2026-12-05T01:59:51Z"
+  },
+  "postRelease": {
+    "smoke": {
+      "httpPagesBelow500": true,
+      "unauthenticatedApi": {
+        "/api/me": 200,
+        "/api/ops/tenants": 403,
+        "/api/store/settings": 401,
+        "/api/ops/stores/:id/business-type": 403,
+        "/api/ops/applications/:id/approve (GET)": 405
+      },
+      "playwrightProdSmoke": "1/4 pass; 3 soft-signal failures from unauthenticated browser (Telegram entry / login page) on /home,/members,/cashier whose import closures do not touch the 13 paths",
+      "runtimeErrorsSinceDeploy": 0
+    }
+  },
+  "fieldAcceptance": {
+    "firstRound": "Founder Telegram ops acceptance found a visibility gap (category only in the bottom store rows; not near 产品档次; not in the merchant list). Fixed by ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX (PR #140, Production e11656ed9).",
+    "final": "FIELD VERIFIED = YES on 2026-12-05 after the fix (see ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json fieldVerified)"
+  },
+  "supersededEvidence": "Earlier candidate 4340e6153 evidence (baseline 873818f04) was superseded by the rebuild on a8afeaa5a and is kept off-repo; the archived evidence here is for the released candidate.",
+  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSED",
+  "closureLineage": "See ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json closureLineage: STRICT PASS on origin/main 5d4ed6e28 after PR #143 (earlier SOURCE_ORDER_MISMATCH kept as earlierResult)",
+  "evidence": "docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01/",
+  "evidenceSha256": {
+    "baseline-build.log": "374e40120c4aa3ec4fabc62da2e3c8a7749c0fd50f700c6a32f2b0cc956c7d60",
+    "baseline-core.log": "4135e18944bf2fe25c733dbfe4391839b47c3bcf66d3260bcf9cbf7f82e7739c",
+    "baseline-tsc.log": "3f54e69747a9a86a52315ce739b4752e1e85771dd19515fc25a6f295656cc1bc",
+    "browser-evidence-carryover.txt": "418c3413dd0bcadd8b67e7e5c2d72986fc8f782eaa93eca49623449a668e8dfe",
+    "candidate-browser-hermetic.log": "10a32c1b12b77aa326f46f65149d10a0796d60a631908e026999faf2421f38ee",
+    "candidate-browser-settings.log": "66e683ef63693e00b8d97e781ee48174026dc281ddf95096063ead7d2ff6e0a8",
+    "candidate-build.log": "02b3014b019840335dae46100ee3dfca1a4edbc810c1004ca37b1d0211c65e74",
+    "candidate-core.log": "98001a07ba4e9aefc14ce556977bde259f82dc15185b75cde877718f996a151f",
+    "candidate-task-tests.log": "9e08902171c2bbfdbf0b3aab00b3710cc174e0cd381fd07dec1f97accf484edd",
+    "candidate-tsc.log": "12bfb082d866217a116c52a49a0bb9036cb49469a118f4975abcd1d40799d1fa",
+    "founder-release-instruction.txt": "90c57f98174dbaa59a9b536bb18fe585e724273054f82da86806b00fea80407d",
+    "live-vercel-baseline.json": "6ab1136939db446638cf87db0444bb2425572be9f3f79a677aae7dbf47c44261",
+    "release-record-at-signing.json": "746d3a069c90210a9e0317925474a92fe4499143b27776ce180d0e10abeea111",
+    "release-result.json": "dffd3bdac8cd5662eb0f8a82ea1048959d63d54462b08997e97b28d1e5673150",
+    "selective-preflight.txt": "18dd550c989bd3371f3f0fcfeac3d8ed521c45fbfdf5250309caa8d0ab274692",
+    "trusted-main-core.log": "7d424d1240949f73cc28ea337d722b3aa6582d2a23263e2d1b2364bf2913221f"
+  }
+}

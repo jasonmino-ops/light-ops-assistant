@@ -1,0 +1,51 @@
+{
+  "id": "dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL",
+  "target": "production",
+  "readyState": "READY",
+  "createdAt": 1796438115690,
+  "sha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+  "ref": "release",
+  "url": "light-ops-assistant-hcmvnpviw-sunxiaojian0910-2556s-projects.vercel.app",
+  "hostname": "elifekh.com",
+  "observedAt": "2026-12-05T02:52:41Z",
+  "previous": {
+    "id": "dpl_HqyBzKSbXrxTPMVqFCPxkaRUA9Gw",
+    "sha": "eea0d72746c6312a71f6873f1d72e54b78da4b49",
+    "createdAt": 1796435897009
+  },
+  "liveVersionEndpoint": {
+    "schemaVersion": 1,
+    "webSha": "2a7ae427caf6a0c569fcb2266be20706695c56a9",
+    "webShaShort": "2a7ae427c",
+    "webRef": "release",
+    "environment": "production",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
+    "summary": "P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling",
+    "industryScope": [
+      "COMMON"
+    ],
+    "components": {
+      "desktop": {
+        "stable": null,
+        "rc": null
+      },
+      "provider": {
+        "stable": null
+      },
+      "addon": {
+        "stable": null
+      },
+      "tray": {
+        "stable": "0.1.3"
+      }
+    },
+    "min": {
+      "desktop": null,
+      "tray": "0.1.3",
+      "addon": null
+    },
+    "paused": [],
+    "generatedAt": "2026-12-05T02:52:41.777Z"
+  },
+  "source": "Vercel MCP list_deployments(target=production) read-only, plus GET https://elifekh.com/api/version"
+}

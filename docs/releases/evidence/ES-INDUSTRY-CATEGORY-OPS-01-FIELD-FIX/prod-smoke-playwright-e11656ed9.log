@@ -1,0 +1,112 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 tests/smoke/production-smoke.spec.ts:43:7 › production version endpoint › GET /api/version returns the production web SHA (269ms)
+  ✘  2 tests/smoke/production-smoke.spec.ts:63:9 › production smoke › home opens without critical errors (6.7s)
+  ✘  3 tests/smoke/production-smoke.spec.ts:63:9 › production smoke › members opens without critical errors (5.7s)
+  ✘  4 tests/smoke/production-smoke.spec.ts:63:9 › production smoke › cashier opens without critical errors (3.2s)
+  ✓  5 tests/smoke/production-smoke.spec.ts:63:9 › production smoke › records opens without critical errors (3.1s)
+
+
+  1) tests/smoke/production-smoke.spec.ts:63:9 › production smoke › home opens without critical errors 
+
+    Error: /home should show at least one expected page signal: 会员管理, 快捷操作
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       98 |         hasSoftSignal,
+       99 |         `${smokePage.path} should show at least one expected page signal: ${smokePage.softText.join(', ')}`,
+    > 100 |       ).toBe(true)
+          |         ^
+      101 |
+      102 |       expect(pageErrors, `${smokePage.path} should not throw page errors`).toEqual([])
+      103 |
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/smoke/production-smoke.spec.ts:100:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-69360-ens-without-critical-errors/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/production-smoke-productio-69360-ens-without-critical-errors/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-69360-ens-without-critical-errors/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/production-smoke-productio-69360-ens-without-critical-errors/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests/smoke/production-smoke.spec.ts:63:9 › production smoke › members opens without critical errors 
+
+    Error: /members should show at least one expected page signal: 会员, 新建会员, 返回首页
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       98 |         hasSoftSignal,
+       99 |         `${smokePage.path} should show at least one expected page signal: ${smokePage.softText.join(', ')}`,
+    > 100 |       ).toBe(true)
+          |         ^
+      101 |
+      102 |       expect(pageErrors, `${smokePage.path} should not throw page errors`).toEqual([])
+      103 |
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/smoke/production-smoke.spec.ts:100:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-a987e-ens-without-critical-errors/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/production-smoke-productio-a987e-ens-without-critical-errors/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-a987e-ens-without-critical-errors/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/production-smoke-productio-a987e-ens-without-critical-errors/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests/smoke/production-smoke.spec.ts:63:9 › production smoke › cashier opens without critical errors 
+
+    Error: /cashier?storeCode=ST169E7000 should show at least one expected page signal: CASH, KHQR, 会员余额
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       98 |         hasSoftSignal,
+       99 |         `${smokePage.path} should show at least one expected page signal: ${smokePage.softText.join(', ')}`,
+    > 100 |       ).toBe(true)
+          |         ^
+      101 |
+      102 |       expect(pageErrors, `${smokePage.path} should not throw page errors`).toEqual([])
+      103 |
+        at /Users/jason/light-ops-assistant/.claude/worktrees/eshop-merchant-isolation-audit-b379d4/tests/smoke/production-smoke.spec.ts:100:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-5037d-ens-without-critical-errors/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/production-smoke-productio-5037d-ens-without-critical-errors/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/production-smoke-productio-5037d-ens-without-critical-errors/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/production-smoke-productio-5037d-ens-without-critical-errors/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    tests/smoke/production-smoke.spec.ts:63:9 › production smoke › home opens without critical errors 
+    tests/smoke/production-smoke.spec.ts:63:9 › production smoke › members opens without critical errors 
+    tests/smoke/production-smoke.spec.ts:63:9 › production smoke › cashier opens without critical errors 
+  2 passed (20.9s)
+EXIT 1

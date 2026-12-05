@@ -1,0 +1,5 @@
+HEAD e11656ed9c4cd7a206b54193252983a118f87d62
+TREE bc57744744f422845ebdbe355cfeefa2ef75d3b7
+CMD node tests/business-type-ops/static.test.cjs
+business-type-ops-static: OK
+STATIC_EXIT 0

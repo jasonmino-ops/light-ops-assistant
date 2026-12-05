@@ -12,10 +12,10 @@
 
 | 项 | 值 | 证据 |
 | --- | --- | --- |
-| Production SHA | `2a7ae427caf6a0c569fcb2266be20706695c56a9`（`release`，READY 部署 `dpl_6NRfy7id8f7xpF4PoJzwVDU8mBLL`，2026-12-05 02:36Z 读回；父 `eea0d7274` 为 ES-INDUSTRY-CATEGORY-OPS-01 selective 发布）。此前登记值 `bec5fa46…` 已过期 | [平台] Vercel `list_deployments` 只读 + `GET https://elifekh.com/api/version` 回传 `webSha` 相同（`docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json`） |
-| 与 main 血统 | `./scripts/check-release-lineage.sh 2a7ae427c…`（干净 `origin/main` `194abda89`）→ 见 `docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P1/closure-lineage.log`；selective 发布线下 Production 不在 main 祖先中，以 CONTENT_SUBSET 证明来源 | [仓库] 2026-12-05 执行 |
+| Production SHA | `e11656ed9c4cd7a206b54193252983a118f87d62`（`release`，READY 部署 `dpl_oKAcp6xUYjsrZr9PyjQqTEuezeD4`，2026-12-05 03:03Z 读回；父链 `cbfca6e70` → `2a7ae427c`，为 ES-INDUSTRY-CATEGORY-OPS-01 可见性补缺 selective 发布）。此前登记值 `2a7ae427c` 已过期 | [平台] Vercel `list_deployments` 只读 + `GET https://elifekh.com/api/version` 回传 `webSha` 相同（`docs/releases/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json`） |
+| 与 main 血统 | `./scripts/check-release-lineage.sh e11656ed9…`（干净 `origin/main` `5d4ed6e28`）→ **STRICT PASS**（`docs/releases/evidence/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX/closure-lineage-5d4ed6e28.log`）。此前在 `ea1a576b4` 上为 BLOCKED / SOURCE_ORDER_MISMATCH，由 PR #143（ES-RESOURCE-EFFICIENCY-02 血统对账）解除；机制问题仍归 ES-RELEASE-MANAGEMENT-01（`07-发布机制优化输入.md` §6） | [仓库] 2026-12-05 执行 |
 | 自动部署 | `vercel.json` `git.deploymentEnabled`: `main=false`、`release=true`；合入 main 不会部署 Production | [仓库] `vercel.json` |
-| 对应 Release 记录 | `docs/releases/ES-RELEASE-MANAGEMENT-01-P1.json`（当前 Production head；之前 `ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json` 等记录仍为其祖先） | [仓库] |
+| 对应 Release 记录 | `docs/releases/ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX.json`（当前 Production head）；其祖先依次为 `ES-RELEASE-MANAGEMENT-01-P1.json`（`2a7ae427c`）、`ES-INDUSTRY-CATEGORY-OPS-01.json`（`eea0d7274`）及更早的 `ES-FNB-ORDER-PRINT-ENHANCEMENT-01.json` 等记录 | [仓库] |
 | 包含的行业改动 | 平板点餐 `ed4b92306`、平板 FIELD UX `863c1f176`、零售回归修复 `dc68a052b` 均为 Production 祖先 | [仓库] `git merge-base --is-ancestor` |
 
 Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts:25,106`；`windowManager.ts:220`）。**所有类别、所有 Desktop 版本共用同一个 Web Production**；Desktop 版本固定只隔离壳层、本地 Runtime 和打印，不隔离 Web 收银页面。
@@ -24,8 +24,8 @@ Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts
 
 | 项 | 大东北（FOOD，`STD9E5497D`） | Diamond（RETAIL，`ST883DC00C`） |
 | --- | --- | --- |
-| 商户类别（生产值） | `FOOD`，本次上线只读核验 | `RETAIL`，本次上线只读核验 |
-| 云端页面版本 | Production `bec5fa46`（共用） | Production `bec5fa46`（共用） |
+| 商户类别（生产值） | `FOOD`；2026-12-05 Founder 在运营后台现场确认显示“餐饮”且受保护不可变更（ES-INDUSTRY-CATEGORY-OPS-01） | `RETAIL`；2026-12-05 Founder 在运营后台现场确认显示“零售”且受保护不可变更（同上） |
+| 云端页面版本 | Production `e11656ed9`（共用） | Production `e11656ed9`（共用） |
 | Desktop 版本 | [仓库] 2026-11-28 签认要求"保留原版 RC6"（`0.3.0-rc.6`，`docs/releases/evidence/ES-STD9E5497D-FIELD-STABILITY-01-B/founder-release.md:28,86`；RC6 构建记录 `docs/desktop/es-print-device-takeover-rc6-foundation.json`）。**当前实际安装：UNKNOWN**（之后未重新读回） | [Vault] 2026-11-10 记录"仍为已验收 Desktop 0.2.0.0"；[Vault] 2026-11-28 记录"Diamond 当前实时安装未知"。**当前实际安装：UNKNOWN** |
 | Runtime / Add-on | UNKNOWN（本地打印运行在 V3 Local First 下；[推断] 堂食新业务要求 `V3_ACTIVE`，`lib/dine-in/eligibility.ts:63-69`） | UNKNOWN（[仓库] Diamond V3 打印验收记录见 `docs/diamond/`） |
 | Installer | RC6 构建记录见上；RC7 `0.3.0-rc.7` 仅登记为 pre-build admission，`installerBuildExecutionAuthorized=false`（`docs/desktop/es-desktop-print-candidate-consolidation-01-rc7-foundation-approval.json`），**未安装** | UNKNOWN |
@@ -40,6 +40,7 @@ Desktop 员工窗口从云端加载 `/desktop/pos`（`desktop/src/main/config.ts
 
 | Release | 主要类别 | 状态 | 对其他类别 |
 | --- | --- | --- | --- |
+| `ES-INDUSTRY-CATEGORY-OPS-01`（Production `eea0d7274`）+ 可见性补缺（Production `e11656ed9`） | COMMON（运营端类别管理；老板端隐藏类别） | `FIELD VERIFIED`（Founder 2026-12-05，Telegram 运营后台）；FINAL FROZEN、CLOSED（2026-12-05，Lineage STRICT PASS） | 大东北（FOOD）与 Diamond（RETAIL）均现场确认类别显示与营业门店保护；未改任何门店类别 |
 | `ES-FNB-ORDER-PRINT-ENHANCEMENT-01`（Production `bec5fa46`） | FOOD 餐饮点餐与厨房打印 | `FIELD VERIFIED`，大东北真机通过 | Diamond 行业隔离与上线后自然 CASH 销售经只读验证。详见本任务 Release Baseline |
 | `ES-CASHIER-REGRESSION-01`（Production `3ca8ea73`） | RETAIL 修复（公共收银外壳） | DEPLOYED_READY_FIELD_PENDING | FOOD：`cashier-retail-regression.spec.ts` 含餐饮启停场景（软件证据，非 FIELD） |
 | `ES-TABLET-ORDER-01`（`eb258e0f`） | FOOD | DEPLOYED_READY_FIELD_PENDING | RETAIL：当时无零售回归，后由 `ES-CASHIER-REGRESSION-01` 补齐 |

@@ -1,0 +1,25 @@
+== 2026-12-05T03:03:55Z GET /api/version
+{"schemaVersion":1,"webSha":"e11656ed9c4cd7a206b54193252983a118f87d62","webShaShort":"e11656ed9","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P1","summary":"P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stable":null},"addon":{"stable":null},"tray":{"stable":"0.1.3"}},"min":{"desktop":null,"tray":"0.1.3","addon":null},"paused":[],"generatedAt":"2026-12-05T03:03:55.688Z"}
+cache-control: no-store
+== GET /ops -> 307 https://elifekh.com/ops/login
+== GET /ops/some-tenant -> 307 https://elifekh.com/ops/login
+== GET /ops/login -> 200 
+== GET /home -> 200 
+== GET /cashier -> 200 
+== GET /records -> 200 
+== GET /products -> 307 https://elifekh.com/home
+== GET /menu -> 200 
+== GET /table-qrcodes -> 200 
+== GET /invite -> 307 https://elifekh.com/home
+== GET /settings -> 200 
+== GET /api/ops/tenants -> {"error":"FORBIDDEN"} HTTP 403
+== GET /api/ops/tenants/some-tenant -> {"error":"FORBIDDEN"} HTTP 403
+== GET /api/ops/stores/some-store/business-type -> {"error":"FORBIDDEN"} HTTP 403
+== GET /api/store/settings -> {"error":"MISSING_CONTEXT"} HTTP 401
+== GET /api/me -> {"tier":"LITE","storeName":null,"tenantName":null} HTTP 200
+== GET / -> 200 16745B
+== GET /members -> 200 13658B
+== GET /cashier?storeCode=ST169E7000 -> 200 16054B
+== GET /relogin -> 200 14675B
+== GET /m/ST169E7000 -> 200 24734B
+== NOTE /products and /invite 307 -> /home for anonymous requests: path not in the 4-path release diff (app/api/ops/tenants/route.ts, app/ops/[tenantId]/page.tsx, app/ops/page.tsx, tests/business-type-ops/static.test.cjs); unchanged by this release

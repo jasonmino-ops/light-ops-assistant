@@ -1,0 +1,26 @@
+BROWSER_EVIDENCE_CARRYOVER candidate=eea0d72746c6312a71f6873f1d72e54b78da4b49 fromCandidate=4340e6153d7763ff0a23145b610323ebe10913ab fromEvidenceCommit=6bd2c467d49207bc53573dee59a08f6bf543b398
+candidate-browser-hermetic.log and candidate-browser-settings.log are carried over byte-for-byte from owner/evidence/ (produced on tree d33895467f21a43000a0fc6570f4e971a1a4f32b = 4340e6153d7763ff0a23145b610323ebe10913ab, Production base 873818f04).
+Reason: Production moved 873818f04 -> a8afeaa5af0309d426c22e6de8bfed198714ebe7; the 13 approved paths were not re-run in a browser because:
+1. diff 4340e6153d7763ff0a23145b610323ebe10913ab..eea0d72746c6312a71f6873f1d72e54b78da4b49 (whole tree):
+   M	app/api/pos/session/current/route.ts
+   M	app/desktop/display/page.tsx
+   M	lib/merchant-config.ts
+   M	tests/customer-display-session-current-static.test.ts
+2. all 13 approved paths are byte-identical in 4340e6153d7763ff0a23145b610323ebe10913ab and eea0d72746c6312a71f6873f1d72e54b78da4b49:
+   55751963a2c3b7af2c6b494fd26ff9c4eff22048 app/api/ops/applications/[id]/approve/route.ts same
+   0a786b3022f3c2ad07308ebb96e80e8f392f9ee4 app/api/ops/stores/[storeId]/business-type/route.ts same
+   a7530168ca522a0e4e6626429ebc5fb9a0639a6b app/api/ops/tenants/route.ts same
+   31191c3a6e0fd7fb52901300d888b4d01cded68a app/api/store/settings/route.ts same
+   51aea3d028ed47b0f9b1c6c6cd44fe85ac6193cc app/dashboard/page.tsx same
+   37fddfb1532875bfa7ab70e4c8e54b21827fc516 app/ops/[tenantId]/page.tsx same
+   a72089765b6313335690fc4aa91141eec5f3a431 app/ops/page.tsx same
+   f5d0e011eab749f2b4764d445ae2e3b66fc21619 app/settings/page.tsx same
+   681623832f7f1a3ffcc21ed0436dbfbee1640bd8 lib/business-type.ts same
+   ed201020f896347b4b089b5f9a17dec89befc676 lib/ops-business-type.ts same
+   2094e58a4bce927975495ff98ba6e547acbc134e tests/business-type-ops/dashboard-hidden.static.test.cjs same
+   fa06a969699f5fdd3704b4a5f5e5413226b22b7f tests/business-type-ops/db.test.ts same
+   38fd321f44278c50277c0af8f4ec6108478ec743 tests/business-type-ops/static.test.cjs same
+3. transitive local import closure of the 13 paths at eea0d72746c6312a71f6873f1d72e54b78da4b49 (46 modules) reaches none of the 4 base-changed files.
+4. CORE on a8afeaa5af0309d426c22e6de8bfed198714ebe7 and eea0d72746c6312a71f6873f1d72e54b78da4b49: identical counts (110/106/4) and identical failing files and failing assertions; clean tsc output identical (1 pre-existing TS2769 in tests/dine-in-m1-contract.test.ts, outside the 13 paths).
+5. cashier-realtime-integration.test.ts stops at the pre-existing Production-vs-main assertion on both a8afeaa5a and the candidate, so its later origin/main scope-registration checks (store/settings route, settings page) are not reached there. On trusted main 8d7bb0751b52859109b8183ef9a942def7aa0d6e, where the 13 paths are byte-identical, the full CORE lane ran in a healthy environment (114/111/3; trusted-main-core.log) and cashier-realtime-integration, tablet-order-document and settings-center-static PASS; main's own 3 failures (dine-in-m1-contract, es-tray-device-print-contract, v3-reprint-recovery) are outside and do not assert on the 13 paths.
+Known pre-existing failures are comparison evidence only and do not replace the App 5590705 gate.
