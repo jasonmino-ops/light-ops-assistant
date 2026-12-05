@@ -61,7 +61,7 @@ PENDING FOUNDER APPROVAL。本 Readiness 由 P1 发布线作者起草。
 
 - 第一轮（2026-12-05，fresh-context，只读）：**READINESS REVIEW FAIL（针对设计文本）**。无 BLOCKER。§2.1 三态规则通过可进 Founder Gate。SHOULD-FIX-1：§2.2 模拟与真实闭环 gate 不等价（未做 STRICT 短路、未处理 FNB policy），导致已 CLOSED 的 FNB record 复验回归、FNB 例外被静默废止；SHOULD-FIX-2：同路径用例因 cherry-pick 冲突未调用模块，`INDEPENDENT_SOURCE_PATH_OVERLAP` 零覆盖。NIT：test 文件 CODEOWNERS 应为 @jasonmino-ops；trusted main 读回时点；错误码遮蔽措辞；该测试套件不在 CI lane。
 - 作者处置（r2）：§2.2 改为 STRICT 短路 + CONTENT_SUBSET 模拟、FNB policy record 不模拟；重构同路径用例并新增已 reconcile record 复验用例（6/6）；FNB record 复验 PASS；CODEOWNERS、时点、措辞、CI 事实均已修正。
-- 增量复审（§2.2 与用例）：PENDING。
+- 增量复审（2026-12-05，同一 fresh-context 审查方，只读）：**READINESS REVIEW PASS WITH NITS（设计，非实施）**。SHOULD-FIX-1/2 与全部 NIT 经独立复现确认已处置：diff 应用后与原型字节一致；既有套件 24/24；新增用例 6/6；FNB 已 CLOSED record 复验 PASS；真实拓扑 PASS；STRICT 短路不掩盖逐条校验（候选已入 main 但内容与源不一致仍 `FINGERPRINT_MISMATCH`）。残余 NIT（实施时处理）：代码注释中"would also surface as FINGERPRINT_MISMATCH"措辞改为"多数情形先抛 FINGERPRINT_MISMATCH，本码覆盖巧合情形"；Non-Scope 与 Scope 对 FNB 例外的表述略重复。结论：可进入 Founder Gate；实施 PR 须本地运行 `scripts/test/selective-release-governance.test.mjs` 并登记输出（CI 不执行该套件）。
 
 ## Exact paths
 
