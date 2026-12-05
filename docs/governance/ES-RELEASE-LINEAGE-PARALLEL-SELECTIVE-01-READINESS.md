@@ -55,7 +55,7 @@ fresh-context 独立审查（reviewer_mode，只读）：核对拓扑事实、�
 
 ## Decision
 
-PENDING FOUNDER APPROVAL。本 Readiness 由 P1 发布线作者起草。
+FOUNDER / CTO APPROVED（2026-12-05，「批准并实施」+「正式启动 L3 实施」）：批准 PR #142 的 R2 纠正规则及 Readiness 实施范围，严格限定在 Exact paths 的三个文件。本 Readiness 由 P1 发布线作者起草。
 
 ## Independent Review Record
 
@@ -68,3 +68,14 @@ PENDING FOUNDER APPROVAL。本 Readiness 由 P1 发布线作者起草。
 - `scripts/lib/release-provenance.mjs`（MODIFY）
 - `scripts/test/selective-release-governance.test.mjs`（MODIFY）
 - `docs/governance/ES-RELEASE-SELECTIVE-LINEAGE-GOVERNANCE-01.md`（MODIFY，§2 / §5 各一条）
+
+## Implementation Record (L3)
+
+- 实施提交：`702d7e36b6137397472ae7c578330dc2ad8ee255`（仅三个批准文件：模块、测试、治理文本）。模块与 r2 原型字节一致后，按复审 NIT 调整 `assertSourceOrder` 注释措辞（"多数情形先抛 FINGERPRINT_MISMATCH，本码覆盖残余巧合情形"；路径无交集只是 Git/内容事实，不等同业务语义独立）。
+- 治理测试：`node --test scripts/test/selective-release-governance.test.mjs` 本地运行 **30/30 PASS**（原 24 + 新增 6），输出见 `evidence/ES-RELEASE-LINEAGE-PARALLEL-SELECTIVE-01/governance-suite-run.log`。CI 不运行该套件（cloud-ci / lane manifest 均未包含），故以本地记录为证据。
+- 正向 / 负向：独立无交集源双向 PASS；有序链 PASS、后代先于祖先 `SOURCE_ORDER_MISMATCH`；独立源同路径 `INDEPENDENT_SOURCE_PATH_OVERLAP`；两条独立线顺序 selective 发布并闭环 PASS；闭环镜像拒绝 `LINEAGE_AFTER_RELEASE_SOURCE_MAPPING_UNKNOWN`；releaseSha 已入 trusted main 的 record 复验 PASS。
+- 历史合法发布记录回归：`docs/releases/*.json` 中 13 条 selective record 以各自 `baseProductionSha` 对 origin/main 复验，现行模块与新模块逐条结论 **全部一致**（12 PASS，1 既有 `INVALID_RECORD` 保持不变；5 条 NORMAL / 无 includedSourceCommits 的 record 不适用）。见 `historical-records-regression.log`。
+- 发布前 / 发布后一致性：冻结的真实拓扑（trusted main `ea1a576b4`，Production `2a7ae427c`）上，现行模块 `SOURCE_ORDER_MISMATCH`，新模块 `CONTENT_SUBSET: PASS`（映射 eea0d7274→939c492e5、2a7ae427c→f181ab1e9）；同一 P1 record 的发布前 validator 为 PASS。即发布前与发布后判定在新模块下一致。见 `lineage-consistency.log`。
+- 干净树 canonical gate：实施 + origin/main 合并后的干净树上，`./scripts/check-release-lineage.sh` 对 Production `e11656ed9` 与 P1 候选 `2a7ae427c` 均 **STRICT PASS**。见 `canonical-gate-clean-tree.log`。
+- 环境事实（不属本 PR 范围）：实施期间 ES-RESOURCE-EFFICIENCY-02 已以 PR #143（`52b89c6b6`，release `e11656ed9` 并入 main，tree 与 main 完全一致）完成 ancestry reconciliation；当前 Production `/api/version` webSha=`e11656ed9`，已是 origin/main 祖先，canonical gate 走 STRICT。因此 P1 闭环不再依赖本纠正；本纠正的价值在于后续并行 selective 发布的发布前/闭环判定一致，并保留对未授权内容、缺失来源、内容篡改、依赖顺序错误、非法投影的拦截。
+- 不改生产业务代码；不执行 reconciliation；不影响营业。
