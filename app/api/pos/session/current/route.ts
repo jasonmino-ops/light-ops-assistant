@@ -122,8 +122,33 @@ export async function GET(req: NextRequest) {
       : row?.status ?? null
   // 门店静态 KHQR 与订单级二维码严格分离。顾客屏无论在空闲、现金或
   // KHQR 收款状态下都需要同一门店收款码，因此必须在活跃订单的早期返回前读取。
-  const khqrConfig = await import('@/lib/merchant-config').then((mod) => mod.findKhqrConfig(store.tenantId, store.id))
-  const storeKhqrImageUrl = cleanDisplayImageUrl(khqrConfig?.khqrImageUrl)
+  // ES-RESOURCE-EFFICIENCY-01：客户端带回 khqrV 且与当前版本一致时不再重复返回大图；
+  // 不带参数的旧客户端行为不变。
+  const knownKhqrVersion = req.nextUrl.searchParams.get('khqrV')?.trim() || null
+  // 非活跃会话的 KHQR 图片回退（原有合同）需要完整静态码，此时不走版本省略。
+  const needsStoreImageForSession = Boolean(row
+    && !hasActiveItems
+    && row.paymentMethod === 'KHQR'
+    && !cleanDisplayImageUrl(row.khqrImageUrl))
+  const merchantConfig = await import('@/lib/merchant-config')
+  let staticKhqrFields: Record<string, string | boolean | null>
+  let storeKhqrImageUrl: string | null = null
+  const currentKhqrVersion = knownKhqrVersion && !needsStoreImageForSession
+    ? await merchantConfig.findKhqrConfigVersion(store.tenantId, store.id)
+    : undefined
+  if (currentKhqrVersion !== undefined && currentKhqrVersion === knownKhqrVersion) {
+    staticKhqrFields = { storeKhqrVersion: currentKhqrVersion, storeKhqrImageUnchanged: true }
+  } else if (currentKhqrVersion === null) {
+    // 版本查询已确认当前无启用配置：直接返回空静态码，不再重复执行完整查询。
+    staticKhqrFields = { storeKhqrImageUrl: null, storeKhqrVersion: null }
+  } else {
+    const khqrConfig = await merchantConfig.findKhqrConfig(store.tenantId, store.id)
+    storeKhqrImageUrl = cleanDisplayImageUrl(khqrConfig?.khqrImageUrl)
+    staticKhqrFields = {
+      storeKhqrImageUrl,
+      storeKhqrVersion: khqrConfig ? merchantConfig.khqrConfigVersion(khqrConfig) : null,
+    }
+  }
 
   if (row && hasActiveItems) {
     const sessionKhqrImageUrl = cleanDisplayImageUrl(row.khqrImageUrl)
@@ -132,7 +157,7 @@ export async function GET(req: NextRequest) {
       storeCode: store.code,
       storeName: store.name,
       storeBannerUrl: cleanDisplayImageUrl(store.bannerUrl),
-      storeKhqrImageUrl,
+      ...staticKhqrFields,
       displayProducts: [],
       serverNow: now.toISOString(),
       session: {
@@ -257,7 +282,7 @@ export async function GET(req: NextRequest) {
     storeCode: store.code,
     storeName: store.name,
     storeBannerUrl: cleanDisplayImageUrl(store.bannerUrl),
-    storeKhqrImageUrl,
+    ...staticKhqrFields,
     displayProducts,
     serverNow: now.toISOString(),
     session: row ? {

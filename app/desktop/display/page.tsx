@@ -61,6 +61,8 @@ type ApiResp = {
   storeName: string
   storeBannerUrl?: string | null
   storeKhqrImageUrl?: string | null
+  storeKhqrVersion?: string | null
+  storeKhqrImageUnchanged?: boolean
   displayProducts?: DisplayProduct[]
   serverNow: string
   session: SessionPayload | null
@@ -70,6 +72,8 @@ type DesktopLang = 'zh' | 'en' | 'km'
 type DisplayCopy = typeof displayCopy.zh
 
 const POLL_MS = 800
+// ES-RESOURCE-EFFICIENCY-01：静态 KHQR 按版本缓存；定期强制完整刷新一次，限制库外修改导致的陈旧时长。
+const STATIC_KHQR_FULL_REFRESH_MS = 10 * 60_000
 const KHQR_FOCUS_MESSAGE = 'KHQR_FOCUS'
 
 export default function DesktopCustomerDisplayPage() {
@@ -84,6 +88,7 @@ export default function DesktopCustomerDisplayPage() {
   const [usdKhrRate, setUsdKhrRate] = useState(4100)
   const pollInFlightRef = useRef(false)
   const realtimeGuardRef = useRef<CustomerDisplayRealtimeGuard | null>(null)
+  const staticKhqrCacheRef = useRef<{ version: string; fetchedAt: number } | null>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -100,6 +105,7 @@ export default function DesktopCustomerDisplayPage() {
 
   useEffect(() => {
     setStoreKhqrImageUrl(null)
+    staticKhqrCacheRef.current = null
     realtimeGuardRef.current = null
   }, [storeCode])
 
@@ -110,7 +116,11 @@ export default function DesktopCustomerDisplayPage() {
       if (pollInFlightRef.current) return
       pollInFlightRef.current = true
       try {
-        const res = await fetch(`/api/pos/session/current?storeCode=${encodeURIComponent(storeCode!)}`, { cache: 'no-store' })
+        const cachedKhqr = staticKhqrCacheRef.current
+        const khqrParam = cachedKhqr && Date.now() - cachedKhqr.fetchedAt < STATIC_KHQR_FULL_REFRESH_MS
+          ? `&khqrV=${encodeURIComponent(cachedKhqr.version)}`
+          : ''
+        const res = await fetch(`/api/pos/session/current?storeCode=${encodeURIComponent(storeCode!)}${khqrParam}`, { cache: 'no-store' })
         if (!res.ok) {
           if (!aborted) setLoadError(res.status === 404 ? displayCopy[lang].storeNotFound : `HTTP ${res.status}`)
           return
@@ -118,7 +128,14 @@ export default function DesktopCustomerDisplayPage() {
         const body = await res.json() as ApiResp
         if (aborted) return
         // 静态码是门店级显示资料；即使 session 因 realtime guard 暂不覆盖，也要立即更新。
-        setStoreKhqrImageUrl(body.storeKhqrImageUrl ?? null)
+        if (body.storeKhqrImageUnchanged === true && khqrParam && body.storeKhqrVersion === cachedKhqr?.version) {
+          // 版本未变：保留已显示的同一张静态码，不重复下载大图。
+        } else {
+          setStoreKhqrImageUrl(body.storeKhqrImageUrl ?? null)
+          staticKhqrCacheRef.current = body.storeKhqrVersion
+            ? { version: body.storeKhqrVersion, fetchedAt: Date.now() }
+            : null
+        }
         setData((current) => (
           shouldIgnoreStaleDisplayResponse(current?.session ?? null, body.session, realtimeGuardRef.current)
             ? current
