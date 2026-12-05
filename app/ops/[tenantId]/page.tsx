@@ -251,7 +251,7 @@ export default function TenantDetailPage() {
 
         {/* Business type — 与产品档次独立的管理维度；按门店存储，仅运营可调整 */}
         <Section title="商户类别">
-          <BusinessTypeCard stores={detail.stores} onChanged={load} />
+          <BusinessTypeSection stores={detail.stores} onChanged={load} />
         </Section>
 
         {/* Subscription sidecar */}
@@ -457,7 +457,7 @@ function BusinessTypePanel({ st, onChanged }: { st: Store; onChanged: () => void
 }
 
 /** 商户类别卡片：单门店直接显示；多门店逐店显示各自的实际类别。类别调整入口只在这里。 */
-function BusinessTypeCard({ stores, onChanged }: { stores: Store[]; onChanged: () => void }) {
+function BusinessTypeSection({ stores, onChanged }: { stores: Store[]; onChanged: () => void }) {
   if (stores.length === 0) return <div style={{ fontSize: 12, color: '#888' }}>该商户暂无门店</div>
   if (stores.length === 1) return <BusinessTypePanel st={stores[0]} onChanged={onChanged} />
   return (
