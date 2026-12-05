@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { logger } from '../logger'
-import { recordHealthError, updateHealth } from '../runtimeHealth'
+import { getHealthSnapshot, recordHealthError, updateHealth } from '../runtimeHealth'
 import { HrtProviderSupervision } from '../hrt/providerSupervision'
 import { buildWindowsProviderPipeName, safePipeIdentifier } from './providerPipeName'
-import { generateSupervisorToken, resolveWindowsProviderEntry, spawnWindowsProvider } from './providerProcess'
+import { generateSupervisorToken, readPackagedProviderVersion, resolveWindowsProviderEntry, spawnWindowsProvider } from './providerProcess'
 import { WindowsProviderPipeClient } from './namedPipeClient'
 import { isCompatibleWindowsProvider } from './providerCompatibility'
 
@@ -32,6 +32,11 @@ export class WindowsProviderSupervisor {
     if (!entry.entryPath) {
       updateHealth({ providerRuntime: { state: 'error', pid: null, pipeNameHash: safePipeIdentifier(this.pipeName), lastError: 'PROVIDER_ENTRY_MISSING' } }, 'provider.entry-missing')
       return
+    }
+    // P2 ⑤: record the packaged Provider version the supervisor is about to run (read-only, no behaviour change).
+    const providerVersion = entry.source === 'env-entry' ? null : readPackagedProviderVersion(entry.entryPath)
+    if (providerVersion && providerVersion !== getHealthSnapshot().componentVersions.provider) {
+      updateHealth({ componentVersions: { ...getHealthSnapshot().componentVersions, provider: providerVersion } }, 'provider.version')
     }
     const supervisorToken = generateSupervisorToken()
     this.child = spawnWindowsProvider({

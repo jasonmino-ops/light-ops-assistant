@@ -28,6 +28,8 @@ export type RuntimeHealthSnapshot = {
     restartAttempts?: number
   }
   version: string
+  /** ES-RELEASE-MANAGEMENT-01 P2 ⑤: packaged component versions read from local resources; null = not found yet. */
+  componentVersions: { provider: string | null; addon: string | null }
   uptimeSeconds: number
   lastError: { at: string; scope: string; message: string } | null
   lastCartSequence: number | null
@@ -48,6 +50,7 @@ const state: RuntimeHealthSnapshot = {
   hardwareRuntime: 'unknown',
   providerRuntime: { state: 'unknown', pid: null, lastError: null },
   version: '0.0.0',
+  componentVersions: { provider: null, addon: null },
   uptimeSeconds: 0,
   lastError: null,
   lastCartSequence: null,
@@ -72,6 +75,7 @@ export function getHealthSnapshot(): RuntimeHealthSnapshot {
     ...state,
     displays: { ...state.displays, externalIds: [...state.displays.externalIds] },
     providerRuntime: { ...state.providerRuntime },
+    componentVersions: { ...state.componentVersions },
     uptimeSeconds: Math.round((Date.now() - startedAtMs) / 1000),
   }
 }
