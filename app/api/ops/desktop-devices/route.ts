@@ -10,33 +10,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { checkOpsAuth, hasOpsRole } from '@/lib/ops-auth'
+import type { OpsDesktopDeviceRow, OpsDesktopDevicesResponse } from '@/lib/ops-desktop-devices'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const STORE_CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 const MAX_DEVICES = 500
-
-export type OpsDesktopDeviceRow = {
-  deviceId: string
-  status: string
-  storeCode: string
-  storeName: string
-  tenantName: string
-  desktopVersion: string | null
-  providerVersion: string | null
-  addonVersion: string | null
-  versionReportedAt: string | null
-  lastSeenAt: string | null
-  activatedAt: string
-  revokedAt: string | null
-}
-
-export type OpsDesktopDevicesResponse = {
-  generatedAt: string
-  truncated: boolean
-  devices: OpsDesktopDeviceRow[]
-}
 
 export async function GET(req: NextRequest) {
   const opsRole = await checkOpsAuth(req)

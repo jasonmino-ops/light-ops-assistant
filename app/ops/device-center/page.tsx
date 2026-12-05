@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { apiFetch, OWNER_CTX } from '@/lib/api'
-import type { OpsDesktopDeviceRow, OpsDesktopDevicesResponse } from '@/app/api/ops/desktop-devices/route'
+import type { OpsDesktopDeviceRow, OpsDesktopDevicesResponse } from '@/lib/ops-desktop-devices'
 
 const UNKNOWN = 'UNKNOWN'
 
