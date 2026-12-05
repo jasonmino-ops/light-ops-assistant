@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "taskId": "ES-RELEASE-MANAGEMENT-01-P2",
+  "featureBranch": "codex/es-release-management-01-p2-schema",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "53a8def70a346db3af58246c1d5271855bd4be53",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql"
+  ],
+  "authorizedPathSha256": {
+    "prisma/schema.prisma": "5d13a84748a4d7805002510f6cea9fde46b5fbb136f4b993d0f0508ed3d938c8",
+    "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql": "7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100"
+  },
+  "createdAt": "2026-12-05T04:28:12Z",
+  "approvedAt": "2026-12-05T04:28:12Z",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "source": "Explicit Founder authorization in the ES-RELEASE-MANAGEMENT-01 P2 task conversation (approval of 08-P2-开线与Preflight.md §9 items (a)(b)(c), 2026-12-05)",
+    "statement": "Founder 批准 P2 Preflight 中的 (a)(b)(c) 三项实施授权。PR #146 已合入 main。按照冻结的 R2 蓝图、08 Preflight 及 Engineering Skill 2.1.0 自主推进 P2。要求：按批准的精确 Path Exception 完成 schema 与 migration 开发。保留现有发布安全机制、资产白名单及完整性校验。",
+    "approvedAtMeaning": "Registration time of the exact Founder authorization received in the current task; not an invented historical message timestamp."
+  },
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Authorize only the ES-RELEASE-MANAGEMENT-01 P2 ① change on codex/es-release-management-01-p2-schema: four nullable columns on DesktopDevice (desktopVersion, providerVersion, addonVersion VARCHAR(64); versionReportedAt TIMESTAMP(3)) and the matching additive migration. No backfill, no index, no constraint, no change to any other model, token, activation, order, payment or print path. Production migration remains a separate RELEASE Gate."
+}
