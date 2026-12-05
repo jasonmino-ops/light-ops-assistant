@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
 
@@ -47,6 +47,25 @@ export function resolveWindowsProviderEntry(options: ProviderEntryResolutionOpti
   if (existsSync(devEntry)) return { entryPath: devEntry, source: 'dev-artifact' }
 
   return { entryPath: null, source: 'missing' }
+}
+
+/**
+ * ES-RELEASE-MANAGEMENT-01 P2 ⑤: the packaged Provider version is the `version` field of the
+ * package.json that sits next to `dist/index.js` (extraResources copies `package.json` with `dist/**`).
+ * Returns null when the entry is missing, the file is unreadable or the value is not a plain version string.
+ */
+export const PACKAGED_VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/
+
+export function readPackagedProviderVersion(entryPath: string | null | undefined): string | null {
+  if (!entryPath) return null
+  try {
+    const packageJsonPath = resolve(dirname(entryPath), '..', 'package.json')
+    const parsed: unknown = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
+    const version = parsed && typeof parsed === 'object' ? (parsed as { version?: unknown }).version : undefined
+    return typeof version === 'string' && PACKAGED_VERSION_PATTERN.test(version.trim()) ? version.trim() : null
+  } catch {
+    return null
+  }
 }
 
 export function spawnWindowsProvider(options: SpawnWindowsProviderOptions): ChildProcessWithoutNullStreams {

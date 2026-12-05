@@ -56,6 +56,43 @@ describe('activation API client', () => {
     })
   })
 
+  it('attaches running-version report headers to verify and omits unknown components (P2 ⑤)', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers)
+      expect(headers.get('x-es-desktop-version')).toBe('0.4.0-rc.1')
+      expect(headers.get('x-es-provider-version')).toBe('1.2.3')
+      expect(headers.get('x-es-addon-version')).toBeNull()
+      expect(headers.get('Authorization')).toBe('Bearer test-device-token-value-888888888888')
+      return jsonResponse({ ok: true, device, subscription })
+    }) satisfies FetchLike
+    const client = new ActivationApiClient({
+      baseUrl: 'https://elifekh.com',
+      fetchImpl,
+      versionHeaders: () => ({ 'x-es-desktop-version': '0.4.0-rc.1', 'x-es-provider-version': '1.2.3' }),
+    })
+    await expect(client.verify({ deviceToken: 'test-device-token-value-888888888888' })).resolves.toMatchObject({ ok: true })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('never lets a failing version-header source break a cloud request', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      expect(new Headers(init.headers).get('x-es-desktop-version')).toBeNull()
+      return jsonResponse({ ok: true, device, subscription })
+    }) satisfies FetchLike
+    const client = new ActivationApiClient({
+      baseUrl: 'https://elifekh.com',
+      fetchImpl,
+      versionHeaders: () => { throw new Error('boom') },
+    })
+    await expect(client.verify({ deviceToken: 'test-device-token-value-888888888888' })).resolves.toMatchObject({ ok: true })
+  })
+
+  it('uses the runtimeHealth-backed default header source without crashing outside Electron', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true, device, subscription })) satisfies FetchLike
+    const client = new ActivationApiClient({ baseUrl: 'https://elifekh.com', fetchImpl })
+    await expect(client.verify({ deviceToken: 'test-device-token-value-888888888888' })).resolves.toMatchObject({ ok: true })
+  })
+
   it('maps 4xx cloud error responses with public fields only', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ error: 'INVALID_PIN' }, 401)) satisfies FetchLike
     const client = new ActivationApiClient({ baseUrl: 'https://elifekh.com', fetchImpl })

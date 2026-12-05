@@ -5,6 +5,7 @@ import type {
   PublicDeviceIdentity,
   PublicSubscriptionState,
 } from './activationTypes'
+import { collectDesktopVersionHeaders } from '../desktopVersionHeaders'
 
 const DEFAULT_TIMEOUT_MS = 10_000
 const MAX_RESPONSE_CHARS = 64 * 1024
@@ -15,6 +16,11 @@ export type ActivationApiClientOptions = {
   baseUrl: string
   timeoutMs?: number
   fetchImpl?: FetchLike
+  /**
+   * ES-RELEASE-MANAGEMENT-01 P2 ⑤: running-version report headers attached to every cloud request.
+   * Defaults to the runtimeHealth-backed collector; injectable for tests. Must never throw.
+   */
+  versionHeaders?: () => Record<string, string>
 }
 
 function trimBaseUrl(baseUrl: string): string {
@@ -100,11 +106,21 @@ export class ActivationApiClient {
   private readonly baseUrl: string
   private readonly timeoutMs: number
   private readonly fetchImpl: FetchLike
+  private readonly versionHeaders: () => Record<string, string>
 
   constructor(options: ActivationApiClientOptions) {
     this.baseUrl = trimBaseUrl(options.baseUrl)
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     this.fetchImpl = options.fetchImpl ?? fetch
+    this.versionHeaders = options.versionHeaders ?? collectDesktopVersionHeaders
+  }
+
+  private safeVersionHeaders(): Record<string, string> {
+    try {
+      return this.versionHeaders()
+    } catch {
+      return {}
+    }
   }
 
   activate(input: { storeCode: string; pin: string; installationId: string }): Promise<CloudActivateResult> {
@@ -177,6 +193,7 @@ export class ActivationApiClient {
         headers: {
           Accept: 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...this.safeVersionHeaders(),
           ...(headers ?? {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
