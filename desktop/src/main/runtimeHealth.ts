@@ -9,6 +9,17 @@ import { logger } from './logger'
 
 export type ComponentStatus = 'unknown' | 'starting' | 'ok' | 'degraded' | 'error' | 'closed'
 
+/** ES-RELEASE-MANAGEMENT-01 P2 ⑦⑧: updater state mirrored for the tray health dialog (plain facts, no tokens). */
+export type UpdaterHealth = {
+  state: string
+  channel: string
+  targetVersion: string | null
+  downloadedFile: string | null
+  belowMinimum: boolean
+  lastCheckedAt: string | null
+  lastError: string | null
+}
+
 export type RuntimeHealthSnapshot = {
   app: ComponentStatus
   employeeWindow: ComponentStatus
@@ -30,6 +41,7 @@ export type RuntimeHealthSnapshot = {
   version: string
   /** ES-RELEASE-MANAGEMENT-01 P2 ⑤: packaged component versions read from local resources; null = not found yet. */
   componentVersions: { provider: string | null; addon: string | null }
+  updater: UpdaterHealth | null
   uptimeSeconds: number
   lastError: { at: string; scope: string; message: string } | null
   lastCartSequence: number | null
@@ -51,6 +63,7 @@ const state: RuntimeHealthSnapshot = {
   providerRuntime: { state: 'unknown', pid: null, lastError: null },
   version: '0.0.0',
   componentVersions: { provider: null, addon: null },
+  updater: null,
   uptimeSeconds: 0,
   lastError: null,
   lastCartSequence: null,
@@ -76,6 +89,7 @@ export function getHealthSnapshot(): RuntimeHealthSnapshot {
     displays: { ...state.displays, externalIds: [...state.displays.externalIds] },
     providerRuntime: { ...state.providerRuntime },
     componentVersions: { ...state.componentVersions },
+    updater: state.updater ? { ...state.updater } : null,
     uptimeSeconds: Math.round((Date.now() - startedAtMs) / 1000),
   }
 }

@@ -13,6 +13,7 @@ import {
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { ADDON_VERSION } from './single-installer-contract.mjs'
 
 const require = createRequire(import.meta.url)
 const { evaluateFile, validateException } = require('../../scripts/guards/check-change-scope.js')
@@ -32,6 +33,14 @@ const RISK_REGISTER_PATH = 'docs/governance/ES-ENGINEERING-RISK-BASED-DELIVERY-0
 const PROVENANCE_SCHEMA = 'ep-mb3-07a.release-provenance.v1'
 const PHASE1_DESKTOP_VERSION = '0.2.0-pilot.2'
 const PHASE1_UPDATE_METADATA_NAME = 'latest.yml'
+// ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩: rc channel, rc frozen-boundary admission record, compatibility matrix.
+// Only the P2 rc line (0.4.0-rc.N) is admitted here; the historical 0.3.0-rc.N candidates keep their exact
+// policies through the version dispatch at the top of runPolicy.
+const P2_RC_VERSION_PATTERN = /^0\.4\.0-rc\.(0|[1-9]\d*)$/
+const P2_RC_ADMISSION_PATH = 'docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json'
+const COMPAT_MATRIX_PATH = 'desktop/compat-matrix.json'
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/
+const COMPONENT_VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/
 const SHA_MANIFEST_NAME = 'SHA256SUMS.txt'
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
 const HASH_LINE_PATTERN = /^([a-fA-F0-9]{64})  (.+)$/
@@ -166,16 +175,20 @@ function validateSemver(version) {
   }
 }
 
-function inferReleaseChannel(version) {
+export function inferReleaseChannel(version) {
   const parsed = validateSemver(version)
   if (parsed.prerelease == null) return 'stable'
   const prereleaseParts = parsed.prerelease.split('.')
   if (prereleaseParts[0] === 'pilot') return 'pilot'
+  if (prereleaseParts[0] === 'rc') return 'rc'
   throw new Error(`unsupported prerelease channel for Desktop version ${version}`)
 }
 
-function expectedUpdateMetadataName(channel) {
+export function expectedUpdateMetadataName(channel) {
   if (channel === 'pilot') return PHASE1_UPDATE_METADATA_NAME
+  // The Desktop updater reads the exact tag's directory with electron-updater's generic provider, whose
+  // default channel file is latest.yml; rc therefore publishes the same metadata file name as pilot/stable.
+  if (channel === 'rc') return 'latest.yml'
   if (channel === 'stable') return 'latest.yml'
   throw new Error(`unsupported release channel: ${channel}`)
 }
@@ -343,7 +356,7 @@ async function loadReleaseFacts() {
     rootPackageVersion: rootPackage.version,
     channel,
     defaultRuntimeChannel: 'stable',
-    distributionClass: channel === 'pilot' ? 'unsigned-internal' : 'signed-commercial',
+    distributionClass: channel === 'stable' ? 'signed-commercial' : 'unsigned-internal',
     tag: expectedTag(version),
     installerName: expectedInstallerName(version),
     updateMetadataName: expectedUpdateMetadataName(channel),
@@ -375,6 +388,123 @@ function validateBuilderConfig(facts) {
   }
 }
 
+/** Which Desktop versions this foundation may build or publish. Everything else fails closed. */
+export function assertSupportedReleaseVersion(facts) {
+  if (facts.channel === 'pilot') {
+    if (facts.version !== PHASE1_DESKTOP_VERSION) {
+      throw new Error(`Phase 1 must use ${PHASE1_DESKTOP_VERSION}, got ${facts.version}`)
+    }
+    return 'EP-MB3-07A-PHASE1-PILOT'
+  }
+  if (facts.channel === 'rc') {
+    if (!P2_RC_VERSION_PATTERN.test(facts.version)) {
+      throw new Error(`ES-RELEASE-MANAGEMENT-01 P2 rc must be 0.4.0-rc.N, got ${facts.version}`)
+    }
+    return 'ES-RELEASE-MANAGEMENT-01-P2-RC'
+  }
+  throw new Error(`stable channel release is not admitted before the Signed Distribution Gate (got ${facts.version})`)
+}
+
+/** P2 ⑩: desktop/compat-matrix.json must describe the Desktop version being built and agree with repository facts. */
+export function validateCompatMatrix(matrix, facts) {
+  if (!matrix || matrix.schemaVersion !== 1 || !matrix.entries || typeof matrix.entries !== 'object' || Array.isArray(matrix.entries)) {
+    throw new Error('compat-matrix must be schemaVersion 1 with an entries object')
+  }
+  const versions = Object.keys(matrix.entries)
+  if (versions.length === 0) throw new Error('compat-matrix has no entries')
+  for (const version of versions) {
+    const channel = inferReleaseChannel(version)
+    const entry = matrix.entries[version]
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`compat-matrix entry ${version} must be an object`)
+    if (entry.channel !== channel) throw new Error(`compat-matrix entry ${version} channel must be ${channel}`)
+    if (entry.cloudApiSchema !== 1) throw new Error(`compat-matrix entry ${version} cloudApiSchema must be 1 (GET /api/version schemaVersion)`)
+    if (typeof entry.hrtContract !== 'string' || !SEMVER_PATTERN.test(entry.hrtContract)) {
+      throw new Error(`compat-matrix entry ${version} hrtContract must be a semver string`)
+    }
+    if (typeof entry.providerCommit !== 'string' || !COMMIT_SHA_PATTERN.test(entry.providerCommit)) {
+      throw new Error(`compat-matrix entry ${version} providerCommit must be a full commit SHA`)
+    }
+    if (typeof entry.addonVersion !== 'string' || !COMPONENT_VERSION_PATTERN.test(entry.addonVersion)) {
+      throw new Error(`compat-matrix entry ${version} addonVersion is invalid`)
+    }
+    if (!['none', 'discover-download-only'].includes(entry.updater)) {
+      throw new Error(`compat-matrix entry ${version} updater must be none or discover-download-only`)
+    }
+  }
+  const current = matrix.entries[facts.desktopVersion]
+  if (!current) throw new Error(`compat-matrix has no entry for Desktop ${facts.desktopVersion}`)
+  if (current.hrtContract !== facts.hrtContractVersion) {
+    throw new Error(`compat-matrix ${facts.desktopVersion} hrtContract ${current.hrtContract} does not match packages/hrt-contract ${facts.hrtContractVersion}`)
+  }
+  if (current.providerCommit !== facts.providerCommit) {
+    throw new Error(`compat-matrix ${facts.desktopVersion} providerCommit ${current.providerCommit} does not match the pinned Provider commit ${facts.providerCommit}`)
+  }
+  if (current.addonVersion !== facts.addonVersion) {
+    throw new Error(`compat-matrix ${facts.desktopVersion} addonVersion ${current.addonVersion} does not match single-installer-contract ${facts.addonVersion}`)
+  }
+  return {
+    version: facts.desktopVersion,
+    channel: current.channel,
+    cloudApiSchema: 1,
+    hrtContract: current.hrtContract,
+    providerCommit: current.providerCommit,
+    addonVersion: current.addonVersion,
+    updater: current.updater,
+    entries: [...versions].sort(),
+    result: 'PASS',
+  }
+}
+
+async function loadCompatFacts(options = {}) {
+  const desktopPackage = await readJson(join(desktopDir, 'package.json'))
+  const contractPackage = await readJson(join(repoRoot, 'packages/hrt-contract/package.json'))
+  const providerCommit = options['provider-commit'] ?? process.env.EP_MB3_PROVIDER_COMMIT ?? DEFAULT_PROVIDER_COMMIT
+  if (typeof providerCommit !== 'string' || !COMMIT_SHA_PATTERN.test(providerCommit)) {
+    throw new Error('provider commit must be a full lowercase commit SHA')
+  }
+  return {
+    desktopVersion: desktopPackage.version,
+    hrtContractVersion: contractPackage.version,
+    providerCommit,
+    addonVersion: ADDON_VERSION,
+  }
+}
+
+async function runCompat(options = {}) {
+  const matrix = await readJson(join(repoRoot, COMPAT_MATRIX_PATH))
+  return validateCompatMatrix(matrix, await loadCompatFacts(options))
+}
+
+/**
+ * P2 ⑨: the rc line's frozen-boundary admission record. Pure validation; Git ancestry and drift are
+ * checked where the snapshot is applied (inspectFrozenBoundary). PENDING keeps the Phase 1 fail-closed
+ * behaviour; ADMITTED is a Founder RELEASE-stage decision recorded with admittedBy / admittedAt.
+ */
+export function evaluateRcAdmission(record) {
+  if (!record || record.schemaVersion !== 1 || record.taskId !== 'ES-RELEASE-MANAGEMENT-01-P2' || record.releaseLine !== '0.4.0-rc') {
+    throw new Error('rc admission record is not the ES-RELEASE-MANAGEMENT-01-P2 0.4.0-rc record')
+  }
+  if (!['PENDING_FOUNDER_ADMISSION', 'ADMITTED'].includes(record.status)) {
+    throw new Error(`rc admission status is invalid: ${record.status}`)
+  }
+  if (!record.groups || typeof record.groups !== 'object' || Array.isArray(record.groups)) {
+    throw new Error('rc admission record has no groups')
+  }
+  const labels = new Set(FROZEN_BOUNDARY_GROUPS.map((group) => group.label))
+  for (const [label, commit] of Object.entries(record.groups)) {
+    if (!labels.has(label)) throw new Error(`rc admission names an unknown frozen group: ${label}`)
+    if (typeof commit !== 'string' || !COMMIT_SHA_PATTERN.test(commit)) {
+      throw new Error(`rc admission commit for ${label} must be a full commit SHA`)
+    }
+  }
+  if (record.status === 'ADMITTED' &&
+    (typeof record.admittedBy !== 'string' || record.admittedBy.trim() === '' ||
+      typeof record.admittedAt !== 'string' || Number.isNaN(Date.parse(record.admittedAt)))) {
+    throw new Error('ADMITTED rc admission requires admittedBy and admittedAt')
+  }
+  return { status: record.status, groups: { ...record.groups } }
+}
+
 export function inspectFrozenBoundary(options = {}) {
   const baseline = options.baseline ?? BASELINE_FREEZE_TAG
   const allowAuthorizedSuccessors = options.baseline == null
@@ -397,7 +527,12 @@ export function inspectFrozenBoundary(options = {}) {
       ? unified?.resumedCashierSnapshot()
       : undefined
     const resourceSnapshot = resourceEfficiency?.foundationSnapshot?.(group.label, group.paths)
-    const successorSnapshot = resourceSnapshot ?? (allowAuthorizedSuccessors
+    // P2 rc line: an ADMITTED record names the exact admitted commit per group; ancestry and no-drift are
+    // still enforced below exactly like every other successor snapshot.
+    const rcSnapshot = allowAuthorizedSuccessors && options.rcAdmission?.status === 'ADMITTED'
+      ? options.rcAdmission.groups[group.label]
+      : undefined
+    const successorSnapshot = rcSnapshot ?? resourceSnapshot ?? (allowAuthorizedSuccessors
       ? (group.label === 'cashier/customer/mobile business'
         ? (directSnapshot === '304c03695bf904b5e179da8e19de2275eec9ea13'
           ? '332137496dd3578a0a8eb3fcc83e5e835f52aae1' : directSnapshot) ?? resumedCashierSnapshot
@@ -418,6 +553,7 @@ export function inspectFrozenBoundary(options = {}) {
       ...(exactUsb ? { usbFrontHistoricalPaths: exactUsb.paths } : {}),
       changed,
       ...(matchesAuthorizedSuccessor ? { authorizedSuccessorSnapshot: successorSnapshot } : {}),
+      ...(rcSnapshot ? { rcAdmissionSnapshot: rcSnapshot } : {}),
     })
   }
   return frozenBoundary
@@ -459,10 +595,9 @@ async function runPolicy(options) {
   if (facts.rootPackageName === facts.packageName) {
     throw new Error('root package cannot be the Desktop version source')
   }
-  if (facts.channel !== 'pilot' || facts.version !== PHASE1_DESKTOP_VERSION) {
-    throw new Error(`Phase 1 must use ${PHASE1_DESKTOP_VERSION}, got ${facts.version}`)
-  }
+  const releaseLine = assertSupportedReleaseVersion(facts)
   validateBuilderConfig(facts)
+  const compatMatrix = await runCompat(options)
 
   const desktopBuildWorkflow = await readFile(join(repoRoot, '.github/workflows/desktop-windows-build.yml'), 'utf8')
   if (/gh\s+release\s+create|gh\s+release\s+upload|contents:\s*write/.test(desktopBuildWorkflow)) {
@@ -506,13 +641,31 @@ async function runPolicy(options) {
     if (!/pilot-release-bundle\/latest\.yml/.test(pilotWorkflow) || !/pilot-release\/latest\.yml/.test(pilotWorkflow)) {
       throw new Error('pilot workflow must upload and publish latest.yml through the explicit allowlist')
     }
+    // P2 ⑨: the controlled workflow accepts exactly the pilot and rc prerelease channels, keeps the build
+    // step at --publish never (assets reach GitHub only through the allowlisted publish job) and validates
+    // the compatibility matrix before packaging.
+    if (!pilotWorkflow.includes("-notmatch '-(pilot|rc)\\.'")) {
+      throw new Error('pilot workflow must accept exactly the pilot and rc prerelease channels')
+    }
+    if (!/electron-builder --win --x64 --publish never/.test(pilotWorkflow)) {
+      throw new Error('pilot workflow build must keep --publish never; release assets go only through the allowlisted publish job')
+    }
+    if (!/release-foundation\.mjs compat/.test(pilotWorkflow)) {
+      throw new Error('pilot workflow must validate desktop/compat-matrix.json')
+    }
   }
 
-  const frozenBoundary = inspectFrozenBoundary(options)
+  const rcAdmission = facts.channel === 'rc'
+    ? evaluateRcAdmission(await readJson(join(repoRoot, P2_RC_ADMISSION_PATH)))
+    : null
+  const frozenBoundary = inspectFrozenBoundary({ ...options, rcAdmission })
   const failed = frozenBoundary.filter((group) => group.status !== 'PASS')
   if (failed.length > 0) {
     const details = frozenBoundary.flatMap(group => (group.usbFrontHistoricalPaths ?? [])
       .map(({ path, status }) => `ES-PRINT-USB-BASELINE-01 ${status} ${path}`))
+    if (rcAdmission?.status === 'PENDING_FOUNDER_ADMISSION') {
+      details.push(`P2 rc frozen-boundary admission ${P2_RC_ADMISSION_PATH} is PENDING_FOUNDER_ADMISSION`)
+    }
     throw new Error([`frozen boundary changed: ${failed.map((group) => group.label).join(', ')}`, ...details].join('\n'))
   }
 
@@ -520,12 +673,15 @@ async function runPolicy(options) {
     versionSource: 'desktop/package.json',
     rootPackageVersion: facts.rootPackageVersion,
     desktopVersion: facts.version,
+    releaseLine,
     releaseChannel: facts.channel,
     defaultRuntimeChannel: facts.defaultRuntimeChannel,
-    distributionClass: 'unsigned-internal',
+    distributionClass: facts.distributionClass,
     tag: facts.tag,
     installerName: facts.installerName,
     updateMetadataName: facts.updateMetadataName,
+    compatMatrix,
+    rcAdmission: rcAdmission ? { status: rcAdmission.status, groups: Object.keys(rcAdmission.groups).sort() } : null,
     frozenBoundary,
   }
 }
@@ -711,16 +867,28 @@ async function listReleaseFiles(releaseDir, facts) {
 async function writeReleaseNotes(releaseDir, facts) {
   const fileName = expectedReleaseNotesName(facts.version)
   const filePath = join(releaseDir, fileName)
-  const content = [
-    `# E-Shop Desktop ${facts.version}`,
-    '',
-    'EP-MB3-07A Phase 1 unsigned internal pilot release foundation.',
-    '',
-    '- Distribution class: unsigned-internal',
-    '- Channel: pilot',
-    '- Store pilot / commercial release: not ready until Signed Distribution Gate passes',
-    '',
-  ].join('\n')
+  const content = facts.channel === 'rc'
+    ? [
+      `# E-Shop Desktop ${facts.version}`,
+      '',
+      'ES-RELEASE-MANAGEMENT-01 P2 unsigned internal release candidate (GitHub pre-release).',
+      '',
+      '- Distribution class: unsigned-internal',
+      '- Channel: rc',
+      '- Updater: discovery + background download only; no automatic install (P3 scope)',
+      '- Store pilot / commercial release: not ready until Signed Distribution Gate passes',
+      '',
+    ].join('\n')
+    : [
+      `# E-Shop Desktop ${facts.version}`,
+      '',
+      'EP-MB3-07A Phase 1 unsigned internal pilot release foundation.',
+      '',
+      '- Distribution class: unsigned-internal',
+      '- Channel: pilot',
+      '- Store pilot / commercial release: not ready until Signed Distribution Gate passes',
+      '',
+    ].join('\n')
   await writeFile(filePath, content, 'utf8')
   return filePath
 }
@@ -728,9 +896,7 @@ async function writeReleaseNotes(releaseDir, facts) {
 async function writeManifests(options) {
   const facts = await loadReleaseFacts()
   validateBuilderConfig(facts)
-  if (facts.channel !== 'pilot') {
-    throw new Error(`Phase 1 write supports pilot only, got ${facts.channel}`)
-  }
+  assertSupportedReleaseVersion(facts)
 
   const distributionClass = options['distribution-class'] ?? 'unsigned-internal'
   if (distributionClass !== 'unsigned-internal') {
@@ -823,6 +989,8 @@ async function listPublishedReleaseAssetNames(releaseDir, facts) {
 
 async function verifyManifests(options) {
   const facts = await loadReleaseFacts()
+  // Same admission as writeManifests/policy: verify must fail closed for any version outside the controlled lines.
+  assertSupportedReleaseVersion(facts)
   const releaseDir = resolve(desktopDir, options['release-dir'] ?? 'release')
   const shaManifestPath = join(releaseDir, SHA_MANIFEST_NAME)
   const provenancePath = join(releaseDir, expectedProvenanceName(facts.version))
@@ -953,8 +1121,10 @@ async function main() {
     result = await writeManifests(options)
   } else if (command === 'verify') {
     result = await verifyManifests(options)
+  } else if (command === 'compat') {
+    result = await runCompat(options)
   } else {
-    throw new Error(`usage: release-foundation.mjs <policy|source-policy|m1-source-policy|write|verify> [options]`)
+    throw new Error(`usage: release-foundation.mjs <policy|source-policy|m1-source-policy|write|verify|compat> [options]`)
   }
   console.log(JSON.stringify(result, null, 2))
 }
