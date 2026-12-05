@@ -6,7 +6,7 @@
   "baseOriginMainSha": "53a8def70a346db3af58246c1d5271855bd4be53",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "prisma/schema.prisma",
     "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql"
@@ -24,5 +24,8 @@
     "approvedAtMeaning": "Registration time of the exact Founder authorization received in the current task; not an invented historical message timestamp."
   },
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Authorize only the ES-RELEASE-MANAGEMENT-01 P2 ① change on codex/es-release-management-01-p2-schema: four nullable columns on DesktopDevice (desktopVersion, providerVersion, addonVersion VARCHAR(64); versionReportedAt TIMESTAMP(3)) and the matching additive migration. No backfill, no index, no constraint, no change to any other model, token, activation, order, payment or print path. Production migration remains a separate RELEASE Gate."
+  "reason": "Authorize only the ES-RELEASE-MANAGEMENT-01 P2 ① change on codex/es-release-management-01-p2-schema: four nullable columns on DesktopDevice (desktopVersion, providerVersion, addonVersion VARCHAR(64); versionReportedAt TIMESTAMP(3)) and the matching additive migration. No backfill, no index, no constraint, no change to any other model, token, activation, order, payment or print path. Production migration remains a separate RELEASE Gate.",
+  "closedAt": "2026-12-05T08:05:00Z",
+  "featureMergeCommitSha": "d26422b8f3bba20c7a2c89664ec6f4a0ab6985c8",
+  "closureReason": "Closed after the authorized feature branch codex/es-release-management-01-p2-schema entered origin/main through PR #148 (merge commit d26422b8f). The original Founder authorization, exact paths and pre-commit content hashes remain preserved as audit evidence; this record no longer authorizes changes. Production migration remains a separate RELEASE Gate."
 }
