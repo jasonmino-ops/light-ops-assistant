@@ -12,6 +12,9 @@ const records = 'docs/change-gates/exceptions'
 // Preserve the Cashier contract's unconditional exclusions. A successor
 // that changes these protections requires its own frozen-policy approval.
 const cashierExcludedPath = /(?:^app\/api\/cashier\/(?:orders|pending-orders)\/route\.ts$|customer-display|pos\/session\/update)/i
+const webP1Test = 'tests/customer-display-session-current-static.test.ts'
+const webP1TestHash = '45c4dd7f33fd9559c2066a6c6fafd317974a344563186920346a2c49ac210107'
+
 
 function git(repo, ...args) {
   return execFileSync('git', ['--no-replace-objects', '--literal-pathspecs', '-C', repo, ...args], {
@@ -110,7 +113,15 @@ function checkPullRequest(repo, base, head, branch, merge, approvedPaths = null)
     validateExceptionGitProvenance(bound.exception, branch, repo, base, head)
   }
   for (const file of paths) {
-    if (cashierExcludedPath.test(file)) throw new Error(`${file}: frozen exclusion requires an independent policy successor`)
+    // Permit only the Founder-approved P1 test bytes through its exact main grant.
+    const webP1TestSuccessor = file === webP1Test &&
+      branch === 'codex/es-resource-efficiency-01-web-p1' &&
+      bound?.exception.taskId === 'ES-RESOURCE-EFFICIENCY-01-WEB-P1' &&
+      bound.grant.authorizedPathSha256[file] === webP1TestHash &&
+      fileHash(repo, merge, file) === webP1TestHash
+    if (cashierExcludedPath.test(file) && !webP1TestSuccessor) {
+      throw new Error(`${file}: frozen exclusion requires an independent policy successor`)
+    }
     const result = evaluateFile({ filePath: file, repoRoot: repo, config,
       taskId: bound?.exception.taskId, currentBranch: branch, exception: bound?.exception,
       contentHashResolver: path => fileHash(repo, merge, path) })

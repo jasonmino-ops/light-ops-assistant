@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "taskId": "ES-RESOURCE-EFFICIENCY-01-WEB-P1",
+  "featureBranch": "codex/es-resource-efficiency-01-web-p1",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "b13b0295aa533e75e08d2e3f60dd241ffd9d1df1",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/api/pos/session/current/route.ts",
+    "app/desktop/display/page.tsx",
+    "lib/merchant-config.ts",
+    "tests/customer-display-session-current-static.test.ts"
+  ],
+  "protectedPaths": [
+    "app/desktop/display/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/api/pos/session/current/route.ts": "b4b965fda602927c749dee8fb5d783d5f1f673566459d5cc402c959941c600a1",
+    "app/desktop/display/page.tsx": "05561e390aab12c3884ad3d3bf53ebfa8052a3e3b60e8cc3a5a54bde6fe47f94",
+    "lib/merchant-config.ts": "6df100960392588ae6b696cd2cff368ed44b46029794ea91dc14df64cdb2fc1a",
+    "tests/customer-display-session-current-static.test.ts": "45c4dd7f33fd9559c2066a6c6fafd317974a344563186920346a2c49ac210107"
+  },
+  "createdAt": "2026-12-05T00:02:30.582Z",
+  "approvedAt": "2026-12-05T00:02:30.582Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Exact reviewed Web KHQR P1 only. Preserve the M3 Desktop registration and source. No Production deployment, FIELD or Desktop installation authority.",
+  "approvalSource": {
+    "statement": "批准本次 Web P1 四路径精确冻结后继，绑定实际文件身份及候选内容。批准在既有机制内合法处理 M3 完整候选活动登记与 Web 独立交付之间的合入顺序冲突。",
+    "approvedAtMeaning": "Agent recorded the received Founder instruction for this exact package."
+  },
+  "m3Registration": "b13b0295aa533e75e08d2e3f60dd241ffd9d1df1",
+  "m3Product": "ed9d3c6e35a55b382fec1853193cb0b7e76d9782",
+  "productionBase": "873818f04b1f1c59b37367d62696141174afec10",
+  "releaseTree": "74c6ba0bfc14fd7c869270474e00626b98fbd4f7",
+  "productPatchSha256": "86ab0a10cdc090167c6a8a059a7de86c51d978581eef2640f1b1af51c4bcd8b1",
+  "executablesSha256": {
+    "scripts/governance/es-resource-efficiency-01-frozen-successor.cjs": "9fedfb4984a164b1631266ce5a9f1aa6480a3788794dda6214a3782668764d9a",
+    "scripts/guards/check-pr-scope.js": "59b01a17cfe61b7b6f045e9e446f0c312854638d899209a862498986626b442e"
+  },
+  "releaseAuthority": false,
+  "fieldVerified": false
+}
