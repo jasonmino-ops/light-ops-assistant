@@ -1741,6 +1741,12 @@ model DesktopDevice {
   tokenExpiresAt     DateTime
   tokenLastUsedAt    DateTime?
   lastSeenAt         DateTime?
+  // ES-RELEASE-MANAGEMENT-01 P2: terminal-reported running versions (nullable; null = UNKNOWN).
+  // Written only when a reported value changes; versionReportedAt is the time the stored triple was first reported.
+  desktopVersion     String?             @db.VarChar(64)
+  providerVersion    String?             @db.VarChar(64)
+  addonVersion       String?             @db.VarChar(64)
+  versionReportedAt  DateTime?
   activatedAt        DateTime            @default(now())
   revokedAt          DateTime?
   revokedByUserId    String?
