@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "CORE",
-  "expectedCount": 115,
+  "expectedCount": 116,
   "tests": [
     {
       "file": "tests/inventory-profit-feed.test.ts",
@@ -51,6 +51,13 @@
       "reason": "Read-only repository source assertions; no external services.",
       "dependencyType": "NONE",
       "evidence": "tests/ops-release-status-static.test.cjs:1-77"
+    },
+    {
+      "file": "tests/ops-desktop-devices-auth.test.ts",
+      "lane": "CORE",
+      "reason": "Actual Ops desktop-devices route with signed synthetic sessions refuses anonymous and ordinary merchant sessions before any database read; read-only static boundary. Authorized path is covered in the INTEGRATION database lane.",
+      "dependencyType": "NONE",
+      "evidence": "tests/ops-desktop-devices-auth.test.ts:1"
     },
     {
       "file": "tests/customer-order-submission.test.ts",

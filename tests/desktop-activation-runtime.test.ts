@@ -8,6 +8,8 @@ import { activateDesktopDevice } from '../lib/desktop-activation/service'
 import { getDesktopDeviceContext } from '../lib/desktop-activation/auth'
 import { POST as revokeDevice } from '../app/api/desktop/devices/[id]/revoke/route'
 import { POST as holdV3LocalPrint } from '../app/api/desktop/v3-print-jobs/route'
+import { GET as listOpsDesktopDevices } from '../app/api/ops/desktop-devices/route'
+import { signSession } from '../lib/session'
 
 if (process.env.DESKTOP_ACTIVATION_TEST_DATABASE !== '1') {
   throw new Error('DESKTOP_ACTIVATION_TEST_DATABASE=1 is required for real database activation tests')
@@ -28,12 +30,20 @@ function activationRequest() {
   })
 }
 
-function bearerRequest(token: string) {
+function bearerRequest(token: string, extraHeaders: Record<string, string> = {}) {
   return new NextRequest('http://localhost/api/desktop/auth/verify', {
     headers: {
       authorization: `Bearer ${token}`,
       'user-agent': 'desktop-activation-runtime-test',
+      ...extraHeaders,
     },
+  })
+}
+
+function opsRequest(query = '') {
+  const legacyOps = signSession({ tenantId: '_ops', userId: '_ops_admin', storeId: '_ops', role: 'OWNER' })
+  return new NextRequest(`http://localhost/api/ops/desktop-devices${query}`, {
+    headers: { cookie: `auth-session=${legacyOps}` },
   })
 }
 
@@ -291,10 +301,112 @@ async function testNoBatchV3HoldLocalProjectsDesktopDeviceContext() {
   }
 }
 
+// ES-RELEASE-MANAGEMENT-01 P2 ①②③: version report rides on verify; change-only write; ops read-only view.
+async function testDesktopVersionReportChangeOnlyWrite() {
+  const { tenant, store, owner } = await seedTenant('rt-version')
+  const { pin } = await createPin({ tenantId: tenant.id, storeId: store.id, ownerId: owner.id })
+  const activation = await activateDesktopDevice({
+    req: activationRequest(),
+    store: { id: store.id, code: store.code, tenantId: tenant.id },
+    pin,
+    installationId: `installation-${randomUUID()}`,
+  })
+  assert.equal(activation.ok, true)
+  const token = activation.deviceToken
+  const deviceId = activation.device.id
+  const read = () => prisma.desktopDevice.findUniqueOrThrow({ where: { id: deviceId } })
+
+  // 1. Old Desktop (no headers): nothing reported, columns stay null (UNKNOWN), lastSeenAt still advances.
+  const noHeaders = await getDesktopDeviceContext(bearerRequest(token), { updateLastSeen: true })
+  assert.equal(noHeaders.ok, true)
+  let row = await read()
+  assert.equal(row.desktopVersion, null)
+  assert.equal(row.providerVersion, null)
+  assert.equal(row.addonVersion, null)
+  assert.equal(row.versionReportedAt, null)
+  assert.ok(row.lastSeenAt, 'lastSeenAt must still be written without version headers')
+  if (noHeaders.ok) {
+    assert.equal(noHeaders.device.desktopVersion, null)
+    assert.equal(noHeaders.device.versionReportedAt, null)
+  }
+
+  // 2. First report: all three stored, versionReportedAt set.
+  const first = await getDesktopDeviceContext(
+    bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.1', 'x-es-provider-version': '1.2.3', 'x-es-addon-version': '0.9.0+build.7' }),
+    { updateLastSeen: true },
+  )
+  assert.equal(first.ok, true)
+  row = await read()
+  assert.equal(row.desktopVersion, '0.4.0-rc.1')
+  assert.equal(row.providerVersion, '1.2.3')
+  assert.equal(row.addonVersion, '0.9.0+build.7')
+  assert.ok(row.versionReportedAt, 'versionReportedAt must be set on first report')
+  const firstReportedAt = row.versionReportedAt!.getTime()
+  if (first.ok) {
+    assert.equal(first.device.desktopVersion, '0.4.0-rc.1')
+    assert.equal(first.device.versionReportedAt, row.versionReportedAt!.toISOString())
+  }
+
+  // 3. Same values again: versionReportedAt unchanged (change-only write), lastSeenAt advances.
+  await new Promise((resolve) => setTimeout(resolve, 15))
+  const same = await getDesktopDeviceContext(
+    bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.1', 'x-es-provider-version': '1.2.3', 'x-es-addon-version': '0.9.0+build.7' }),
+    { updateLastSeen: true },
+  )
+  assert.equal(same.ok, true)
+  row = await read()
+  assert.equal(row.versionReportedAt!.getTime(), firstReportedAt, 'unchanged report must not rewrite versionReportedAt')
+  assert.ok(row.lastSeenAt!.getTime() > firstReportedAt, 'lastSeenAt must still advance')
+
+  // 4. Partial report (only desktop changes; provider omitted; addon malformed): change written,
+  //    omitted/malformed headers never clear stored values; versionReportedAt moves.
+  await new Promise((resolve) => setTimeout(resolve, 15))
+  const partial = await getDesktopDeviceContext(
+    bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.2', 'x-es-addon-version': 'bad value with spaces' }),
+    { updateLastSeen: true },
+  )
+  assert.equal(partial.ok, true)
+  row = await read()
+  assert.equal(row.desktopVersion, '0.4.0-rc.2')
+  assert.equal(row.providerVersion, '1.2.3', 'omitted header must not clear stored provider version')
+  assert.equal(row.addonVersion, '0.9.0+build.7', 'malformed header must not clear stored addon version')
+  assert.ok(row.versionReportedAt!.getTime() > firstReportedAt)
+
+  // 5. Over-long value (65 chars) is rejected as malformed and does not overwrite.
+  await getDesktopDeviceContext(bearerRequest(token, { 'x-es-desktop-version': 'v'.repeat(65) }), { updateLastSeen: true })
+  row = await read()
+  assert.equal(row.desktopVersion, '0.4.0-rc.2')
+
+  // 6. updateLastSeen=false (plain context read) never writes versions.
+  await getDesktopDeviceContext(bearerRequest(token, { 'x-es-desktop-version': '9.9.9' }))
+  row = await read()
+  assert.equal(row.desktopVersion, '0.4.0-rc.2', 'read-only context must not write version columns')
+
+  // 7. Ops read-only view exposes the reported triple; storeCode filter narrows; unknown stays null.
+  const opsResponse = await listOpsDesktopDevices(opsRequest(`?storeCode=${encodeURIComponent(store.code)}`))
+  assert.equal(opsResponse.status, 200)
+  assert.equal(opsResponse.headers.get('cache-control'), 'private, no-store')
+  const opsBody = await opsResponse.json() as { devices: Array<Record<string, unknown>>; truncated: boolean }
+  assert.equal(opsBody.truncated, false)
+  assert.equal(opsBody.devices.length, 1)
+  const opsRow = opsBody.devices[0]
+  assert.equal(opsRow.deviceId, deviceId)
+  assert.equal(opsRow.storeCode, store.code)
+  assert.equal(opsRow.desktopVersion, '0.4.0-rc.2')
+  assert.equal(opsRow.providerVersion, '1.2.3')
+  assert.equal(opsRow.addonVersion, '0.9.0+build.7')
+  assert.equal(opsRow.versionReportedAt, row.versionReportedAt!.toISOString())
+  assert.doesNotMatch(JSON.stringify(opsBody), /tokenHash|edt_v1_|businessType/)
+
+  const badFilter = await listOpsDesktopDevices(opsRequest('?storeCode=bad%20code'))
+  assert.equal(badFilter.status, 400)
+}
+
 async function main() {
   await testSuccessfulActivationAndRotation()
   await testConcurrentActivation()
   await testNoBatchV3HoldLocalProjectsDesktopDeviceContext()
+  await testDesktopVersionReportChangeOnlyWrite()
   console.log('desktop activation runtime database tests passed')
 }
 
