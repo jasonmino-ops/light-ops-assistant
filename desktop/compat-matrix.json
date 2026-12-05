@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "note": "ES-RELEASE-MANAGEMENT-01 P2 ⑩ initial Desktop compatibility matrix. Human-maintained, keyed by desktop/package.json version. `node scripts/release-foundation.mjs compat` (also run inside `policy`) checks that the entry for the current Desktop version exists and agrees with the repository facts: packages/hrt-contract version, the Provider commit pinned in the Windows workflows, the Add-on version in scripts/single-installer-contract.mjs, and the GET /api/version schemaVersion the updater consumes. This file is documentation plus a gate input; it is not shipped inside the installer.",
+  "entries": {
+    "0.2.0-pilot.2": {
+      "channel": "pilot",
+      "cloudApiSchema": 1,
+      "hrtContract": "0.1.0",
+      "providerCommit": "7785be145d5259991038d17839d322e2694e338c",
+      "addonVersion": "0.1.0-commercial-rc.10",
+      "updater": "none"
+    },
+    "0.4.0-rc.1": {
+      "channel": "rc",
+      "cloudApiSchema": 1,
+      "hrtContract": "0.1.0",
+      "providerCommit": "7785be145d5259991038d17839d322e2694e338c",
+      "addonVersion": "0.1.0-commercial-rc.10",
+      "updater": "discover-download-only"
+    }
+  }
+}

@@ -21,7 +21,8 @@
     "release:foundation:policy": "node scripts/release-foundation.mjs policy"
   },
   "dependencies": {
-    "@eshop/hrt-contract": "file:../packages/hrt-contract"
+    "@eshop/hrt-contract": "file:../packages/hrt-contract",
+    "electron-updater": "^6.8.12"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
