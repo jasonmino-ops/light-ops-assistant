@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "note": "ES-RELEASE-MANAGEMENT-01 P1. Human-maintained release facts exposed by GET /api/version. webSha comes from the deployment env, never from this file. Update together with the docs/releases release record; never put secrets here.",
-  "releaseId": "ES-RELEASE-MANAGEMENT-01-P1",
-  "summary": "P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling",
+  "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+  "summary": "P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release",
   "industryScope": ["COMMON"],
   "components": {
     "desktop": { "stable": null, "rc": null },
