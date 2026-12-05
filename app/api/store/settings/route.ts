@@ -2,8 +2,13 @@
  * GET /api/store/settings
  * PATCH /api/store/settings
  *
- * 商户端轻量门店设置接口。本期暴露 name（门店名称）、businessType（店铺类型）、
- * currencyCode（门店货币）和 printKitchenTicket（浏览器厨房小票）。
+ * 商户端轻量门店设置接口。可修改 name（门店名称）、currencyCode（门店货币）、
+ * printKitchenTicket（浏览器厨房小票）和公开联系方式。
+ *
+ * businessType（商户类别）是门店核心业务配置，只由运营后台管理：
+ *   - GET 仍返回当前值，供产品内部做业务分流；
+ *   - PATCH 不接受变更：提交不同的值返回 403 BUSINESS_TYPE_OPS_MANAGED；
+ *     提交与当前相同的值会被忽略，不影响同一请求里的其他资料修改。
  *
  * 鉴权：
  *   - GET:   登录即可（OWNER / STAFF）
@@ -14,6 +19,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
+import { isBusinessType } from '@/lib/business-type'
 import { isSupportedCurrencyCode, normalizeCurrencyCode } from '@/lib/currency'
 import { cleanContactValue, isValidContactPhone, isValidContactTelegram, isValidContactWhatsApp } from '@/lib/store-contact'
 import {
@@ -23,8 +29,6 @@ import {
   updateStoreContactById,
 } from '@/lib/store-contact-db'
 
-const VALID_TYPES = ['FOOD', 'RETAIL', 'SERVICE', 'GENERAL'] as const
-type BizType = typeof VALID_TYPES[number]
 const STORE_NAME_MAX_LENGTH = 120
 
 function normalizeStoreName(value: unknown): string | null {
@@ -78,10 +82,11 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'FORBIDDEN', message: '只有老板可以修改店铺设置' }, { status: 403 })
   }
 
-  let body: { expectedStoreCode?: unknown; name?: unknown; businessType?: string; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: unknown; kitchenSingleItemEnabled?: unknown; contactPhone?: string; contactTelegram?: string; contactWhatsApp?: string }
+  let body: { expectedStoreCode?: unknown; name?: unknown; businessType?: unknown; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: unknown; kitchenSingleItemEnabled?: unknown; contactPhone?: string; contactTelegram?: string; contactWhatsApp?: string }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 }) }
 
-  const data: { name?: string; businessType?: BizType; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: number; kitchenSingleItemEnabled?: boolean } = {}
+  const data: { name?: string; currencyCode?: string; printKitchenTicket?: boolean; kitchenTicketCopies?: number; kitchenSingleItemEnabled?: boolean } = {}
+  let requestedBusinessType: string | undefined
   const contactData: { contactPhone?: string | null; contactTelegram?: string | null; contactWhatsApp?: string | null } = {}
   if (body.name !== undefined) {
     const name = normalizeStoreName(body.name)
@@ -89,11 +94,11 @@ export async function PATCH(req: NextRequest) {
     data.name = name
   }
   if (body.businessType !== undefined) {
-    const bt = body.businessType.trim()
-    if (!VALID_TYPES.includes(bt as BizType)) {
+    const bt = typeof body.businessType === 'string' ? body.businessType.trim() : ''
+    if (!isBusinessType(bt)) {
       return NextResponse.json({ error: 'INVALID_BUSINESS_TYPE' }, { status: 400 })
     }
-    data.businessType = bt as BizType
+    requestedBusinessType = bt
   }
   if (body.currencyCode !== undefined) {
     if (!isSupportedCurrencyCode(body.currencyCode)) {
@@ -138,7 +143,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (
     !data.name &&
-    !data.businessType &&
+    requestedBusinessType === undefined &&
     !data.currencyCode &&
     data.printKitchenTicket === undefined &&
     data.kitchenTicketCopies === undefined &&
@@ -157,7 +162,15 @@ export async function PATCH(req: NextRequest) {
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
   const kitchenChange = data.kitchenTicketCopies !== undefined || data.kitchenSingleItemEnabled !== undefined
   if (kitchenChange && (typeof body.expectedStoreCode !== 'string' || body.expectedStoreCode !== store.code)) return NextResponse.json({ error: 'STORE_CONTEXT_CHANGED' }, { status: 409 })
-  if (kitchenChange && (store.businessType !== 'FOOD' || (data.businessType !== undefined && data.businessType !== 'FOOD'))) return NextResponse.json({ error: 'FOOD_STORE_REQUIRED' }, { status: 400 })
+  if (kitchenChange && store.businessType !== 'FOOD') return NextResponse.json({ error: 'FOOD_STORE_REQUIRED' }, { status: 400 })
+
+  // 商户类别只由运营后台管理。必须在任何写入之前拒绝，避免部分保存。
+  if (requestedBusinessType !== undefined && requestedBusinessType !== store.businessType) {
+    return NextResponse.json({
+      error: 'BUSINESS_TYPE_OPS_MANAGED',
+      message: '店铺类别由运营统一管理，如需调整请联系运营',
+    }, { status: 403 })
+  }
 
   const hasContactData = contactData.contactPhone !== undefined ||
     contactData.contactTelegram !== undefined ||

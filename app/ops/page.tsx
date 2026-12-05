@@ -1274,11 +1274,19 @@ function ApplicationsSection({
   const [approved, setApproved] = useState<Record<string, { notified: boolean }>>({})
   const [sending, setSending] = useState<string | null>(null)
   const [sendResult, setSendResult] = useState<Record<string, 'sent' | string>>({})
+  // 审批时必须为每个申请明确选择商户类别；不预选任何默认值。
+  const [bizById, setBizById] = useState<Record<string, string>>({})
 
   async function approve(id: string) {
+    const businessType = bizById[id]
+    if (!businessType) { window.alert('请先选择商户类别'); return }
+    const label = OPS_BUSINESS_TYPE_OPTIONS.find((o) => o.value === businessType)?.label ?? businessType
+    if (!window.confirm(`确认以「${label}」类别开通该门店？开通后类别只能由运营后台调整。`)) return
     setApproving(id)
     try {
-      const r = await apiFetch(`/api/ops/applications/${id}/approve`, { method: 'POST' }, OWNER_CTX)
+      const r = await apiFetch(`/api/ops/applications/${id}/approve`, {
+        method: 'POST', body: JSON.stringify({ businessType }),
+      }, OWNER_CTX)
       const body = await r.json()
       if (r.ok && body.ok) {
         setApproved((prev) => ({ ...prev, [id]: { notified: !!body.notified } }))
@@ -1364,9 +1372,19 @@ function ApplicationsSection({
           </div>
           {!approved[app.id] && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
+              <select
+                aria-label="商户类别"
+                data-testid={`application-business-type-${app.id}`}
+                value={bizById[app.id] ?? ''}
+                onChange={(e) => setBizById((prev) => ({ ...prev, [app.id]: e.target.value }))}
+                style={{ height: 32, fontSize: 12, borderRadius: 6, border: '1px solid #d9d9d9', background: '#fff', color: '#333' }}
+              >
+                <option value="">选择商户类别 *</option>
+                {OPS_BUSINESS_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
               <button
-                style={{ ...s.approveBtn, opacity: approving === app.id ? 0.6 : 1 }}
-                disabled={approving === app.id || rejecting === app.id}
+                style={{ ...s.approveBtn, opacity: approving === app.id || !bizById[app.id] ? 0.6 : 1 }}
+                disabled={approving === app.id || rejecting === app.id || !bizById[app.id]}
                 onClick={() => approve(app.id)}
               >
                 {approving === app.id ? '处理中…' : '通过'}
@@ -1401,8 +1419,16 @@ const TIER_OPTIONS = [
   { value: 'MULTI_STORE', label: '门店标准化版' },
 ]
 
+// 商户类别：运营开通门店时必选。取值与 lib/business-type.ts 一致。
+const OPS_BUSINESS_TYPE_OPTIONS = [
+  { value: 'FOOD',    label: '餐饮' },
+  { value: 'RETAIL',  label: '零售' },
+  { value: 'SERVICE', label: '服务' },
+  { value: 'GENERAL', label: '综合' },
+]
+
 function CreateForm({ onCreated, onCancel }: { onCreated: (tenantId: string) => void; onCancel: () => void }) {
-  const [form, setForm] = useState({ tenantName: '', storeName: '', tier: 'LITE' })
+  const [form, setForm] = useState({ tenantName: '', storeName: '', tier: 'LITE', businessType: '' })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -1415,6 +1441,10 @@ function CreateForm({ onCreated, onCancel }: { onCreated: (tenantId: string) => 
     }
     if (!form.storeName.trim()) {
       setError('请填写门店名')
+      return
+    }
+    if (!form.businessType) {
+      setError('请选择商户类别')
       return
     }
     setSubmitting(true)
@@ -1456,6 +1486,29 @@ function CreateForm({ onCreated, onCancel }: { onCreated: (tenantId: string) => 
                   flex: 1, height: 34, border: `1.5px solid ${active ? tm.border : '#e8e8e8'}`,
                   borderRadius: 6, fontSize: 12, fontWeight: active ? 700 : 400,
                   background: active ? tm.bg : '#f5f5f5', color: active ? tm.color : '#888',
+                  cursor: 'pointer',
+                }}
+              >{label}</button>
+            )
+          })}
+        </div>
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <div style={s.fieldLabel}>商户类别 *（开通后只能由运营后台调整）</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+          {OPS_BUSINESS_TYPE_OPTIONS.map(({ value, label }) => {
+            const active = form.businessType === value
+            return (
+              <button
+                key={value}
+                type="button"
+                data-testid={`create-business-type-${value}`}
+                aria-pressed={active}
+                onClick={() => set('businessType', value)}
+                style={{
+                  flex: 1, height: 34, border: `1.5px solid ${active ? '#1677ff' : '#e8e8e8'}`,
+                  borderRadius: 6, fontSize: 12, fontWeight: active ? 700 : 400,
+                  background: active ? '#e6f4ff' : '#f5f5f5', color: active ? '#1677ff' : '#888',
                   cursor: 'pointer',
                 }}
               >{label}</button>
