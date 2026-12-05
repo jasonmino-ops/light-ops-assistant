@@ -1,0 +1,39 @@
+CANONICAL GATE ON CLEAN TREE 2026-12-05T03:22:23Z HEAD a7eb182acac899c563c1ab9aef9b161368f1a44b (implementation + origin/main 5d4ed6e28); git status --porcelain: []
+### Production e11656ed9 (live /api/version webSha)
+E-Shop Release Lineage Gate
+Production SHA:
+e11656ed9c4cd7a206b54193252983a118f87d62
+origin/main:
+5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+YES
+Working tree:
+CLEAN
+Safe Development Base:
+YES
+RESULT:
+PASS
+REASON:
+NONE
+EXIT 0
+### P1 candidate 2a7ae427c
+E-Shop Release Lineage Gate
+Production SHA:
+2a7ae427caf6a0c569fcb2266be20706695c56a9
+origin/main:
+5d4ed6e284381fd49d0e2ae858eeba8afbe8fd3b
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+YES
+Working tree:
+CLEAN
+Safe Development Base:
+YES
+RESULT:
+PASS
+REASON:
+NONE
+EXIT 0

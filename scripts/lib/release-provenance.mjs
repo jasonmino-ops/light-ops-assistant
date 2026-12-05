@@ -238,6 +238,35 @@ export function fingerprintCommit(repoRoot, commit) {
   return fingerprintCommitWithPolicy(repoRoot, commit);
 }
 
+
+// Source ordering rule for a projected Production line.
+// Two mapped sources may stand in one of three relations:
+//   ordered      - the earlier Production commit's source is an ancestor of the later one: accepted (V1 rule).
+//   reversed     - the later source is an ancestor of the earlier one: a dependency-order error, rejected.
+//   independent  - neither is an ancestor of the other (parallel lines from trusted main): accepted only when
+//                  their fingerprint path sets are disjoint. Same-path overlap between independent sources is
+//                  usually caught earlier as a pre-image FINGERPRINT_MISMATCH; this check rejects the residual
+//                  case where the later source's old blob happens to equal the earlier source's new blob.
+// Path disjointness is a Git/content fact only. It is not evidence of business or semantic independence; that
+// remains the job of the candidate tree's build/tests and the independent review (governance §5).
+// The check is pairwise over every earlier source, so transitive mixes of ordered and independent sources are covered.
+function assertSourceOrder(repoRoot, sources) {
+  for (let index = 1; index < sources.length; index += 1) {
+    const later = sources[index];
+    for (let earlier = 0; earlier < index; earlier += 1) {
+      const prior = sources[earlier];
+      if (isAncestor(repoRoot, prior.commit, later.commit)) continue;
+      if (isAncestor(repoRoot, later.commit, prior.commit)) {
+        throw new ProvenanceError("SOURCE_ORDER_MISMATCH", `${later.commit} is an ancestor of ${prior.commit} but is applied after it`);
+      }
+      const overlap = later.paths.filter((filePath) => prior.paths.includes(filePath));
+      if (overlap.length > 0) {
+        throw new ProvenanceError("INDEPENDENT_SOURCE_PATH_OVERLAP", `independent sources ${prior.commit} and ${later.commit} both touch ${overlap.slice(0, 5).join(", ")}`);
+      }
+    }
+  }
+}
+
 function cherryPickSources(repoRoot, commit) {
   const message = gitText(repoRoot, ["show", "-s", "--format=%B", commit]);
   const matches = [...message.matchAll(CHERRY_PICK_RE)].map((match) => match[1]);
@@ -300,13 +329,9 @@ export function validateContentSubset(repoRoot, productionRef, mainRef) {
     if (sourceFingerprint.fingerprint !== productionFingerprint.fingerprint) {
       throw new ProvenanceError("FINGERPRINT_MISMATCH", `${productionCommit} does not match source ${sourceCommit}`);
     }
-    mappings.push({ productionCommit, sourceCommit, fingerprint: sourceFingerprint.fingerprint });
+    mappings.push({ productionCommit, sourceCommit, fingerprint: sourceFingerprint.fingerprint, paths: sourceFingerprint.entries.map((entry) => entry.path) });
   }
-  for (let index = 1; index < mappings.length; index += 1) {
-    if (!isAncestor(repoRoot, mappings[index - 1].sourceCommit, mappings[index].sourceCommit)) {
-      throw new ProvenanceError("SOURCE_ORDER_MISMATCH", "source commit order is not an ancestor-consistent sequence");
-    }
-  }
+  assertSourceOrder(repoRoot, mappings.map((mapping) => ({ commit: mapping.sourceCommit, paths: mapping.paths })));
   return { productionSha, mainSha, mappings };
 }
 
@@ -401,11 +426,6 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
   }
   const mappings = [];
   const fnbEntries = [];
-  for (let index = 1; index < record.includedSourceCommits.length; index += 1) {
-    if (!isAncestor(repoRoot, record.includedSourceCommits[index - 1], record.includedSourceCommits[index])) {
-      throw new ProvenanceError("SOURCE_ORDER_MISMATCH", "includedSourceCommits are not an ancestor-consistent sequence");
-    }
-  }
   for (let index = 0; index < releaseCommits.length; index += 1) {
     const releaseCommit = releaseCommits[index];
     const sources = cherryPickSources(repoRoot, releaseCommit);
@@ -423,8 +443,22 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
     if (sourceFingerprint.fingerprint !== releaseFingerprint.fingerprint) {
       throw new ProvenanceError("FINGERPRINT_MISMATCH", `${releaseCommit} does not match ${sourceCommit}`);
     }
-    mappings.push({ releaseCommit, sourceCommit, fingerprint: sourceFingerprint.fingerprint });
+    mappings.push({ releaseCommit, sourceCommit, fingerprint: sourceFingerprint.fingerprint, paths: sourceFingerprint.entries.map((entry) => entry.path) });
     if (schemaPolicy) fnbEntries.push(...sourceFingerprint.entries);
+  }
+  assertSourceOrder(repoRoot, mappings.map((mapping) => ({ commit: mapping.sourceCommit, paths: mapping.paths })));
+  // Mirror the closure gate (scripts/check-release-lineage.sh) with the candidate standing in for
+  // Production: STRICT first (candidate already in trusted main, e.g. a re-validated record after
+  // reconciliation), otherwise the CONTENT_SUBSET proof over the whole projected line. A release can
+  // then never be admitted and later fail to close for a reason this validator could have seen.
+  // The narrowly bound FNB schema exception is not expressible in validateContentSubset, so that
+  // single historical record keeps the V1 behaviour and is not simulated.
+  if (!schemaPolicy && !isAncestor(repoRoot, releaseSha, trustedMain)) {
+    try {
+      validateContentSubset(repoRoot, releaseSha, trustedMain);
+    } catch (error) {
+      throw new ProvenanceError(`LINEAGE_AFTER_RELEASE_${error.code || "UNKNOWN"}`, `post-release lineage would fail: ${error.message}`);
+    }
   }
   const selectedPaths = new Set(mappings.flatMap((mapping) => fingerprintCommitWithPolicy(repoRoot, mapping.sourceCommit, schemaPolicy?.schema).entries.map((entry) => entry.path)));
   if (schemaPolicy && (JSON.stringify([...selectedPaths].sort()) !== JSON.stringify(FNB_PRODUCT_PATHS) ||
