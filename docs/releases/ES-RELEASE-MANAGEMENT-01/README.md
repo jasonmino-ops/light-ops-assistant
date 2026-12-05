@@ -1,6 +1,6 @@
 # ES-RELEASE-MANAGEMENT-01 · E-Shop 统一版本、更新与发布机制（调查与设计）
 
-状态：**DESIGN FROZEN R2（2026-12-05）→ P1 实施中**（线路 `codex/es-release-management-01-p1`）。冻结记录见 04；P1 任务状态与证据见 06。
+状态：**DESIGN FROZEN R2（2026-12-05）→ P1 CLOSED（2026-12-05，PR #145）→ P2 开线 Preflight 完成，停在 Founder Gate**（线路 `codex/es-release-management-01-p2-preflight`）。冻结记录见 04；P1 任务状态与证据见 06；P2 开线与 Preflight 见 08。
 基线：`origin/main d2febddc2`（2026-12-05）；全部证据只读读取自 origin/main；R2 仅补录两项最小核查（release/main 分叉内容、差量更新配置）。
 
 | 文件 | 内容 |
@@ -10,6 +10,8 @@
 | [04-设计冻结记录-R2.md](./04-设计冻结记录-R2.md) | 八项决策一致性核对、冻结范围与边界、DESIGN FROZEN 结论 |
 | [05-P1-待发布内容候选清单.md](./05-P1-待发布内容候选清单.md) | `release-candidates.mjs` 生成的 origin/release → origin/main 候选清单，附已投影到 Production 的提交与 Upgrade 项标注 |
 | [06-P1-任务状态与证据.md](./06-P1-任务状态与证据.md) | P1 ROUTE / INDUSTRY SCOPE / RELEASE IMPACT、开线前检查、实施对照、验证证据、阶段内决策、剩余风险与 Gate |
+| [07-发布机制优化输入.md](./07-发布机制优化输入.md) | P1 发布暴露的机制问题登记（selective 投影冲突、重跑成本、并行 selective lineage、current-release.json 同步）；§7 作为 P2 输入 |
+| [08-P2-开线与Preflight.md](./08-P2-开线与Preflight.md) | P2 开线 lineage STRICT PASS、ROUTE / INDUSTRY SCOPE / RELEASE IMPACT、受保护与冻结路径机械核对、云端 ①–④ 与终端 ⑤ 精确设计（migration 仅草案文本）、updater spike 只读调查初稿、Founder Gate 清单与授权文本 |
 | [03-分阶段开发蓝图.md](./03-分阶段开发蓝图.md) | P1 / P2 / P3 目标、范围、受保护路径、验收、退出条件、更简替代；预留能力与安全依赖；跨阶段真实技术风险 R1–R9；设计冻结条件评估 |
 
 ## R2 修订摘要（审查决策 → 落点）
