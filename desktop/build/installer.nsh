@@ -26,6 +26,19 @@
 !define ESHOP_NETWORK_ADDON_MARKER_KEY "Software\E-Shop\Desktop\NetworkPrintAddon"
 !define ESHOP_NETWORK_ADDON_VERSION "0.1.0-commercial-rc.10"
 
+; The Network Print Add-on is an optional, TEST ONLY component
+; (scripts/single-installer-contract.mjs: testOnly true / releaseReady false;
+; ES-RELEASE-MANAGEMENT-01 02 §"预留": 可选 Add-on 独立 exe, 不拆 Desktop 主包).
+; Its payload is embedded only when the single-installer pipeline stages
+; build/network-print-addon. Decide at compile time so that a package without
+; the payload (the CI-built P2 rc line) installs Desktop only, never touches an
+; existing Add-on, and never marks an Add-on it did not install. Required
+; components (application package, Windows Provider) are still verified at
+; install time and fail closed.
+!if /FileExists "${BUILD_RESOURCES_DIR}/network-print-addon/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"
+  !define ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT
+!endif
+
 !ifndef BUILD_UNINSTALLER
 Var /GLOBAL eshopDesktopInstallerPhase
 Var /GLOBAL eshopPriorUninstallHandled
@@ -331,7 +344,11 @@ FunctionEnd
     ; Keeping this out of customInit prevents an unexpected process/plugin
     ; result from terminating the bootstrap before a window is available.
     ${If} $eshopDesktopInstallerPhase == "install"
-      !insertmacro eshopCheckNetworkAddonInstallState
+      !ifdef ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT
+        !insertmacro eshopCheckNetworkAddonInstallState
+      !else
+        DetailPrint "Desktop-only package: no Network Print Add-on payload is bundled; an existing Add-on is left untouched."
+      !endif
     ${EndIf}
     ${If} $eshopDesktopInstallerPhase == "install"
     ${AndIf} $eshopPriorUninstallHandled != "1"
@@ -362,6 +379,16 @@ FunctionEnd
 !macroend
 
 !macro customInstall
+  ; Required components are verified on disk regardless of package type: the
+  ; application package and the Windows Provider resource. A package missing
+  ; either is never accepted as a Desktop install.
+  ${IfNot} ${FileExists} "$INSTDIR\resources\app.asar"
+  ${OrIfNot} ${FileExists} "$INSTDIR\resources\eshop-windows-provider\dist\index.js"
+    DetailPrint "A required Desktop component (application package or Windows Provider) is missing. Stopping."
+    SetErrorLevel 36
+    Quit
+  ${EndIf}
+  !ifdef ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT
   ; The merchant-facing package owns the Add-on install. The Add-on remains a
   ; separate runtime process and retains its own state/lifecycle implementation.
   ReadRegStr $R1 HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed"
@@ -399,13 +426,21 @@ FunctionEnd
   !insertmacro eshopVerifyManagedAddonLifecycle
   WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"
   WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Version" "${ESHOP_NETWORK_ADDON_VERSION}"
-  WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
   Goto eshopNetworkAddonInstallDone
   eshopNetworkAddonInstallerMissing:
     DetailPrint "The bundled Network Print Add-on payload is missing. Stopping."
     SetErrorLevel 21
     Quit
   eshopNetworkAddonInstallDone:
+  !else
+  ; Desktop-only package: the optional Add-on is not bundled. Install nothing
+  ; for it, do not read or write its marker, and leave any existing Add-on,
+  ; its registrations, shortcuts and print settings exactly as they are.
+  DetailPrint "Desktop-only package: the optional Network Print Add-on is not bundled and is not marked as installed."
+  !endif
+  ; One HKCU Run value for both package types (ES-DESKTOP-AUTOSTART-01); for a
+  ; bundled-Add-on package this still runs only after the managed marker is set.
+  WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
 !macroend
 
 !macro customUnInstall

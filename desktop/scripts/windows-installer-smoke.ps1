@@ -58,9 +58,29 @@ if ($registration.DisplayVersion -ne $version) {
 }
 Write-Output "registered: $($registration.DisplayName) ($($registration.DisplayVersion))"
 
+$providerEntry = Join-Path $installDir 'resources\eshop-windows-provider\dist\index.js'
+if (!(Test-Path -LiteralPath $providerEntry -PathType Leaf)) {
+  throw "required Windows Provider resource was not installed: $providerEntry"
+}
+
+# The Network Print Add-on is an optional component: a package that bundles the
+# payload must leave the managed marker; a Desktop-only package must install no
+# Add-on and must not mark one as installed.
+$bundledAddon = Join-Path (Join-Path $desktopRoot $ReleaseDir) 'win-unpacked\resources\network-print-addon\E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe'
 $marker = Get-ItemProperty 'HKCU:\Software\E-Shop\Desktop\NetworkPrintAddon' -ErrorAction SilentlyContinue
-if (-not $marker -or $marker.Managed -ne 'true') {
-  throw 'managed Network Print Add-on marker was not written; customInstall did not complete'
+if (Test-Path -LiteralPath $bundledAddon -PathType Leaf) {
+  Write-Output 'package type: Desktop + bundled Network Print Add-on'
+  if (-not $marker -or $marker.Managed -ne 'true') {
+    throw 'managed Network Print Add-on marker was not written; customInstall did not complete'
+  }
+} else {
+  Write-Output 'package type: Desktop-only (no Add-on payload bundled)'
+  if (Test-Path -LiteralPath (Join-Path $installDir 'resources\network-print-addon')) {
+    throw 'Desktop-only package unexpectedly installed an Add-on payload'
+  }
+  if ($marker) {
+    throw 'Desktop-only package must not create the managed Add-on marker'
+  }
 }
 $autostart = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'E-Shop Desktop'
 if (-not $autostart) {
