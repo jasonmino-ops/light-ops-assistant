@@ -8,7 +8,7 @@
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "27aedc3d047cb7fd77c37a99918e545dcb3d5026",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
-  "reason": "Founder 与 CTO 批准 FOOD A 最小 P1 补正及精确保护路径登记。只替换已封存的 Cashier 后像，两条 POS 路由的散列沿用既有登记。",
+  "reason": "Founder 与 CTO 批准 FOOD A 最小 P1 补正及精确保护路径登记。只替换已核验的 Cashier 后像，包含增量复审要求的显式 H5 恢复触发；两条 POS 路由散列沿用既有登记。",
   "authorizedPaths": [
     "app/api/pos-session/desktop/recover/route.ts",
     "app/api/pos-session/desktop/route.ts",
@@ -17,7 +17,7 @@
   "authorizedPathSha256": {
     "app/api/pos-session/desktop/recover/route.ts": "8827c143029c9e75505d01fe929e5d2ccfb8ee683d90934ae7288b1de5e90a40",
     "app/api/pos-session/desktop/route.ts": "726b5345614b9cb5b50810264e7985b59d40d95d8ea10222dda28e9e2139f8d0",
-    "app/cashier/page.tsx": "713f6effe6f1c3268052be370086be456669c5c777c17fcb467559e26cc8d066"
+    "app/cashier/page.tsx": "dde95ad98c7ba6fc316fd601eea5e0ab7652b921c5bbcd0aa487d4b76b66ac75"
   },
   "approvedBy": "Founder",
   "createdAt": "2026-12-06T10:53:54Z",
