@@ -60,16 +60,18 @@ function reject(result: ReturnType<typeof run>, message: RegExp) {
 }
 // ES-RELEASE-MANAGEMENT-01 P2 (Windows Build blocker correction): this fixture is machine-bound. The
 // historical add-on installer/manifest live outside Git, the Provider sibling clone must carry the pinned
-// commit and the candidate base commit must be reachable. Where any anchor is absent (e.g. GitHub-hosted
-// CI), the suite is reported as skipped with the reason instead of failing every assertion. With the
-// anchors present every check below runs unchanged.
+// commit and the candidate base commit must be reachable. Only on a GitHub-hosted runner (GITHUB_ACTIONS=true,
+// where the add-on anchors can never exist) is a missing anchor reported as a skipped suite with the reason;
+// anywhere else, including the Founder machine, it still fails loudly. With the anchors present every check
+// below runs unchanged.
 const providerActual = resolve(actual, '../eshop-windows-provider')
 const missingAnchors = [[addon, 'add-on installer'], [addonManifest, 'add-on manifest'],
   [join(providerActual, '.git'), 'Provider sibling clone']].filter(([p]) => !existsSync(p)).map(([p, what]) => `${what}: ${p}`)
 const hasCommit = (cwd: string, commit: string) => spawnSync('git', ['cat-file', '-e', `${commit}^{commit}`], { cwd, stdio: 'ignore' }).status === 0
 if (!hasCommit(actual, base)) missingAnchors.push(`candidate base commit: ${base}`)
 if (existsSync(providerActual) && !hasCommit(providerActual, '7785be145d5259991038d17839d322e2694e338c')) missingAnchors.push('Provider commit: 7785be145d5259991038d17839d322e2694e338c')
-if (missingAnchors.length) console.warn(`[rc2 fixture] SKIPPED — machine-bound anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
+if (missingAnchors.length && process.env.GITHUB_ACTIONS !== 'true') throw new Error(`rc2 fixture anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
+if (missingAnchors.length) console.warn(`[rc2 fixture] SKIPPED on GitHub-hosted runner — machine-bound anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
 const describeFixture = missingAnchors.length ? describe.skip : describe
 beforeAll(() => {
   if (missingAnchors.length) return
@@ -264,9 +266,10 @@ describeFixture('exact RC2 internal Foundation successor (synthetic trusted acti
     reject(run('policy', [flag, 'unapproved']), /RC2_INPUT_ARGUMENTS_REQUIRED/)
   })
   // P2 ⑨ (reviewed) admits only the 0.4.0-rc.N line, and only through its own compat/admission gates, which this
-  // historical candidate does not carry; every other rc spelling is still refused by the channel/version gate.
-  const otherRcRejection = (version: string) => version === '0.4.0-rc.1'
-    ? /compat-matrix\.json/ : /unsupported prerelease channel|P2 rc must be 0\.4\.0-rc\.N/
+  // historical candidate does not carry (ENOENT on desktop/compat-matrix.json); a lower-case rc on any other
+  // version is refused by the 0.4.0-rc.N gate and any other prerelease spelling by the channel gate.
+  const otherRcRejection = (version: string) => version === '0.4.0-rc.1' ? /ENOENT.*compat-matrix\.json/
+    : /^\d+\.\d+\.\d+-rc\./.test(version) ? /P2 rc must be 0\.4\.0-rc\.N, got / : /unsupported prerelease channel/
   for (const version of ['0.3.0-rc.3', '0.3.1-rc.1', '0.3.0-RC.2', '0.4.0-rc.1']) it(`keeps other RC ${version} rejected`, () => {
     const p = read('desktop/package.json'); p.version = version; write('desktop/package.json', p)
     reject(run(), version === '0.3.0-rc.3' ? /RC3_TRUSTED_RECORD_NOT_REGISTERED/ : otherRcRejection(version))
@@ -283,6 +286,7 @@ describeFixture('exact RC2 internal Foundation successor (synthetic trusted acti
     const body = (fn: string, s: string) => s.split(`function ${fn}(`)[1].split('\n}\n')[0]
     expect(body('validateBuilderConfig', now)).toBe(body('validateBuilderConfig', old))
     expect(body('inferReleaseChannel', now)).toBe(body('inferReleaseChannel', reviewed))
+    expect(body('assertSupportedReleaseVersion', now)).toBe(body('assertSupportedReleaseVersion', reviewed))
     expect(body('inferReleaseChannel', now)).toContain("throw new Error(`unsupported prerelease channel for Desktop version ${version}`)")
     expect(now).toContain("throw new Error(`Phase 1 must use ${PHASE1_DESKTOP_VERSION}, got ${facts.version}`)")
     expect(now).toContain("const PHASE1_DESKTOP_VERSION = '0.2.0-pilot.2'")
@@ -300,7 +304,7 @@ describeFixture('exact RC2 internal Foundation successor (synthetic trusted acti
     } else if (version === '0.3.0') {
       // P2 ⑨ (reviewed): a stable version is refused before the Signed Distribution Gate instead of by the Phase 1 text.
       expect(baseline.stderr).toMatch(/Phase 1 must use/)
-      expect(candidate.stderr).toMatch(/stable channel release is not admitted before the Signed Distribution Gate/)
+      expect(candidate.stderr).toBe('stable channel release is not admitted before the Signed Distribution Gate (got 0.3.0)\n')
     } else {
       // P2 ⑩ (reviewed): the compat matrix is read before the frozen boundary; this historical candidate carries none.
       expect(baseline.stderr).toMatch(/frozen boundary changed:/)
