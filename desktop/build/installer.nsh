@@ -123,10 +123,15 @@ FunctionEnd
   ; The only permitted process replacement path is the Add-on's existing
   ; Electron safeExit/stopAndWait lifecycle. Unknown or unverifiable installs
   ; remain fail-closed and are never sent a maintenance command.
+  ; This macro is expanded inside electron-builder's install Section (via
+  ; customCheckAppRunning / customInstall) as well as inside un.onInit. An NSIS
+  ; `Return` there would end the whole Section before any file is installed
+  ; (0.4.0-rc.1 regression), so the verified-absent path must `Goto` the
+  ; macro's own end label instead.
   nsProcess::_FindProcess /NOUNLOAD "E-Shop-Network-Print-Addon.exe"
   Pop $R0
   ${If} $R0 == 603
-    Return
+    Goto eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}
   ${ElseIf} $R0 != 0
     DetailPrint "Unable to verify whether E-Shop Network Print Add-on is running. Stopping."
     SetErrorLevel 27
@@ -154,7 +159,7 @@ FunctionEnd
     nsProcess::_FindProcess /NOUNLOAD "E-Shop-Network-Print-Addon.exe"
     Pop $R0
     ${If} $R0 == 603
-      Return
+      Goto eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}
     ${ElseIf} $R0 != 0
       DetailPrint "Unable to verify Network Print Add-on exit. Stopping."
       SetErrorLevel 27
@@ -175,6 +180,7 @@ FunctionEnd
     DetailPrint "The managed Network Print Add-on executable is missing. Stopping."
     SetErrorLevel 31
     Quit
+  eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}:
   !undef ESHOP_MANAGED_ADDON_EXIT_ID
 !macroend
 

@@ -1,0 +1,84 @@
+# ES-RELEASE-MANAGEMENT-01 P2 — real silent-install smoke for the built NSIS installer.
+#
+# 0.4.0-rc.1 built, passed every static check and published, yet its installer
+# exited 0 within a second without installing anything. This script runs the
+# freshly built installer with /S on the CI runner's own user profile, proves the
+# install actually happened (executable, package, uninstaller, HKCU registration,
+# managed Add-on marker, HKCU autostart), then uninstalls quietly and proves the
+# removal. It fails closed on any missing evidence. Nothing is published.
+param(
+  [string]$ReleaseDir = 'release'
+)
+
+$ErrorActionPreference = 'Stop'
+
+$desktopRoot = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content (Join-Path $desktopRoot 'package.json') -Raw | ConvertFrom-Json).version
+$installer = Join-Path (Join-Path $desktopRoot $ReleaseDir) "E-Shop-Desktop-Setup-$version.exe"
+if (!(Test-Path -LiteralPath $installer -PathType Leaf)) {
+  throw "installer missing: $installer"
+}
+
+$installDir = Join-Path $env:LOCALAPPDATA 'Programs\E-Shop Desktop'
+$exe = Join-Path $installDir 'E-Shop Desktop.exe'
+if (Test-Path -LiteralPath $exe) {
+  throw "pre-existing E-Shop Desktop install at $installDir; the smoke needs a clean user profile"
+}
+
+function Get-DesktopRegistration {
+  Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -like 'E-Shop Desktop*' } |
+    Select-Object -First 1
+}
+
+$started = Get-Date
+$install = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
+$seconds = [int]((Get-Date) - $started).TotalSeconds
+Write-Output "silent install exit code: $($install.ExitCode) (${seconds}s)"
+if ($install.ExitCode -ne 0) {
+  throw "silent install failed with exit code $($install.ExitCode)"
+}
+
+if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
+  throw "installer exited 0 but did not install: $exe is missing (0.4.0-rc.1 regression)"
+}
+foreach ($relative in @('resources\app.asar', 'Uninstall E-Shop Desktop.exe')) {
+  $path = Join-Path $installDir $relative
+  if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+    throw "installed tree is incomplete: $path is missing"
+  }
+}
+
+$registration = Get-DesktopRegistration
+if (-not $registration) {
+  throw 'no HKCU uninstall registration for E-Shop Desktop'
+}
+if ($registration.DisplayVersion -ne $version) {
+  throw "registered DisplayVersion '$($registration.DisplayVersion)' does not match package version '$version'"
+}
+Write-Output "registered: $($registration.DisplayName) ($($registration.DisplayVersion))"
+
+$marker = Get-ItemProperty 'HKCU:\Software\E-Shop\Desktop\NetworkPrintAddon' -ErrorAction SilentlyContinue
+if (-not $marker -or $marker.Managed -ne 'true') {
+  throw 'managed Network Print Add-on marker was not written; customInstall did not complete'
+}
+$autostart = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'E-Shop Desktop'
+if (-not $autostart) {
+  throw 'HKCU autostart entry for E-Shop Desktop was not written'
+}
+Write-Output "autostart: $autostart"
+
+$uninstaller = Join-Path $installDir 'Uninstall E-Shop Desktop.exe'
+$uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/currentuser', '/S' -PassThru -Wait
+Write-Output "quiet uninstall exit code: $($uninstall.ExitCode)"
+if ($uninstall.ExitCode -ne 0) {
+  throw "quiet uninstall failed with exit code $($uninstall.ExitCode)"
+}
+if (Test-Path -LiteralPath $exe) {
+  throw "quiet uninstall left $exe behind"
+}
+if (Get-DesktopRegistration) {
+  throw 'quiet uninstall left the HKCU uninstall registration behind'
+}
+
+Write-Output 'RESULT=PASS'

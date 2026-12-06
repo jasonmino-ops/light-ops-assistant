@@ -153,6 +153,46 @@ describe('ES-DESKTOP-INSTALLER-UPGRADE-LIFECYCLE-FIX-01', () => {
     expect(body).not.toMatch(/\bReturn\b/)
   })
 
+  it('never returns from a macro that electron-builder expands into the install Section (0.4.0-rc.1 regression)', () => {
+    // NSIS `Return` inside a Section ends the whole Section. 0.4.0-rc.1 shipped a
+    // `Return` on the verified-absent Add-on path of eshopRequestManagedAddonExit,
+    // which customCheckAppRunning expands into Section "install" before any file
+    // is extracted, so the installer exited 0 without installing anything.
+    const outsideFunctions = instructionsOnly(
+      installerInclude.replace(/^Function\b[\s\S]*?^FunctionEnd\b/gm, ''),
+    )
+    expect(outsideFunctions).not.toMatch(/^\s*Return\b/m)
+
+    const exitBody = macroBody('eshopRequestManagedAddonExit')
+    const doneLabel = 'eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}'
+    expect(exitBody.match(/\$R0 == 603\s+Goto eshopNetworkAddonExitDone_\$\{ESHOP_MANAGED_ADDON_EXIT_ID\}/g)).toHaveLength(2)
+    expect(exitBody).toContain(`${doneLabel}:`)
+    expect(exitBody.indexOf(`${doneLabel}:`)).toBeGreaterThan(exitBody.lastIndexOf('SetErrorLevel'))
+
+    // The Section-reachable chain this guards.
+    expect(macroBody('customCheckAppRunning')).toContain('!insertmacro eshopCheckNetworkAddonInstallState')
+    expect(macroBody('eshopCheckNetworkAddonInstallState')).toContain('!insertmacro eshopCheckNetworkAddonProcess')
+    expect(macroBody('eshopCheckNetworkAddonProcess')).toContain('!insertmacro eshopRequestManagedAddonExit')
+    expect(macroBody('customInstall')).toContain('!insertmacro eshopCheckNetworkAddonProcess')
+  })
+
+  it('runs a real silent install smoke on every built installer before manifests or release assets exist', () => {
+    const workflowRoot = resolve(desktopRoot, '..', '.github', 'workflows')
+    const smokeScript = readFileSync(join(desktopRoot, 'scripts', 'windows-installer-smoke.ps1'), 'utf8')
+    expect(smokeScript).toContain("-ArgumentList '/S'")
+    expect(smokeScript).toContain('installer exited 0 but did not install')
+    expect(smokeScript).toContain("'/currentuser', '/S'")
+    for (const workflow of ['desktop-windows-build.yml', 'desktop-release-pilot.yml']) {
+      const text = readFileSync(join(workflowRoot, workflow), 'utf8')
+      const build = text.indexOf('name: Build Windows installer (NSIS, unsigned)')
+      const smoke = text.indexOf('windows-installer-smoke.ps1')
+      const manifests = text.indexOf('name: Generate release foundation manifests')
+      expect(build).toBeGreaterThan(-1)
+      expect(smoke).toBeGreaterThan(build)
+      expect(manifests).toBeGreaterThan(smoke)
+    }
+  })
+
   it('moves the prior uninstaller working directory to TEMP without changing AppData semantics', () => {
     const body = macroBody('customUnInit')
 
