@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "taskId": "ES-DESKTOP-IDLE-AUTH-RECOVERY-01",
+  "featureBranch": "codex/es-desktop-idle-auth-recovery-01-food-a",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "27aedc3d047cb7fd77c37a99918e545dcb3d5026",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder Decision APPROVED（2026-12-06，FOOD A 工程收口）。仅登记已核验的三条精确后像散列，绑定 FOOD A 分支与获批基线。保持其他准入与发布门禁。",
+  "authorizedPaths": [
+    "app/api/pos-session/desktop/recover/route.ts",
+    "app/api/pos-session/desktop/route.ts",
+    "app/cashier/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/api/pos-session/desktop/recover/route.ts": "8827c143029c9e75505d01fe929e5d2ccfb8ee683d90934ae7288b1de5e90a40",
+    "app/api/pos-session/desktop/route.ts": "726b5345614b9cb5b50810264e7985b59d40d95d8ea10222dda28e9e2139f8d0",
+    "app/cashier/page.tsx": "638cd0341c77399d39aae7c8099cd5d0a46fc1e958c935273f81b2efe0c307a2"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-06T10:53:54Z",
+  "approvedAt": "2026-12-06T10:53:54Z"
+}
