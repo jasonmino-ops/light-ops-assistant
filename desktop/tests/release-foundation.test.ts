@@ -358,8 +358,11 @@ describe('ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩ rc channel, compat matrix and rc ad
     expect(() => runReleaseFoundation(['compat', '--provider-commit', 'b'.repeat(40)])).toThrow(/providerCommit/)
   })
 
-  it('rc admission record is PENDING on this branch and ADMITTED needs Founder fields', () => {
-    expect(evaluateRcAdmission(repoAdmission)).toMatchObject({ status: 'PENDING_FOUNDER_ADMISSION' })
+  it('rc admission record is ADMITTED by the Founder with admittedBy/admittedAt and ADMITTED needs Founder fields', () => {
+    expect(evaluateRcAdmission(repoAdmission)).toMatchObject({ status: 'ADMITTED' })
+    expect(repoAdmission.admittedBy).toBe('Founder')
+    expect(Number.isNaN(Date.parse(repoAdmission.admittedAt))).toBe(false)
+    expect(() => evaluateRcAdmission({ ...repoAdmission, status: 'PENDING_FOUNDER_ADMISSION' })).not.toThrow()
     expect(Object.keys(evaluateRcAdmission(repoAdmission).groups).sort()).toEqual([
       'Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate',
     ])
