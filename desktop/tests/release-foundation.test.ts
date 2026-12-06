@@ -13,7 +13,7 @@ const repositoryRoot = join(desktopRoot, '..')
 // desktop/package.json is the unique Desktop version source (asserted below); the released line is pinned exactly
 // so an unreviewed bump fails closed here instead of silently re-targeting the policy expectations.
 const desktopVersion: string = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8')).version
-const RELEASED_DESKTOP_VERSION = '0.4.0-rc.1'
+const RELEASED_DESKTOP_VERSION = '0.4.0-rc.2'
 const installer = `E-Shop-Desktop-Setup-${desktopVersion}.exe`
 const p2TaskId = 'ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION'
 const p2SourceCommit = 'db56bb9035afd74c28d26df42a7f7de89843bbce'
@@ -371,7 +371,8 @@ describe('ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩ rc channel, compat matrix and rc ad
   it('validates the committed compat matrix against repository facts for pilot and the first rc', () => {
     expect(validateCompatMatrix(repoMatrix, facts('0.2.0-pilot.2'))).toMatchObject({ result: 'PASS', channel: 'pilot', updater: 'none' })
     expect(validateCompatMatrix(repoMatrix, facts('0.4.0-rc.1'))).toMatchObject({ result: 'PASS', channel: 'rc', updater: 'discover-download-only', cloudApiSchema: 1 })
-    expect(() => validateCompatMatrix(repoMatrix, facts('0.4.0-rc.2'))).toThrow(/no entry for Desktop 0\.4\.0-rc\.2/)
+    expect(validateCompatMatrix(repoMatrix, facts('0.4.0-rc.2'))).toMatchObject({ result: 'PASS', channel: 'rc', updater: 'discover-download-only', cloudApiSchema: 1 })
+    expect(() => validateCompatMatrix(repoMatrix, facts('0.4.0-rc.3'))).toThrow(/no entry for Desktop 0\.4\.0-rc\.3/)
     expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), hrtContractVersion: '9.9.9' })).toThrow(/hrtContract/)
     expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), providerCommit: 'a'.repeat(40) })).toThrow(/providerCommit/)
     expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), addonVersion: '0.2.0' })).toThrow(/addonVersion/)

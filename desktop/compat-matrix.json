@@ -17,6 +17,14 @@
       "providerCommit": "7785be145d5259991038d17839d322e2694e338c",
       "addonVersion": "0.1.0-commercial-rc.10",
       "updater": "discover-download-only"
+    },
+    "0.4.0-rc.2": {
+      "channel": "rc",
+      "cloudApiSchema": 1,
+      "hrtContract": "0.1.0",
+      "providerCommit": "7785be145d5259991038d17839d322e2694e338c",
+      "addonVersion": "0.1.0-commercial-rc.10",
+      "updater": "discover-download-only"
     }
   }
 }

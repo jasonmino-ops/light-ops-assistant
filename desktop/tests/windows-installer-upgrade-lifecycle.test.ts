@@ -153,6 +153,86 @@ describe('ES-DESKTOP-INSTALLER-UPGRADE-LIFECYCLE-FIX-01', () => {
     expect(body).not.toMatch(/\bReturn\b/)
   })
 
+  it('never returns from a macro that electron-builder expands into the install Section (0.4.0-rc.1 regression)', () => {
+    // NSIS `Return` inside a Section ends the whole Section. 0.4.0-rc.1 shipped a
+    // `Return` on the verified-absent Add-on path of eshopRequestManagedAddonExit,
+    // which customCheckAppRunning expands into Section "install" before any file
+    // is extracted, so the installer exited 0 without installing anything.
+    const outsideFunctions = instructionsOnly(
+      installerInclude.replace(/^Function\b[\s\S]*?^FunctionEnd\b/gm, ''),
+    )
+    expect(outsideFunctions).not.toMatch(/^\s*Return\b/m)
+
+    const exitBody = macroBody('eshopRequestManagedAddonExit')
+    const doneLabel = 'eshopNetworkAddonExitDone_${ESHOP_MANAGED_ADDON_EXIT_ID}'
+    expect(exitBody.match(/\$R0 == 603\s+Goto eshopNetworkAddonExitDone_\$\{ESHOP_MANAGED_ADDON_EXIT_ID\}/g)).toHaveLength(2)
+    expect(exitBody).toContain(`${doneLabel}:`)
+    expect(exitBody.indexOf(`${doneLabel}:`)).toBeGreaterThan(exitBody.lastIndexOf('SetErrorLevel'))
+
+    // The Section-reachable chain this guards.
+    expect(macroBody('customCheckAppRunning')).toContain('!insertmacro eshopCheckNetworkAddonInstallState')
+    expect(macroBody('eshopCheckNetworkAddonInstallState')).toContain('!insertmacro eshopCheckNetworkAddonProcess')
+    expect(macroBody('eshopCheckNetworkAddonProcess')).toContain('!insertmacro eshopRequestManagedAddonExit')
+    expect(macroBody('customInstall')).toContain('!insertmacro eshopCheckNetworkAddonProcess')
+  })
+
+  it('installs Desktop only when the optional Add-on payload is not bundled, without faking or touching an Add-on', () => {
+    // The Add-on is an optional TEST ONLY component; the CI-built P2 rc line
+    // carries no payload. Presence is decided at compile time from the build
+    // input, because the preflight runs before any file is extracted.
+    expect(installerInclude).toContain(
+      '!if /FileExists "${BUILD_RESOURCES_DIR}/network-print-addon/E-Shop-Network-Print-Addon-TEST-0.1.0-commercial-rc.10-x64.exe"',
+    )
+    expect(installerInclude).toMatch(/!if \/FileExists [^\n]*network-print-addon[^\n]*\n\s*!define ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT\n!endif/)
+
+    const running = macroBody('customCheckAppRunning')
+    expect(running).toMatch(/!ifdef ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT\s+!insertmacro eshopCheckNetworkAddonInstallState\s+!else/)
+
+    const install = macroBody('customInstall')
+    const requiredCheck = install.indexOf('${IfNot} ${FileExists} "$INSTDIR\\resources\\app.asar"')
+    const gate = install.indexOf('!ifdef ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT')
+    const elseBranch = install.indexOf('!else')
+    expect(requiredCheck).toBeGreaterThan(-1)
+    expect(install).toContain('${OrIfNot} ${FileExists} "$INSTDIR\\resources\\eshop-windows-provider\\dist\\index.js"')
+    expect(install).toContain('SetErrorLevel 36')
+    expect(requiredCheck).toBeLessThan(gate)
+    expect(gate).toBeLessThan(elseBranch)
+
+    // Payload-present branch keeps the full managed Add-on lifecycle.
+    const bundled = install.slice(gate, elseBranch)
+    expect(bundled).toContain('ExecWait \'"${ESHOP_NETWORK_ADDON_INSTALLER}" /S\' $R0')
+    expect(bundled).toContain('!insertmacro eshopVerifyManagedAddonLifecycle')
+    expect(bundled).toContain('WriteRegStr HKCU "${ESHOP_NETWORK_ADDON_MARKER_KEY}" "Managed" "true"')
+    expect(bundled).toContain('SetErrorLevel 21')
+
+    // Desktop-only branch: no Add-on process, file, registry or marker activity;
+    // the single HKCU Run write follows the branch for both package types.
+    const endif = install.indexOf('!endif', elseBranch)
+    const desktopOnly = instructionsOnly(install.slice(elseBranch, endif))
+    expect(desktopOnly).not.toMatch(/ExecWait|nsProcess|ESHOP_NETWORK_ADDON_MARKER_KEY|ESHOP_NETWORK_ADDON_INSTALLER|ReadRegStr|WriteRegStr|DeleteRegKey|Delete |RMDir/)
+    expect(desktopOnly).toContain('not marked as installed')
+    const autostart = 'WriteRegStr HKCU "${ESHOP_DESKTOP_AUTOSTART_KEY}" "${ESHOP_DESKTOP_AUTOSTART_VALUE}" \'"$INSTDIR\\${APP_EXECUTABLE_FILENAME}"\''
+    expect(install.indexOf(autostart)).toBeGreaterThan(endif)
+    expect(install.match(/WriteRegStr HKCU "\$\{ESHOP_DESKTOP_AUTOSTART_KEY\}"/g)).toHaveLength(1)
+  })
+
+  it('runs a real silent install smoke on every built installer before manifests or release assets exist', () => {
+    const workflowRoot = resolve(desktopRoot, '..', '.github', 'workflows')
+    const smokeScript = readFileSync(join(desktopRoot, 'scripts', 'windows-installer-smoke.ps1'), 'utf8')
+    expect(smokeScript).toContain("-ArgumentList '/S'")
+    expect(smokeScript).toContain('installer exited 0 but did not install')
+    expect(smokeScript).toContain("'/currentuser', '/S', \"_?=$installDir\"")
+    for (const workflow of ['desktop-windows-build.yml', 'desktop-release-pilot.yml']) {
+      const text = readFileSync(join(workflowRoot, workflow), 'utf8')
+      const build = text.indexOf('name: Build Windows installer (NSIS, unsigned)')
+      const smoke = text.indexOf('windows-installer-smoke.ps1')
+      const manifests = text.indexOf('name: Generate release foundation manifests')
+      expect(build).toBeGreaterThan(-1)
+      expect(smoke).toBeGreaterThan(build)
+      expect(manifests).toBeGreaterThan(smoke)
+    }
+  })
+
   it('moves the prior uninstaller working directory to TEMP without changing AppData semantics', () => {
     const body = macroBody('customUnInit')
 

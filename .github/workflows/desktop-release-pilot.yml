@@ -241,6 +241,10 @@ jobs:
       - name: Build Windows installer (NSIS, unsigned)
         run: npx electron-builder --win --x64 --publish never
 
+      - name: Silent install smoke (built installer must really install)
+        shell: pwsh
+        run: .\scripts\windows-installer-smoke.ps1 -ReleaseDir release
+
       - name: Verify packaged activation assets
         run: node scripts/verify-activation-assets.mjs asar release/win-unpacked/resources/app.asar
 
