@@ -60,7 +60,7 @@ function reject(result: ReturnType<typeof run>, message: RegExp) {
 }
 // ES-RELEASE-MANAGEMENT-01 P2 (Windows Build blocker correction): this fixture is machine-bound. The
 // historical add-on installer/manifest live outside Git, the Provider sibling clone must carry the pinned
-// commit and the candidate base commit must be reachable. Only on a GitHub-hosted runner (GITHUB_ACTIONS=true,
+// commit and the candidate base commit must be reachable. Only on a GitHub Actions runner (GITHUB_ACTIONS=true,
 // where the add-on anchors can never exist) is a missing anchor reported as a skipped suite with the reason;
 // anywhere else, including the Founder machine, it still fails loudly. With the anchors present every check
 // below runs unchanged.
@@ -71,7 +71,7 @@ const hasCommit = (cwd: string, commit: string) => spawnSync('git', ['cat-file',
 if (!hasCommit(actual, base)) missingAnchors.push(`candidate base commit: ${base}`)
 if (existsSync(providerActual) && !hasCommit(providerActual, '7785be145d5259991038d17839d322e2694e338c')) missingAnchors.push('Provider commit: 7785be145d5259991038d17839d322e2694e338c')
 if (missingAnchors.length && process.env.GITHUB_ACTIONS !== 'true') throw new Error(`rc3 fixture anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
-if (missingAnchors.length) console.warn(`[rc3 fixture] SKIPPED on GitHub-hosted runner — machine-bound anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
+if (missingAnchors.length) console.warn(`[rc3 fixture] SKIPPED on GitHub Actions runner — machine-bound anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
 const describeFixture = missingAnchors.length ? describe.skip : describe
 beforeAll(() => {
   if (missingAnchors.length) return

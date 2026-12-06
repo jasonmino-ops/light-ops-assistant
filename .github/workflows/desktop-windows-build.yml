@@ -118,7 +118,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: .
 
-      # tests/print-settings-panel-recovery.test.ts drives the root @playwright/test Chromium; the browser
+      # desktop/tests/print-settings-panel-recovery.test.ts drives the root @playwright/test Chromium (resolved from the root node_modules); the browser
       # binary is not part of npm ci, so the Unit tests step needs it installed first.
       - name: Install Playwright Chromium for renderer tests
         run: npx playwright install chromium
