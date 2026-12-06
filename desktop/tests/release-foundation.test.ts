@@ -10,7 +10,10 @@ import { assertSupportedReleaseVersion, evaluateRcAdmission, expectedUpdateMetad
 const script = join(__dirname, '..', 'scripts', 'release-foundation.mjs')
 const desktopRoot = join(__dirname, '..')
 const repositoryRoot = join(desktopRoot, '..')
-const desktopVersion = '0.2.0-pilot.2'
+// desktop/package.json is the unique Desktop version source (asserted below); the released line is pinned exactly
+// so an unreviewed bump fails closed here instead of silently re-targeting the policy expectations.
+const desktopVersion: string = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8')).version
+const RELEASED_DESKTOP_VERSION = '0.4.0-rc.1'
 const installer = `E-Shop-Desktop-Setup-${desktopVersion}.exe`
 const p2TaskId = 'ES-DESKTOP-UX-01-P2-CASHIER-MINIMAL-SIMPLIFICATION'
 const p2SourceCommit = 'db56bb9035afd74c28d26df42a7f7de89843bbce'
@@ -89,8 +92,14 @@ describe('EP-MB3-07A release foundation policy', () => {
     const output = runReleaseFoundation(['policy'])
     const result = JSON.parse(output)
     expect(result.versionSource).toBe('desktop/package.json')
+    expect(desktopVersion).toBe(RELEASED_DESKTOP_VERSION)
     expect(result.desktopVersion).toBe(desktopVersion)
-    expect(result.releaseChannel).toBe('pilot')
+    expect(result.releaseLine).toBe('ES-RELEASE-MANAGEMENT-01-P2-RC')
+    expect(result.releaseChannel).toBe('rc')
+    expect(result.rcAdmission).toEqual({
+      status: 'ADMITTED',
+      groups: ['Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate'],
+    })
     expect(result.defaultRuntimeChannel).toBe('stable')
     expect(result.distributionClass).toBe('unsigned-internal')
     expect(result.tag).toBe(`desktop-v${desktopVersion}`)
@@ -114,6 +123,8 @@ describe('EP-MB3-07A release foundation policy', () => {
     const expectedCashierSnapshotByDigest = new Map([
       ['8cdf50c3ce9db38e0b160a367ab1e12b632ae4e86a0cbdb9e55b0fbeb24623e6', '5211e38dd2d3c1636f76673ab3dd2816a9657b12'],
       ['5698c31fb723a498ba3b4775aca4d547ff6d80cb201e2d9a6124e3f70d9e251f', '332137496dd3578a0a8eb3fcc83e5e835f52aae1'],
+      // ES-RELEASE-MANAGEMENT-01 P2 G1 ADMITTED: exact cashier bytes of the admitted rc snapshot 59d4ea20b (PR #125).
+      ['a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a', '59d4ea20b0a8c2161cff419086a088d34834a78d'],
     ])
     if (cashierDigest === '5c00b6d10ee6deb79b9574cf0d0bcfe9d18c6d7456fcd2adbca3af8265b9320c') {
       const exactProduct = execFileSync('git', ['log', '-1', '--format=%H', '--', 'app/cashier/page.tsx'], {
@@ -122,13 +133,33 @@ describe('EP-MB3-07A release foundation policy', () => {
       expectedCashierSnapshotByDigest.set(cashierDigest, exactProduct)
     }
     expect(expectedCashierSnapshotByDigest.has(cashierDigest)).toBe(true)
+    // P2 G1 ADMITTED (docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json): the five rc groups
+    // are admitted at exactly the recorded commits; ActivationRuntime keeps its registered successor.
+    const rcAdmissionRecord = JSON.parse(readFileSync(
+      join(repositoryRoot, 'docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json'), 'utf8'))
+    expect(rcAdmissionRecord.status).toBe('ADMITTED')
+    expect(rcAdmissionRecord.groups).toEqual({
+      'main startup gate': '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
+      Prisma: 'dd093408b4a99137ab84688065944334207bd7bc',
+      Payment: 'be93d30f758f42f8c832d0f3b45df143a80b28c8',
+      Scanner: 'eb093decba549b53464cfd253b7e7d205ce2084f',
+      'cashier/customer/mobile business': '59d4ea20b0a8c2161cff419086a088d34834a78d',
+    })
     expect(authorized.filter(({ label }) => label !== 'main startup gate')).toEqual([
       { label: 'ActivationRuntime', snapshot: '227146b9e215e1441082c04e8941de8611592226' },
-      { label: 'Prisma', snapshot: '52bdd9836327505623177b4624920fb6d0a277ed' },
-      { label: 'Payment', snapshot: '52bdd9836327505623177b4624920fb6d0a277ed' },
-      { label: 'Scanner', snapshot: '5211e38dd2d3c1636f76673ab3dd2816a9657b12' },
+      { label: 'Prisma', snapshot: 'dd093408b4a99137ab84688065944334207bd7bc' },
+      { label: 'Payment', snapshot: 'be93d30f758f42f8c832d0f3b45df143a80b28c8' },
+      { label: 'Scanner', snapshot: 'eb093decba549b53464cfd253b7e7d205ce2084f' },
       { label: 'cashier/customer/mobile business', snapshot: expectedCashierSnapshotByDigest.get(cashierDigest) },
     ])
+    expect(expectedCashierSnapshotByDigest.get(cashierDigest)).toBe(rcAdmissionRecord.groups['cashier/customer/mobile business'])
+    for (const label of ['main startup gate', 'Prisma', 'Payment', 'Scanner', 'cashier/customer/mobile business']) {
+      const group = result.frozenBoundary.find((entry: { label: string }) => entry.label === label)
+      expect(group.status).toBe('PASS')
+      expect(group.rcAdmissionSnapshot).toBe(rcAdmissionRecord.groups[label])
+      expect(group.authorizedSuccessorSnapshot).toBe(rcAdmissionRecord.groups[label])
+      expect(group.changed.length).toBeGreaterThan(0)
+    }
     const startupPath = 'desktop/src/main/main.ts'
     const startupDigest = createHash('sha256').update(readFileSync(join(repositoryRoot, startupPath))).digest('hex')
     const expectedStartupByDigest = new Map([
@@ -139,12 +170,14 @@ describe('EP-MB3-07A release foundation policy', () => {
         changed: [startupPath],
         authorizedSuccessorSnapshot: '227146b9e215e1441082c04e8941de8611592226',
       }],
-      // Exact unified product a8c13b2d, additionally requiring the startup admission marker.
+      // Exact unified product a8c13b2d bytes; under P2 G1 ADMITTED the rc snapshot 2f981274e is the exact successor
+      // (the unified-print EXACT_STARTUP_GATE marker no longer applies once the rc admission names this group).
       ['d107112f589beb9a08c426e5aeff48bb659670f604e93960ce24d50022d92664', {
         label: 'main startup gate',
         status: 'PASS',
         changed: [startupPath],
-        unifiedPrintSuccessor: 'EXACT_STARTUP_GATE',
+        authorizedSuccessorSnapshot: '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
+        rcAdmissionSnapshot: '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
       }],
     ])
     expect(expectedStartupByDigest.has(startupDigest)).toBe(true)
@@ -358,12 +391,18 @@ describe('ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩ rc channel, compat matrix and rc ad
     expect(() => runReleaseFoundation(['compat', '--provider-commit', 'b'.repeat(40)])).toThrow(/providerCommit/)
   })
 
-  it('rc admission record is PENDING on this branch and ADMITTED needs Founder fields', () => {
-    expect(evaluateRcAdmission(repoAdmission)).toMatchObject({ status: 'PENDING_FOUNDER_ADMISSION' })
+  it('rc admission record is ADMITTED by the Founder with admittedBy/admittedAt and ADMITTED needs Founder fields', () => {
+    expect(evaluateRcAdmission(repoAdmission)).toMatchObject({ status: 'ADMITTED' })
+    expect(repoAdmission.admittedBy).toBe('Founder')
+    expect(Number.isNaN(Date.parse(repoAdmission.admittedAt))).toBe(false)
+    expect(() => evaluateRcAdmission({ ...repoAdmission, status: 'PENDING_FOUNDER_ADMISSION' })).not.toThrow()
     expect(Object.keys(evaluateRcAdmission(repoAdmission).groups).sort()).toEqual([
       'Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate',
     ])
-    expect(() => evaluateRcAdmission({ ...repoAdmission, status: 'ADMITTED' })).toThrow(/admittedBy and admittedAt/)
+    const { admittedBy: _by, admittedAt: _at, ...withoutFounderFields } = repoAdmission
+    expect(() => evaluateRcAdmission({ ...withoutFounderFields, status: 'ADMITTED' })).toThrow(/admittedBy and admittedAt/)
+    expect(() => evaluateRcAdmission({ ...repoAdmission, admittedBy: '' })).toThrow(/admittedBy and admittedAt/)
+    expect(() => evaluateRcAdmission({ ...repoAdmission, admittedAt: 'not-a-date' })).toThrow(/admittedBy and admittedAt/)
     expect(evaluateRcAdmission({ ...repoAdmission, status: 'ADMITTED', admittedBy: 'Founder', admittedAt: '2026-12-06T00:00:00Z' })).toMatchObject({ status: 'ADMITTED' })
     expect(() => evaluateRcAdmission({ ...repoAdmission, groups: { ...repoAdmission.groups, Printer: 'c'.repeat(40) } })).not.toThrow()
     expect(() => evaluateRcAdmission({ ...repoAdmission, groups: { ...repoAdmission.groups, 'Not A Group': 'c'.repeat(40) } })).toThrow(/unknown frozen group/)

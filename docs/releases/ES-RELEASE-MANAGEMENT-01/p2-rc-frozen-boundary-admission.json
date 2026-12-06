@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ES-RELEASE-MANAGEMENT-01-P2",
   "releaseLine": "0.4.0-rc",
-  "status": "PENDING_FOUNDER_ADMISSION",
+  "status": "ADMITTED",
   "note": "ES-RELEASE-MANAGEMENT-01 P2 ⑨ rc release foundation successor record. `release-foundation.mjs policy` on an rc Desktop version reads this file: each frozen boundary group listed under `groups` is admitted when the recorded commit is an ancestor of HEAD and the group's paths have not changed since it. While status is PENDING_FOUNDER_ADMISSION the policy fails closed for any group that drifted from the EP-MB3-07A baseline, exactly as before; set status to ADMITTED (with admittedBy / admittedAt) only with the Founder's RELEASE-stage decision. The recorded commits are the latest origin/main commits touching each group on 2026-12-05 after PR #148; if a group changes again before the rc build, the policy fails and this record must be re-issued.",
   "baselineFreezeTag": "0d5e221aaec8a325a71372591c39e4fdb4c914a3",
   "groups": {
@@ -12,6 +12,7 @@
     "Scanner": "eb093decba549b53464cfd253b7e7d205ce2084f",
     "cashier/customer/mobile business": "59d4ea20b0a8c2161cff419086a088d34834a78d"
   },
-  "admittedBy": null,
-  "admittedAt": null
+  "admittedBy": "Founder",
+  "admittedAt": "2026-12-06T06:57:19Z",
+  "admissionBasis": "Founder 2026-12-06 instruction: approve G1 frozen-group admission and authorize the first 0.4.0-rc.1 test release. Five snapshots re-verified against origin/main e2be5a014 immediately before admission (no drift); per-commit provenance in p2-frozen-group-successor-evidence-2026-12-06.md."
 }
