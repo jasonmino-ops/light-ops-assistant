@@ -221,7 +221,7 @@ describe('ES-DESKTOP-INSTALLER-UPGRADE-LIFECYCLE-FIX-01', () => {
     const smokeScript = readFileSync(join(desktopRoot, 'scripts', 'windows-installer-smoke.ps1'), 'utf8')
     expect(smokeScript).toContain("-ArgumentList '/S'")
     expect(smokeScript).toContain('installer exited 0 but did not install')
-    expect(smokeScript).toContain("'/currentuser', '/S'")
+    expect(smokeScript).toContain("'/currentuser', '/S', \"_?=$installDir\"")
     for (const workflow of ['desktop-windows-build.yml', 'desktop-release-pilot.yml']) {
       const text = readFileSync(join(workflowRoot, workflow), 'utf8')
       const build = text.indexOf('name: Build Windows installer (NSIS, unsigned)')

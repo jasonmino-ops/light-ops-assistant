@@ -57,8 +57,8 @@ Governed by:
 
 | Check | Result |
 | --- | --- |
-| `vitest` `windows-installer-upgrade-lifecycle` + `windows-installer-smoke`-related + `release-foundation` + `desktop-updater` | 3 files / 20 tests PASS |
-| `npm test` (full, at `f90f89884`) | 58 files / 1008 passed, 1 skipped |
+| `vitest` `windows-installer-upgrade-lifecycle` + `release-foundation` + `desktop-updater` (3 files) | 49 passed, 1 skipped (on the committed tree; the 2 source-policy tests fail by design on a dirty worktree) |
+| `npm test` (full) | `f90f89884`: 58 files / 1008 passed, 1 skipped; `893576bf7`: 58 files / 1009 passed, 1 skipped |
 | `npm run typecheck` | PASS |
 | `release-foundation.mjs policy` / `compat` | PASS / PASS (`0.4.0-rc.2` entry) |
 | Scope Guard `check-change-scope.js` (no `--task-id`) | PASS |
@@ -77,6 +77,8 @@ Governed by:
 | C3 | Same with a managed marker present (`Managed=true`, `Version=0.1.0-commercial-rc.10`) | exit `0` (6 s); marker, Add-on exe, uninstall entry unchanged; app launches (`app.ready 0.4.0-rc.2`) |
 | D | Quiet uninstall of Desktop (marker absent) | exit `0`; Desktop exe/registration/autostart removed; independent Add-on preserved; `config.json` and probe preserved (`deleteAppDataOnUninstall: false`) |
 
+Not exercised on the VM: a non-updated uninstall with `Managed=true` present, which by unchanged `origin/main` logic runs the managed Add-on's own uninstaller (see successor review, Authorized Design item 5).
+
 Update discovery / download from an installed Desktop requires an activated runtime (the startup check is scheduled from the tray stage of the authorized runtime, `desktopUpdaterRuntime.ts`), so it is exercised with the existing updater harness against the published RC.2 pre-release in the release section below.
 
 ## Boundary Audit
@@ -88,7 +90,17 @@ Update discovery / download from an installed Desktop requires an activated runt
 
 ## Independent Review Gate
 
-Recorded below once performed (fresh-context, read-only reviewer; no candidate edits by the reviewer).
+Fresh-context, read-only reviewer (2026-12-06) on `893576bf7` vs `origin/main`: **PASS WITH NOTES**, no blocking findings. Should-fix items and their disposition:
+
+| # | Finding | Disposition |
+| --- | --- | --- |
+| 1 | `windows-installer-smoke.ps1` quiet uninstall without `_?=` returns immediately (uninstaller copies itself to `%TEMP%`), making `-Wait`/exit code meaningless and the post-checks racy (false negatives only) | Fixed: uninstall runs in place with `_?=<installDir>`, exit code verified, leftover directory removed after checks; test re-pinned |
+| 2 | Non-updated uninstall of a Desktop-only build on a machine with `Managed=true` still removes the managed Add-on (pre-existing ownership semantics) | Recorded in the successor review for Founder acknowledgement; no code change |
+| 3 | Doc inaccuracies (electron-builder templates do not use `!if /FileExists`; test count; review-status wording) | Corrected |
+| 4 (nit) | Add-on exe basename pinned in three places | Recorded; mitigated by the smoke's payload-without-marker check |
+| 5 (nit) | Exit 36 fires after files/registration are written, like pre-existing codes | Recorded |
+
+Reviewer confirmations: every `Return` outside `Function…FunctionEnd` is gone (`origin/main` had two); `Goto` labels unique per expansion via `${__LINE__}`; `BUILD_RESOURCES_DIR` is defined for both compile passes; uninstaller pass compiles unchanged; Desktop-only branches contain only `DetailPrint`; payload-present body differs only by `Return→Goto`, the `!ifdef` wrap and the hoisted autostart line, with autostart still written only after the marker on bundled packages; the three new tests fail on `origin/main`'s installer; smoke step blocks manifests, artifacts and the pre-release in both workflows; version pins consistent.
 
 ## Release Evidence (RC.2)
 

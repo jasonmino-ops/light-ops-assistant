@@ -24,7 +24,7 @@ Governed by:
 | Production (Vercel `release`) | `1ae27fb02c18065fb376854ebafac8d75497de78`; Release Lineage Gate `PASS CONTENT_SUBSET_PROVENANCE` (recorded in P2 09 §6.3) |
 | Predecessor installer content on `origin/main` | `desktop/build/installer.nsh` SHA-256 `297e3300727abc0ba564e2fd9632470859c5b070a2f33ab648eb56c09c25e46e` |
 | Historical reuse classification | `A — REUSE EXISTING PATTERN` |
-| Review decision | `PASS` (fresh-context independent review recorded in the candidate evidence) |
+| Review decision | `PASS WITH NOTES` — fresh-context independent review (read-only reviewer, 2026-12-06) recorded in the candidate evidence; author's own review is not the gate |
 | Authorized successor classification | `AUTHORIZED INSTALLER SECTION-RETURN CORRECTIVE SUCCESSOR CHANGE` |
 
 This review authorizes only the smallest E-Shop Desktop NSIS corrective described below. It does not authorize Production migration, store updates, P3, Add-on distribution, exception-record closure, or any change to Desktop runtime behaviour.
@@ -42,7 +42,7 @@ A second, independent defect was exposed once the Section no longer returned ear
 - `ES-DESKTOP-INSTALLER-UPGRADE-LIFECYCLE-FIX-01` — successor-change-review / candidate-evidence pattern for a frozen NSIS corrective; exact-process checks and fail-closed `SetErrorLevel` + `Quit` exits.
 - `M4-ADDON-UPGRADE-LIFECYCLE-26` (ACTIVE additional authorization under `ES-PRINT-NEW-STORE-NETWORK-ONBOARDING-01`) — origin of `eshopRequestManagedAddonExit`; its safeExit / stopAndWait lifecycle, error levels 27/29/31 and verify steps are preserved unchanged on the payload-present path.
 - `ES-DESKTOP-AUTOSTART-01` — exactly one HKCU `Run` write in `customInstall`; preserved as a single write for both package types.
-- NSIS `!if /FileExists` compile-time gating is standard NSIS 3 syntax already used by electron-builder's own templates; `BUILD_RESOURCES_DIR` is defined by electron-builder for `include` scripts.
+- NSIS `!if /FileExists` compile-time gating is standard NSIS 3 syntax (NSIS 3.0.4.1 is the binary bundled by electron-builder 25.1.8); `BUILD_RESOURCES_DIR` is passed by electron-builder as `-DBUILD_RESOURCES_DIR=<abs path>` for both the uninstaller and installer compile passes, and the custom `include` script is read in the shared header where the define is in scope.
 
 ## Relationship with the existing ACTIVE path exception
 
@@ -71,7 +71,7 @@ The legal successor authorization for the frozen boundary is this review plus Fo
 2. Compile-time detection: `!if /FileExists "${BUILD_RESOURCES_DIR}/network-print-addon/<Add-on exe>"` → `!define ESHOP_NETWORK_ADDON_PAYLOAD_PRESENT`. electron-builder's `extraResources` copies the same directory into `resources/network-print-addon`, so compile-time presence equals install-time presence.
 3. `customCheckAppRunning` (install phase): payload present → unchanged `eshopCheckNetworkAddonInstallState`; absent → one `DetailPrint`, no process check, no registry access.
 4. `customInstall`: first verify the required components `$INSTDIR\resources\app.asar` and `$INSTDIR\resources\eshop-windows-provider\dist\index.js`; missing → `SetErrorLevel 36`, `Quit`. Then, payload present → the original managed-Add-on body unchanged (ExecWait `/S`, verify, marker `Managed=true` / `Version`, error level 21 when the staged payload is unexpectedly missing); absent → one `DetailPrint`, no read/write of `ESHOP_NETWORK_ADDON_MARKER_KEY`, no `Delete`/`RMDir`/`DeleteRegKey`, no process operation. Finally the single HKCU `Run` autostart write, hoisted out of the branch.
-5. `customUnInstall` and `un.onInit` are not changed; a Desktop-only install never created a marker, so the existing "only uninstall the Add-on when `Managed` is `true`" logic already leaves a pre-existing Add-on untouched.
+5. `customUnInit` / `customUnInstall` are not changed. During an overwrite upgrade the prior uninstaller runs with `--updated`, so `eshopPrepareManagedAddonUninstall` and the marker `DeleteRegKey` are skipped and only `$INSTDIR` is replaced: an existing Add-on is untouched by the Desktop-only install whether or not a `Managed=true` marker exists. A Desktop-only install never writes the marker, so an independent Add-on (marker absent) also survives a later full uninstall. Pre-existing ownership semantics remain: a later **non-updated** uninstall of Desktop on a machine whose marker says `Managed=true` (set earlier by a bundled package) still runs the managed Add-on's own `/S` uninstaller and deletes the marker, inheriting the existing exit 23/25 blocks. This is unchanged `origin/main` behaviour, not a path this change adds; it is recorded here for Founder acknowledgement against boundary #6.
 
 ## Authorized Files
 
@@ -98,6 +98,7 @@ The legal successor authorization for the frozen boundary is this review plus Fo
 
 - Fail-closed preserved: unknown process state (27), unsafe exit (29), missing managed exe (31), missing staged payload on a bundled package (21), missing required component (36) all still `Quit` with distinct error levels; the smoke script treats "exit 0 but not installed" as failure, closing the RC.1 class of defect in CI.
 - Desktop-only path performs no deletion, no registry write other than the install registration electron-builder itself writes and the autostart value, and no process operation, so an existing Add-on, its print settings, shortcuts and device binding cannot be affected by it.
+- Known note (independent review): the required-component exit 36 fires inside `customInstall`, i.e. after files, registration and shortcuts were written, like the pre-existing codes 20/21/24/34/35; a rejected package leaves a registered partial install that the smoke/uninstall path removes. The Add-on exe basename is pinned in three places (`installer.nsh` lines for `ESHOP_NETWORK_ADDON_INSTALLER` and the `!if /FileExists` gate, `electron-builder.yml`); a future Add-on version bump must update all three, and the smoke fails if an unpacked payload is present without a written marker.
 - Payload-present path is byte-for-byte the previous logic apart from the `Goto` substitution and the hoisted autostart write, which runs at the same point in the success path (after the marker is written).
 - Compile-time detection cannot drift from the packaged contents because both read `build/network-print-addon`.
 
@@ -111,4 +112,4 @@ The legal successor authorization for the frozen boundary is this review plus Fo
 
 ## Decision
 
-`PASS` — the change is the minimal corrective for a Windows-proven installer blocker on a frozen surface, reuses accepted installer patterns, honours the frozen optional-Add-on contract, and introduces no runtime or distribution change. Candidate evidence is recorded in `es-release-management-01-p2-rc2-installer-fix-candidate-evidence.md`.
+`PASS WITH NOTES` — the change is the minimal corrective for a Windows-proven installer blocker on a frozen surface, reuses accepted installer patterns, honours the frozen optional-Add-on contract, and introduces no runtime or distribution change. Candidate evidence is recorded in `es-release-management-01-p2-rc2-installer-fix-candidate-evidence.md`.

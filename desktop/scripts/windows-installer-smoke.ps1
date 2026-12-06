@@ -89,7 +89,11 @@ if (-not $autostart) {
 Write-Output "autostart: $autostart"
 
 $uninstaller = Join-Path $installDir 'Uninstall E-Shop Desktop.exe'
-$uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/currentuser', '/S' -PassThru -Wait
+# `_?=<dir>` makes the NSIS uninstaller run in place instead of copying itself to %TEMP%
+# and exiting 0 immediately, so -Wait really waits and the exit code is the uninstaller's own
+# (same idiom as installer.nsh's prior-version handoff). The uninstaller then cannot delete
+# itself; the leftover exe/directory is removed below after verification.
+$uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/currentuser', '/S', "_?=$installDir" -PassThru -Wait
 Write-Output "quiet uninstall exit code: $($uninstall.ExitCode)"
 if ($uninstall.ExitCode -ne 0) {
   throw "quiet uninstall failed with exit code $($uninstall.ExitCode)"
@@ -97,8 +101,12 @@ if ($uninstall.ExitCode -ne 0) {
 if (Test-Path -LiteralPath $exe) {
   throw "quiet uninstall left $exe behind"
 }
+if (Test-Path -LiteralPath (Join-Path $installDir 'resources\app.asar')) {
+  throw 'quiet uninstall left resources\app.asar behind'
+}
 if (Get-DesktopRegistration) {
   throw 'quiet uninstall left the HKCU uninstall registration behind'
 }
+Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Output 'RESULT=PASS'
