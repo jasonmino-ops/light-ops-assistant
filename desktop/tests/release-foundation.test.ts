@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, unlinkSync, writeFil
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
+// @ts-ignore -- release-foundation.mjs is untyped ESM; these tests exercise its exported pure gates directly.
+import { assertSupportedReleaseVersion, evaluateRcAdmission, expectedUpdateMetadataName, inferReleaseChannel, validateCompatMatrix } from '../scripts/release-foundation.mjs'
 
 const script = join(__dirname, '..', 'scripts', 'release-foundation.mjs')
 const desktopRoot = join(__dirname, '..')
@@ -304,5 +306,78 @@ describe('risk-based source acceptance policy', () => {
       '--production-sha',
       productionSha,
     ])).toThrow(/working-tree risk-based delivery register differs from trusted origin\/main/)
+  })
+})
+
+describe('ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩ rc channel, compat matrix and rc admission', () => {
+  const repoMatrix = JSON.parse(readFileSync(join(repositoryRoot, 'desktop/compat-matrix.json'), 'utf8'))
+  const repoAdmission = JSON.parse(readFileSync(join(repositoryRoot, 'docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json'), 'utf8'))
+  const hrtContractVersion = JSON.parse(readFileSync(join(repositoryRoot, 'packages/hrt-contract/package.json'), 'utf8')).version
+  const providerCommit = '7785be145d5259991038d17839d322e2694e338c'
+  const facts = (desktopVersion: string) => ({ desktopVersion, hrtContractVersion, providerCommit, addonVersion: '0.1.0-commercial-rc.10' })
+
+  it('infers pilot / rc / stable from the version string and keeps latest.yml for every channel', () => {
+    expect(inferReleaseChannel('0.2.0-pilot.2')).toBe('pilot')
+    expect(inferReleaseChannel('0.4.0-rc.1')).toBe('rc')
+    expect(inferReleaseChannel('0.4.0')).toBe('stable')
+    expect(() => inferReleaseChannel('0.4.0-beta.1')).toThrow(/unsupported prerelease channel/)
+    expect(expectedUpdateMetadataName('rc')).toBe('latest.yml')
+    expect(expectedUpdateMetadataName('pilot')).toBe('latest.yml')
+  })
+
+  it('admits only the Phase 1 pilot version and the P2 0.4.0-rc.N line; stable fails closed', () => {
+    expect(assertSupportedReleaseVersion({ channel: 'pilot', version: '0.2.0-pilot.2' })).toBe('EP-MB3-07A-PHASE1-PILOT')
+    expect(() => assertSupportedReleaseVersion({ channel: 'pilot', version: '0.2.0-pilot.3' })).toThrow(/Phase 1 must use 0\.2\.0-pilot\.2/)
+    expect(assertSupportedReleaseVersion({ channel: 'rc', version: '0.4.0-rc.1' })).toBe('ES-RELEASE-MANAGEMENT-01-P2-RC')
+    expect(assertSupportedReleaseVersion({ channel: 'rc', version: '0.4.0-rc.12' })).toBe('ES-RELEASE-MANAGEMENT-01-P2-RC')
+    expect(() => assertSupportedReleaseVersion({ channel: 'rc', version: '0.3.0-rc.7' })).toThrow(/0\.4\.0-rc\.N/)
+    expect(() => assertSupportedReleaseVersion({ channel: 'rc', version: '0.5.0-rc.1' })).toThrow(/0\.4\.0-rc\.N/)
+    expect(() => assertSupportedReleaseVersion({ channel: 'stable', version: '0.4.0' })).toThrow(/Signed Distribution Gate/)
+  })
+
+  it('validates the committed compat matrix against repository facts for pilot and the first rc', () => {
+    expect(validateCompatMatrix(repoMatrix, facts('0.2.0-pilot.2'))).toMatchObject({ result: 'PASS', channel: 'pilot', updater: 'none' })
+    expect(validateCompatMatrix(repoMatrix, facts('0.4.0-rc.1'))).toMatchObject({ result: 'PASS', channel: 'rc', updater: 'discover-download-only', cloudApiSchema: 1 })
+    expect(() => validateCompatMatrix(repoMatrix, facts('0.4.0-rc.2'))).toThrow(/no entry for Desktop 0\.4\.0-rc\.2/)
+    expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), hrtContractVersion: '9.9.9' })).toThrow(/hrtContract/)
+    expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), providerCommit: 'a'.repeat(40) })).toThrow(/providerCommit/)
+    expect(() => validateCompatMatrix(repoMatrix, { ...facts('0.4.0-rc.1'), addonVersion: '0.2.0' })).toThrow(/addonVersion/)
+    const wrongChannel = structuredClone(repoMatrix)
+    wrongChannel.entries['0.4.0-rc.1'].channel = 'pilot'
+    expect(() => validateCompatMatrix(wrongChannel, facts('0.4.0-rc.1'))).toThrow(/channel must be rc/)
+    const badSchema = structuredClone(repoMatrix)
+    badSchema.entries['0.4.0-rc.1'].cloudApiSchema = 2
+    expect(() => validateCompatMatrix(badSchema, facts('0.4.0-rc.1'))).toThrow(/cloudApiSchema must be 1/)
+    expect(() => validateCompatMatrix({ schemaVersion: 1, entries: {} }, facts('0.4.0-rc.1'))).toThrow(/no entries/)
+  })
+
+  it('compat CLI passes for the committed Desktop version and rejects a foreign Provider commit', () => {
+    const result = JSON.parse(runReleaseFoundation(['compat']))
+    expect(result.result).toBe('PASS')
+    expect(result.version).toBe(desktopVersion)
+    expect(() => runReleaseFoundation(['compat', '--provider-commit', 'b'.repeat(40)])).toThrow(/providerCommit/)
+  })
+
+  it('rc admission record is PENDING on this branch and ADMITTED needs Founder fields', () => {
+    expect(evaluateRcAdmission(repoAdmission)).toMatchObject({ status: 'PENDING_FOUNDER_ADMISSION' })
+    expect(Object.keys(evaluateRcAdmission(repoAdmission).groups).sort()).toEqual([
+      'Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate',
+    ])
+    expect(() => evaluateRcAdmission({ ...repoAdmission, status: 'ADMITTED' })).toThrow(/admittedBy and admittedAt/)
+    expect(evaluateRcAdmission({ ...repoAdmission, status: 'ADMITTED', admittedBy: 'Founder', admittedAt: '2026-12-06T00:00:00Z' })).toMatchObject({ status: 'ADMITTED' })
+    expect(() => evaluateRcAdmission({ ...repoAdmission, groups: { ...repoAdmission.groups, Printer: 'c'.repeat(40) } })).not.toThrow()
+    expect(() => evaluateRcAdmission({ ...repoAdmission, groups: { ...repoAdmission.groups, 'Not A Group': 'c'.repeat(40) } })).toThrow(/unknown frozen group/)
+    expect(() => evaluateRcAdmission({ ...repoAdmission, releaseLine: '0.5.0-rc' })).toThrow(/0\.4\.0-rc record/)
+  })
+
+  it('controlled release workflow accepts pilot|rc only, keeps --publish never and validates the compat matrix', () => {
+    const workflow = readFileSync(join(repositoryRoot, '.github/workflows/desktop-release-pilot.yml'), 'utf8')
+    expect(workflow).toContain("-notmatch '-(pilot|rc)\\.'")
+    expect(workflow).toContain('electron-builder --win --x64 --publish never')
+    expect(workflow).toContain('release-foundation.mjs compat --provider-commit $env:PROVIDER_COMMIT')
+    expect(workflow).toContain('Stage allowlisted pilot release assets')
+    expect(workflow).toContain('environment: pilot-release')
+    expect(workflow).not.toMatch(/ref: 7785be145d5259991038d17839d322e2694e338c/)
+    expect(workflow).toContain('ref: ${{ env.PROVIDER_COMMIT }}')
   })
 })
