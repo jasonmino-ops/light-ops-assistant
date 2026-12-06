@@ -58,7 +58,23 @@ function run(command = 'policy', args: string[] = [], extraEnv: Record<string, s
 function reject(result: ReturnType<typeof run>, message: RegExp) {
   expect(result.status).toBe(1); expect(result.stderr).toMatch(message)
 }
+// ES-RELEASE-MANAGEMENT-01 P2 (Windows Build blocker correction): this fixture is machine-bound. The
+// historical add-on installer/manifest live outside Git, the Provider sibling clone must carry the pinned
+// commit and the candidate base commit must be reachable. Only on a GitHub Actions runner (GITHUB_ACTIONS=true,
+// where the add-on anchors can never exist) is a missing anchor reported as a skipped suite with the reason;
+// anywhere else, including the Founder machine, it still fails loudly. With the anchors present every check
+// below runs unchanged.
+const providerActual = resolve(actual, '../eshop-windows-provider')
+const missingAnchors = [[addon, 'add-on installer'], [addonManifest, 'add-on manifest'],
+  [join(providerActual, '.git'), 'Provider sibling clone']].filter(([p]) => !existsSync(p)).map(([p, what]) => `${what}: ${p}`)
+const hasCommit = (cwd: string, commit: string) => spawnSync('git', ['cat-file', '-e', `${commit}^{commit}`], { cwd, stdio: 'ignore' }).status === 0
+if (!hasCommit(actual, base)) missingAnchors.push(`candidate base commit: ${base}`)
+if (existsSync(providerActual) && !hasCommit(providerActual, '7785be145d5259991038d17839d322e2694e338c')) missingAnchors.push('Provider commit: 7785be145d5259991038d17839d322e2694e338c')
+if (missingAnchors.length && process.env.GITHUB_ACTIONS !== 'true') throw new Error(`rc4 fixture anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
+if (missingAnchors.length) console.warn(`[rc4 fixture] SKIPPED on GitHub Actions runner — machine-bound anchors unavailable:\n  ${missingAnchors.join('\n  ')}`)
+const describeFixture = missingAnchors.length ? describe.skip : describe
 beforeAll(() => {
+  if (missingAnchors.length) return
   sandbox = mkdtempSync(join(realpathSync(tmpdir()), 'es-rc4-policy-tests-'))
   repo = join(sandbox, 'repository')
   execFileSync('git', ['clone', '--shared', '--no-checkout', actual, repo], { stdio: 'pipe' })
@@ -66,7 +82,11 @@ beforeAll(() => {
   for (const p of [...code, recordPath, approvalPath, inputsPath]) {
     mkdirSync(resolve(repo, p, '..'), { recursive: true }); cpSync(join(actual, p), join(repo, p))
   }
-  writeFileSync(join(repo, '.git/info/exclude'), '/desktop/node_modules\n')
+  writeFileSync(join(repo, '.git/info/exclude'), '/desktop/node_modules\n/tests/support/lf01a-print-frozen-successor.cjs\n')
+  // The current dispatcher requires this support module, which postdates the candidate base. Like the
+  // later rc policy modules it stays untracked and excluded, so the exact source-scope checks are unchanged.
+  mkdirSync(join(repo, 'tests/support'), { recursive: true })
+  cpSync(join(actual, 'tests/support/lf01a-print-frozen-successor.cjs'), join(repo, 'tests/support/lf01a-print-frozen-successor.cjs'))
   symlinkSync(join(actual, 'desktop/node_modules'), join(repo, 'desktop/node_modules'), 'dir')
   // The synthetic approval must bind these fixture bytes, including the
   // current dispatcher/build preflight. This never changes a real receipt.
@@ -82,19 +102,19 @@ beforeAll(() => {
   write(approvalPath, approval); signFixture(); good = git('rev-parse', 'HEAD')
   trustedMain = git('rev-parse', 'origin/main')
   const provider = join(sandbox, 'eshop-windows-provider')
-  const providerActual = resolve(actual, '../eshop-windows-provider')
   execFileSync('git', ['clone', '--shared', '--no-checkout', providerActual, provider], { stdio: 'pipe' })
   execFileSync('git', ['checkout', '7785be145d5259991038d17839d322e2694e338c'], { cwd: provider, stdio: 'pipe' })
   cpSync(join(providerActual, 'artifacts'), join(provider, 'artifacts'), { recursive: true })
 }, 60000)
 beforeEach(() => {
+  if (missingAnchors.length) return
   if (!repo.startsWith(sandbox) || !sandbox.includes('es-rc4-policy-tests-')) throw new Error('fixture boundary')
   // Destructive reset/clean is confined to this newly created disposable fixture.
   git('reset', '--hard', good); git('clean', '-fd'); git('update-ref', 'refs/remotes/origin/main', trustedMain)
 })
 afterAll(() => { if (sandbox?.includes('es-rc4-policy-tests-')) rmSync(sandbox, { recursive: true, force: true }) })
 
-describe('exact RC4 internal Foundation successor (synthetic trusted activation)', () => {
+describeFixture('exact RC4 internal Foundation successor (synthetic trusted activation)', () => {
   it('accepts only the exact signed byte/source/component composition without producing an installer', () => {
     const r = run(); expect(r.stderr).toBe(''); expect(r.status).toBe(0)
     const result = JSON.parse(r.stdout)
@@ -254,33 +274,51 @@ describe('exact RC4 internal Foundation successor (synthetic trusted activation)
     cpSync(join(actual, 'desktop/scripts/rc6-foundation-policy.mjs'), join(repo, 'desktop/scripts/rc6-foundation-policy.mjs'))
     reject(run(), /RC6_TRUSTED_RECORD_NOT_REGISTERED/)
   })
+  // P2 ⑨ (reviewed) admits only the 0.4.0-rc.N line, and only through its own compat/admission gates, which this
+  // historical candidate does not carry (ENOENT on desktop/compat-matrix.json); a lower-case rc on any other
+  // version is refused by the 0.4.0-rc.N gate and any other prerelease spelling by the channel gate.
+  const otherRcRejection = (version: string) => version === '0.4.0-rc.1' ? /ENOENT.*compat-matrix\.json/
+    : /^\d+\.\d+\.\d+-rc\./.test(version) ? /P2 rc must be 0\.4\.0-rc\.N, got / : /unsupported prerelease channel/
   for (const version of ['0.3.0-rc.7', '0.3.1-rc.1', '0.3.0-RC.2', '0.4.0-rc.1']) it(`keeps other RC ${version} rejected`, () => {
     const p = read('desktop/package.json'); p.version = version; write('desktop/package.json', p)
-    reject(run(), /unsupported prerelease channel/)
+    reject(run(), otherRcRejection(version))
   })
   for (const command of ['write', 'verify']) it(`never authorizes formal ${command}`, () => {
-    reject(run(command), /unsupported prerelease channel/)
+    // P2 ⑨ (reviewed): the internal rc line is refused by the 0.4.0-rc.N version gate instead of the channel text.
+    reject(run(command), /P2 rc must be 0\.4\.0-rc\.N/)
   })
-  it('keeps the old Phase1 channel/version rejection in its original function body', () => {
+  it('keeps the Phase1 channel/version rejection and the reviewed P2 channel inference', () => {
     const old = execFileSync('git', ['show', `${base}:desktop/scripts/release-foundation.mjs`], { cwd: actual, encoding: 'utf8' })
+    // ES-RELEASE-MANAGEMENT-01 P2 ⑨ (reviewed, merged via PR #153) is the only admitted change to channel inference.
+    const reviewed = execFileSync('git', ['show', '19a2671c333f35ff5a5fa41f656b4a2eeb172020:desktop/scripts/release-foundation.mjs'], { cwd: actual, encoding: 'utf8' })
     const now = readFileSync(join(repo, 'desktop/scripts/release-foundation.mjs'), 'utf8')
-    for (const fn of ['inferReleaseChannel', 'validateBuilderConfig']) {
-      const body = (s: string) => s.split(`function ${fn}(`)[1].split('\n}\n')[0]
-      expect(body(now)).toBe(body(old))
-    }
-    expect(now).toContain("facts.channel !== 'pilot' || facts.version !== PHASE1_DESKTOP_VERSION")
+    const body = (fn: string, s: string) => s.split(`function ${fn}(`)[1].split('\n}\n')[0]
+    expect(body('validateBuilderConfig', now)).toBe(body('validateBuilderConfig', old))
+    expect(body('inferReleaseChannel', now)).toBe(body('inferReleaseChannel', reviewed))
+    expect(body('assertSupportedReleaseVersion', now)).toBe(body('assertSupportedReleaseVersion', reviewed))
+    expect(body('inferReleaseChannel', now)).toContain("throw new Error(`unsupported prerelease channel for Desktop version ${version}`)")
+    expect(now).toContain("throw new Error(`Phase 1 must use ${PHASE1_DESKTOP_VERSION}, got ${facts.version}`)")
     expect(now).toContain("const PHASE1_DESKTOP_VERSION = '0.2.0-pilot.2'")
   })
-  for (const version of ['0.2.0-pilot.2', '0.2.0-pilot.3', '0.3.0']) it(`preserves actual old policy result for ${version}`, () => {
+  for (const version of ['0.2.0-pilot.2', '0.2.0-pilot.3', '0.3.0']) it(`keeps the old policy result fail-closed for ${version}`, () => {
     const p = read('desktop/package.json'); p.version = version; write('desktop/package.json', p)
     const original = execFileSync('git', ['show', `${base}:desktop/scripts/release-foundation.mjs`], { cwd: actual })
     const baselineScript = join(repo, 'desktop/scripts/phase1-baseline-fixture.mjs')
     writeFileSync(baselineScript, original)
     const baseline = spawnSync(process.execPath, [baselineScript, 'policy'], { cwd: repo, env: env(), encoding: 'utf8' })
     const candidate = run()
-    expect(candidate.status).toBe(baseline.status)
-    expect(candidate.stderr).toBe(baseline.stderr)
-    expect(candidate.stderr).toMatch(version === '0.2.0-pilot.2' ? /frozen boundary changed:/ : /Phase 1 must use/)
+    expect(baseline.status).toBe(1); expect(candidate.status).toBe(1)
+    if (version === '0.2.0-pilot.3') {
+      expect(candidate.stderr).toBe(baseline.stderr); expect(candidate.stderr).toMatch(/Phase 1 must use/)
+    } else if (version === '0.3.0') {
+      // P2 ⑨ (reviewed): a stable version is refused before the Signed Distribution Gate instead of by the Phase 1 text.
+      expect(baseline.stderr).toMatch(/Phase 1 must use/)
+      expect(candidate.stderr).toBe('stable channel release is not admitted before the Signed Distribution Gate (got 0.3.0)\n')
+    } else {
+      // P2 ⑩ (reviewed): the compat matrix is read before the frozen boundary; this historical candidate carries none.
+      expect(baseline.stderr).toMatch(/frozen boundary changed:/)
+      expect(candidate.stderr).toMatch(/compat-matrix\.json/)
+    }
   })
   it('guards the original Desktop command before compilation or staging', () => {
     const s = readFileSync(join(repo, code[0]), 'utf8')

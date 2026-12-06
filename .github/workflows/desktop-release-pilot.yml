@@ -72,6 +72,18 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
 
+      # The renderer recovery test in `npm test` bundles the root app and drives Playwright; the pilot job
+      # installs the same locked root dependencies as desktop-windows-build.
+      - name: Install locked root renderer dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: .
+
+      # desktop/tests/print-settings-panel-recovery.test.ts drives the root @playwright/test Chromium (resolved from the root node_modules); the browser
+      # binary is not part of npm ci, so the Unit tests step needs it installed first.
+      - name: Install Playwright Chromium for renderer tests
+        run: npx playwright install chromium
+        working-directory: .
+
       - name: Install Contract dependencies
         run: npm ci
         working-directory: packages/hrt-contract
@@ -102,6 +114,47 @@ jobs:
             tests/activation-static-security.test.ts `
             --reporter=verbose
 
+      # ES-RELEASE-MANAGEMENT-01 P2 (Windows Build blocker correction): the exact Provider source is checked
+      # out before "Unit tests" and moved beside the repository (../eshop-windows-provider), the path both the
+      # rc1–rc6 Foundation fixtures (`npm test`, when their machine-bound anchors are present) and Desktop
+      # packaging (electron-builder extraResources) read. Moving it keeps the Desktop worktree clean for the
+      # exact Git gates that follow. No publish step is added.
+      - name: Checkout Windows Provider artifact source
+        uses: actions/checkout@v4
+        with:
+          repository: jasonmino-ops/eshop-windows-provider
+          ref: ${{ env.PROVIDER_COMMIT }}
+          ssh-key: ${{ secrets.WINDOWS_PROVIDER_READONLY_SSH_KEY }}
+          path: ep-mb3-provider
+          persist-credentials: false
+
+      - name: Relocate Provider source beside the repository
+        shell: pwsh
+        working-directory: .
+        run: |
+          $sibling = Join-Path (Split-Path -Parent $env:GITHUB_WORKSPACE) 'eshop-windows-provider'
+          if (Test-Path -LiteralPath $sibling) { throw "Provider sibling already exists: $sibling" }
+          Move-Item -LiteralPath ep-mb3-provider -Destination $sibling
+          $dirty = git status --porcelain=v1 --untracked-files=all
+          if ($dirty) { throw "Desktop worktree is not clean after relocating the Provider source:`n$dirty" }
+
+      - name: Verify exact Provider commit
+        shell: pwsh
+        working-directory: ${{ github.workspace }}/../eshop-windows-provider
+        run: |
+          $actual = git rev-parse HEAD
+          if ($actual -ne $env:PROVIDER_COMMIT) {
+            throw "Unexpected Provider commit: $actual (expected $env:PROVIDER_COMMIT)"
+          }
+
+      - name: Install Provider dependencies
+        run: npm ci
+        working-directory: ${{ github.workspace }}/../eshop-windows-provider
+
+      - name: Build Provider artifact
+        run: npm run package
+        working-directory: ${{ github.workspace }}/../eshop-windows-provider
+
       - name: Unit tests
         run: npm test
 
@@ -120,40 +173,6 @@ jobs:
       - name: Compatibility matrix (ES-RELEASE-MANAGEMENT-01 P2 ⑩)
         shell: pwsh
         run: node scripts/release-foundation.mjs compat --provider-commit $env:PROVIDER_COMMIT
-
-      # The nested checkout must follow checks that require a clean worktree.
-      - name: Checkout Windows Provider artifact source
-        uses: actions/checkout@v4
-        with:
-          repository: jasonmino-ops/eshop-windows-provider
-          ref: ${{ env.PROVIDER_COMMIT }}
-          ssh-key: ${{ secrets.WINDOWS_PROVIDER_READONLY_SSH_KEY }}
-          path: ep-mb3-provider
-          persist-credentials: false
-
-      - name: Install Provider dependencies
-        run: npm ci
-        working-directory: ep-mb3-provider
-
-      - name: Verify exact Provider commit
-        shell: pwsh
-        working-directory: ep-mb3-provider
-        run: |
-          $actual = git rev-parse HEAD
-          if ($actual -ne $env:PROVIDER_COMMIT) {
-            throw "Unexpected Provider commit: $actual (expected $env:PROVIDER_COMMIT)"
-          }
-
-      - name: Build Provider artifact
-        run: npm run package
-        working-directory: ep-mb3-provider
-
-      - name: Stage Provider artifact for Desktop packaging
-        shell: pwsh
-        working-directory: .
-        run: |
-          New-Item -ItemType Directory -Force -Path ..\eshop-windows-provider | Out-Null
-          Copy-Item -Recurse -Force ep-mb3-provider\artifacts ..\eshop-windows-provider\
 
       - name: Electron safeStorage smoke
         shell: pwsh
@@ -189,7 +208,7 @@ jobs:
       - name: Provider supervision pipe integration
         shell: pwsh
         run: |
-          $providerEntry = (Resolve-Path ..\ep-mb3-provider\artifacts\eshop-windows-provider\dist\index.js).Path
+          $providerEntry = (Resolve-Path ..\..\eshop-windows-provider\artifacts\eshop-windows-provider\dist\index.js).Path
           $env:ESHOP_WINDOWS_PROVIDER_ENTRY = $providerEntry
           node -e "const {WindowsProviderSupervisor}=require('./dist/main/provider/providerSupervisor'); const {getHealthSnapshot}=require('./dist/main/runtimeHealth'); (async()=>{const s=new WindowsProviderSupervisor({pipeSuffix:'ci-'+process.pid,connectDelayMs:500}); await s.start(); await new Promise(r=>setTimeout(r,1500)); const h=getHealthSnapshot().providerRuntime; console.log(JSON.stringify(h)); if(h.state!=='ok') throw new Error('Provider did not reach ok state'); await s.stop();})().catch(e=>{console.error(e);process.exit(1)})"
 
@@ -198,7 +217,7 @@ jobs:
         run: |
           $spaceDir = Join-Path $env:RUNNER_TEMP "Provider Artifact With Spaces"
           New-Item -ItemType Directory -Force -Path $spaceDir | Out-Null
-          Copy-Item -Recurse -Force ..\ep-mb3-provider\artifacts\eshop-windows-provider $spaceDir\
+          Copy-Item -Recurse -Force ..\..\eshop-windows-provider\artifacts\eshop-windows-provider $spaceDir\
           $providerEntry = Join-Path $spaceDir "eshop-windows-provider\dist\index.js"
           $electron = (Resolve-Path .\node_modules\electron\dist\electron.exe).Path
           $smokePath = Join-Path $env:RUNNER_TEMP "electron-provider-smoke.json"
