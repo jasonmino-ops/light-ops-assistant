@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "status": "ACTIVE",
+  "taskId": "ES-INCIDENT-20261207-PRINT-01",
+  "branch": "codex/es-incident-20261207-print-01-rc6",
+  "version": "0.3.0-rc.6",
+  "productCommit": "641e2cba47deb21c8c8e6b3f04580cc9c171515f",
+  "productTree": "c919baa759ff415b8bab507c6f00c0c5e35d4b91",
+  "currentInstalledBuild": "3adb5de598a8e96843561f10196400476c55a907",
+  "mainBase": "a7c19a47fad7e607e2d90a74ed3c78af9d6d06e5",
+  "rollbackInstallerSha256": "d74253b29cffeb9528010019508bbdc8697ffedecc0971b846a910d0f69e2a54",
+  "componentInputsSha256": "98cdc2323de06df00f252f0f7f58875a437f178cfb01e786ca4ca36e19150240",
+  "build": {
+    "mode": "INTERNAL TEST ONLY",
+    "platform": "win32",
+    "arch": "x64",
+    "installationScope": "current-user",
+    "elevated": false,
+    "published": false,
+    "releaseReady": false
+  },
+  "delivery": {
+    "allowedMerchant": "大东北",
+    "excluded": [
+      "Diamond",
+      "V727",
+      "other merchants"
+    ],
+    "storeCode": "STD9E5497D",
+    "deviceId": "cmx08jn1o000602qp07b7m8a0"
+  },
+  "scopePolicySha256": {
+    "scripts/guards/check-change-scope.js": "2f47041bd33d968512ef52726c15756bfc6ebcaedb50a885bc5140658d5e8f9b",
+    "docs/change-gates/gate-config.json": "87fd143aed59c6dc0ca16c460818326d02112eec3affe88466b0ebeee1c9de58"
+  },
+  "buildControlSha256": {
+    "desktop/scripts/rc6-foundation-policy.mjs": "b751eb35462ddbc2fb0a078b2667c2278895d4a0938aaa256f551ba4c6917764",
+    "desktop/scripts/single-installer-contract.mjs": "9088a40c6b99440a1159c80eb990cb804826c3679ff314efc284db4a8a5bee65"
+  },
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "sourceReference": "ES-INCIDENT-20261207-PRINT-01 紧急裁决及最新优先恢复真实出纸裁决（2026-12-07）"
+  }
+}
