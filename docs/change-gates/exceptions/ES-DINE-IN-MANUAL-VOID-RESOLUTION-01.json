@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "taskId": "ES-DINE-IN-MANUAL-VOID-RESOLUTION-01",
+  "featureBranch": "codex/dine-in-manual-void-resolution",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "b244e40095c86bd547ce605ba989fa98a3c63db4",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder approved exact task-scoped registration for sealed Web patch SHA-256 7f385821adfe02d8814842e7c024b0a978404301ca4300820095510e61e2b82c and authorized completing the registry for its unchanged scope. Test type-only patch SHA-256 0ba9601a91a19e0ec461ffb9413a23eb774893ef947e1efdee4a418296067c66. No feature merge, deployment, Desktop installation or production order operation.",
+  "authorizedPaths": [
+    "app/api/dine-in/sessions/[id]/void-notice-resolution/route.ts",
+    "app/api/dine-in/sessions/route.ts",
+    "app/api/ops/cleanup/stats/route.ts",
+    "app/desktop/dine-in/components/DiningMealBill.tsx",
+    "app/desktop/dine-in/components/DiningTableOverview.tsx",
+    "app/desktop/dine-in/page.tsx",
+    "lib/dine-in/commands.ts",
+    "lib/dine-in/i18n.ts",
+    "lib/dine-in/types.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/dine-in-m1-db.test.ts",
+    "tests/dine-in-manual-void-ui.spec.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/api/dine-in/sessions/[id]/void-notice-resolution/route.ts": "ddab0714d913f808fa5ce9253fef28e61c26028c6096875f58241f0554def86b",
+    "app/api/dine-in/sessions/route.ts": "2d508385e0d2d5e99165cdfcc3f0600ae31cdc5c0fdfc35c8216c2b080784270",
+    "app/api/ops/cleanup/stats/route.ts": "6c5831607f96a48964940cd946cea729819986953ccc0ec06c8409c6aa659149",
+    "app/desktop/dine-in/components/DiningMealBill.tsx": "fdcba5f1af17f751fece6c4c17a23e9e413d6d4b535b2867d29fac33022bdf33",
+    "app/desktop/dine-in/components/DiningTableOverview.tsx": "035f8c3498ebe668d09fd08eed01ed3d3a0ad6b614f296a3cb9e7bdf314de974",
+    "app/desktop/dine-in/page.tsx": "f8a2863f77b5bca6eac25efd9a21d3a81594c581faa0125948bd12dd04b20717",
+    "lib/dine-in/commands.ts": "22a3619357740d349cf0bcae449169c7a0ee1a1b31e918a13179e31f8c21afe8",
+    "lib/dine-in/i18n.ts": "39cb48004ffb6a11fd8d67d24aadc6d45afd8e1c8395290dea6d93beee8996c9",
+    "lib/dine-in/types.ts": "9a91888da9029dc11ff38b0169c1dabad7ce8a5744c8d71b7d0809f484c8ca68",
+    "tests/dine-in-m1-contract.test.ts": "e5f85563fad27ec346fa12bff1cc13c561bdc6f2e4faef7eb12cd6d86f7723fa",
+    "tests/dine-in-m1-db.test.ts": "61adf4cbcbc64fb1c7d81b836ea14f98a791ef5af8f0b87d53e2e7374ba6a606",
+    "tests/dine-in-manual-void-ui.spec.ts": "bfe10f30980894ae317b3f7d364b3a30b0fafcbee2b6c4c6c86c31f71f60e1dc"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-07T20:20:22Z",
+  "approvedAt": "2026-12-07T20:24:13Z"
+}
