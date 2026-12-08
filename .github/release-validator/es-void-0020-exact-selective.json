@@ -1,0 +1,46 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-DINE-IN-VOID-0020-FOUNDER-DISPLAY-01",
+    "taskIds": [
+      "ES-DINE-IN-VOID-0020-FOUNDER-DISPLAY-01"
+    ],
+    "baseProductionSha": "1ae27fb02c18065fb376854ebafac8d75497de78",
+    "sourceMainSha": "ba77feaa12f63bf689ba728c8549cff9f51c420a",
+    "includedSourceCommits": [
+      "bd4203cecc132d1c56d8afab02ea13ce7eb2b7af"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-DINE-IN-VOID-0020-FOUNDER-DISPLAY-20261208",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-08T08:20:25Z",
+      "timestampBasis": "Observed by Codex after receiving reply, rounded to observed UTC time",
+      "authorizationReceiptSha256": "7a8cdab6a7e9217c410efac6bf359146142308f755a06dd0e465c388428f855b",
+      "includedSourceCommits": [
+        "bd4203cecc132d1c56d8afab02ea13ce7eb2b7af"
+      ]
+    },
+    "releaseSha": "267b216fd4f1f14179877e8a4517cc1e2a3c8ecd",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "controllerAuthorization": {
+    "origin": "Founder message in active Codex conversation",
+    "candidate": "267b216fd4f1f14179877e8a4517cc1e2a3c8ecd",
+    "quotedLines": [
+      "继续完成生产候选 267b216fd 的合法发布签发及独立 Web 发布。",
+      "允许在现有发布治理机制内，为该精确候选完成必要的 GitHub App 签发登记及适用的最小工作流调整。",
+      "不降低发布安全标准，不绕过签发机制，不扩大产品代码范围，不混入其他候选。"
+    ]
+  },
+  "previousDeployment": "dpl_4ZaHGgL5r6haxFNK3pnMSUpXjQy2",
+  "approvedPathSha256": {
+    "app/api/dine-in/tables/route.ts": "55c920b734b3e9bfd10fe0f19b85f7777beac465a27517c86ab10d37672130fc"
+  },
+  "evidenceSha256": {
+    "Founder发布授权.txt": "7a8cdab6a7e9217c410efac6bf359146142308f755a06dd0e465c388428f855b",
+    "Production基线投影构建.log": "7e90c2dda550bf4ccb31e0e2eff65e451cf544b52fc5fb1dee800cf6dd1640ca",
+    "Production基线投影定向测试.log": "4cbb92911a907eb0977969a5c8d272250638549c7d48b89e234f731bbb91b975",
+    "定向发布校验.log": "9a7c21846924705cf4a1bb731a552fdc9e99438d019a099a2279b77e27b28055"
+  }
+}
