@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "taskId": "ES-DINE-IN-PRODUCT-NAME-CONSISTENCY-01",
+  "featureBranch": "codex/dine-in-product-name-consistency",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "ba77feaa12f63bf689ba728c8549cff9f51c420a",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder authorized exact admission and Web candidate preparation on 2026-12-11 for the verified one-file DINING picker patch 33bbf3ec79bafd625324c3e3a3a602b1530a29457eb493af95fe15506c0dc742. Reuse the canonical product name for the card's primary label. Preserve localized search/display, product identity, order snapshots, and printing semantics. No catalog write, history mutation, feature merge, production deployment, or Desktop operation is authorized by this registry.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "7195df6bdc155b5927df3be3d9a94e08e3e21a62492f610df886a0ef81b055b2"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-10T17:41:31Z",
+  "approvedAt": "2026-12-10T17:41:51Z"
+}
