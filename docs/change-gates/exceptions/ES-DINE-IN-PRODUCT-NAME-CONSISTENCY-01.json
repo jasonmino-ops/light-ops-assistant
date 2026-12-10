@@ -4,7 +4,7 @@
   "featureBranch": "codex/dine-in-product-name-consistency",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "ba77feaa12f63bf689ba728c8549cff9f51c420a",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -17,5 +17,7 @@
   },
   "approvedBy": "Founder",
   "createdAt": "2026-12-10T17:41:31Z",
-  "approvedAt": "2026-12-10T17:41:51Z"
+  "approvedAt": "2026-12-10T17:41:51Z",
+  "closedAt": "2026-12-10T18:01:29Z",
+  "featureMergeCommitSha": "e41920dbae3c2b78e1bf7aabf269339c7b312e73"
 }
