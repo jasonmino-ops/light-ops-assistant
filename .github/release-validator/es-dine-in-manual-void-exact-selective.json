@@ -1,0 +1,54 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-DINE-IN-MANUAL-VOID-RESOLUTION-01",
+    "taskIds": [
+      "ES-DINE-IN-MANUAL-VOID-RESOLUTION-01"
+    ],
+    "baseProductionSha": "267b216fd4f1f14179877e8a4517cc1e2a3c8ecd",
+    "sourceMainSha": "9faae5e064459ddff00655f8d39c1d3a7acedc9c",
+    "includedSourceCommits": [
+      "b70cd8d8f24dce820c8ff1f938097623ae4cbf6a"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-DINE-IN-MANUAL-VOID-RESOLUTION-01-20261211",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-10T17:41:51Z",
+      "timestampBasis": "UTC observation in the active Founder authorization turn",
+      "authorizationReceiptSha256": "1a64584de214e1db95a4ea164cfa38e4af6675f560acb731c398cb32061f2b6e",
+      "includedSourceCommits": [
+        "b70cd8d8f24dce820c8ff1f938097623ae4cbf6a"
+      ]
+    },
+    "releaseSha": "33dce8a22ff3103a16890e09948c52cca2d02778",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "controllerAuthorization": {
+    "origin": "Founder message in active Codex conversation",
+    "candidate": "33dce8a22ff3103a16890e09948c52cca2d02778",
+    "quotedLines": [
+      "批准 ES-DINE-IN-MANUAL-VOID-RESOLUTION-01：",
+      "* 来源提交 b70cd8d8f 按既有治理合入可信 main。",
+      "* 完成独立 Web 候选 33dce8a22 的正式发布签发。",
+      "* 核验最终生产差异及回退路径后完成独立 Web 发布。",
+      "* 保留0020原展示处理及完整历史审计。",
+      "* 上线后验证0008提醒的人工确认关闭能力。"
+    ]
+  },
+  "previousDeployment": "dpl_BJzRJALRnJS3uTAfd2o9raCz7uqo",
+  "approvedPathSha256": {
+    "app/api/dine-in/sessions/[id]/void-notice-resolution/route.ts": "ddab0714d913f808fa5ce9253fef28e61c26028c6096875f58241f0554def86b",
+    "app/api/dine-in/sessions/route.ts": "2d508385e0d2d5e99165cdfcc3f0600ae31cdc5c0fdfc35c8216c2b080784270",
+    "app/api/ops/cleanup/stats/route.ts": "6c5831607f96a48964940cd946cea729819986953ccc0ec06c8409c6aa659149",
+    "app/desktop/dine-in/components/DiningMealBill.tsx": "fdcba5f1af17f751fece6c4c17a23e9e413d6d4b535b2867d29fac33022bdf33",
+    "app/desktop/dine-in/components/DiningTableOverview.tsx": "035f8c3498ebe668d09fd08eed01ed3d3a0ad6b614f296a3cb9e7bdf314de974",
+    "app/desktop/dine-in/page.tsx": "f8a2863f77b5bca6eac25efd9a21d3a81594c581faa0125948bd12dd04b20717",
+    "lib/dine-in/commands.ts": "22a3619357740d349cf0bcae449169c7a0ee1a1b31e918a13179e31f8c21afe8",
+    "lib/dine-in/i18n.ts": "39cb48004ffb6a11fd8d67d24aadc6d45afd8e1c8395290dea6d93beee8996c9",
+    "lib/dine-in/types.ts": "9a91888da9029dc11ff38b0169c1dabad7ce8a5744c8d71b7d0809f484c8ca68"
+  },
+  "evidenceSha256": {
+    "Founder发布授权.txt": "1a64584de214e1db95a4ea164cfa38e4af6675f560acb731c398cb32061f2b6e"
+  }
+}
