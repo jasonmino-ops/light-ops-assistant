@@ -20,6 +20,7 @@ type Props = {
   submittingNotices: ReadonlySet<string>
   receiptMessage: string | null
   receiptBusy: boolean
+  readOnlyHistory?: boolean
   onBack: () => void
   onAdd: () => void
   onPrintMenu: () => void
@@ -86,10 +87,14 @@ function time(iso: string, lang: DiningLang) {
 export default function DiningMealBill(props: Props) {
   const { t, lang, meal, currencyCode, isOwner, online } = props
   const open = meal.state === 'OPEN'
+  const canPrintFromBill = !props.readOnlyHistory
+  const handledVoids = new Set(meal.batches.filter((batch) => batch.manualVoidResolution).map((batch) => batch.seq))
+  const pendingVoidSeqs = meal.noSendEvidence.voidSeqs.filter((seq) => !handledVoids.has(seq))
   const blocked = meal.externalPaymentStatus !== null
   const money = (value: string) => formatMoney(Number(value), currencyCode)
   const omittedOf = (batch: DiningBatchView) => batch.notice.status === 'SENT' && batch.notice.planOmitted?.ifSent ? batch.notice.planOmitted.ifSent : batch.notice.planOmitted
   const segmentAction = (batch: DiningBatchView, line: DiningLineView, copy: number, copies: number, ids: string[], single = false, planSeq = batch.seq) => {
+    if (!canPrintFromBill) return null
     // A stable reason plus the selected line is already persisted on RENOTIFY;
     // project its actual status instead of inventing a second print state.
     const reason = (single ? '遗漏单菜单补打' : fill(diningText('zh').kitchenSegment, { copy, copies, index: ids.indexOf(line.saleRecordId) + 1, total: ids.length })) + (planSeq === batch.seq ? '' : `（计划 #${planSeq}）`)
@@ -119,8 +124,8 @@ export default function DiningMealBill(props: Props) {
       {!open && meal.noSendEvidence.orderSeqs.length > 0 && (
         <div style={s.kitchenNote} data-kitchen-not-notified>{fill(t.payKitchenNotNotified, { seqs: meal.noSendEvidence.orderSeqs.join(', ') })}</div>
       )}
-      {!open && meal.noSendEvidence.voidSeqs.length > 0 && (
-        <div style={s.kitchenNote} data-void-notice-pending>{fill(t.voidNoticePending, { seqs: meal.noSendEvidence.voidSeqs.join(', ') })}</div>
+      {!open && pendingVoidSeqs.length > 0 && (
+        <div style={s.kitchenNote} data-void-notice-pending>{fill(t.voidNoticePending, { seqs: pendingVoidSeqs.join(', ') })}</div>
       )}
     </>
   )
@@ -192,10 +197,10 @@ export default function DiningMealBill(props: Props) {
                   <span style={s.meta}>{t.noticeLabel}</span>
                   <span style={{ ...s.pill, ...NOTICE_TONE[batch.notice.status] }}>{busy ? t.noticeSubmitting : noticeStatusText(lang, batch.notice.status)}</span>
                   {planWarning(batch)}
-                  {batch.notice.canClaim && !busy && (
+                  {canPrintFromBill && batch.notice.canClaim && !busy && (
                     <button type="button" style={{ ...s.small, opacity: online ? 1 : 0.5 }} disabled={!online} onClick={() => props.onSubmitNotice(batch)}>{t.noticeSubmit}</button>
                   )}
-                  {batch.kind === 'VOID' && batch.notice.canRenotify && !busy && (
+                  {canPrintFromBill && batch.kind === 'VOID' && batch.notice.canRenotify && !busy && (
                     <button type="button" style={{ ...s.small, opacity: online ? 1 : 0.5 }} disabled={!online} onClick={() => props.onRenotify(batch)}>{t.noticeRenotify}</button>
                   )}
                 </div>
@@ -211,7 +216,7 @@ export default function DiningMealBill(props: Props) {
                   {selected.length > 0 && <span style={s.meta}>{t.reprintItems}: {selected.map((line) => `${line.name}${line.preparationNote ? ` (${line.preparationNote})` : ''}`).join('、')}</span>}
                   <span style={{ ...s.pill, ...NOTICE_TONE[entry.notice.status] }}>{childBusy ? t.noticeSubmitting : noticeStatusText(lang, entry.notice.status)}</span>
                   {planWarning(entry)}
-                  {entry.notice.canClaim && !childBusy && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
+                  {canPrintFromBill && entry.notice.canClaim && !childBusy && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
                 </div>
               })}
               {meal.batches.filter((entry) => entry.kind === 'VOID' && entry.lines.some((line) => batch.lines.some((ordered) => ordered.saleRecordId === line.saleRecordId))).map((entry) => {
@@ -223,14 +228,19 @@ export default function DiningMealBill(props: Props) {
                   <span style={s.meta}>{t.kindVoid} · #{entry.seq} · {names} · {time(entry.createdAt, lang)}{entry.operatorName ? ` · ${t.operator} ${entry.operatorName}` : ''}{entry.reason ? ` · ${t.reason}: ${entry.reason}` : ''}</span>
                   {entry.notice.required && <span style={{ ...s.pill, ...NOTICE_TONE[entry.notice.status] }}>{busyVoid ? t.noticeSubmitting : noticeStatusText(lang, entry.notice.status)}</span>}
                   {planWarning(entry)}
+                  {entry.manualVoidResolution && <span style={s.meta} data-manual-void-resolution>
+                    <strong>{t.recoverMarkHandled}</strong>
+                    {' · '}{new Date(entry.manualVoidResolution.resolvedAt).toLocaleString(lang === 'zh' ? 'zh-CN' : lang === 'km' ? 'km-KH' : 'en-US')}
+                    {entry.manualVoidResolution.operatorName && ` · ${t.operator} ${entry.manualVoidResolution.operatorName}`}
+                  </span>}
                   {entry.lines.filter((line) => batch.lines.some((ordered) => ordered.saleRecordId === line.saleRecordId)).flatMap((line) => voidPlans.flatMap((plan) => {
                     const planIds = plan.notice.planOmitted?.lineIds ?? (plan.kind === 'RENOTIFY' && plan.reprintLineIds?.length ? plan.reprintLineIds : ids)
                     const copies = omittedOf(plan)?.missingCopies ?? 0
                     return copies && planIds.includes(line.saleRecordId) ? [<span key={`${plan.seq}:${line.saleRecordId}`}>{line.name}: {segmentAction(entry, line, 1, copies, planIds, false, plan.seq)}</span>] : []
                   }))}
-                  {entry.notice.canClaim && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
-                  {entry.notice.canRenotify && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(entry)}>{t.noticeRenotify}</button>}
-                  {meal.batches.filter((child) => child.kind === 'RENOTIFY' && child.refSeq === entry.seq).map((child) => <span key={child.id} style={s.meta}>{t.kindRenotify} #{child.seq} · {time(child.createdAt, lang)}{child.operatorName ? ` · ${t.operator} ${child.operatorName}` : ''}{child.reason ? ` · ${t.reason}: ${child.reason}` : ''} · {noticeStatusText(lang, child.notice.status)}{planWarning(child)}{child.notice.canClaim && <button type="button" style={s.small} disabled={!online || props.submittingNotices.has(child.id)} onClick={() => props.onSubmitNotice(child)}>{t.noticeSubmit}</button>}</span>)}
+                  {canPrintFromBill && entry.notice.canClaim && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onSubmitNotice(entry)}>{t.noticeSubmit}</button>}
+                  {canPrintFromBill && entry.notice.canRenotify && !busyVoid && <button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(entry)}>{t.noticeRenotify}</button>}
+                  {meal.batches.filter((child) => child.kind === 'RENOTIFY' && child.refSeq === entry.seq).map((child) => <span key={child.id} style={s.meta}>{t.kindRenotify} #{child.seq} · {time(child.createdAt, lang)}{child.operatorName ? ` · ${t.operator} ${child.operatorName}` : ''}{child.reason ? ` · ${t.reason}: ${child.reason}` : ''} · {noticeStatusText(lang, child.notice.status)}{planWarning(child)}{canPrintFromBill && child.notice.canClaim && <button type="button" style={s.small} disabled={!online || props.submittingNotices.has(child.id)} onClick={() => props.onSubmitNotice(child)}>{t.noticeSubmit}</button>}</span>)}
                 </div>
               })}
             </article>
@@ -260,7 +270,7 @@ export default function DiningMealBill(props: Props) {
                 <div style={s.due}>{money(meal.payment.amount)}</div>
                 <div style={s.row}><span>{t.paidWith}</span><strong>{meal.payment.paymentMethod === 'KHQR' ? t.payKhqr : t.payCash}</strong></div>
                 <div style={s.row}><span>{t.billNo}</span><strong>{meal.payment.billNo}</strong></div>
-                <button type="button" style={{ ...s.secondary, opacity: props.receiptBusy || !meal.payment.receiptPrint ? 0.5 : 1 }} disabled={props.receiptBusy || !meal.payment.receiptPrint} onClick={props.onPrintReceipt}>{t.receiptPrint}</button>
+                {canPrintFromBill && <button type="button" style={{ ...s.secondary, opacity: props.receiptBusy || !meal.payment.receiptPrint ? 0.5 : 1 }} disabled={props.receiptBusy || !meal.payment.receiptPrint} onClick={props.onPrintReceipt}>{t.receiptPrint}</button>}
                 {props.receiptMessage && <div style={s.note}>{props.receiptMessage}</div>}
               </>
             )}

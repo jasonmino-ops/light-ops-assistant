@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 
 /** Same shape the existing network print contract uses for request ids. */
 export const DINE_IN_REQUEST_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/
+export const DINING_MANUAL_VOID_ACTION = 'DINE_IN_VOID_NOTICE_MANUALLY_HANDLED'
 
 export type DiningRole = 'OWNER' | 'STAFF'
 export type DiningPaymentMethod = 'CASH' | 'KHQR'

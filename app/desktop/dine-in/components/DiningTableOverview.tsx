@@ -16,6 +16,10 @@ type Props = {
   /** The server has more of them than are shown. */
   recoverableHasMore: boolean
   onLoadMoreRecoverable: () => void
+  onResolveVoid: (entry: DiningRecoverableMeal, seq: number) => void
+  onFindHistory: () => void
+  online: boolean
+  canResolveVoid: boolean
   currencyCode: string
   now: number
   /** New business allowed and online: free tables can be opened. */
@@ -94,7 +98,7 @@ function EditRow({ t, table, busy, onSave }: { t: DiningDict; table: DiningTable
   )
 }
 
-export default function DiningTableOverview({ t, tables, recoverable, recoverableHasMore, onLoadMoreRecoverable, currencyCode, now, canOpen, canEdit, busy, onOpenRequest, onEnterMeal, onSaveTable }: Props) {
+export default function DiningTableOverview({ t, tables, recoverable, recoverableHasMore, onLoadMoreRecoverable, onResolveVoid, onFindHistory, online, canResolveVoid, currencyCode, now, canOpen, canEdit, busy, onOpenRequest, onEnterMeal, onSaveTable }: Props) {
   const [area, setArea] = useState<Area>('ALL')
   const [editing, setEditing] = useState(false)
   const visible = useMemo(
@@ -125,6 +129,7 @@ export default function DiningTableOverview({ t, tables, recoverable, recoverabl
           </button>
         ))}
         <span style={s.spacer} />
+        <button type="button" style={s.ghost} disabled={!online} onClick={onFindHistory}>{t.recoverHistory}</button>
         {canEdit && <button type="button" style={s.ghost} onClick={() => setEditing(true)}>{t.editTables}</button>}
       </div>
       {visible.length === 0 ? <div style={s.empty}>{t.noTables}</div> : (
@@ -163,12 +168,18 @@ export default function DiningTableOverview({ t, tables, recoverable, recoverabl
         <div style={s.recover} data-recoverable-meals>
           <div style={s.recoverTitle}>{t.recoverTitle}</div>
           <div style={s.meta}>{t.recoverHint}</div>
+          {!canResolveVoid && <div style={s.meta}>{t.recoverAccountRequired}</div>}
           {recoverable.map((entry) => (
             <div key={entry.mealId} style={s.recoverRow}>
               <strong>{entry.tableName}</strong>
               <span style={s.meta}>{entry.state === 'VOIDED' ? t.mealEndedVoided : t.mealEndedCleared}{entry.billNo ? ` · ${t.billNo} ${entry.billNo}` : ''}</span>
-              <span style={s.warn}>{fill(t.batchNo, { n: entry.voidNoticeSeqs.join(', ') })}</span>
               <span style={s.spacer} />
+              {entry.voidNoticeSeqs.map((seq) => (
+                <span key={seq} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                  <span style={s.warn}>{fill(t.batchNo, { n: seq })}</span>
+                  {entry.voidNoticeBatchIds?.[seq] && <button type="button" style={s.ghost} disabled={!online || !canResolveVoid} aria-label={`${t.recoverMarkHandled} · ${fill(t.batchNo, { n: seq })}`} onClick={() => onResolveVoid(entry, seq)}>{t.recoverMarkHandled}</button>}
+                </span>
+              ))}
               <button type="button" style={s.ghost} onClick={() => onEnterMeal(entry.mealId)}>{t.recoverOpen}</button>
             </div>
           ))}
