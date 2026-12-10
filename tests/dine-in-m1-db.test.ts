@@ -25,6 +25,7 @@ import {
   openMeal,
   renotifyBatch,
   reportNotice,
+  resolveManualVoidNotice,
   saveTable,
   settleMeal,
   voidLines,
@@ -33,6 +34,7 @@ import {
 } from '../lib/dine-in/commands'
 import { DiningCommandError, requestDigest, type DiningActor, type DiningScope } from '../lib/dine-in/types'
 import { diningNoticePrintOrderNo } from '../lib/dine-in/kitchen-notice'
+import { signSession } from '../lib/session'
 import { canonicalV3OriginalPrintJobId, readV3OperatorPrintStatesWithDb } from '../lib/v3-print-operator-status'
 
 const databaseUrl = process.env.ES_DINE_IN_TEST_DATABASE_URL ?? ''
@@ -1614,6 +1616,7 @@ async function routes() {
     session: await load('../app/api/dine-in/sessions/[id]/route'),
     batches: await load('../app/api/dine-in/sessions/[id]/batches/route'),
     renotify: await load('../app/api/dine-in/sessions/[id]/batches/[batchId]/renotify/route'),
+    resolveVoid: await load('../app/api/dine-in/sessions/[id]/void-notice-resolution/route'),
     settle: await load('../app/api/dine-in/sessions/[id]/settle/route'),
     close: await load('../app/api/dine-in/sessions/[id]/close/route'),
     claim: await load('../app/api/dine-in/sessions/[id]/kitchen/claim/route'),
@@ -1622,8 +1625,9 @@ async function routes() {
     legacyCheckout: await load('../app/api/orders/[orderNo]/checkout/route'),
     legacyCancel: await load('../app/api/orders/[orderNo]/cancel/route'),
   }
-  const call = async (handler: (req: any, ctx: any) => Promise<Response>, input: { method?: string; storeCode?: string; headers?: Record<string, string>; body?: unknown; params?: Record<string, string> }): Promise<Call> => {
-    const url = `https://isolated.test/api/x${input.storeCode ? `?storeCode=${encodeURIComponent(input.storeCode)}` : ''}`
+  const call = async (handler: (req: any, ctx: any) => Promise<Response>, input: { method?: string; storeCode?: string; headers?: Record<string, string>; body?: unknown; params?: Record<string, string>; query?: Record<string, string> }): Promise<Call> => {
+    const query = new URLSearchParams({ ...(input.storeCode ? { storeCode: input.storeCode } : {}), ...input.query })
+    const url = `https://isolated.test/api/x?${query}`
     const init = { method: input.method ?? 'POST', headers: { 'content-type': 'application/json', ...(input.headers ?? {}) }, ...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }) }
     return workAsyncStorage.run({ afterContext: { after: () => {} } } as never, async () => {
       const res = await handler(new NextRequest(url, init), { params: Promise.resolve(input.params ?? {}) })
@@ -1644,6 +1648,112 @@ async function routes() {
   })
   return { handlers, call, device, account }
 }
+
+test('historical void handling: scoped staff confirmation removes one reminder, records one audit and preserves the paid bill', { skip }, async () => {
+  const f = await fixture(), db = admin(), r = await routes()
+  const meal = await open(f)
+  const soup = await db.product.findFirstOrThrow({ where: { tenantId: f.tenantId, name: 'Noodle soup' } })
+  const ordered = await order(f, meal.mealId, [f.food.barcode, soup.barcode, f.drink.barcode].map((barcode) => ({ barcode, quantity: 1 })))
+  await claimNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: ordered.batchId })
+  await cloudPrinted(f, ordered.meal.billNo, ordered.seq)
+  const rice = ordered.meal.batches[0].lines.find((line) => line.name === 'Fried rice')!
+  const noodles = ordered.meal.batches[0].lines.find((line) => line.name === 'Noodle soup')!
+  const voidOne = async (saleRecordId: string) => voidLines(db, f.a.scope, f.owner, {
+    mealId: meal.mealId, requestKey: key(), reason: 'fixture', lines: [{ saleRecordId, quantity: 1 }],
+  })
+  const first = await voidOne(rice.saleRecordId)
+  const second = await voidOne(noodles.saleRecordId)
+  await claimNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: first.batchId })
+  await reportNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: first.batchId, outcome: 'AUTHORITY_REJECTED' })
+  const signedMerchant = (scope: DiningScope, actor: DiningActor): Record<string, string> => ({
+    'x-lightops-client': 'desktop-pos',
+    'x-pos-operator-source': 'ACCOUNT',
+    cookie: 'auth-session=' + signSession({ ...scope, userId: actor.userId, role: actor.role }),
+  })
+  const staff = signedMerchant(f.a.scope, f.staff)
+  await db.userStoreRole.create({ data: { ...f.b.scope, userId: f.staff.userId, role: 'STAFF' } })
+  const externalStaff = await db.user.create({ data: { tenantId: f.other.tenantId, username: 'other-staff', displayName: 'Other staff', role: 'STAFF' } })
+  await db.userStoreRole.create({ data: { ...f.other.store.scope, userId: externalStaff.id, role: 'STAFF' } })
+  const otherStore = signedMerchant(f.b.scope, f.staff)
+  const otherTenant = signedMerchant(f.other.store.scope, { userId: externalStaff.id, role: 'STAFF' })
+  const confirm = (id: string, batchId: string, confirmed = true, storeCode = f.a.code, headers = staff) =>
+    r.call(r.handlers.resolveVoid.POST, {
+      storeCode, headers: { origin: 'https://isolated.test', 'sec-fetch-site': 'same-origin', ...headers }, params: { id }, body: { batchId, confirmed },
+    })
+  const lookup = (billNo: string, storeCode = f.a.code, headers = staff) =>
+    r.call(r.handlers.sessions.GET, { method: 'GET', storeCode, headers, query: { billNo } })
+  assert.equal((await confirm(meal.mealId, first.batchId)).status, 409)
+  assert.equal((await lookup(ordered.meal.billNo!)).status, 404)
+  const paid = await settle(f, second.meal)
+  await clearMeal(db, f.a.scope, f.owner, { mealId: meal.mealId, requestKey: key() })
+  const another = await endedWithUnsentVoidNotice(f, f.table2Id)
+  assert.equal((await confirm(meal.mealId, first.batchId, false)).status, 400)
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, { ...staff, origin: 'https://different.test' })).body.error, 'ORIGIN_REJECTED')
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, { ...staff, 'sec-fetch-site': 'cross-site' })).body.error, 'ORIGIN_REJECTED')
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, { ...staff, 'content-type': 'text/plain' })).status, 415)
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, {})).status, 403)
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, r.device(f.tenantId, f.a))).body.error, 'MANUAL_VOID_ACCOUNT_REQUIRED')
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, signedMerchant(f.a.scope, f.owner))).body.error, 'MANUAL_VOID_ACCOUNT_REQUIRED')
+  const delegation = {
+    'x-pos-operator-source': 'ACCOUNT',
+    cookie: [
+      'auth-session=' + signSession({ tenantId: '_ops', storeId: '', userId: 'fixture-ops', role: 'OWNER', opsRole: 'SUPER_ADMIN' }),
+      'delegate-session=' + signSession({ tenantId: f.tenantId, storeId: f.a.id, userId: f.owner.userId, role: 'OWNER' }),
+    ].join('; '),
+  }
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.a.code, delegation)).body.error, 'MANUAL_VOID_ACCOUNT_REQUIRED')
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.b.code, otherStore)).status, 404)
+  assert.equal((await confirm(meal.mealId, first.batchId, true, f.other.store.code, otherTenant)).status, 404)
+  assert.equal((await confirm(another.mealId, first.batchId)).status, 404)
+  assert.equal((await confirm(meal.mealId, ordered.batchId)).status, 404)
+
+  const originalNotice = await db.diningBatch.findUniqueOrThrow({ where: { id: first.batchId } })
+  const originalBill = await getMealView(db, f.a.scope, meal.mealId)
+  const originalCounts = await counts(f)
+  const homepage = () => r.call(r.handlers.tables.GET, { method: 'GET', storeCode: f.a.code, headers: staff })
+  const pending = async () => (await homepage()).body.recoverable.items.find((item: { mealId: string }) => item.mealId === meal.mealId)
+  assert.deepEqual((await pending()).voidNoticeBatchIds, { [first.seq]: first.batchId, [second.seq]: second.batchId })
+  const request = { mealId: meal.mealId, batchId: first.batchId, confirmed: true }
+  const [left, right] = await Promise.all([
+    resolveManualVoidNotice(worker(0), f.a.scope, f.staff, request),
+    resolveManualVoidNotice(worker(1), f.a.scope, f.staff, request),
+  ])
+  const response = { batchId: first.batchId, seq: first.seq }
+  assert.deepEqual([left, right], [response, response])
+  assert.deepEqual(await confirm(meal.mealId, first.batchId), { status: 200, body: response })
+  assert.deepEqual((await pending()).voidNoticeBatchIds, { [second.seq]: second.batchId })
+  assert.deepEqual((await pending()).voidNoticeSeqs, [second.seq])
+  assert.equal(await hasActiveMeals(db, f.a.scope), true)
+
+  const logs = await db.operationLog.findMany({ where: { ...f.a.scope, targetId: first.batchId, actionType: 'DINE_IN_VOID_NOTICE_MANUALLY_HANDLED' } })
+  assert.deepEqual(logs.map((log) => [log.userId, log.targetType, log.status, log.payloadSnapshot]), [
+    [f.staff.userId, 'DiningBatch', 'SUCCESS', { mealId: meal.mealId, billNo: ordered.meal.billNo, seq: first.seq, operatorUserId: f.staff.userId, operatorName: 'Staff' }],
+  ])
+  assert.deepEqual(await lookup(ordered.meal.billNo!), { status: 200, body: { mealId: meal.mealId } })
+  assert.equal((await lookup(ordered.meal.billNo!, f.b.code, otherStore)).status, 404)
+  assert.equal((await lookup(ordered.meal.billNo!, f.other.store.code, otherTenant)).status, 404)
+  assert.equal((await lookup(ordered.meal.billNo!, f.a.code, {})).status, 403)
+  await db.user.update({ where: { id: f.staff.userId }, data: { displayName: 'Renamed staff' } })
+  const details = (await r.call(r.handlers.session.GET, { method: 'GET', storeCode: f.a.code, headers: staff, params: { id: meal.mealId } })).body.meal as DiningMealView
+  assert.deepEqual(details.batches.find((batch) => batch.id === first.batchId)?.manualVoidResolution, {
+    resolvedAt: logs[0].createdAt.toISOString(), operatorName: 'Staff',
+  })
+  assert.deepEqual(details.noSendEvidence, originalBill.noSendEvidence)
+  assert.deepEqual(details.payment, JSON.parse(JSON.stringify(originalBill.payment)))
+  assert.equal(details.payment?.paymentIntentId, paid.payment.paymentIntentId)
+  assert.deepEqual(await db.diningBatch.findUniqueOrThrow({ where: { id: first.batchId } }), originalNotice)
+  assert.deepEqual(await counts(f), originalCounts)
+
+  await claimNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: second.batchId })
+  await cloudPrinted(f, ordered.meal.billNo, second.seq)
+  assert.equal((await confirm(meal.mealId, second.batchId)).status, 409)
+  assert.equal(await pending(), undefined)
+  assert.equal(await hasActiveMeals(db, f.a.scope), true)
+  assert.equal((await confirm(another.mealId, another.voidBatchId)).status, 200)
+  assert.equal(await hasActiveMeals(db, f.a.scope), false)
+  assert.deepEqual((await homepage()).body.recoverable.items, [])
+  assert.equal((await lookup(ordered.meal.billNo!)).status, 200)
+})
 
 test('routes: new-business gate versus recovery gate, condition by condition', { skip }, async () => {
   const f = await fixture(), db = admin(), r = await routes()

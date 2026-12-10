@@ -65,7 +65,7 @@ type ApiResult<T> =
   /** No usable answer. The request may or may not have been applied. */
   | { kind: 'unknown' }
 
-type View = { kind: 'tables' } | { kind: 'bill' | 'menu'; mealId: string }
+type View = { kind: 'tables' } | { kind: 'bill' | 'menu'; mealId: string; readOnlyHistory?: true }
 type Catalog = { products: DiningProduct[]; categories: DiningCategory[] }
 type ReadScope = { code: string; headers: string; generation: number; active: boolean }
 type Phase = 'idle' | 'submitting' | 'unknown'
@@ -76,6 +76,8 @@ type Dialog =
   | { kind: 'menuCheck'; phase: Phase }
   | { kind: 'pay'; method: 'CASH' | 'KHQR'; amount: string; version: number; key: string; phase: Phase | 'unknownOffline' | 'resend' }
   | { kind: 'end'; action: 'clear' | 'voidMeal'; key: string; phase: Phase }
+  | { kind: 'resolveVoid'; entry: DiningRecoverableMeal; seq: number; phase: Phase }
+  | { kind: 'findHistory'; billNo: string; phase: Phase }
   | { kind: 'discard' }
 
 type PrintBridge = {
@@ -211,6 +213,7 @@ export default function DineInPage() {
 
   const currencyCode = gate?.store.currencyCode ?? 'USD'
   const isOwner = gate?.role === 'OWNER'
+  const canResolveVoid = gate?.operatorSource === 'ACCOUNT' && gate.role === 'STAFF'
   const canNew = Boolean(gate?.eligible) && online
   const tabletStore = storeCode && gate?.store.code === storeCode && gate.recoveryAvailable &&
     gate.operatorSource !== 'STORE_CODE' && gate.store.currencyCode === 'USD' &&
@@ -444,10 +447,11 @@ export default function DineInPage() {
     if (storeCode) void refreshTables(storeCode)
   }, [storeCode, refreshTables])
 
-  const showMeal = useCallback((mealId: string, kind: 'bill' | 'menu' = 'bill') => {
+  const showMeal = useCallback((mealId: string, kind: 'bill' | 'menu' = 'bill', readOnlyHistory?: true) => {
     if (viewRef.current.kind === 'tables' || viewRef.current.mealId !== mealId) mealEpoch.current += 1
-    viewRef.current = { kind, mealId }
-    setView({ kind, mealId })
+    const next = { kind, mealId, ...(readOnlyHistory ? { readOnlyHistory } : {}) }
+    viewRef.current = next
+    setView(next)
     if (mealRef.current?.mealId !== mealId) mealRef.current = null
     setMeal((previous) => (previous?.mealId === mealId ? previous : null))
     if (storeCode) void refreshMeal(storeCode, mealId)
@@ -644,6 +648,42 @@ export default function DineInPage() {
     if (current.kind === 'tables') void refreshTables(storeCode)
     else void refreshMeal(storeCode, current.mealId)
   }, [storeCode, sayRefusal, loadGate, refreshTables, refreshMeal])
+
+  const submitManualVoidResolution = useCallback(async (state: Extract<Dialog, { kind: 'resolveVoid' }>) => {
+    const scope = readScope.current
+    const batchId = state.entry.voidNoticeBatchIds?.[state.seq]
+    if (!scope || !batchId || !online || !canResolveVoid || state.phase === 'submitting' || !isCurrentScope(scope)) return
+    setDialog({ ...state, phase: 'submitting' })
+    const { mealId } = state.entry
+    const result = await api<{ batchId: string; seq: number }>(scope.code, `sessions/${encodeURIComponent(mealId)}/void-notice-resolution`, { batchId, confirmed: true })
+    if (!isCurrentScope(scope)) return
+    if (result.kind === 'refused') { afterRefusal(result.code); return }
+    if (result.kind !== 'ok' || result.data.batchId !== batchId || result.data.seq !== state.seq) { setDialog({ ...state, phase: 'unknown' }); return }
+
+    // Ignore a table response started before the confirmation and queue a fresh read.
+    tablesEpoch.current += 1
+    setRecoverable((previous) => ({ ...previous, items: previous.items.flatMap((entry) => {
+      if (entry.mealId !== mealId) return [entry]
+      const voidNoticeSeqs = entry.voidNoticeSeqs.filter((seq) => seq !== state.seq)
+      return voidNoticeSeqs.length > 0 ? [{ ...entry, voidNoticeSeqs }] : []
+    }) }))
+    setDialog(null)
+    void refreshTables(scope.code)
+  }, [online, canResolveVoid, isCurrentScope, afterRefusal, refreshTables])
+
+  const submitFindHistory = useCallback(async (state: Extract<Dialog, { kind: 'findHistory' }>) => {
+    const scope = readScope.current
+    const billNo = state.billNo.trim()
+    if (!scope || !online || !billNo || state.phase === 'submitting' || !isCurrentScope(scope)) return
+    setDialog({ ...state, phase: 'submitting' })
+    const result = await api<{ mealId: string }>(scope.code, 'sessions', undefined, `&billNo=${encodeURIComponent(billNo)}`)
+    if (!isCurrentScope(scope)) return
+    if (result.kind === 'refused') { afterRefusal(result.code); return }
+    if (result.kind !== 'ok') { setDialog({ ...state, phase: 'unknown' }); return }
+    setDialog(null)
+    setNotice(null)
+    showMeal(result.data.mealId, 'bill', true)
+  }, [online, isCurrentScope, afterRefusal, showMeal])
 
   const submitOpen = useCallback(async (state: Extract<Dialog, { kind: 'open' }>) => {
     if (!storeCode) return
@@ -897,6 +937,10 @@ export default function DineInPage() {
         recoverable={recoverable.items}
         recoverableHasMore={recoverable.hasMore}
         onLoadMoreRecoverable={() => { if (storeCode) void refreshTables(storeCode, 1) }}
+        onResolveVoid={(entry, seq) => setDialog({ kind: 'resolveVoid', entry, seq, phase: 'idle' })}
+        onFindHistory={() => setDialog({ kind: 'findHistory', billNo: '', phase: 'idle' })}
+        online={online}
+        canResolveVoid={canResolveVoid}
         currencyCode={currencyCode}
         now={now}
         canOpen={canNew}
@@ -955,6 +999,7 @@ export default function DineInPage() {
         submittingNotices={submittingNotices}
         receiptMessage={receipt?.mealId === meal.mealId ? receipt.text : null}
         receiptBusy={receiptBusy}
+        readOnlyHistory={view.readOnlyHistory}
         onBack={showTables}
         onAdd={() => showMenu(meal.mealId)}
         onPrintMenu={() => {
@@ -1126,6 +1171,37 @@ export default function DineInPage() {
               )
             })()}
           </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'resolveVoid' && (
+        <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.recoverMarkHandled}>
+          <div style={s.dialog}>
+            <div style={s.dTitle}>{t.recoverMarkHandled} · {fill(t.batchNo, { n: dialog.seq })}</div>
+            <div style={s.dText}>{dialog.entry.tableName}{dialog.entry.billNo && ` · ${dialog.entry.billNo}`}</div>
+            <div style={s.dText}>{t.recoverConfirmHandled}</div>
+            {dialog.phase === 'unknown' ? unknownLine(() => { void submitManualVoidResolution(dialog) }) : (
+              <div style={s.actions}>
+                <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
+                <button type="button" style={s.primary} disabled={busyDialog || !online || !canResolveVoid} onClick={() => { void submitManualVoidResolution(dialog) }}>{busyDialog ? t.paySubmitting : t.recoverMarkHandled}</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'findHistory' && (
+        <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.recoverHistory}>
+          <form style={s.dialog} onSubmit={(event) => { event.preventDefault(); void submitFindHistory(dialog) }}>
+            <div style={s.dTitle}>{t.recoverHistory}</div>
+            <label style={s.label} htmlFor="dining-history-bill">{t.billNo}</label>
+            <input id="dining-history-bill" style={s.input} value={dialog.billNo} maxLength={128} disabled={busyDialog} onChange={(event) => setDialog({ ...dialog, billNo: event.target.value, phase: 'idle' })} />
+            {dialog.phase === 'unknown' && <div style={s.dWarn} role="alert">{t.errUnknownResult}</div>}
+            <div style={s.actions}>
+              <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
+              <button type="submit" style={s.primary} disabled={busyDialog || !online || !dialog.billNo.trim()}>{busyDialog ? t.loading : t.recoverHistorySearch}</button>
+            </div>
+          </form>
         </div>
       )}
 

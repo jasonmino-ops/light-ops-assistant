@@ -29,6 +29,7 @@ import {
   type DiningNoticeStatus,
 } from './kitchen-notice'
 import {
+  DINING_MANUAL_VOID_ACTION,
   DiningCommandError,
   asJson,
   iso,
@@ -89,6 +90,7 @@ export type DiningBatchView = {
   refSeq: number | null
   lines: DiningLineView[]
   notice: DiningNoticeView
+  manualVoidResolution?: { resolvedAt: string; operatorName: string | null }
   noticeLineIds?: string[]
   reprintLineIds?: string[]
 }
@@ -181,6 +183,7 @@ export type DiningRecoverableMeal = {
   endedAt: string
   /** Void batches with no evidence of a notice having been sent to the printer. */
   voidNoticeSeqs: number[]
+  voidNoticeBatchIds?: Record<number, string>
 }
 
 /** One bounded page of the recovery list, newest ended meal first. */
@@ -228,11 +231,15 @@ function retryable(error: unknown): boolean {
  * collision (generateRecordNo is count+1) rolls everything back and is retried;
  * because nothing was committed, the retry cannot duplicate a batch.
  */
-async function transact<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
+async function transact<T>(
+  db: Db,
+  fn: (tx: Tx) => Promise<T>,
+  options: typeof TX_OPTIONS & { isolationLevel?: Prisma.TransactionIsolationLevel } = TX_OPTIONS,
+): Promise<T> {
   let lastError: unknown
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
-      return await db.$transaction(fn, TX_OPTIONS)
+      return await db.$transaction(fn, options)
     } catch (error) {
       lastError = error
       if (!retryable(error) || attempt === MAX_ATTEMPTS) break
@@ -281,6 +288,25 @@ async function audit(
       payloadSnapshot: asJson(entry.payload),
     },
   })
+}
+
+const MANUAL_VOID_KEY_PREFIX = 'dine-in:void-notice-manual:'
+
+function manualVoidAudit(scope: DiningScope) {
+  return { ...scope, actionType: DINING_MANUAL_VOID_ACTION, targetType: 'DiningBatch', status: 'SUCCESS' } as const
+}
+
+async function readManualVoidResolutions(tx: Tx, scope: DiningScope, batchIds: string[]) {
+  if (batchIds.length === 0) return new Map<string, NonNullable<DiningBatchView['manualVoidResolution']>>()
+  const rows = await tx.operationLog.findMany({
+    where: { ...manualVoidAudit(scope), targetId: { in: batchIds }, requestId: { in: batchIds.map((id) => MANUAL_VOID_KEY_PREFIX + id) } },
+    select: { targetId: true, createdAt: true, payloadSnapshot: true },
+  })
+  return new Map(rows.map(({ targetId, createdAt, payloadSnapshot }) => {
+    const name = payloadSnapshot && typeof payloadSnapshot === 'object' && !Array.isArray(payloadSnapshot)
+      ? payloadSnapshot.operatorName : null
+    return [targetId!, { resolvedAt: createdAt.toISOString(), operatorName: typeof name === 'string' ? name : null }]
+  }))
 }
 
 function reason(value: unknown): string {
@@ -463,6 +489,9 @@ async function externalPayment(tx: Tx, meal: MealRow) {
 
 async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<DiningMealView> {
   const graph = await loadGraph(tx, scope, meal)
+  const manualResolutions = await readManualVoidResolutions(tx, scope, meal.endedAt
+    ? graph.batches.filter((batch) => batch.kind === 'VOID' && batch.noticeRequired).map((batch) => batch.id)
+    : [])
   const operatorIds = [...new Set(graph.batches.map((batch) => batch.operatorUserId))]
   const operators = operatorIds.length === 0 ? [] : await tx.user.findMany({
     where: { tenantId: scope.tenantId, id: { in: operatorIds } },
@@ -517,6 +546,7 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
             .map(lineView)
           : [],
       notice: noticeView(graph, batch),
+      ...(manualResolutions.has(batch.id) ? { manualVoidResolution: manualResolutions.get(batch.id) } : {}),
       noticeLineIds: batch.kitchenLineIds,
       ...(batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length > 0 ? { reprintLineIds: batch.kitchenLineIds } : {}),
     })),
@@ -532,6 +562,16 @@ export async function getMealView(db: Db, scope: DiningScope, mealId: string): P
     if (!meal) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
     return buildView(tx, scope, meal)
   }, TX_OPTIONS)
+}
+
+export async function findHistoricalMeal(db: Db, scope: DiningScope, billNo: string | null) {
+  if (!billNo || billNo.length > 128) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
+  const meal = await db.diningMeal.findFirst({
+    where: { ...scope, billNo, state: { in: ['CLOSED', 'VOIDED'] } },
+    select: { id: true },
+  })
+  if (!meal) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
+  return { mealId: meal.id }
 }
 
 // ── Tables ──────────────────────────────────────────────────────────────────
@@ -592,8 +632,8 @@ const RECOVERABLE_PAGE_MAX = 50
 
 /**
  * In SQL, the same question the bill view answers in TypeScript (noSendEvidence().voidSeqs
- * non-empty): an ended meal has a void batch that needs a notice, and neither that
- * batch nor any manual re-notification of it has a print job row that says "printed".
+ * non-empty), excluding batches a person has confirmed separately: an ended meal
+ * has a void batch that still needs attention and lacks print evidence.
  *
  * The job key and the "printed" condition repeat canonicalV3OriginalPrintJobId and the
  * PRINTED branch of classifyV3OperatorPrintJob, because a list that is paged and an
@@ -607,6 +647,12 @@ function recoverableMealCondition(scope: DiningScope): Prisma.Sql {
     AND EXISTS (
       SELECT 1 FROM "DiningBatch" v
       WHERE v."mealId" = m."id" AND v."kind" = 'VOID' AND v."noticeRequired"
+        AND NOT EXISTS (
+          SELECT 1 FROM "OperationLog" a
+          WHERE a."tenantId" = m."tenantId" AND a."storeId" = m."storeId"
+            AND a."actionType" = ${DINING_MANUAL_VOID_ACTION} AND a."targetType" = 'DiningBatch' AND a."status" = 'SUCCESS'
+            AND a."targetId" = v."id" AND a."requestId" = ${MANUAL_VOID_KEY_PREFIX} || v."id"
+        )
         AND EXISTS (
           SELECT 1 FROM unnest(CASE WHEN cardinality(v."kitchenLineIds") = 0 THEN ARRAY[NULL::text] ELSE v."kitchenLineIds" END) AS line(id)
           WHERE NOT EXISTS (
@@ -645,8 +691,8 @@ function decodeRecoverCursor(value: unknown): { endedAt: string; mealId: string 
 
 /**
  * Ended meals that still have a void notice with no sending evidence: never taken, or
- * taken without a print job row that says "printed". No time window: such a meal stays
- * reachable until the evidence exists. One bounded page per call, newest first; the
+ * taken without a print job row that says "printed". A recorded human confirmation
+ * also removes the batch from this list. One bounded page per call, newest first; the
  * cursor continues exactly after the last item, so nothing is skipped or repeated when
  * the list changes between calls. Read only; it is the way back to such a meal once its
  * table is free.
@@ -674,16 +720,27 @@ export async function listRecoverableMeals(db: Db, scope: DiningScope, input: { 
       include: { table: true },
     })
     const mealById = new Map(meals.map((meal) => [meal.id, meal]))
-    const items: DiningRecoverableMeal[] = []
+    const entries = []
+    const unresolvedIds = []
     for (const id of pageIds) {
       const meal = mealById.get(id)
       if (!meal || !meal.endedAt) continue
-      const voidNoticeSeqs = noSendEvidence(await loadGraph(tx, scope, meal, now)).voidSeqs
-      // Sending evidence that arrived between the two reads: the meal has nothing left to do, so it is not shown.
-      if (voidNoticeSeqs.length === 0) continue
+      const graph = await loadGraph(tx, scope, meal, now)
+      const seqs = new Set(noSendEvidence(graph).voidSeqs)
+      const batches = graph.batches.filter((batch) => seqs.has(batch.seq))
+      unresolvedIds.push(...batches.map((batch) => batch.id))
+      entries.push({ meal, endedAt: meal.endedAt.toISOString(), batches })
+    }
+    const resolutions = await readManualVoidResolutions(tx, scope, unresolvedIds)
+    const items: DiningRecoverableMeal[] = []
+    for (const { meal, endedAt, batches } of entries) {
+      // A new print receipt or human confirmation may have arrived since paging.
+      const pending = batches.filter((batch) => !resolutions.has(batch.id))
+      if (pending.length === 0) continue
       items.push({
         mealId: meal.id, state: meal.state as 'CLOSED' | 'VOIDED', tableName: meal.table.name, billNo: meal.billNo,
-        endedAt: meal.endedAt.toISOString(), voidNoticeSeqs,
+        endedAt, voidNoticeSeqs: pending.map((batch) => batch.seq),
+        voidNoticeBatchIds: Object.fromEntries(pending.map((batch) => [batch.seq, batch.id])),
       })
     }
     // The cursor is the position of the last row the database returned for this page, whatever was shown of it.
@@ -698,6 +755,37 @@ export async function hasRecoverableMeals(db: Db, scope: DiningScope): Promise<b
   const rows = await db.$queryRaw<{ found: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM "DiningMeal" m WHERE ${recoverableMealCondition(scope)}) AS "found"`
   return rows[0]?.found === true
+}
+
+export async function resolveManualVoidNotice(db: Db, scope: DiningScope, actor: DiningActor, input: { mealId: string; batchId: unknown; confirmed: unknown }) {
+  if (input.confirmed !== true) throw new DiningCommandError('MANUAL_VOID_CONFIRMATION_REQUIRED', 400)
+  const batchId = input.batchId
+  if (typeof batchId !== 'string' || !batchId || batchId.length > 64) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
+  return transact(db, async (tx) => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    if (meal.state !== 'CLOSED' && meal.state !== 'VOIDED') throw new DiningCommandError('MANUAL_VOID_RESOLUTION_UNAVAILABLE', 409)
+    const batch = await tx.diningBatch.findFirst({
+      where: { ...scope, id: batchId, mealId: meal.id, kind: 'VOID', noticeRequired: true },
+      select: { id: true, seq: true },
+    })
+    if (!batch) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
+
+    // The meal row stays locked until commit. Every caller for this batch shares one audit key.
+    const requestId = MANUAL_VOID_KEY_PREFIX + batch.id
+    const existing = await tx.operationLog.findFirst({
+      where: { ...manualVoidAudit(scope), requestId, targetId: batch.id },
+      select: { id: true },
+    })
+    if (existing) return { batchId, seq: batch.seq }
+    const graph = await loadGraph(tx, scope, meal)
+    if (!noSendEvidence(graph).voidSeqs.includes(batch.seq)) throw new DiningCommandError('MANUAL_VOID_RESOLUTION_UNAVAILABLE', 409)
+    const operator = await tx.user.findFirstOrThrow({ where: { tenantId: scope.tenantId, id: actor.userId }, select: { displayName: true } })
+    await audit(tx, scope, actor, {
+      actionType: DINING_MANUAL_VOID_ACTION, targetType: 'DiningBatch', targetId: batch.id, requestId,
+      payload: { mealId: meal.id, billNo: meal.billNo, seq: batch.seq, operatorUserId: actor.userId, operatorName: operator.displayName },
+    })
+    return { batchId, seq: batch.seq }
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
 }
 
 /**

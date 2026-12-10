@@ -58,23 +58,23 @@ function diningReadsFixture() {
   walk(tree)
   const ref = <T>(current: T) => ({ current })
   const state: Record<string, unknown> = { meal: null, catalog: null, gate: null, tables: null }
-  const requests: { code: string; path: string; resolve: (result: unknown) => void }[] = []
+  const requests: { code: string; path: string; body?: unknown; resolve: (result: unknown) => void }[] = []
   const catalogs: { code: string; emit: (result: unknown) => void; stopped: boolean }[] = []
   let headers: Record<string, string> = { 'x-pos-device-id': 'synthetic-device-a', 'x-pos-device-token': 'synthetic-token-a' }
   const env: Record<string, any> = {
     mounted: ref(true), storeCodeRef: ref('store-a'), readScope: ref(null), gateEpoch: ref(0), gateIdentity: ref(null),
     mealEpoch: ref(0), tablesEpoch: ref(0), recoverPages: ref(1), shownRecoverable: ref(0), tablesBusy: ref('idle'),
     viewRef: ref({ kind: 'bill', mealId: 'meal-a' }), mealRef: ref(null), readRequests: ref(new DiningReadRequests()), menuCatalogEnabled: true,
-    refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh',
+    refreshTablesRef: ref(null), storeCode: 'store-a', lang: 'zh', online: true, canResolveVoid: true,
     posDeviceHeaders: () => headers, diningText: () => ({ catalogFailed: 'catalog-failed' }),
-    api: (code: string, path: string) => new Promise((resolve) => requests.push({ code, path, resolve })),
+    api: (code: string, path: string, body?: unknown) => new Promise((resolve) => requests.push({ code, path, body, resolve })),
     subscribeCashierCatalog: (code: string, emit: (value: unknown) => void) => {
       const subscription = { code, emit, stopped: false }
       catalogs.push(subscription)
       return () => { subscription.stopped = true }
     },
   }
-  for (const name of ['Meal', 'Catalog', 'Gate', 'GateProblem', 'Tables', 'Recoverable', 'Notice', 'View', 'Receipt']) {
+  for (const name of ['Meal', 'Catalog', 'Gate', 'GateProblem', 'Tables', 'Recoverable', 'Notice', 'View', 'Receipt', 'Dialog']) {
     const key = name[0].toLowerCase() + name.slice(1)
     env[`set${name}`] = (value: unknown) => { state[key] = typeof value === 'function' ? value(state[key]) : value }
   }
@@ -84,7 +84,7 @@ function diningReadsFixture() {
     vm.runInContext(js, context)
     return env.__callback
   }
-  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal']) {
+  for (const name of ['isCurrentScope', 'resetReadScope', 'loadGate', 'refreshTables', 'applyMeal', 'refreshMeal', 'showTables', 'showMeal', 'submitManualVoidResolution']) {
     assert.ok(callbacks.has(name), `actual callback ${name}`)
     env[name] = evaluate(callbacks.get(name)!)
   }
@@ -95,6 +95,38 @@ function diningReadsFixture() {
 
 const finishReads = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
 const mealRead = (version: number, mealId = 'meal-a') => ({ kind: 'ok', data: { meal: { mealId, version, state: 'OPEN' } } })
+
+test('manual void confirmation leaves other reminders visible and ignores an older table response', async () => {
+  const f = diningReadsFixture()
+  const entry = { mealId: 'meal-a', voidNoticeSeqs: [6, 8], voidNoticeBatchIds: { 6: 'batch-six', 8: 'batch-eight' } }
+  const other = { mealId: 'meal-b', voidNoticeSeqs: [6], voidNoticeBatchIds: { 6: 'other-six' } }
+  const list = (items: unknown[]) => ({ kind: 'ok', data: { tables: [], recoverable: { items, hasMore: false } } })
+  const snapshot = () => JSON.parse(JSON.stringify(f.state.recoverable)).items.map((item: typeof entry) => [item.mealId, item.voidNoticeSeqs])
+  const pending = [['meal-a', [6, 8]], ['meal-b', [6]]]
+  const remaining = [['meal-a', [8]], ['meal-b', [6]]]
+  f.env.setRecoverable({ items: [entry, other], hasMore: false })
+  const before = f.env.refreshTables('store-a')
+  const command = { kind: 'resolveVoid', entry, seq: 6, phase: 'idle' }
+  const attempt = f.env.submitManualVoidResolution(command)
+  assert.equal(f.requests[1].path, 'sessions/meal-a/void-notice-resolution')
+  assert.deepEqual(JSON.parse(JSON.stringify(f.requests[1].body)), { batchId: 'batch-six', confirmed: true })
+  assert.deepEqual(snapshot(), pending)
+  f.requests[1].resolve({ kind: 'unknown' })
+  await attempt
+  assert.deepEqual(snapshot(), pending)
+  assert.equal((f.state.dialog as { phase: string }).phase, 'unknown')
+
+  const retry = f.env.submitManualVoidResolution(f.state.dialog)
+  f.requests[2].resolve({ kind: 'ok', data: { batchId: 'batch-six', seq: 6 } })
+  await retry
+  assert.deepEqual(snapshot(), remaining)
+  f.requests[0].resolve(list([entry, other]))
+  await before
+  assert.deepEqual(snapshot(), remaining)
+  f.requests[3].resolve(list([{ ...entry, voidNoticeSeqs: [8] }, other]))
+  await finishReads()
+  assert.deepEqual(snapshot(), remaining)
+})
 
 test('notice state: every combination of page report and print-job evidence', () => {
   const state = (reportedOutcome: string | null, evidence: DiningNoticeEvidence, extra: Partial<Parameters<typeof deriveDiningNoticeStatus>[0]> = {}) =>
@@ -319,7 +351,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 11)
+  assert.equal(routes.length, 12)
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -329,7 +361,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -346,7 +378,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   assert.ok(orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < orderBody.indexOf('diningBatch.create('))
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
   // Everything else is recovery only.
-  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify']) {
+  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify', 'void-notice-resolution']) {
     const source = moduleSource.get(`app/api/dine-in/sessions/[id]/${file}/route.ts`)!
     assert.doesNotMatch(source, /NewBusiness|newBusinessBlockers/, file)
   }
