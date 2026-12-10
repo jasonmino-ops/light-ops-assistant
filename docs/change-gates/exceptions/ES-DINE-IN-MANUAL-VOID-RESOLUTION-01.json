@@ -4,7 +4,7 @@
   "featureBranch": "codex/dine-in-manual-void-resolution",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "b244e40095c86bd547ce605ba989fa98a3c63db4",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -39,5 +39,7 @@
   },
   "approvedBy": "Founder",
   "createdAt": "2026-12-07T20:20:22Z",
-  "approvedAt": "2026-12-07T20:24:13Z"
+  "approvedAt": "2026-12-07T20:24:13Z",
+  "closedAt": "2026-12-10T17:49:13Z",
+  "featureMergeCommitSha": "9faae5e064459ddff00655f8d39c1d3a7acedc9c"
 }
