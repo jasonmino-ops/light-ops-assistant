@@ -97,10 +97,12 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
         <div style={s.grid}>
           {shown.map((product) => {
             const quantity = cart.filter((line) => line.barcode === product.barcode).reduce((sum, line) => sum + line.quantity, 0)
+            const localizedName = menuProductName(product, lang)
             return (
               <button key={product.barcode} type="button" disabled={locked} style={{ ...s.product, ...(quantity > 0 ? s.productOn : {}), ...(locked ? { opacity: 0.6, cursor: 'default' } : {}) }} onClick={() => onChange(product.barcode, 1)}>
                 {quantity > 0 && <span style={s.badge}>{quantity}</span>}
-                <span style={s.pName}>{menuProductName(product, lang)}</span>
+                <span style={s.pName}>{product.name}</span>
+                {localizedName !== product.name && <span style={s.pSpec}>{localizedName}</span>}
                 {product.spec && <span style={s.pSpec}>{product.spec}</span>}
                 <span style={s.pPrice}>{formatMoney(product.sellPrice, currencyCode)}</span>
               </button>
