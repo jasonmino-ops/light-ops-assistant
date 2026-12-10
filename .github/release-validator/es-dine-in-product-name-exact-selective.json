@@ -1,0 +1,44 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-DINE-IN-PRODUCT-NAME-CONSISTENCY-01",
+    "taskIds": [
+      "ES-DINE-IN-PRODUCT-NAME-CONSISTENCY-01"
+    ],
+    "baseProductionSha": "33dce8a22ff3103a16890e09948c52cca2d02778",
+    "sourceMainSha": "e41920dbae3c2b78e1bf7aabf269339c7b312e73",
+    "includedSourceCommits": [
+      "8c267c96fb7d637881cf53ffa95a87f03598a80a"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-DINE-IN-PRODUCT-NAME-CONSISTENCY-01-20261211",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-10T17:57:09Z",
+      "timestampBasis": "UTC observation in the active Founder authorization turn",
+      "authorizationReceiptSha256": "ea08fe44d677f8d8dc281a3747444e36524417587c8d724fbf839c45dde2e97a",
+      "includedSourceCommits": [
+        "8c267c96fb7d637881cf53ffa95a87f03598a80a"
+      ]
+    },
+    "releaseSha": "1f5c0bd6559a2ce4f57d59acdc34f20c4975fe35",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "controllerAuthorization": {
+    "origin": "Founder message in active Codex conversation",
+    "candidate": "1f5c0bd6559a2ce4f57d59acdc34f20c4975fe35",
+    "quotedLines": [
+      "Founder 裁决：",
+      "批准商品名称一致性候选 1f5c0bd65 进入独立 Web 发布流程。核验最终生产差异、正式签发、Release Lineage及回退路径后自主发布。",
+      "必须继承现网 33dce8a22 的通用退菜提醒功能及0020原展示处理，不得覆盖已有成果。",
+      "15项商品目录继续等待商户确认，软件发布不等待数据核对，但不得将名称统一视为目录数据已修正。"
+    ]
+  },
+  "previousDeployment": "dpl_AQ6Z9cg5ptnMgfFZdwCC9aahFV6N",
+  "approvedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "7195df6bdc155b5927df3be3d9a94e08e3e21a62492f610df886a0ef81b055b2"
+  },
+  "evidenceSha256": {
+    "Founder发布授权.txt": "ea08fe44d677f8d8dc281a3747444e36524417587c8d724fbf839c45dde2e97a"
+  }
+}
