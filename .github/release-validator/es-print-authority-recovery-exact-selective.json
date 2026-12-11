@@ -1,0 +1,48 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-PRINT-AUTHORITY-RECOVERY-01",
+    "taskIds": [
+      "ES-PRINT-AUTHORITY-RECOVERY-01"
+    ],
+    "baseProductionSha": "82ff1803ccdca915499330ce5f874d1413c85f3d",
+    "sourceMainSha": "fc33b1b434d574655816bf98da9d809c5ab3f890",
+    "includedSourceCommits": [
+      "9d63778739a8bcd672327f2145e71643d2b93812"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-PRINT-AUTHORITY-RECOVERY-01-20261212",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-11T17:44:37Z",
+      "timestampBasis": "UTC observation in the active Founder authorization turn",
+      "authorizationReceiptSha256": "593f179f1d74ca6adc01c254418af7a4a8702d0afded5f1befa7926db12f62d9",
+      "includedSourceCommits": [
+        "9d63778739a8bcd672327f2145e71643d2b93812"
+      ]
+    },
+    "releaseSha": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "controllerAuthorization": {
+    "origin": "Founder message in active Codex conversation",
+    "candidate": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
+    "quotedLines": [
+      "Founder正式裁决：",
+      "批准 ES-PRINT-AUTHORITY-RECOVERY-01 精确Web候选：",
+      "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
+      "完成正式签发及独立Web生产发布。",
+      "试点仅限大东北门店STD9E5497D原收银电脑，不扩大至其他门店。"
+    ]
+  },
+  "previousDeployment": "dpl_4v52Ne9dN5bhr5So5ECG1oKVJZy8",
+  "guardedDrainCandidate": "780c6f6d7c0f1a099eae65d87cc1304f2177a5c3",
+  "approvedPathSha256": {
+    "app/api/desktop/v3-print-control-plane/route.ts": "9d6b1a7ee74af486d626dddc551164edd398027b4ae7dbedc525f0cfd499ee53",
+    "lib/v3-print-control-plane.ts": "1c686f73d6ea25596c34985ea9ab2a992eecefbbac885fb579221a84092c820e",
+    "lib/v3-print-recovery-pilot.json": "d06e3de98ce3b93ae97c4566ff729bd2315fc3ead767ad80158490246efb5c4e"
+  },
+  "evidenceSha256": {
+    "Founder发布授权.txt": "593f179f1d74ca6adc01c254418af7a4a8702d0afded5f1befa7926db12f62d9"
+  }
+}

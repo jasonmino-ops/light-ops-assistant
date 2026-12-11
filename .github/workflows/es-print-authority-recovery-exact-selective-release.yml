@@ -1,0 +1,37 @@
+name: E-Shop exact print authority recovery selective release
+on:
+  push:
+    branches: [codex/release-validator-control]
+    paths: [.github/workflows/es-print-authority-recovery-exact-selective-release.yml]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency: eshop-release-validator
+jobs:
+  validate:
+    if: github.repository == 'jasonmino-ops/light-ops-assistant' && github.ref == 'refs/heads/codex/release-validator-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: eshop-release-validator
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Validate the exact merged source and production projection
+        id: preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test .github/release-validator/es-print-authority-recovery-exact-selective.test.mjs
+          node .github/release-validator/es-print-authority-recovery-exact-selective.mjs preflight
+      - name: Issue once using the existing App and read back its status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_CONTROL: ${{ steps.preflight.outputs.control }}
+          ESHOP_RELEASE_VALIDATOR_PEM: ${{ secrets.ESHOP_RELEASE_VALIDATOR_PEM }}
+        run: node .github/release-validator/es-print-authority-recovery-exact-selective.mjs publish
