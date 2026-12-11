@@ -4,7 +4,7 @@
   "featureBranch": "codex/es-cart-price-override-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "f1405db3c4be3a16edbabaf56c1870dcb6fd7115",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -27,5 +27,7 @@
   },
   "approvedBy": "Founder",
   "createdAt": "2026-12-11T15:47:05Z",
-  "approvedAt": "2026-12-11T15:47:05Z"
+  "approvedAt": "2026-12-11T15:47:05Z",
+  "closedAt": "2026-12-11T17:20:35Z",
+  "featureMergeCommitSha": "ac5426690ca9013479e44b859ff4ae25931a58af"
 }
