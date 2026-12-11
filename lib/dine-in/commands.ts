@@ -961,15 +961,23 @@ export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, i
 
 // ── Order batch ─────────────────────────────────────────────────────────────
 
-export type OrderItem = { barcode: string; quantity: number; displayName?: string; preparationNote?: string }
+export type OrderItem = { barcode: string; quantity: number; displayName?: string; preparationNote?: string; unitPriceOverride?: string }
 
 function orderItems(value: unknown): OrderItem[] {
   if (!Array.isArray(value) || value.length === 0) throw new DiningCommandError('ORDER_ITEMS_REQUIRED', 400)
   const merged = new Map<string, OrderItem>()
   for (const entry of value) {
-    const row = entry as { barcode?: unknown; quantity?: unknown; displayName?: unknown; preparationNote?: unknown } | null
+    const row = entry as {
+      barcode?: unknown; quantity?: unknown; displayName?: unknown; preparationNote?: unknown
+      priceOverride?: { quantity?: unknown; unitPrice?: unknown } | null
+    } | null
     const barcode = typeof row?.barcode === 'string' ? row.barcode.trim() : ''
-    const quantity = row?.quantity
+    const hasOverride = row?.priceOverride !== undefined
+    const override = parseMoney(row?.priceOverride?.unitPrice)
+    if (hasOverride && (!override || override.isZero() || row?.quantity !== undefined)) {
+      throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+    }
+    const quantity = hasOverride ? row?.priceOverride?.quantity : row?.quantity
     if (!barcode || typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 ||
         (row?.displayName !== undefined && (typeof row.displayName !== 'string' || row.displayName.length > 120)) ||
         (row?.preparationNote !== undefined && (typeof row.preparationNote !== 'string' || row.preparationNote.length > 200))) {
@@ -977,16 +985,17 @@ function orderItems(value: unknown): OrderItem[] {
     }
     const displayName = typeof row?.displayName === 'string' ? row.displayName.trim() : ''
     const preparationNote = typeof row?.preparationNote === 'string' ? row.preparationNote.trim() : ''
-    // The old shape and old sort are preserved for existing request digests.
-    const key = JSON.stringify([barcode, displayName, preparationNote])
+    const unitPriceOverride = override ? money(override) : undefined
+    // Keep the old grouping, order, and digest for batches without a temporary price.
+    const key = JSON.stringify([barcode, displayName, preparationNote, ...(unitPriceOverride ? [unitPriceOverride] : [])])
     const old = merged.get(key)
     merged.set(key, { barcode, quantity: (old?.quantity ?? 0) + quantity,
-      ...(displayName ? { displayName } : {}), ...(preparationNote ? { preparationNote } : {}) })
+      ...(displayName ? { displayName } : {}), ...(preparationNote ? { preparationNote } : {}), ...(unitPriceOverride ? { unitPriceOverride } : {}) })
   }
   const items = [...merged.values()].sort((a, b) => {
     if (a.barcode !== b.barcode) return a.barcode < b.barcode ? -1 : 1
-    const left = JSON.stringify([a.displayName ?? '', a.preparationNote ?? ''])
-    const right = JSON.stringify([b.displayName ?? '', b.preparationNote ?? ''])
+    const left = JSON.stringify([a.displayName ?? '', a.preparationNote ?? '', ...(a.unitPriceOverride ? [a.unitPriceOverride] : [])])
+    const right = JSON.stringify([b.displayName ?? '', b.preparationNote ?? '', ...(b.unitPriceOverride ? [b.unitPriceOverride] : [])])
     return left < right ? -1 : left > right ? 1 : 0
   })
   if (items.length > MAX_LINES_PER_BATCH || items.some((item) => item.quantity > MAX_QUANTITY)) {
@@ -1022,6 +1031,11 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
   const requestKey = requireRequestKey(input.requestKey)
   if (requestKey.startsWith('tablet.') && !input.beforeCommit) throw new DiningCommandError('REQUEST_KEY_REQUIRED', 400)
   const items = orderItems(input.items)
+  const priceOverrideCount = items.filter((item) => item.unitPriceOverride !== undefined).length
+  if (priceOverrideCount > 0) {
+    if (actor.role !== 'OWNER') throw new DiningCommandError('OWNER_REQUIRED', 403)
+    if (input.beforeCommit) throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+  }
   const digest = requestDigest({ items })
 
   return transact(db, async (tx) => {
@@ -1034,7 +1048,7 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     const foreign = await externalPayment(tx, meal)
     if (foreign) throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409, { paymentIntentId: foreign.id, status: foreign.status })
 
-    // Prices, names and the kitchen flag come from the product table, never from the page.
+    // Product identity, standard prices and kitchen routing still come from the catalog.
     const products = await tx.product.findMany({
       where: { tenantId: scope.tenantId, barcode: { in: items.map((item) => item.barcode) }, status: 'ACTIVE' },
     })
@@ -1061,6 +1075,11 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     const kitchenLineIds: string[] = []
     for (const item of items) {
       const product = productByBarcode.get(item.barcode)!
+      const unitPrice = item.unitPriceOverride === undefined ? product.sellPrice : new Prisma.Decimal(item.unitPriceOverride)
+      const lineAmount = unitPrice.mul(item.quantity)
+      if (item.unitPriceOverride !== undefined && !parseMoney(money(lineAmount))) {
+        throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+      }
       const recordNo = await generateRecordNo(tx, 'S', scope.tenantId, scope.storeId, input.store.code)
       billNo ??= recordNo
       const sale = await tx.saleRecord.create({
@@ -1076,9 +1095,9 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
           barcode: product.barcode,
           productNameSnapshot: product.name,
           specSnapshot: product.spec ?? null,
-          unitPrice: product.sellPrice,
+          unitPrice,
           quantity: item.quantity,
-          lineAmount: product.sellPrice.mul(item.quantity),
+          lineAmount,
           remark: '堂食',
           diningDisplayName: item.displayName || null,
           diningPreparationNote: item.preparationNote || null,
@@ -1096,8 +1115,11 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
       data: { billNo, version: { increment: 1 } },
       include: { table: true },
     })
-    await audit(tx, scope, actor, { actionType: 'DINE_IN_ORDER', targetType: 'DiningBatch', targetId: batch.id, requestId: requestKey, payload: { mealId: meal.id, seq, lineCount: items.length, billNo } })
+    await audit(tx, scope, actor, { actionType: 'DINE_IN_ORDER', targetType: 'DiningBatch', targetId: batch.id, requestId: requestKey, payload: { mealId: meal.id, seq, lineCount: items.length, billNo, ...(priceOverrideCount > 0 ? { priceOverrideCount } : {}) } })
     const view = await buildView(tx, scope, updated)
+    if (priceOverrideCount > 0 && !parseMoney(view.unpaidAmount)) {
+      throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+    }
     await input.beforeCommit?.(tx, { mealId: meal.id, tableId: meal.tableId, batchId: batch.id, seq, unpaidAmount: view.unpaidAmount })
     return { batchId: batch.id, seq, replayed: false, meal: view }
   })

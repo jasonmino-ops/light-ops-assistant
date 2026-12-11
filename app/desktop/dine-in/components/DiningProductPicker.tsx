@@ -8,7 +8,7 @@ import type { DiningMealView } from '@/lib/dine-in/commands'
 import type { DiningDict } from '@/lib/dine-in/i18n'
 
 export type DiningProduct = ProductNameFields & { barcode: string; spec: string | null; sellPrice: number; categoryId: string | null; imageUrl: string | null }
-export type DiningCartLine = { id: string; barcode: string; quantity: number; displayName?: string; spice?: string; otherNote?: string }
+export type DiningCartLine = { id: string; barcode: string; quantity: number; displayName?: string; spice?: string; otherNote?: string; unitPriceOverride?: string }
 export type DiningCategory = { id: string; name: string; parentId: string | null }
 
 type Props = {
@@ -23,8 +23,9 @@ type Props = {
   frozen: boolean
   submitting: boolean
   canSubmit: boolean
+  canOverridePrice: boolean
   onChange: (barcode: string, delta: number, lineId?: string) => void
-  onEdit: (id: string, edits: Pick<DiningCartLine, 'displayName' | 'spice' | 'otherNote'>) => void
+  onEdit: (id: string, edits: Pick<DiningCartLine, 'displayName' | 'spice' | 'otherNote' | 'unitPriceOverride'>) => void
   onSubmit: () => void
   onBack: () => void
 }
@@ -60,11 +61,11 @@ const s: Record<string, CSSProperties> = {
   empty: { color: '#94a3b8', fontSize: 13, padding: '12px 0' },
 }
 
-export default function DiningProductPicker({ t, meal, products, categories, currencyCode, cart, frozen, submitting, canSubmit, onChange, onEdit, onSubmit, onBack }: Props) {
+export default function DiningProductPicker({ t, meal, products, categories, currencyCode, cart, frozen, submitting, canSubmit, canOverridePrice, onChange, onEdit, onSubmit, onBack }: Props) {
   const { lang } = useLocale()
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState<{ id: string; displayName: string; spice: string; otherNote: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; displayName: string; spice: string; otherNote: string; unitPrice: string; initialUnitPrice: string } | null>(null)
   const topCategories = useMemo(() => categories.filter((category) => !category.parentId), [categories])
   const shown = useMemo(() => {
     const family = categoryId ? new Set([categoryId, ...categories.filter((category) => category.parentId === categoryId).map((category) => category.id)]) : null
@@ -75,7 +76,8 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
   }, [products, categories, categoryId, query, lang])
   const byBarcode = useMemo(() => new Map(products.map((product) => [product.barcode, product])), [products])
   const lines = cart.filter((line) => line.quantity > 0)
-  const total = lines.reduce((sum, line) => sum + (byBarcode.get(line.barcode)?.sellPrice ?? 0) * line.quantity, 0)
+  const unitPriceFor = (line: DiningCartLine) => Number(line.unitPriceOverride ?? byBarcode.get(line.barcode)?.sellPrice ?? 0)
+  const total = lines.reduce((cents, line) => cents + Math.round(unitPriceFor(line) * 100) * line.quantity, 0) / 100
   const locked = frozen || submitting
 
   return (
@@ -118,12 +120,15 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
           {lines.map((line) => {
             const { barcode, quantity } = line
             const product = byBarcode.get(barcode)
+            const unitPrice = unitPriceFor(line)
+            const initialUnitPrice = unitPrice.toFixed(2)
             return (
               <div key={line.id} style={s.line}>
                 <div>
-                  <button type="button" disabled={locked} style={{ ...s.lineName, background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left' }} onClick={() => setEditing({ id: line.id, displayName: line.displayName ?? '', spice: line.spice ?? '', otherNote: line.otherNote ?? '' })}>{line.displayName || product?.name || barcode}</button>
+                  <button type="button" disabled={locked} style={{ ...s.lineName, background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left' }} onClick={() => setEditing({ id: line.id, displayName: line.displayName ?? '', spice: line.spice ?? '', otherNote: line.otherNote ?? '', unitPrice: initialUnitPrice, initialUnitPrice })}>{line.displayName || product?.name || barcode}</button>
                   {(line.spice || line.otherNote) && <div style={s.lineSub}>{[line.spice, line.otherNote].filter(Boolean).join(' · ')}</div>}
-                  <div style={s.lineSub}>{[product?.spec, formatMoney(product?.sellPrice ?? 0, currencyCode)].filter(Boolean).join(' · ')}</div>
+                  <div style={s.lineSub}>{[product?.spec, formatMoney(unitPrice, currencyCode)].filter(Boolean).join(' · ')}</div>
+                  {quantity > 1 && <div style={s.lineSub}>{t.lineSubtotal} {formatMoney(Math.round(unitPrice * 100) * quantity / 100, currencyCode)}</div>}
                 </div>
                 <div style={s.stepper}>
                   <button type="button" style={s.step} disabled={locked} aria-label="-" onClick={() => onChange(barcode, -1, line.id)}>−</button>
@@ -142,14 +147,25 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
       {editing && (() => {
         const line = cart.find((row) => row.id === editing.id)
         if (!line) return null
+        const catalogPrice = (byBarcode.get(line.barcode)?.sellPrice ?? 0).toFixed(2)
+        const enteredPrice = editing.unitPrice.trim()
+        const validPositivePrice = /^\d{1,10}(\.\d{1,2})?$/.test(enteredPrice) && Number(enteredPrice) > 0
+        const normalizedPrice = validPositivePrice ? Number(enteredPrice).toFixed(2) : enteredPrice
+        const priceChanged = canOverridePrice && normalizedPrice !== editing.initialUnitPrice
+        const priceIsValid = !priceChanged || normalizedPrice === catalogPrice || validPositivePrice
+        // A catalog refresh during a rename must not turn the original field value into an override.
+        let unitPriceOverride = line.unitPriceOverride
+        if (priceChanged) unitPriceOverride = normalizedPrice === catalogPrice ? undefined : normalizedPrice
         return <div role="dialog" aria-modal="true" aria-label={t.editDish} style={{ position: 'fixed', inset: 0, background: '#0008', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
           <div style={{ background: '#fff', borderRadius: 16, padding: 20, display: 'grid', gap: 12, width: 'min(420px, 90vw)' }}>
             <strong>{t.editDish}</strong>
             <label>{t.dishName}<input aria-label={t.dishName} maxLength={120} value={editing.displayName} placeholder={byBarcode.get(line.barcode)?.name} onChange={(event) => setEditing({ ...editing, displayName: event.target.value })} /></label>
+            {canOverridePrice && <label>{t.temporaryUnitPrice}<input inputMode="decimal" maxLength={13} aria-label={t.temporaryUnitPrice} aria-invalid={!priceIsValid} value={editing.unitPrice} onChange={(event) => setEditing({ ...editing, unitPrice: event.target.value })} /></label>}
+            {!priceIsValid && <span role="alert">{t.invalidUnitPrice}</span>}
             <button type="button" onClick={() => setEditing({ ...editing, displayName: '' })}>{t.restoreName}</button>
             <div>{[t.extraSpicy, t.lessSpicy, t.noSpicy].map((option) => <button type="button" key={option} aria-pressed={editing.spice === option} onClick={() => setEditing({ ...editing, spice: editing.spice === option ? '' : option })}>{option}</button>)}</div>
             <label>{t.otherNote}<textarea aria-label={t.otherNote} maxLength={150} value={editing.otherNote} onChange={(event) => setEditing({ ...editing, otherNote: event.target.value })} /></label>
-            <button type="button" onClick={() => { onEdit(editing.id, editing); setEditing(null) }}>{t.save}</button>
+            <button type="button" disabled={locked || !priceIsValid} onClick={() => { onEdit(editing.id, { displayName: editing.displayName, spice: editing.spice, otherNote: editing.otherNote, unitPriceOverride }); setEditing(null) }}>{t.save}</button>
             <button type="button" onClick={() => setEditing(null)}>{t.cancel}</button>
           </div>
         </div>

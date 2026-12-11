@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "taskId": "ES-CART-PRICE-OVERRIDE-01",
+  "featureBranch": "codex/es-cart-price-override-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "CLOSED",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "f1405db3c4be3a16edbabaf56c1870dcb6fd7115",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder explicitly approved exact admission of four protected postimages for sealed ES-CART-PRICE-OVERRIDE-01 patch 5e4e53daba516078f37ff24f92cba834cd6eb611d271f0ae9b5b812f9f15370e. Scope is an owner-authorized temporary unit price on a new dine-in cart line, reusing the existing edit dialog, and an existing sale snapshot as the source for settlement, front receipt, and reporting. Preserve catalog prices, staff rename and standard-price ordering, existing authorization, and printing. This registration grants no feature merge, production deployment, migration, or Desktop operation. Founder approved exact six-file product commit 6873abf16a2e8e400ddc24b96372cf9ac3f7f651 for main on 2026-12-12; this amendment lists the two already included and reviewed test postimages for the PR Scope Guard. No additional product paths or deployment authority.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx",
+    "app/desktop/dine-in/page.tsx",
+    "lib/dine-in/commands.ts",
+    "lib/dine-in/i18n.ts",
+    "tests/cashier-retail-regression.spec.ts",
+    "tests/dine-in-m1-db.test.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "acddb3d176db2de16fb5c607725398a3780a201ec1e3301f9a5c70e153c58520",
+    "app/desktop/dine-in/page.tsx": "306399fbbcdfa608116b2827b48ef43eaa4e63cf78d48caf15f4c4500b877a6e",
+    "lib/dine-in/commands.ts": "23611255f9ea2fc09b3470247d4d52bc4eca04ed9289799b2b9f9e6e3af1abfe",
+    "lib/dine-in/i18n.ts": "7aa409fcf1a71ee0b908e6cc3094dafd7023fbae1cce7d86d0e296d915608873",
+    "tests/cashier-retail-regression.spec.ts": "de72b394752186f47146de5fb0d9963e8fd98b50af9ca2e514f5ced6a23a2e8a",
+    "tests/dine-in-m1-db.test.ts": "8c36eb52ccdbef605cbf5921bc670e824573dd75834db0142f3a8f5da513d4de"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-11T15:47:05Z",
+  "approvedAt": "2026-12-11T15:47:05Z",
+  "closedAt": "2026-12-11T17:20:35Z",
+  "featureMergeCommitSha": "ac5426690ca9013479e44b859ff4ae25931a58af"
+}
