@@ -1,0 +1,49 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-CART-PRICE-OVERRIDE-01",
+    "taskIds": [
+      "ES-CART-PRICE-OVERRIDE-01"
+    ],
+    "baseProductionSha": "1f5c0bd6559a2ce4f57d59acdc34f20c4975fe35",
+    "sourceMainSha": "3599b75f601a01def9a5fd3a29afdad1058a623f",
+    "includedSourceCommits": [
+      "5cc30aab72442f00c2b3ef18c47307d94a31696a"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-CART-PRICE-OVERRIDE-01-20261212",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-11T17:33:26Z",
+      "timestampBasis": "UTC observation in the active Founder authorization turn",
+      "authorizationReceiptSha256": "b99bc4764724f0062c338a6d15571bf2129a6f37b265819af8a06f3ac85b3e8a",
+      "includedSourceCommits": [
+        "5cc30aab72442f00c2b3ef18c47307d94a31696a"
+      ]
+    },
+    "releaseSha": "82ff1803ccdca915499330ce5f874d1413c85f3d",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "controllerAuthorization": {
+    "origin": "Founder message in active Codex conversation",
+    "candidate": "82ff1803ccdca915499330ce5f874d1413c85f3d",
+    "quotedLines": [
+      "Founder裁决：",
+      "批准精确Web候选：",
+      "82ff1803ccdca915499330ce5f874d1413c85f3d",
+      "完成正式签发及独立Web生产发布。",
+      "发布仅覆盖临时改单价功能。",
+      "签发前重新核验实际Production、Release Lineage、受保护发布门禁及回退路径。"
+    ]
+  },
+  "previousDeployment": "dpl_E9HuRdoJwiujibHtF6LwK5nxk4Jz",
+  "approvedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "acddb3d176db2de16fb5c607725398a3780a201ec1e3301f9a5c70e153c58520",
+    "app/desktop/dine-in/page.tsx": "306399fbbcdfa608116b2827b48ef43eaa4e63cf78d48caf15f4c4500b877a6e",
+    "lib/dine-in/commands.ts": "23611255f9ea2fc09b3470247d4d52bc4eca04ed9289799b2b9f9e6e3af1abfe",
+    "lib/dine-in/i18n.ts": "7aa409fcf1a71ee0b908e6cc3094dafd7023fbae1cce7d86d0e296d915608873"
+  },
+  "evidenceSha256": {
+    "Founder发布授权.txt": "b99bc4764724f0062c338a6d15571bf2129a6f37b265819af8a06f3ac85b3e8a"
+  }
+}
