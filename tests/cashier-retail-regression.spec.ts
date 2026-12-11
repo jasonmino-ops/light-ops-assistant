@@ -23,13 +23,20 @@ test.beforeAll(async () => {
         window.diningSelections = [];
         const product = { barcode: 'fixture-barcode', name: '原商品主名称', nameZh: '中文展示名称',
           sellPrice: 36, categoryId: null, imageUrl: null, spec: null };
-        root.render(<DiningProductPicker t={diningText('zh')}
+        function Fixture() {
+          const [currentProduct, setProduct] = React.useState(product);
+          window.refreshDiningCatalog = sellPrice => setProduct({ ...product, sellPrice });
+          const [cart, setCart] = React.useState([{ id: 'existing-line', barcode: product.barcode, quantity: 2, displayName: '原有菜品快照' }]);
+          return <DiningProductPicker t={diningText('zh')}
           meal={{ table: { name: 'Fixture table' }, guestCount: 1, unpaidAmount: 0 }}
-          products={[product]} categories={[]} currencyCode="USD"
-          cart={[{ id: 'existing-line', barcode: product.barcode, quantity: 1, displayName: '原有菜品快照' }]}
-          frozen={false} submitting={false} canSubmit={true}
+          products={[currentProduct]} categories={[]} currencyCode="USD"
+          cart={cart}
+          frozen={false} submitting={false} canSubmit={true} canOverridePrice={location.search !== '?staff'}
           onChange={(...values) => window.diningSelections.push(values)}
-          onEdit={() => {}} onSubmit={() => {}} onBack={() => {}}/>);
+          onEdit={(id, edits) => setCart(cart => cart.map(line => line.id === id ? { ...line, ...edits } : line))}
+          onSubmit={() => {}} onBack={() => {}}/>;
+        }
+        root.render(<Fixture/>);
       } else {
         root.render(<Cashier/>);
       }` },
@@ -305,4 +312,48 @@ test('unknown eligibility during focus does not suppress later work for an admit
   scenario.work = 1
   await page.clock.runFor(10000)
   await expect(page.getByText('平板点餐 · 1', { exact: true })).toBeVisible()
+})
+
+test('dining cart: current price, cancel, confirmation, and staff rename reuse the existing dialog', async ({ page }) => {
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname === '/harness.js') return route.fulfill({ body: bundle, contentType: 'text/javascript' })
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script src="/harness.js"></script>' })
+  })
+  await page.goto('/dining-name-fixture')
+  await page.getByRole('button', { name: '原有菜品快照' }).click()
+  const dialog = page.getByRole('dialog')
+  const name = dialog.getByRole('textbox', { name: '菜品名称' })
+  const price = dialog.getByRole('textbox', { name: '临时改单价' })
+  await expect(price).toHaveValue('36.00')
+  await price.fill('24.50')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await page.getByRole('button', { name: '原有菜品快照' }).click()
+  await expect(price).toHaveValue('36.00')
+  await page.evaluate(() => (window as any).refreshDiningCatalog(40))
+  await name.fill('仅改名')
+  await dialog.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('complementary').getByText('$80.00', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '仅改名' }).click()
+  await expect(price).toHaveValue('40.00')
+  await price.fill('-1')
+  await expect(dialog.getByRole('button', { name: '保存' })).toBeDisabled()
+  await price.fill('24.50')
+  await name.fill('临时改名菜品')
+  await dialog.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: '临时改名菜品' })).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('$24.50', { exact: true })).toBeVisible()
+  await expect(page.getByText('小计 $49.00', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('$49.00', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /中文展示名称/ })).toContainText('$40.00')
+  await page.getByRole('button', { name: '临时改名菜品' }).click()
+  await expect(price).toHaveValue('24.50')
+
+  await page.goto('/dining-name-fixture?staff')
+  await page.getByRole('button', { name: '原有菜品快照' }).click()
+  await expect(price).toHaveCount(0)
+  await name.fill('店员改名')
+  await dialog.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: '店员改名' })).toBeVisible()
 })

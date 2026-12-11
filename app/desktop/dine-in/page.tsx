@@ -703,7 +703,19 @@ export default function DineInPage() {
     if (!storeCode || view.kind !== 'menu') return
     const mealId = view.mealId
     const stillHere = () => viewRef.current.kind !== 'tables' && viewRef.current.mealId === mealId
-    const items = cart.filter((line) => line.quantity > 0).map((line) => ({ barcode: line.barcode, quantity: line.quantity, ...(line.displayName?.trim() ? { displayName: line.displayName.trim() } : {}), ...([line.spice, line.otherNote?.trim()].filter(Boolean).length ? { preparationNote: [line.spice, line.otherNote?.trim()].filter(Boolean).join(' · ') } : {}) }))
+    const items = cart.filter((line) => line.quantity > 0).map((line) => {
+      const displayName = line.displayName?.trim()
+      const preparationNote = [line.spice, line.otherNote?.trim()].filter(Boolean).join(' · ')
+      return {
+        barcode: line.barcode,
+        // Earlier servers reject this shape instead of silently using the catalog price.
+        ...(line.unitPriceOverride
+          ? { priceOverride: { quantity: line.quantity, unitPrice: line.unitPriceOverride } }
+          : { quantity: line.quantity }),
+        ...(displayName ? { displayName } : {}),
+        ...(preparationNote ? { preparationNote } : {}),
+      }
+    })
     if (items.length === 0) return
     cartKey.current ??= newKey()
     setOrderPhase('submitting')
@@ -712,6 +724,11 @@ export default function DineInPage() {
     if (result.kind !== 'ok' && !stillHere()) return
     if (result.kind === 'unknown') { setOrderPhase('unknown'); return }
     if (result.kind === 'refused') {
+      // An older server can reject the new shape before it can check an earlier commit.
+      if (orderPhase === 'unknown' && result.code === 'ORDER_ITEM_INVALID' && items.some((item) => 'priceOverride' in item)) {
+        setOrderPhase('unknown')
+        return
+      }
       // A refusal stored nothing, so the key stays with this cart: sending the same
       // cart again is the same intent. Editing the cart is what makes a new one.
       setOrderPhase('idle')
@@ -727,7 +744,7 @@ export default function DineInPage() {
       applyMeal(result.data.meal)
     }
     submitNoticeIfPending(result.data)
-  }, [storeCode, view, cart, sayRefusal, loadGate, discardCart, showMeal, applyMeal, submitNoticeIfPending])
+  }, [storeCode, view, cart, orderPhase, sayRefusal, loadGate, discardCart, showMeal, applyMeal, submitNoticeIfPending])
 
   const submitVoid = useCallback(async (state: Extract<Dialog, { kind: 'void' }>) => {
     if (!storeCode || view.kind === 'tables') return
@@ -971,12 +988,22 @@ export default function DineInPage() {
           frozen={orderPhase === 'unknown'}
           submitting={orderPhase === 'submitting'}
           canSubmit={canNew}
+          canOverridePrice={isOwner}
           onChange={(barcode, delta, lineId) => { cartKey.current = null; setCart((previous) => {
-            const target = lineId ? previous.find((line) => line.id === lineId) : previous.find((line) => line.barcode === barcode && !line.displayName && !line.spice && !line.otherNote)
+            const target = lineId ? previous.find((line) => line.id === lineId) : previous.find((line) => line.barcode === barcode && !line.displayName && !line.spice && !line.otherNote && !line.unitPriceOverride)
             if (!target) return delta > 0 ? [...previous, { id: newKey(), barcode, quantity: 1 }] : previous
             return previous.map((line) => line.id === target.id ? { ...line, quantity: Math.max(0, Math.min(999, line.quantity + delta)) } : line).filter((line) => line.quantity > 0)
           }) }}
-          onEdit={(id, edits) => { cartKey.current = null; setCart((previous) => previous.map((line) => line.id === id ? { ...line, displayName: edits.displayName?.trim() || undefined, spice: edits.spice || undefined, otherNote: edits.otherNote?.trim() || undefined } : line)) }}
+          onEdit={(id, edits) => {
+            cartKey.current = null
+            setCart((previous) => previous.map((line) => line.id === id ? {
+              ...line,
+              displayName: edits.displayName?.trim() || undefined,
+              spice: edits.spice || undefined,
+              otherNote: edits.otherNote?.trim() || undefined,
+              unitPriceOverride: edits.unitPriceOverride,
+            } : line))
+          }}
           onSubmit={() => { void submitOrder() }}
           onBack={() => {
             if (orderPhase !== 'idle') return
