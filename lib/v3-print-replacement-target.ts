@@ -81,6 +81,15 @@ export async function listPrintReplacementTargets(tx: Tx, scope: Scope, now = ne
   const previousOwner = await replacementPreviousOwner(tx, scope, plane as V3ControlPlaneRecord | null)
   if (!plane || !previousOwner) return []
   const previous = { previousDeviceId: previousOwner.previousDeviceId, previousEpoch: previousOwner.previousEpoch }
+  // During a staged rollout the old schema implies no M1 reservation can exist.
+  const [fenceSchema] = await tx.$queryRaw<{ available: boolean }[]>`SELECT
+    to_regprocedure('m1_retail_print.open_front_fence(text,text,text,text,integer)') IS NOT NULL AS available`
+  const [reservation] = fenceSchema?.available
+    ? await tx.$queryRaw<{ permit_id: string | null }[]>`SELECT m1_retail_print.open_front_fence(
+        ${scope.tenantId}, ${scope.storeId}, ${plane.id}, ${previous.previousDeviceId}, ${previous.previousEpoch}::integer
+      )::text AS permit_id`
+    : []
+  const retailFrontFence = reservation?.permit_id ?? null
   const receipts = await tx.operationLog.findMany({ where: { ...scope, actionType, targetType, status: 'SUCCESS',
     createdAt: { gt: new Date(now.getTime() - validityMs), lte: now } }, take: 32, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: { id: true, targetId: true } })
@@ -90,7 +99,8 @@ export async function listPrintReplacementTargets(tx: Tx, scope: Scope, now = ne
     if (!receipt.targetId || seen.has(receipt.targetId) || receipt.targetId === previous.previousDeviceId) continue
     if (!await verifiedPrintReplacementTarget(tx, scope, receipt.targetId, receipt.id, previous, now)) continue
     seen.add(receipt.targetId)
-    targets.push({ ...previous, deviceId: receipt.targetId, confirmationId: receipt.id, expectedStateVersion: plane.stateVersion })
+    targets.push({ ...previous, deviceId: receipt.targetId, confirmationId: receipt.id, expectedStateVersion: plane.stateVersion,
+      ...(retailFrontFence && { retailFrontFence }) })
   }
   return targets
 }

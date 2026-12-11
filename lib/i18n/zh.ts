@@ -231,6 +231,7 @@ const zh = {
     currentComputer: '当前打印电脑',
     replaceButton: '确认更换打印电脑',
     replaceWarning: '请核对旧机和新机编号。请先关闭旧打印电脑或退出其打印程序，等旧执行批次到期后确认。新机只自动打印换机后的新单。',
+    m1PhysicalIsolation: '请先撤销旧电脑。确认它已关机，已断开打印机 USB 和网络，并由人员保管、不会重新接入。结果不明的旧原票保留待核。',
     replaceReadback: '请重新打开打印设置核实当前打印电脑。',
     replaceDone: '已启用新打印电脑',
     startOnThisComputer: '开始自动打印',

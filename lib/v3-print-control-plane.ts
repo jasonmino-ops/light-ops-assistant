@@ -392,6 +392,8 @@ export async function transitionV3PrintMode(
   })
 }
 
+export type RetailFrontIsolation = Readonly<{ permitId: string; method: 'RETIRED' | 'DISCONNECTED_AND_SECURED' }>
+
 type HandoffInput = { tenantId: string; storeId: string; expectedStateVersion: number; actorUserId: string; intendedOwnerDeviceId: string; confirmationId: string;
   replacement?: { phase: 'BEGIN' | 'CONFIRM'; previousDeviceId: string; previousEpoch: number; previousDeviceStopped: true } }
 type HandoffResult = ControlPlaneResult<{ controlPlane: ReturnType<typeof serializable> }>
@@ -412,14 +414,31 @@ class ReplacementRejected extends Error {}
 
 function replacementFailure(error: unknown): HandoffResult {
   if (error instanceof ReplacementRejected) return { ok: false, code: error.message }
+  if (error instanceof Error && /M1_FRONT_FENCE_ACTIVE/.test(error.message)) {
+    return { ok: false, code: 'M1_FRONT_PHYSICAL_FENCE_REQUIRED' }
+  }
   throw error
 }
 
 // Expose one atomic owner confirmation. A live old batch, changed credential or failed audit leaves the old plane intact.
 export async function confirmPrintReplacement(db: V3ControlPlaneDb, identity: Omit<HandoffInput, 'replacement'>,
-  previous: Omit<NonNullable<HandoffInput['replacement']>, 'phase'>): Promise<HandoffResult> {
+  previous: Omit<NonNullable<HandoffInput['replacement']>, 'phase'>,
+  retailIsolation?: RetailFrontIsolation): Promise<HandoffResult> {
   try {
     return await db.$transaction(async tx => {
+      if (retailIsolation) {
+        const sql = tx as unknown as Prisma.TransactionClient
+        const plane = await tx.v3PrintControlPlane.findUnique({ where: { storeId: identity.storeId } })
+        if (!plane || plane.tenantId !== identity.tenantId ||
+          plane.ownerEpoch !== previous.previousEpoch || plane.stateVersion !== identity.expectedStateVersion ||
+          plane.ownerDeviceId !== previous.previousDeviceId) throw new ReplacementRejected('CONCURRENT_STATE_CHANGE')
+        const [fenced] = await sql.$queryRaw<{ ok: boolean }[]>`SELECT m1_retail_print.record_physical_front_fence(
+          ${identity.tenantId}, ${identity.storeId}, ${plane.id}, ${retailIsolation.permitId}::uuid,
+          ${previous.previousDeviceId}, ${previous.previousEpoch}::integer, ${identity.expectedStateVersion}::integer,
+          ${identity.intendedOwnerDeviceId}, ${identity.actorUserId}, ${identity.confirmationId}, ${retailIsolation.method}
+        ) AS ok`
+        if (fenced?.ok !== true) throw new ReplacementRejected('M1_FRONT_PHYSICAL_FENCE_UNVERIFIED')
+      }
       const begin = await handoffWithinTransaction(tx, { ...identity, replacement: { ...previous, phase: 'BEGIN' } }, new Date())
       if (!begin.ok) throw new ReplacementRejected(begin.code)
       const result = await handoffWithinTransaction(tx, { ...identity, expectedStateVersion: begin.value.controlPlane.stateVersion,

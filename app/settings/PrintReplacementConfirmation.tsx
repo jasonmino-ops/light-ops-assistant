@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
 import { telegramPresenceHeaders } from '@/lib/inventory-profit/client'
 
-type Target = { confirmationId: string; deviceId: string; previousDeviceId: string; previousEpoch: number; expectedStateVersion: number }
+type Target = { confirmationId: string; deviceId: string; previousDeviceId: string; previousEpoch: number; expectedStateVersion: number; retailFrontFence?: string }
 const endpoint = '/api/owner/v3-print-control-plane'
 
 export function PrintReplacementConfirmation({ storeId }: { storeId: string }) {
@@ -37,13 +37,17 @@ export function PrintReplacementConfirmation({ storeId }: { storeId: string }) {
     const headers = telegramPresenceHeaders()
     if (inFlight.current || !headers || !window.confirm(t('printSettings.replaceWarning') + '\n' +
         target.previousDeviceId + ' → ' + target.deviceId)) return
+    const { retailFrontFence, ...replacement } = target
+    if (retailFrontFence && !window.confirm(t('printSettings.m1PhysicalIsolation'))) return
     inFlight.current = true
     setBusy(true)
     setMessage('')
     try {
       sessionStorage.setItem('eshop:print-replacement:' + storeId, target.confirmationId)
       const response = await fetch(endpoint, { method: 'POST', cache: 'no-store', headers: { ...headers, 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'REPLACE_PRINT_COMPUTER', storeId, ...target, previousDeviceStopped: true }) })
+        body: JSON.stringify({ action: 'REPLACE_PRINT_COMPUTER', storeId, ...replacement, previousDeviceStopped: true,
+          ...(retailFrontFence && { retailIsolation: { permitId: retailFrontFence, method: 'DISCONNECTED_AND_SECURED' } }),
+        }) })
       const result = await response.json()
       if (!response.ok || result.ok !== true || result.ownerDeviceId !== target.deviceId || result.epoch !== target.previousEpoch + 1) {
         setMessage(t('printSettings.replaceReadback') + (typeof result.error === 'string' ? ' (' + result.error + ')' : ''))

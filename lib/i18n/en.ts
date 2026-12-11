@@ -231,6 +231,7 @@ const en = {
     currentComputer: 'Current print computer',
     replaceButton: 'Confirm print computer replacement',
     replaceWarning: 'Check both computer IDs. Shut down the old computer or quit its print runtime, then wait for its active batch to expire before confirming. Only new orders print automatically.',
+    m1PhysicalIsolation: 'Revoke the old computer first. Confirm it is powered off, disconnected from its USB printers and network, and secured against reconnection. Any uncertain original receipts stay held for review.',
     replaceReadback: 'Reopen print settings to check the current print computer.',
     replaceDone: 'New print computer enabled',
     startOnThisComputer: 'Start automatic printing',

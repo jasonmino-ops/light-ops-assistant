@@ -111,7 +111,7 @@ function lineTotal(input: unknown): bigint {
   const main = line.unit === 'MAIN' && factor === 1
   const auxiliary = line.unit === 'AUX' && factor >= 2 && quantity % 100 === 0
   if ((!main && !auxiliary) || BigInt(quantity) * BigInt(factor) !== BigInt(base) ||
-      (BigInt(quantity) * BigInt(price) + 50n) / 100n !== BigInt(total)) {
+      (BigInt(quantity) * BigInt(price) + BigInt(50)) / BigInt(100) !== BigInt(total)) {
     throw cashError('CASH_FACT_LINE_MISMATCH')
   }
   return BigInt(total)
@@ -137,7 +137,7 @@ function encodeV1CashFact(input: unknown, scope: CashScope): PreparedCashFact {
   if (typeof fact.currency !== 'string' || !/^[A-Z]{3}$/.test(fact.currency)) throw cashError('CASH_CURRENCY_INVALID')
   if (!Array.isArray(fact.lines) || fact.lines.length === 0 || fact.lines.length > 1000) throw cashError('CASH_FACT_ITEM_LIMIT')
   const total = units(fact.totalMinor)
-  const sum = fact.lines.reduce((amount, line) => amount + lineTotal(line), 0n)
+  const sum = fact.lines.reduce((amount, line) => amount + lineTotal(line), BigInt(0))
   const cash = object(fact.cash, ['method', 'tenderCurrency', 'dueTenderMinor', 'tenderedMinor', 'changeMinor', 'settledMinor', 'exchangeRate'])
   const dueTender = units(cash.dueTenderMinor)
   const tendered = units(cash.tenderedMinor)

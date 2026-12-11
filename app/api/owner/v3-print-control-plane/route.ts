@@ -3,7 +3,7 @@ import { getContext } from '@/lib/context'
 import { prisma } from '@/lib/prisma'
 import { listPrintReplacementTargets } from '@/lib/v3-print-replacement-target'
 import { printReplacementOwner } from '@/lib/v3-print-replacement-owner'
-import { confirmPrintReplacement, controlledV3OwnerHandoff, type V3ControlPlaneDb } from '@/lib/v3-print-control-plane'
+import { confirmPrintReplacement, controlledV3OwnerHandoff, type V3ControlPlaneDb, type RetailFrontIsolation } from '@/lib/v3-print-control-plane'
 
 export const runtime = 'nodejs'
 const db = prisma as unknown as V3ControlPlaneDb
@@ -41,7 +41,9 @@ export async function POST(req: NextRequest) {
     }
     const owner = await printReplacementOwner(req)
     if (!owner) return privateResponse({ error: 'OWNER_PRESENCE_REQUIRED' }, 403)
-    if (Object.keys(body).sort().join(',') !== 'action,confirmationId,deviceId,expectedStateVersion,previousDeviceId,previousDeviceStopped,previousEpoch,storeId' ||
+    const expectedKeys = ['action','confirmationId','deviceId','expectedStateVersion','previousDeviceId','previousDeviceStopped','previousEpoch','storeId']
+    if (Object.hasOwn(body, 'retailIsolation')) expectedKeys.push('retailIsolation')
+    if (Object.keys(body).sort().join(',') !== expectedKeys.sort().join(',') ||
       body.storeId !== owner.storeId || body.previousDeviceStopped !== true || !Number.isSafeInteger(body.previousEpoch) ||
       typeof body.confirmationId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(body.confirmationId) ||
       typeof body.deviceId !== 'string' || typeof body.previousDeviceId !== 'string') return privateResponse({ error: 'INVALID_REQUEST' }, 400)
@@ -51,9 +53,21 @@ export async function POST(req: NextRequest) {
       selected.previousEpoch !== body.previousEpoch || selected.expectedStateVersion !== body.expectedStateVersion) {
       return privateResponse({ error: 'HANDOFF_TARGET_NOT_READY' }, 409)
     }
+    let retailIsolation: RetailFrontIsolation | undefined
+    if (selected.retailFrontFence) {
+      const proof = body.retailIsolation as Record<string, unknown> | null
+      if (!proof || typeof proof !== 'object' || Object.keys(proof).sort().join(',') !== 'method,permitId' ||
+          proof.permitId !== selected.retailFrontFence ||
+          (proof.method !== 'RETIRED' && proof.method !== 'DISCONNECTED_AND_SECURED')) {
+        return privateResponse({ error: 'M1_FRONT_PHYSICAL_FENCE_REQUIRED' }, 409)
+      }
+      retailIsolation = { permitId: selected.retailFrontFence, method: proof.method }
+    } else if (Object.hasOwn(body, 'retailIsolation')) {
+      return privateResponse({ error: 'CONCURRENT_STATE_CHANGE' }, 409)
+    }
     const result = await confirmPrintReplacement(db, { ...scope, actorUserId: owner.userId, intendedOwnerDeviceId: selected.deviceId,
       confirmationId: selected.confirmationId, expectedStateVersion: selected.expectedStateVersion },
-      { previousDeviceId: selected.previousDeviceId, previousEpoch: selected.previousEpoch, previousDeviceStopped: true })
+      { previousDeviceId: selected.previousDeviceId, previousEpoch: selected.previousEpoch, previousDeviceStopped: true }, retailIsolation)
     return result.ok ? privateResponse({ ok: true, ownerDeviceId: result.value.controlPlane.ownerDeviceId, epoch: result.value.controlPlane.ownerEpoch }) :
       privateResponse({ error: result.code }, 409)
   }

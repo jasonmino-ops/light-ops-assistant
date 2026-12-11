@@ -306,6 +306,7 @@ model Store {
   marketingProductPages       MarketingProductPage[]
   aiFeatureConfigs            StoreAiFeatureConfig[]
   offlineSaleSyncMaps         OfflineSaleSyncMap[]
+  retailCashAdmissions       RetailCashAdmission[]
   members                     Member[]
   memberBalanceLedgers        MemberBalanceLedger[]
   memberTelegramBindTokens    MemberTelegramBindToken[]
@@ -725,6 +726,34 @@ model OfflineSaleSyncMap {
   @@index([saleRecordId])
   @@index([status])
   @@index([createdAt])
+}
+
+/// Durable identity and original evidence for M1 standalone CASH only.
+model RetailCashAdmission {
+  id              String    @id
+  tenantId        String
+  storeId         String
+  deviceId        String
+  transactionId   String
+  contentHash     String
+  canonicalFact   String    @db.Text
+  operatorId      String
+  grantId         String
+  shiftId         String
+  orderNo         String?   @unique
+  occurredAt      DateTime  @db.Timestamptz(3)
+  receivedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  admittedAt      DateTime? @db.Timestamptz(3)
+  inventoryEpoch  DateTime? @db.Timestamptz(3)
+  currencyCode    String
+  saleRecordIds   String[]
+  disposition     String
+  reason          String?
+
+  store Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([tenantId, storeId, deviceId, transactionId], map: "RetailCashAdmission_fact_key")
+  @@index([storeId, tenantId])
 }
 
 model MerchantPaymentConfig {

@@ -32,6 +32,7 @@ import { V3ControlPlaneClient } from './printing/controlPlaneClient'
 import { V3ControlPlaneRuntime } from './printing/controlPlaneRuntime'
 import { V3PrintingRuntime } from './printing/v3PrintingRuntime'
 import { V3PrintJobClient } from './printing/v3PrintJobClient'
+import { RetailCashDesktop } from './local-engine/retailCashDesktop'
 import { applyAuthorizedEndpointProvisioning } from './printing/localEndpointProvisioning'
 
 // ── 单实例（A4）────────────────────────────────────────────────────────────
@@ -58,6 +59,8 @@ if (!gotLock) {
   let providerStartAttempted = false
   let v3RuntimeStarted = false
   let credentialStore: CredentialStore | null = null
+  let retailCashDesktop: RetailCashDesktop | null = null
+  let retailCashTimer: ReturnType<typeof setInterval> | undefined
   let v3ControlPlaneRuntime: V3ControlPlaneRuntime | null = null
   let v3PrintingRuntime: V3PrintingRuntime | null = null
   const authorizedRuntimeStages = new AuthorizedRuntimeStartupStageRunner(
@@ -67,6 +70,7 @@ if (!gotLock) {
   async function quitApp() {
     if (quitting) return
     quitting = true
+    if (retailCashTimer) clearInterval(retailCashTimer)
     activationRuntime?.markQuitting()
     windowManager.setQuitting()
     try { await providerSupervisor?.stop() } catch (error) {
@@ -191,6 +195,39 @@ if (!gotLock) {
         createTray(windowManager, () => { void quitApp() })
       })
       authorizedRuntimeStarted = true
+      const cashierWindow = windowManager.getEmployeeWindow()
+      if (retailCashDesktop && cashierWindow) {
+        const tryCashProvision = () => {
+          if (cashierWindow.isDestroyed() || !cashierWindow.webContents.getURL()) return
+          const current = new URL(cashierWindow.webContents.getURL())
+          if ((current.pathname === '/desktop/pos' || current.pathname === '/cashier') &&
+              current.origin === new URL(getConfig().baseUrl).origin) {
+            void (async () => {
+              const input = await cashierWindow.webContents.executeJavaScript(
+                `(() => ({ origin: location.origin, pathname: location.pathname,
+                  rate: localStorage.getItem('cashier:usdKhrRate'),
+                  shiftStart: localStorage.getItem(${JSON.stringify('cashier:shiftStart:' + context.device.storeCode)}) }))()`,
+              )
+              if (input?.origin !== current.origin || input.pathname !== current.pathname) return
+              if (typeof input.shiftStart !== 'string') {
+                await retailCashDesktop?.provisionAndSync(context.device)
+                return
+              }
+              const candidateRate = Number(input.rate)
+              const rate = Number.isFinite(candidateRate) && candidateRate >= 1000 && candidateRate <= 10_000
+                ? Math.round(candidateRate) : 4100
+              const endpoint = await v3PrintingRuntime?.onlineRetailFrontEndpoint()
+              await retailCashDesktop?.provisionAndSync(context.device, { rate, shiftStart: input.shiftStart }, endpoint)
+            })().catch(() => {
+              recordHealthError('retail-cash', 'isolated retail enrollment or sync was unavailable')
+            })
+          }
+        }
+        cashierWindow.webContents.on('did-finish-load', tryCashProvision)
+        tryCashProvision()
+        retailCashTimer = setInterval(tryCashProvision, 60_000)
+        cashierWindow.once('closed', () => { if (retailCashTimer) clearInterval(retailCashTimer) })
+      }
     })().catch((error) => {
       authorizedRuntimeStartPromise = null
       throw error
@@ -218,6 +255,8 @@ if (!gotLock) {
     })
 
     credentialStore = new CredentialStore(app.getPath('userData'))
+    try { retailCashDesktop = RetailCashDesktop.fromPackagedPolicy(config.baseUrl, credentialStore) }
+    catch { recordHealthError('retail-cash', 'isolated package policy was invalid') }
     activationRuntime = new ActivationRuntime({
       credentialStore,
       apiClient: new ActivationApiClient({ baseUrl: config.baseUrl }),
@@ -237,7 +276,19 @@ if (!gotLock) {
     })
 
     await activationRuntime.initialize()
-    if (!activationRuntime.isAuthorized()) activationWindowController.show()
+    if (!activationRuntime.isAuthorized()) {
+      let opened = false
+      if (retailCashDesktop && activationRuntime.getPublicState().kind === 'NETWORK_ERROR') {
+        try {
+          opened = await retailCashDesktop.openOffline(() => { void quitApp() }, () => {
+            void activationRuntime?.retryVerification().finally(() => {
+              if (!activationRuntime?.isAuthorized()) activationWindowController?.show()
+            }).catch(() => {})
+          })
+        } catch { recordHealthError('retail-cash', 'isolated offline checkout could not prove readiness') }
+      }
+      if (!opened) activationWindowController.show()
+    }
   }
 
   app.whenReady().then(() => initializeApplication()).catch((error) => {
