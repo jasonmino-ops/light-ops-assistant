@@ -2017,6 +2017,68 @@ test('fnb preparation: independent lines and historical request replay preserve 
   assert.equal(retry.replayed, true)
 })
 
+test('temporary cart price stays on its owner-authorized order line and settles at the saved amounts', { skip }, async () => {
+  const f = await fixture(), db = admin(), meal = await open(f)
+  const requestKey = key()
+  const items = [
+    { barcode: f.food.barcode, displayName: 'Special rice', priceOverride: { quantity: 2, unitPrice: '2.25' } },
+    { barcode: f.food.barcode, priceOverride: { quantity: 1, unitPrice: '5' } },
+    { barcode: f.food.barcode, quantity: 1 },
+  ]
+  const input = { store: f.a.store, mealId: meal.mealId, requestKey, items }
+  await refused(addOrderBatch(db, f.a.scope, f.staff, input), 'OWNER_REQUIRED', 403)
+  for (const invalidPrice of ['0.00', '-1', '2.225', 2.25, null]) {
+    await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input, items: [{ ...items[0], priceOverride: { quantity: 2, unitPrice: invalidPrice } }] }), 'ORDER_ITEM_PRICE_INVALID', 400)
+  }
+  await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input,
+    items: [{ ...items[0], priceOverride: { quantity: 2, unitPrice: '9999999999.99' } }] }), 'ORDER_ITEM_PRICE_INVALID', 400)
+  await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input,
+    items: [{ ...items[0], priceOverride: { quantity: 1, unitPrice: '9999999999.99' } }, items[2]] }), 'ORDER_ITEM_PRICE_INVALID', 400)
+  await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input,
+    requestKey: `tablet.${requestKey}`, beforeCommit: async () => assert.fail('must not commit a tablet override') }), 'ORDER_ITEM_PRICE_INVALID', 400)
+  await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input,
+    items: [{ ...items[0], quantity: 2 }] }), 'ORDER_ITEM_PRICE_INVALID', 400)
+  assert.equal((await counts(f)).batches, 0)
+
+  const ordered = await addOrderBatch(db, f.a.scope, f.owner, input)
+  assert.equal(ordered.meal.unpaidAmount, '13.00')
+  const replay = await addOrderBatch(db, f.a.scope, f.owner, { ...input, items: [items[2], { ...items[1], priceOverride: { quantity: 1, unitPrice: '5.00' } }, items[0]] })
+  assert.equal(replay.batchId, ordered.batchId)
+  assert.equal(replay.replayed, true)
+  await refused(addOrderBatch(db, f.a.scope, f.owner, { ...input, items: [{ ...items[0], priceOverride: { quantity: 2, unitPrice: '2.26' } }, ...items.slice(1)] }), 'REQUEST_KEY_REUSED', 409)
+  const lines = ordered.meal.batches[0].lines.sort((a, b) => Number(a.unitPrice) - Number(b.unitPrice))
+  assert.deepEqual(lines.map((line) => [line.name, line.unitPrice, line.quantity, line.lineAmount]),
+    [['Special rice', '2.25', 2, '4.50'], ['Fried rice', '3.50', 1, '3.50'], ['Fried rice', '5.00', 1, '5.00']])
+  const product = await db.product.findFirstOrThrow({ where: { tenantId: f.tenantId, barcode: f.food.barcode } })
+  assert.equal(product.sellPrice.toFixed(2), '3.50')
+
+  const next = await addOrderBatch(db, f.a.scope, f.staff, { ...input, requestKey: key(), items: [{ barcode: f.food.barcode, quantity: 1, displayName: 'Staff rename' }] })
+  assert.equal(next.meal.batches[1].lines[0].unitPrice, '3.50')
+  assert.equal(next.meal.batches[1].lines[0].name, 'Staff rename')
+  await refused(settle(f, next.meal, { expectedAmount: '17.50' }), 'BILL_CHANGED')
+  const paid = await settle(f, next.meal)
+  assert.equal(paid.payment.amount, '16.50')
+  assert.equal(paid.payment.receiptPrint?.role, 'FRONT')
+  const sold = await db.saleRecord.aggregate({ where: { orderNo: ordered.meal.billNo, status: 'COMPLETED' }, _sum: { lineAmount: true } })
+  assert.equal(sold._sum.lineAmount?.toFixed(2), '16.50')
+  assert.equal((await counts(f)).payments, 1)
+
+  // The existing Tablet checkpoint still receives and owns its amount refusal without any override.
+  const tabletMeal = await open(f, f.table2Id)
+  await db.product.updateMany({
+    where: { tenantId: f.tenantId, barcode: { in: [f.food.barcode, f.drink.barcode] } },
+    data: { sellPrice: '6000000000.00' },
+  })
+  await assert.rejects(addOrderBatch(db, f.a.scope, f.owner, {
+    store: f.a.store, mealId: tabletMeal.mealId, requestKey: `tablet.${key()}`,
+    items: [{ barcode: f.food.barcode, quantity: 1 }, { barcode: f.drink.barcode, quantity: 1 }],
+    beforeCommit: async (_tx, checkpoint) => {
+      assert.equal(checkpoint.unpaidAmount, '12000000000.00')
+      throw new DiningCommandError('ORDER_AMOUNT_TOO_LARGE', 409)
+    },
+  }), { code: 'ORDER_AMOUNT_TOO_LARGE' })
+})
+
 test('fnb re-notification can select one valid line without changing the original batch', { skip }, async () => {
   const f = await fixture(), db = admin(), meal = await open(f)
   const placed = await order(f, meal.mealId, [{ barcode: f.food.barcode, quantity: 2 }, { barcode: f.drink.barcode, quantity: 1 }])
