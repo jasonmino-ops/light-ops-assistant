@@ -31,6 +31,9 @@ function fakeDb(initial: Partial<any> = {}, options: {
   failSerializableOnce?: boolean
   serializeRowLocks?: boolean
   beforeBatchCreate?: () => Promise<void>
+  liveRecoveryDevice?: string | null
+  recoveryTokenExpired?: boolean
+  liveRecoveryTokenVersion?: number
   jobs?: any[]
 } = {}) {
   let plane: any = {
@@ -58,6 +61,8 @@ function fakeDb(initial: Partial<any> = {}, options: {
     if (expected && typeof expected === 'object') {
       if ('in' in expected) return expected.in.includes(actual)
       if ('not' in expected) return actual !== expected.not
+      if ('gt' in expected) return actual instanceof Date ? actual > expected.gt : typeof actual === 'number' && actual > expected.gt
+      if ('lte' in expected) return actual instanceof Date && actual <= expected.lte
     }
     return actual === expected
   })
@@ -88,7 +93,7 @@ function fakeDb(initial: Partial<any> = {}, options: {
         batches.push(row)
         return row
       },
-      findFirst: async () => batches.filter(row => !row.revokedAt && row.expiresAt > now).sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0] ?? null,
+      findFirst: async ({ where }: any) => batches.filter(row => matchesJob(row, where)).sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0] ?? null,
       updateMany: async ({ data }: any) => {
         for (const row of batches) if (!row.revokedAt) Object.assign(row, data)
         return { count: batches.length }
@@ -128,8 +133,20 @@ function fakeDb(initial: Partial<any> = {}, options: {
       const rowLockState: { release?: () => void } = {}
       const transactionTx = {
         ...tx,
-        $queryRaw: async (strings: TemplateStringsArray) => {
+        $queryRaw: async (strings: TemplateStringsArray, ...params: any[]) => {
           rowLockQueries.push(strings.join('?'))
+          if (strings.join('?').includes('FROM "OperationLog"')) {
+            return [{ found: audits.some(row => row.tenantId === params[0] && row.storeId === params[1] &&
+              row.targetId === params[2] && row.message === 'RECOVERY_CONTINUED_SAME_FENCE' &&
+              row.payloadSnapshot.ownerDeviceId === params[3] && String(row.payloadSnapshot.ownerEpoch) === params[4] &&
+              row.payloadSnapshot.newLeaseId === params[5]) }]
+          }
+          if (strings.join('?').includes('FROM "DesktopDevice"')) {
+            return options.liveRecoveryDevice && (options.liveRecoveryTokenVersion ?? 1) === params[3] ? [{
+              id: options.liveRecoveryDevice, tokenIssuedAt: new Date(now.getTime() - 120_000),
+              tokenExpiresAt: new Date(now.getTime() + (options.recoveryTokenExpired ? -1 : 60_000)),
+            }] : []
+          }
           if (options.serializeRowLocks && !rowLockState.release) {
             let release!: () => void
             const previous = rowLockTail
@@ -315,6 +332,125 @@ test('expired-self recovery rejects every unsafe eligibility state', async () =>
     ok: false, code: 'RECOVERY_ACTIVE_BATCH',
   })
   assert.equal(activeBatch.batches[0].revokedAt, null)
+})
+
+test('enrolled original device continues the same fence before its old batch expires', async () => {
+  const state = fakeDb({
+    ownerDeviceId: 'device-a', ownerEpoch: 5, leaseId: 'lease-a',
+    leaseExpiresAt: new Date(now.getTime() - 1), stateVersion: 12,
+  }, { liveRecoveryDevice: 'device-a' })
+  const request = {
+    tenantId: 'tenant-a', storeId: 'store-a', deviceId: 'device-a',
+    ownerEpoch: 5, stateVersion: 12, leaseId: 'lease-a',
+  }
+  const original = {
+    id: 'batch-old', controlPlaneId: 'plane-a', tenantId: 'tenant-a', storeId: 'store-a',
+    ownerDeviceId: 'device-a', ownerEpoch: 5, stateVersion: 11, leaseId: 'lease-a', mode: 'V3_ACTIVE',
+    expiresAt: new Date(now.getTime() + 13 * 60_000), revokedAt: null, createdAt: new Date(now.getTime() - 90_000),
+  }
+  state.batches.push(structuredClone(original))
+  const otherStore = await recoverExpiredSelfV3Authority(state.db, request, {
+    now, sameFenceContinuation: { ...request, tokenVersion: 1, presentedVersion: 1, continuationEnabled: true, storeId: 'other-store' },
+  })
+  assert.deepEqual(otherStore, { ok: false, code: 'RECOVERY_ACTIVE_BATCH' })
+  const pilot = { ...request, tokenVersion: 1, presentedVersion: 1, continuationEnabled: true }
+  for (const inactive of [{ ...pilot, ownerEpoch: 4 }, { ...pilot, continuationEnabled: false }]) {
+    assert.deepEqual(await recoverExpiredSelfV3Authority(state.db, request, { now, sameFenceContinuation: inactive }),
+      { ok: false, code: 'RECOVERY_ACTIVE_BATCH' })
+  }
+  const jobsBefore = structuredClone(state.jobs)
+  const recovery = await recoverExpiredSelfV3Authority(state.db, request, { now, sameFenceContinuation: pilot })
+  assert.ok(recovery.ok)
+  assert.equal(recovery.value.controlPlane.leaseId, 'lease-a')
+  assert.equal(recovery.value.controlPlane.ownerEpoch, 5)
+  assert.equal(recovery.value.controlPlane.stateVersion, 13)
+  assert.equal(recovery.value.controlPlane.leaseExpiresAt, new Date(now.getTime() + 120_000).toISOString())
+  assert.deepEqual(state.batches, [original])
+  assert.deepEqual(state.jobs, jobsBefore)
+  assert.equal(state.audits.at(-1)?.message, 'RECOVERY_CONTINUED_SAME_FENCE')
+  const old = await issueV3ExecutionBatch(state.db, request, { now })
+  assert.deepEqual(old, { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' })
+  const next = await issueV3ExecutionBatch(state.db, { ...request, stateVersion: 13 }, { now })
+  assert.ok(next.ok)
+  assert.equal(next.value.batch.leaseId, original.leaseId)
+  assert.equal(next.value.batch.ownerEpoch, original.ownerEpoch)
+  assert.equal(state.batches[0].revokedAt, null)
+})
+
+test('same-fence continuation fails closed for revoked devices and all conflicting unexpired projections', async () => {
+  const base = {
+    ownerDeviceId: 'device-a', ownerEpoch: 5, leaseId: 'lease-a',
+    leaseExpiresAt: new Date(now.getTime() - 1), stateVersion: 12,
+  }
+  const request = {
+    tenantId: 'tenant-a', storeId: 'store-a', deviceId: 'device-a',
+    ownerEpoch: 5, stateVersion: 12, leaseId: 'lease-a',
+  }
+  const sameFenceContinuation = { ...request, tokenVersion: 1, presentedVersion: 1, continuationEnabled: true }
+  const revoked = fakeDb(base, { liveRecoveryDevice: null })
+  assert.deepEqual(await recoverExpiredSelfV3Authority(revoked.db, request, { now, sameFenceContinuation }), {
+    ok: false, code: 'RECOVERY_DEVICE_NOT_ACTIVE',
+  })
+  const expiredToken = fakeDb(base, { liveRecoveryDevice: 'device-a', recoveryTokenExpired: true })
+  assert.deepEqual(await recoverExpiredSelfV3Authority(expiredToken.db, request, { now, sameFenceContinuation }), {
+    ok: false, code: 'RECOVERY_DEVICE_NOT_ACTIVE',
+  })
+  const matching = {
+    id: 'batch-old', controlPlaneId: 'plane-a', tenantId: 'tenant-a', storeId: 'store-a',
+    ownerDeviceId: 'device-a', ownerEpoch: 5, stateVersion: 11, leaseId: 'lease-a', mode: 'V3_ACTIVE',
+    expiresAt: new Date(now.getTime() + 60_000), revokedAt: null, createdAt: new Date(now.getTime() - 90_000),
+  }
+  const conflicts = [
+    { ownerDeviceId: 'device-b' }, { ownerEpoch: 4 }, { leaseId: 'lease-b' }, { mode: 'V3_DRAINING' },
+    { stateVersion: 14 }, { tenantId: 'tenant-other' }, { storeId: 'store-other' },
+    { createdAt: new Date(now.getTime() - 150_000) },
+    { revokedAt: new Date(now.getTime() - 1), ownerDeviceId: 'device-b' }, { revokedAt: new Date(now.getTime() - 1) },
+  ]
+  for (const conflict of conflicts) {
+    const state = fakeDb(base, { liveRecoveryDevice: 'device-a' })
+    state.batches.push(matching, { ...matching, id: 'older-conflict', expiresAt: new Date(now.getTime() + 1), ...conflict })
+    const before = structuredClone(state.batches)
+    assert.deepEqual(await recoverExpiredSelfV3Authority(state.db, request, { now, sameFenceContinuation }), {
+      ok: false, code: 'RECOVERY_ACTIVE_BATCH',
+    })
+    assert.equal(state.plane().stateVersion, 12)
+    assert.deepEqual(state.batches, before)
+  }
+})
+
+test('a rotated credential cannot renew or replenish a lease continued under the enrolled credential', async () => {
+  const device = { liveRecoveryDevice: 'device-a', liveRecoveryTokenVersion: 1 }
+  const state = fakeDb({
+    ownerDeviceId: 'device-a', ownerEpoch: 5, leaseId: 'lease-a',
+    leaseExpiresAt: new Date(now.getTime() - 1), stateVersion: 12,
+  }, device)
+  const request = {
+    tenantId: 'tenant-a', storeId: 'store-a', deviceId: 'device-a',
+    ownerEpoch: 5, stateVersion: 12, leaseId: 'lease-a',
+  }
+  const enrolled = { ...request, tokenVersion: 1, presentedVersion: 1, continuationEnabled: true }
+  state.batches.push({
+    id: 'batch-old', controlPlaneId: 'plane-a', ...request, ownerDeviceId: request.deviceId,
+    stateVersion: 11, mode: 'V3_ACTIVE', expiresAt: new Date(now.getTime() + 60_000),
+    revokedAt: null, createdAt: new Date(now.getTime() - 90_000),
+  })
+  const recovered = await recoverExpiredSelfV3Authority(state.db, request, { now, sameFenceContinuation: enrolled })
+  assert.ok(recovered.ok)
+  const fence = { ...request, stateVersion: recovered.value.controlPlane.stateVersion }
+  const denied = { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' }
+  const disabled = { ...enrolled, continuationEnabled: false }
+  assert.deepEqual(await issueV3ExecutionBatch(state.db, fence, { now, pilotCredential: disabled }), denied)
+  assert.deepEqual(await renewV3Authority(state.db, fence, { now, pilotCredential: disabled }), denied)
+  device.liveRecoveryTokenVersion = 2
+  const rotated = { ...enrolled, presentedVersion: 2 }
+  assert.deepEqual(await issueV3ExecutionBatch(state.db, fence, { now, pilotCredential: enrolled }), denied)
+  assert.deepEqual(await issueV3ExecutionBatch(state.db, fence, { now, pilotCredential: rotated }), denied)
+  assert.deepEqual(await renewV3Authority(state.db, fence, { now, pilotCredential: rotated }), denied)
+  const rolledBack = { ...rotated, continuationEnabled: false }
+  assert.deepEqual(await issueV3ExecutionBatch(state.db, fence, { now, pilotCredential: rolledBack }), denied)
+  assert.deepEqual(await renewV3Authority(state.db, fence, { now, pilotCredential: rolledBack }), denied)
+  assert.equal(state.batches.length, 1)
+  assert.equal(state.plane().stateVersion, 13)
 })
 
 test('two concurrent expired-self recoveries allow exactly one winner', async () => {
