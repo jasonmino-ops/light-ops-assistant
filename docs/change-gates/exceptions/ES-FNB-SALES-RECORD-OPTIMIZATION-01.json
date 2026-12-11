@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-SALES-RECORD-OPTIMIZATION-01",
+  "featureBranch": "codex/es-fnb-sales-record-optimization-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "2da482f2153877e45c34f7d60b20cfe2bb23f7ab",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/api/orders/[orderNo]/route.ts",
+    "app/api/records/route.ts",
+    "app/api/summary/route.ts",
+    "app/cashier/page.tsx",
+    "app/components/OrderDetailSheet.tsx",
+    "app/records/page.tsx",
+    "lib/dine-in/history.ts",
+    "lib/es-tray-relay/device-order-detail.ts",
+    "lib/i18n/en.ts",
+    "lib/i18n/km.ts",
+    "lib/i18n/zh.ts",
+    "lib/payment-breakdown.ts",
+    "lib/records-display.ts",
+    "tests/dine-in-m1-db.test.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/api/orders/[orderNo]/route.ts": "9928f724d14837cc79d282440b6963e6a54fb258ea8256923cea5bea5f86e848",
+    "app/api/records/route.ts": "70f9951f61e0890f608b9ea5303d15b7e4ac3207f7e6c2f54e5d096f48d6ac0d",
+    "app/api/summary/route.ts": "247ae371c7d8c998ada7cd54d4fb04a8dcc4498f779ca7b5a747b430d48ce27d",
+    "app/cashier/page.tsx": "679e435c28d7af1777b55325a6517c19ab08cf8b986cad9b10a7146c0e5675c6",
+    "app/components/OrderDetailSheet.tsx": "e36ae1fd816fcd290d621ab48a6d111279376e6a878af7733f0babea6986d994",
+    "app/records/page.tsx": "07df76716f33473e5e616b8455dc688a1ad5aa50629ddc8238dd70a67e543a2f",
+    "lib/dine-in/history.ts": "8b503be6fb1f8e9677c8779949d823dee0b4f0a322a046aa00ca51381caacc4c",
+    "lib/es-tray-relay/device-order-detail.ts": "447300116313209ab644fe224b2d8b855ae7ed8ec6784640e92abf6b1ab7b3d2",
+    "lib/i18n/en.ts": "042cec098569f54ab1cbfb0d1d42ad0e50288e9abdcea4d894f4371081f05734",
+    "lib/i18n/km.ts": "93fae81c9aab4013b7617a526e783d5117735bd5bae4a3d2a77cd682ec1c3e09",
+    "lib/i18n/zh.ts": "e8404c995b4fc17ee39689ac9dd2e24e5bf7c042fb44b870c2bf9f64a4edb799",
+    "lib/payment-breakdown.ts": "ef4997b026b530f336eb04054cd981a4b126c3d96cbde0d31142cb4118c4aebb",
+    "lib/records-display.ts": "b03ec03d5697ca1cd4e38525fd12abb3a59a58ededd0449bd132c161a43c5e67",
+    "tests/dine-in-m1-db.test.ts": "f678cee6ae501eef3a2a979f97bca12aecd230251b9c7c82177b61e46cdab697"
+  },
+  "createdAt": "2026-12-11T22:33:43.775Z",
+  "approvedAt": "2026-12-11T22:33:43.775Z",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "source": "Founder exact A/B/C sealed scope approval in the current ES-FNB-SALES-RECORD-OPTIMIZATION-01 task",
+    "statement": "授权以当前已封存的14条实际变更路径及对应 SHA-256 为范围，在核验清单与实际补丁一致后，通过现有合法渠道完成 ACTIVE 精确例外登记、冻结后继核验及正式候选提交。",
+    "approvedAtMeaning": "Time of recording the explicit Founder scope approval."
+  },
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "L2 exact authorization for the joint A/B/C dining sales history candidate. The existing scope and freeze protection apply. No production release, historical record mutation, migration, Windows Runtime change, or change to core checkout, payment or print execution.",
+  "sourceDraft": {
+    "manifestSha256": "8192be681a04fac60a8471f6aeec73fc2a4b35700771dafa648be59a6a5af7e3",
+    "patchSha256": "ffcdf8c6f6810ee86483cc7c807cdd6345529b154c4a25ee02c4203513a23855",
+    "fileCount": 14
+  }
+}
