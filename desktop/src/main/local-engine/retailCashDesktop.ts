@@ -1,12 +1,13 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, session } from 'electron'
 import { createHash, createPublicKey, randomUUID } from 'node:crypto'
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { CredentialStore } from '../activation/credentialStore'
 import type { ActivationMetadataV1, PublicDeviceIdentity } from '../activation/activationTypes'
 import { CashTransactionStore, type CashLedgerDatabase } from './cashTransactionStore'
 import { CashWitnessFile } from './cashWitnessFile'
+import { RetailCashCustody } from './retailCashCustody'
 import {
   bindVerifiedRetailCashCatalog, retailKhrDue, verifyRetailCashGrant, type RetailCashCatalog,
 } from './retailCashGrant'
@@ -32,6 +33,7 @@ export class RetailCashDesktop {
   private readonly base = join(app.getPath('userData'), 'm1-retail-cash')
   private window?: BrowserWindow
   private refreshing = false
+  private checkedEnrollment?: string
   private attempt?: Attempt
 
   constructor(private readonly origin: string, private readonly credentials: CredentialStore, private readonly issuer?: IssuerPin) {}
@@ -112,6 +114,76 @@ export class RetailCashDesktop {
     } catch (error) { db.close(); throw error }
   }
 
+  private recoveryHold(scope: CashScope) {
+    return join(this.base, createHash('sha256').update(JSON.stringify(scope)).digest('hex') + '.recovery-hold')
+  }
+
+  private openCustody(scope: CashScope, online = false) {
+    const marker = this.recoveryHold(scope) + '.custody-enrolled'
+    const tracked = existsSync(marker)
+    const custody = RetailCashCustody.fromConfiguredStorage(app.getPath('userData'), scope, online && !tracked)
+    if (tracked && !custody) throw new Error('M1_CUSTODY_CONFIGURATION_MISSING')
+    if (custody && !tracked && online) this.persistRecoveryGuard(marker, 'CUSTODY_ENROLLED')
+    return custody
+  }
+
+  private persistRecoveryGuard(path: string, reason: string) {
+    mkdirSync(this.base, { recursive: true, mode: 0o700 })
+    const fd = openSync(path, 'w', 0o600)
+    try { writeFileSync(fd, reason); fsyncSync(fd) } finally { closeSync(fd) }
+  }
+
+  private async verifyCloudWitness(scope: CashScope, headers: Record<string, string>, db: SqliteDatabase | null) {
+    let after = ''
+    for (;;) {
+      const url = new URL('/api/cashier/retail-cash-admission', this.origin)
+      url.searchParams.set('checkpoint', '1')
+      if (after) url.searchParams.set('after', after)
+      const res = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(8_000) })
+      if (!res.ok) throw new Error('M1_CASH_CLOUD_WITNESS_UNAVAILABLE')
+      const result = await res.json() as { ok?: boolean; receipts?: unknown }
+      if (result.ok !== true || !Array.isArray(result.receipts) || result.receipts.length > 128) {
+        throw new Error('M1_CASH_CLOUD_WITNESS_INVALID')
+      }
+      for (const witness of result.receipts) {
+        if (!witness || typeof witness.transactionId !== 'string' || witness.transactionId <= after ||
+            !/^[a-zA-Z0-9._:-]{1,128}$/.test(witness.transactionId) ||
+            typeof witness.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(witness.fingerprint)) {
+          throw new Error('M1_CASH_CLOUD_WITNESS_INVALID')
+        }
+        const local = db?.prepare('SELECT body, hash FROM sale WHERE id=?').get(witness.transactionId)
+        let matches = false
+        if (local && local.hash === witness.fingerprint) {
+          try {
+            matches = readStoredCashFact(String(local.body), witness.fingerprint, scope).transactionId === witness.transactionId
+          } catch { /* A corrupt local fact does not satisfy the cloud witness. */ }
+        }
+        if (!matches) {
+          this.persistRecoveryGuard(this.recoveryHold(scope), 'CLOUD_FACT_NOT_IN_LOCAL_LEDGER')
+          throw new Error('M1_CASH_ROLLBACK_DETECTED')
+        }
+        after = witness.transactionId
+      }
+      if (result.receipts.length < 128) return
+    }
+  }
+
+  private checkCustody(db: SqliteDatabase, ledger: CashTransactionStore, custody: RetailCashCustody, now: number) {
+    ledger.auditIntegrity()
+    const backedUp = custody.assertCurrent(sequence => {
+      const row = db.prepare('SELECT body, hash FROM sale WHERE seq=?').get(sequence)
+      return row && { body: String(row.body), fingerprint: String(row.hash) }
+    }, now)
+    const pending = db.prepare('SELECT seq, id, body, hash FROM sale WHERE seq>? ORDER BY seq').all(backedUp)
+    for (const row of pending) {
+      const fingerprint = String(row.hash)
+      if (ledger.getStatus({ transactionId: String(row.id), fingerprint }).status !== 'COMMITTED') {
+        throw new Error('M1_CUSTODY_COMMIT_UNVERIFIED')
+      }
+      custody.append({ sequence: Number(row.seq), body: String(row.body), fingerprint })
+    }
+  }
+
   async provisionAndSync(device: PublicDeviceIdentity, settings?: RetailCashDeskSettings, endpoint?: string) {
     if (this.refreshing || this.window) return
     this.refreshing = true
@@ -120,6 +192,21 @@ export class RetailCashDesktop {
       if (!credential.ok) return
       const headers = { Authorization: 'Bearer ' + credential.credential.deviceToken }
       const scope = { tenantId: device.tenantId, storeId: device.storeId, deviceId: device.deviceId }
+      const enrollmentKey = JSON.stringify([scope, device.credentialVersion])
+      if (this.checkedEnrollment !== enrollmentKey || existsSync(this.recoveryHold(scope))) {
+        const folderId = createHash('sha256').update(JSON.stringify(scope)).digest('hex')
+        const existing = existsSync(join(this.base, folderId, 'cash.sqlite')) ? this.openLedger(scope) : null
+        try {
+          await this.verifyCloudWitness(scope, headers, existing?.db ?? null)
+          const custody = this.openCustody(scope, true)
+          if (custody) {
+            if (existing) this.checkCustody(existing.db, existing.ledger, custody, Date.now())
+            else custody.assertCurrent(() => undefined, Date.now())
+          }
+          if (existsSync(this.recoveryHold(scope))) unlinkSync(this.recoveryHold(scope))
+          this.checkedEnrollment = enrollmentKey
+        } finally { existing?.db.close() }
+      }
       await this.sync(scope, headers)
       if (!settings) return
       const credentialDigest = createHash('sha256').update(credential.credential.deviceToken).digest('hex')
@@ -195,8 +282,13 @@ export class RetailCashDesktop {
     const clock = new RetailCashClock(bundle.clock)
     const openedAt = clock.read()
     const enrollment = this.verify(bundle, metadata, openedAt)
-    this.save({ ...bundle, clock: clock.advance(openedAt) })
+    if (existsSync(this.recoveryHold(enrollment.scope))) throw new Error('M1_CASH_ROLLBACK_DETECTED')
+    const custody = this.openCustody(enrollment.scope)
     const { db, ledger } = this.openLedger(enrollment.scope)
+    try {
+      if (custody) this.checkCustody(db, ledger, custody, openedAt)
+      this.save({ ...bundle, clock: clock.advance(openedAt) })
+    } catch (error) { db.close(); throw error }
     const page = join(__dirname, '../../renderer/m1-retail-cash/index.html')
     const win = new BrowserWindow({ width: 960, height: 740, show: false,
       webPreferences: { preload: join(__dirname, '../../preload/retailCashPreload.js'), sandbox: true,
@@ -295,7 +387,7 @@ export class RetailCashDesktop {
       const existing = this.attempt?.id === data.attempt ? this.attempt : undefined
       const id = 'm1-' + data.attempt
       if (existing && existing.request !== request) throw new Error('M1_CASH_ATTEMPT_CHANGED')
-      const durable = db.prepare('SELECT body, hash FROM sale WHERE id=?').get(id)
+      const durable = db.prepare('SELECT seq, body, hash FROM sale WHERE id=?').get(id)
       if (durable) {
         const fingerprint = String(durable.hash)
         const fact = readStoredCashFact(String(durable.body), fingerprint, enrollment.scope)
@@ -307,6 +399,11 @@ export class RetailCashDesktop {
             return row?.id !== line.productId || row?.unit !== line.unit || row?.quantityHundredths !== line.quantityHundredths
           })) throw new Error('M1_CASH_ATTEMPT_CHANGED')
         const status = ledger.getStatus({ transactionId: id, fingerprint })
+        if (custody && status.status === 'COMMITTED') {
+          try { custody.append({ sequence: Number(durable.seq), body: String(durable.body), fingerprint }) }
+          catch { return { status: 'COMMIT_UNKNOWN' } }
+        }
+        if (status.status === 'COMMITTED' && this.attempt?.id === data.attempt) this.attempt = undefined
         const handedOff = db.prepare('SELECT state FROM print_intent WHERE sale_id=?').get(id)?.state === 'HANDED_OFF'
         const print = printer
           ? await printer.retailFrontStatus(fact.receiptNo) ?? (handedOff ? 'CROSSING_UNKNOWN' : 'PENDING')
@@ -315,6 +412,10 @@ export class RetailCashDesktop {
       }
       if (witness.load()?.pending) return { status: 'RECONCILIATION_REQUIRED', reconciliation: recoverableAttempt()?.receiptNo ?? null }
       if (this.attempt && !existing) return { status: 'COMMIT_UNKNOWN' }
+      if (custody) {
+        const head = db.prepare('SELECT MAX(seq) AS seq FROM sale').get()
+        custody.assertNoLaterReceipt(Number(head?.seq ?? 0))
+      }
       let fact: CashFact
       try { fact = existing?.fact ?? this.composeFact(input, bundle, enrollment, trustedNow, id) }
       catch { return { status: 'REJECTED_BEFORE_COMMIT' } }
@@ -322,6 +423,11 @@ export class RetailCashDesktop {
       const validated = enrollment.verifyFact(fact, trustedNow)
       if (!existing) this.attempt = { id: data.attempt, request, fact }
       const committed = ledger.commit(validated.fact)
+      if (custody && committed.status === 'COMMITTED') {
+        try {
+          custody.append({ sequence: committed.receipt.sequence, body: validated.body, fingerprint: validated.fingerprint })
+        } catch { return { status: 'COMMIT_UNKNOWN' } }
+      }
       if (committed.status !== 'COMMIT_UNKNOWN' && committed.status !== 'RECONCILIATION_REQUIRED') {
         this.attempt = undefined
       }

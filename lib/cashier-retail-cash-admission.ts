@@ -1,6 +1,7 @@
 import { createPublicKey, randomUUID } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
+import recoveryPilot from './v3-print-recovery-pilot.json'
 import { recordInventoryOrderCurrency } from './native-inventory/order-currency'
 import type { DesktopDeviceContext } from './desktop-activation/auth'
 import {
@@ -13,20 +14,25 @@ export const retailCashTransactionId = /^[A-Za-z0-9._:-]{1,128}$/
 const original = /^m1-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 const digest = /^[a-f0-9]{64}$/
 type DeviceScope = Pick<DesktopDeviceContext, 'tenantId' | 'storeId' | 'deviceId' | 'tokenVersion'>
+type ReceiptScope = Omit<DeviceScope, 'tokenVersion'>
+type AdmissionAuthorization = { kind: 'ACTIVE'; tokenVersion: number } |
+  { kind: 'RETIRED'; ownerId: string; evidenceRef: string }
 type RawReceipt = { contentHash: string; disposition: string; orderNo: string | null; reason: string | null }
 type VerifiedArchive = { signed: string; catalog: RetailCashCatalog; inventoryEpoch: string | null; shiftId: string; notBefore: number }
 type Outcome = { status: number; result: Record<string, unknown> }
 
 export function retailCashEnabledFor(storeId: string) {
   const pilot = process.env.ESHOP_M1_RETAIL_CASH_ISOLATED_STORE?.trim()
-  return !!pilot && storeId === pilot
+  // These isolated authority paths take device and plane locks in opposite order.
+  // Keep M1 opt-in away from the existing V3 recovery pilot.
+  return !!pilot && storeId === pilot && storeId !== recoveryPilot.storeId
 }
 
 function minor(value: number) {
   return (value / 100).toFixed(2)
 }
 
-async function findReceipt(tx: Pick<Prisma.TransactionClient,'$queryRaw'>, scope: DeviceScope, transactionId: string) {
+async function findReceipt(tx: Pick<Prisma.TransactionClient,'$queryRaw'>, scope: ReceiptScope, transactionId: string) {
   const [row] = await tx.$queryRaw<RawReceipt[]>`SELECT "contentHash", disposition, "orderNo", reason
     FROM public."RetailCashAdmission"
     WHERE "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
@@ -41,7 +47,7 @@ function renderReceipt(row: RawReceipt, hash?: string): Outcome {
   return { status: 200, result: { ok: true, ...row } }
 }
 
-export async function readRetailCashReceipt(scope: DeviceScope, transactionId: string): Promise<Outcome> {
+export async function readRetailCashReceipt(scope: ReceiptScope, transactionId: string): Promise<Outcome> {
   const row = await findReceipt(prisma, scope, transactionId)
   return row ? renderReceipt(row) : { status: 404, result: { ok: false, error: 'M1_CASH_NOT_RECORDED' } }
 }
@@ -52,7 +58,8 @@ function validEpoch(value: unknown, issued: number) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value && parsed.getTime() <= issued ? parsed : null
 }
 
-async function verifyHistoricalFact(tx: Prisma.TransactionClient, scope: DeviceScope, fact: CashFact, acceptedAt: Date) {
+async function verifyHistoricalFact(tx: Prisma.TransactionClient, scope: ReceiptScope, fact: CashFact, acceptedAt: Date,
+  authorization: AdmissionAuthorization) {
   const keyId = process.env.ESHOP_M1_RETAIL_CASH_ISSUER_KEY_ID?.trim()
   const key = process.env.ESHOP_M1_RETAIL_CASH_PUBLIC_KEY?.trim()
   if (!keyId || !key) return null
@@ -66,8 +73,12 @@ async function verifyHistoricalFact(tx: Prisma.TransactionClient, scope: DeviceS
   if (fact.currency !== 'USD') return null
   const occurred = Date.parse(fact.occurredAt)
   try {
+    // For a retired device only the verified archived grant determines the historic credential version.
+    // The parsed claim is subsequently covered by Ed25519 verification by verifyRetailCashGrant.
+    const version = authorization.kind === 'ACTIVE' ? authorization.tokenVersion :
+      Number((JSON.parse(Buffer.from(archive.signed.split('.')[1] ?? '', 'base64url').toString('utf8')) as {tokenVersion?: unknown}).tokenVersion)
     const grant = verifyRetailCashGrant(archive.signed, new Map([[keyId, createPublicKey(key)]]), {
-      ...scope, operatorId: fact.operatorId, policyGeneration: 1, confirmedRevoked: false,
+      ...scope, tokenVersion: version, operatorId: fact.operatorId, policyGeneration: 1, confirmedRevoked: false,
       trustedNow: occurred, trustedClockFloor: archive.notBefore, grantNotBeforeFloor: archive.notBefore,
     })
     // The cloud verifies the event against the issuance interval. A live,
@@ -80,29 +91,70 @@ async function verifyHistoricalFact(tx: Prisma.TransactionClient, scope: DeviceS
   }
 }
 
-export async function admitRetailCash(scope: DeviceScope, body: string, hash: string, receivedAt: Date): Promise<Outcome> {
+export function admitRetailCash(scope: DeviceScope, body: string, hash: string, receivedAt: Date): Promise<Outcome> {
+  return admitCashFact(scope, body, hash, receivedAt, { kind: 'ACTIVE', tokenVersion: scope.tokenVersion })
+}
+
+export function admitRetiredRetailCash(scope: ReceiptScope, body: string, hash: string, receivedAt: Date,
+  ownerId: string, evidenceRef: string): Promise<Outcome> {
+  return admitCashFact(scope, body, hash, receivedAt, { kind: 'RETIRED', ownerId, evidenceRef })
+}
+
+export async function readRetailCashWitness(scope: ReceiptScope, after: string) {
+  // Uses the existing composite fact identity index. No cursor or heartbeat write is required.
+  return prisma.$queryRaw<Array<{ transactionId: string; fingerprint: string }>>`
+    SELECT "transactionId", "contentHash" AS fingerprint
+    FROM public."RetailCashAdmission"
+    WHERE "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId} AND "deviceId" = ${scope.deviceId}
+      AND "transactionId" COLLATE "C" > ${after} AND disposition IN ('ACCEPTED', 'ACCEPTED_WITH_EXCEPTION')
+    ORDER BY "transactionId" COLLATE "C" LIMIT 128`
+}
+
+async function admitCashFact(scope: ReceiptScope, body: string, hash: string, receivedAt: Date,
+  authorization: AdmissionAuthorization): Promise<Outcome> {
   if (typeof body !== 'string' || !digest.test(hash) || Buffer.byteLength(body) > 512_000) {
     return { status: 400, result: { ok: false, error: 'M1_CASH_INVALID_FACT' } }
   }
   let fact: CashFact
   try {
     fact = readStoredCashFact(body, hash, scope)
-    if (!original.test(fact.receiptNo)) throw new Error('M1 invalid original receipt namespace')
+    if (!original.test(fact.receiptNo) || (authorization.kind === 'RETIRED' && fact.receiptNo !== fact.transactionId)) throw new Error('M1 invalid original receipt namespace')
   } catch {
     return { status: 400, result: { ok: false, error: 'M1_CASH_INVALID_FACT' } }
   }
 
   return prisma.$transaction(async tx => {
-    const [device] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public."DesktopDevice"
-      WHERE id = ${scope.deviceId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
-        AND status = 'ACTIVE' AND "activeSlot" = 'ACTIVE' AND "tokenVersion" = ${scope.tokenVersion}::integer
-        AND "tokenExpiresAt" AT TIME ZONE 'UTC' > clock_timestamp() FOR SHARE`
-    if (!device) return { status: 403, result: { ok: false, error: 'M1_CASH_DEVICE_STALE' } }
+    if (authorization.kind === 'ACTIVE') {
+      const [device] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public."DesktopDevice"
+        WHERE id = ${scope.deviceId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
+          AND status = 'ACTIVE' AND "activeSlot" = 'ACTIVE' AND "tokenVersion" = ${authorization.tokenVersion}::integer
+          AND "tokenExpiresAt" AT TIME ZONE 'UTC' > clock_timestamp() FOR SHARE`
+      if (!device) return { status: 403, result: { ok: false, error: 'M1_CASH_DEVICE_STALE' } }
+    } else {
+      const [device] = await tx.$queryRaw<{ cutoff: string }[]>`SELECT
+          to_char(d."revokedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS cutoff
+        FROM public."DesktopDevice" d
+        WHERE d.id = ${scope.deviceId} AND d."tenantId" = ${scope.tenantId} AND d."storeId" = ${scope.storeId}
+          AND d.status = 'REVOKED' AND d."activeSlot" IS NULL AND d."revokedAt" IS NOT NULL
+        FOR SHARE`
+      if (!device || fact.occurredAt >= device.cutoff) {
+        return { status: 403, result: { ok: false, error: 'M1_CASH_RETIREMENT_CUTOFF' } }
+      }
+      const [actor] = await tx.$queryRaw<{ id: string }[]>`SELECT u.id
+        FROM public."UserStoreRole" m
+        JOIN public."User" u ON u.id = m."userId" AND u."tenantId" = m."tenantId"
+        JOIN public."Store" s ON s.id = m."storeId" AND s."tenantId" = m."tenantId"
+        JOIN public."Tenant" t ON t.id = m."tenantId"
+        WHERE m."tenantId" = ${scope.tenantId} AND m."storeId" = ${scope.storeId}
+          AND u.id = ${authorization.ownerId} AND m.role = 'OWNER' AND u.role = 'OWNER'
+          AND m.status = 'ACTIVE' AND u.status = 'ACTIVE' AND s.status = 'ACTIVE' AND t.status = 'ACTIVE'`
+      if (!actor) return { status: 403, result: { ok: false, error: 'M1_CASH_RETIREMENT_OWNER_STALE' } }
+    }
 
     const recorded = await findReceipt(tx, scope, fact.transactionId)
     if (recorded) return renderReceipt(recorded, hash)
 
-    const evidence = await verifyHistoricalFact(tx, scope, fact, receivedAt)
+    const evidence = await verifyHistoricalFact(tx, scope, fact, receivedAt, authorization)
     if (!evidence || evidence.verified.body !== body || evidence.verified.fingerprint !== hash) {
       return { status: 409, result: { ok: false, error: 'M1_CASH_HISTORY_UNVERIFIED' } }
     }
@@ -153,6 +205,15 @@ export async function admitRetailCash(scope: DeviceScope, body: string, hash: st
       offlineCreatedAtClientTimestamp: occurredAt, offlineSyncedAt: receivedAt, offlineSyncStatus: 'SYNCED',
       inventoryException: retention,
     })) })
+    if (authorization.kind === 'RETIRED') {
+      await tx.operationLog.create({ data: {
+        tenantId: scope.tenantId, storeId: scope.storeId, userId: authorization.ownerId,
+        actionType: 'M1_RETIRED_CASH_ADMITTED', targetType: 'RetailCashAdmission', targetId: owned.id,
+        requestId: fact.transactionId, status: 'SUCCESS', message: 'OWNER_RECONCILED_ORIGINAL_CASH',
+        payloadSnapshot: { deviceId: scope.deviceId, receiptNo: fact.receiptNo, fingerprint: hash,
+          evidenceRef: authorization.evidenceRef, occurredAt: fact.occurredAt },
+      } })
+    }
     // No Cloud print producer runs on this path. The original identity is kept.
     return renderReceipt({ contentHash: hash, disposition: retention ? 'ACCEPTED_WITH_EXCEPTION' : 'ACCEPTED',
       orderNo: fact.receiptNo, reason: retention })

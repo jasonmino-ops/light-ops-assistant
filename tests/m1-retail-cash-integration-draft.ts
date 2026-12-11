@@ -11,8 +11,8 @@ import { prepareCashFact } from '../desktop/src/shared/cashTransaction'
 
 const database = process.env.DATABASE_URL
 const runtimeUrl = process.env.DATABASE_RUNTIME_URL
-assert.equal(database, 'postgresql://postgres@127.0.0.1:57993/eshop_m1_integrated_test')
-assert.equal(runtimeUrl, 'postgresql://eshop_app_runtime@127.0.0.1:57993/eshop_m1_integrated_test')
+assert.match(database ?? '', /^postgresql:\/\/postgres@127\.0\.0\.1:57993\/eshop_m1_(?:integrated|safety)_test$/)
+assert.equal(runtimeUrl, database?.replace('postgres@', 'eshop_app_runtime@'))
 const ownerDb = new PrismaClient({ adapter: new PrismaPg({ connectionString: database }) })
 
 async function main() {
@@ -52,6 +52,7 @@ async function main() {
   process.env.ESHOP_M1_RETAIL_CASH_PUBLIC_KEY = issuer.publicKey.export({ type: 'spki', format: 'pem' }).toString()
   const { POST: grant } = await import('../app/api/desktop/retail-cash-grant/route')
   const { POST: receive, GET: status } = await import('../app/api/cashier/retail-cash-admission/route')
+  const { POST: recoverCash } = await import('../app/api/cashier/retail-cash-recovery/route')
   const { POST: printReport } = await import('../app/api/desktop/retail-cash-front-report/route')
   const { verifyRetailFrontPermit } = await import('../desktop/src/main/local-engine/retailFrontPermit')
   const { GET: readReplacement, POST: replace } = await import('../app/api/owner/v3-print-control-plane/route')
@@ -69,7 +70,8 @@ async function main() {
       const response = await (incoming.url?.startsWith('/print-report') ? printReport(request)
         : incoming.url?.startsWith('/replace')
         ? (incoming.method === 'GET' ? readReplacement(request) : replace(request))
-        : incoming.url?.startsWith('/grant') ? grant(request) :
+        : incoming.url?.startsWith('/grant') ? grant(request)
+        : incoming.url?.startsWith('/recover') ? recoverCash(request) :
         incoming.method === 'GET' ? status(request) : receive(request))
       outgoing.writeHead(response.status, Object.fromEntries(response.headers))
       outgoing.end(await response.text())
@@ -120,6 +122,11 @@ async function main() {
     assert.equal((await submit({body:mutation.body,hash:mutation.fingerprint})).status,409)
     const replay = await fetch(source+'/admit?transactionId='+id, {headers:requestHeaders})
     assert.deepEqual(await replay.json(),{ok:true,contentHash:sendable.fingerprint,disposition:'ACCEPTED',orderNo:id,reason:null})
+    const checkpoint = await fetch(source + '/admit?checkpoint=1', { headers: requestHeaders })
+    assert.deepEqual(await checkpoint.json(), { ok: true, receipts: [{ transactionId: id, fingerprint: sendable.fingerprint }] })
+    const nextCheckpoint = await fetch(source + '/admit?checkpoint=1&after=' + id, { headers: requestHeaders })
+    assert.deepEqual(await nextCheckpoint.json(), { ok: true, receipts: [] })
+    assert.equal((await fetch(source + '/admit?checkpoint=1')).status, 401)
     const sales = await ownerDb.saleRecord.findMany({where:{ orderNo:id }})
     assert.equal(sales.length,1)
     assert.equal(sales[0].productNameSnapshot,'Original signed name')
@@ -243,6 +250,61 @@ async function main() {
 
     assert.equal((await submit({body:sendable.body,hash:sendable.fingerprint})).status,403)
     console.log('PASS revoked device cannot use HTTP admission')
+
+    function retiredFact(changes = {}) {
+      const number = 'm1-' + randomUUID()
+      const recoveryFact = prepareCashFact({ ...fact, receiptNo: number, transactionId: number, ...changes }, scope)
+      return { body: recoveryFact.body, hash: recoveryFact.fingerprint, deviceId: device.id,
+        confirmation: 'ORIGINAL_CASH_AND_CUSTODY_RECONCILED', evidenceRef: 'AUDIT-FIXTURE-0001' }
+    }
+    const recover = (payload: unknown, headers = portal) =>
+      fetch(source + '/recover', { method: 'POST', headers, body: JSON.stringify(payload) })
+    const legal = retiredFact()
+    const archive = await ownerDb.operationLog.findUniqueOrThrow({ where: { id: claims.id } })
+    assert.ok(archive.payloadSnapshot && typeof archive.payloadSnapshot === 'object')
+    const historical = archive.payloadSnapshot as { signed: string }
+    const [kid, encoded, signed] = historical.signed.split('.')
+    const changedVersion = { ...JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')), tokenVersion: device.tokenVersion + 1 }
+    const altered = [kid, Buffer.from(JSON.stringify(changedVersion)).toString('base64url'), signed].join('.')
+    await ownerDb.operationLog.update({ where: { id: claims.id }, data: { payloadSnapshot: { ...historical, signed: altered } } })
+    try {
+      const denial = await recover(legal)
+      assert.equal(denial.status, 409)
+      assert.equal((await denial.json()).error, 'M1_CASH_HISTORY_UNVERIFIED')
+    } finally {
+      await ownerDb.operationLog.update({ where: { id: claims.id }, data: { payloadSnapshot: historical } })
+    }
+    assert.equal((await recover(legal, { ...portal, 'x-telegram-init-data': '' })).status, 403)
+    assert.equal((await recover(legal, { ...portal, origin: 'http://other.test.invalid' })).status, 403)
+    assert.equal((await recover({ ...legal, confirmation: '' })).status, 400)
+    assert.equal((await recover({ ...legal, deviceId: next.id })).status, 400)
+    const cutoff = await ownerDb.desktopDevice.findUniqueOrThrow({ where: { id: device.id } })
+    assert.equal((await recover(retiredFact({ occurredAt: cutoff.revokedAt!.toISOString() }))).status, 403)
+    assert.equal((await fetch(source + '/admit?checkpoint=1', { headers: requestHeaders })).status, 403)
+    const recoveryOrder = JSON.parse(legal.body).transactionId
+    const collision = prepareCashFact({ ...JSON.parse(legal.body),
+      cash: { ...fact.cash, tenderedMinor: 800, changeMinor: 148 } }, scope)
+    const inventoryBefore = await ownerDb.nativeInventoryMovement.count({ where: { tenantId: tenant.id, storeId: store.id, type: 'SALE' } })
+    for (const result of await Promise.all([recover(legal), recover(legal)])) {
+      assert.equal(result.status, 200, await result.text())
+    }
+    assert.equal((await recover({ ...legal, body: collision.body, hash: collision.fingerprint })).status, 409)
+    assert.equal(await ownerDb.saleRecord.count({ where: { orderNo: recoveryOrder } }), 1)
+    assert.equal(await ownerDb.paymentIntent.count({ where: { orderNo: recoveryOrder, status: 'PAID' } }), 1)
+    assert.equal(await ownerDb.operationLog.count({ where: { requestId: recoveryOrder, actionType: 'M1_RETIRED_CASH_ADMITTED' } }), 1)
+    assert.equal(await ownerDb.nativeInventoryMovement.count({ where: { tenantId: tenant.id, storeId: store.id, type: 'SALE' } }), inventoryBefore + 1)
+    assert.equal(await ownerDb.eshopTrayPrintJob.count({ where: { tenantId: tenant.id, storeId: store.id } }), 0)
+    assert.equal((await ownerDb.desktopDevice.findUniqueOrThrow({ where: { id: device.id } })).status, 'REVOKED')
+    assert.equal((await ownerDb.v3PrintControlPlane.findUniqueOrThrow({ where: { id: plane.id } })).ownerDeviceId, next.id)
+
+    const interrupted = retiredFact()
+    await ownerDb.$executeRawUnsafe(`ALTER TABLE public."OperationLog" ADD CONSTRAINT "m1_fixture_reject_recovery" CHECK ("actionType" <> 'M1_RETIRED_CASH_ADMITTED') NOT VALID`)
+    try { assert.ok((await recover(interrupted)).status >= 400) }
+    finally { await ownerDb.$executeRawUnsafe('ALTER TABLE public."OperationLog" DROP CONSTRAINT "m1_fixture_reject_recovery"') }
+    assert.equal(await ownerDb.saleRecord.count({ where: { orderNo: JSON.parse(interrupted.body).transactionId } }), 0)
+    assert.equal(await ownerDb.paymentIntent.count({ where: { orderNo: JSON.parse(interrupted.body).transactionId } }), 0)
+    assert.equal(await ownerDb.nativeInventoryMovement.count({ where: { tenantId: tenant.id, storeId: store.id, type: 'SALE' } }), inventoryBefore + 1)
+    console.log('PASS cloud witness scope and cursor; archived retired CASH admits once with one inventory effect and no printing; missing presence, wrong origin, altered signed tokenVersion, cutoff, conflict and atomic audit failure denied')
   } finally {
     server.closeAllConnections()
     await new Promise<void>(resolve => server.close(() => resolve()))

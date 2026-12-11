@@ -1,28 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { getDesktopDeviceContext } from '@/lib/desktop-activation/auth'
 import { noStoreJson, withDesktopApiError } from '@/lib/desktop-activation/http'
-import { admitRetailCash, readRetailCashReceipt, retailCashEnabledFor, retailCashTransactionId } from '@/lib/cashier-retail-cash-admission'
+import { admitRetailCash, readRetailCashReceipt, readRetailCashWitness, retailCashEnabledFor, retailCashTransactionId } from '@/lib/cashier-retail-cash-admission'
+import { boundedJSON } from '@/lib/retail-cash-request-body'
 
 export const runtime = 'nodejs'
-
-async function boundedJSON(req: NextRequest) {
-  if (req.headers.get('content-type')?.split(';')[0] !== 'application/json') return null
-  const reader = req.body?.getReader()
-  if (!reader) return null
-  const buffers: Uint8Array[] = []
-  let bytes = 0
-  for (;;) {
-    const part = await reader.read()
-    if (part.done) break
-    bytes += part.value.byteLength
-    if (bytes > 1_050_000) {
-      await reader.cancel()
-      return null
-    }
-    buffers.push(part.value)
-  }
-  try { return JSON.parse(Buffer.concat(buffers).toString('utf8')) } catch { return null }
-}
 
 export async function POST(req: NextRequest) {
   const receivedAt = new Date()
@@ -47,6 +29,12 @@ export async function GET(req: NextRequest) {
     const auth = await getDesktopDeviceContext(req)
     if (!auth.ok) return noStoreJson({ error: auth.error }, { status: auth.status })
     if (!retailCashEnabledFor(auth.context.storeId)) return noStoreJson({ error: 'NOT_FOUND' }, { status: 404 })
+    const checkpoint = req.nextUrl.searchParams.get('checkpoint')
+    if (checkpoint === '1') {
+      const after = req.nextUrl.searchParams.get('after') ?? ''
+      if (after && !retailCashTransactionId.test(after)) return noStoreJson({ error: 'M1_CASH_INVALID_REQUEST' }, { status: 400 })
+      return noStoreJson({ ok: true, receipts: await readRetailCashWitness(auth.context, after) })
+    }
     const transactionId = req.nextUrl.searchParams.get('transactionId')
     if (!transactionId || !retailCashTransactionId.test(transactionId)) return noStoreJson({ error: 'M1_CASH_INVALID_REQUEST' }, { status: 400 })
     const outcome = await readRetailCashReceipt(auth.context, transactionId)
