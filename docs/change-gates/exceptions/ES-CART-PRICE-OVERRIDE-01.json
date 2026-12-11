@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "taskId": "ES-CART-PRICE-OVERRIDE-01",
+  "featureBranch": "codex/es-cart-price-override-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "f1405db3c4be3a16edbabaf56c1870dcb6fd7115",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder explicitly approved exact admission of four protected postimages for sealed ES-CART-PRICE-OVERRIDE-01 patch 5e4e53daba516078f37ff24f92cba834cd6eb611d271f0ae9b5b812f9f15370e. Scope is an owner-authorized temporary unit price on a new dine-in cart line, reusing the existing edit dialog, and an existing sale snapshot as the source for settlement, front receipt, and reporting. Preserve catalog prices, staff rename and standard-price ordering, existing authorization, and printing. This registration grants no feature merge, production deployment, migration, or Desktop operation.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx",
+    "app/desktop/dine-in/page.tsx",
+    "lib/dine-in/commands.ts",
+    "lib/dine-in/i18n.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "acddb3d176db2de16fb5c607725398a3780a201ec1e3301f9a5c70e153c58520",
+    "app/desktop/dine-in/page.tsx": "306399fbbcdfa608116b2827b48ef43eaa4e63cf78d48caf15f4c4500b877a6e",
+    "lib/dine-in/commands.ts": "23611255f9ea2fc09b3470247d4d52bc4eca04ed9289799b2b9f9e6e3af1abfe",
+    "lib/dine-in/i18n.ts": "7aa409fcf1a71ee0b908e6cc3094dafd7023fbae1cce7d86d0e296d915608873"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-11T15:47:05Z",
+  "approvedAt": "2026-12-11T15:47:05Z"
+}
