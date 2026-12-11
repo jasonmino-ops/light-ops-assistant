@@ -117,8 +117,9 @@ function lineTotal(input: unknown): bigint {
   return BigInt(total)
 }
 
-/** Validates an immutable fact supplied by the trusted host. Does not grant authority or select prices. */
-export function prepareCashFact(input: unknown, scope: CashScope): PreparedCashFact {
+// Persisted v1 data always uses this v1 contract. Future admission policies
+// belong at ingress, above the decoder, and cannot invalidate existing rows.
+function encodeV1CashFact(input: unknown, scope: CashScope): PreparedCashFact {
   const fact = object(input, [...scopeKeys, 'contractVersion', 'transactionId', 'receiptNo', 'operatorId',
     'grantId', 'catalogVersion', 'ruleVersion', 'shiftId', 'occurredAt', 'currency', 'lines', 'totalMinor', 'cash'])
   for (const key of scopeKeys) {
@@ -154,4 +155,20 @@ export function prepareCashFact(input: unknown, scope: CashScope): PreparedCashF
   const body = canonical(fact)
   if (Buffer.byteLength(body) > 512_000) throw cashError('CASH_FACT_TOO_LARGE')
   return { body, fingerprint: cashFingerprint(body), fact: JSON.parse(body) as CashFact }
+}
+
+/** Validates a new immutable fact supplied by the host. Does not grant authority or select prices. */
+export function prepareCashFact(input: unknown, scope: CashScope): PreparedCashFact {
+  return encodeV1CashFact(input, scope)
+}
+
+export function readStoredCashFact(body: string, fingerprint: string, scope: CashScope): CashFact {
+  try {
+    if (!sha256.test(fingerprint) || cashFingerprint(body) !== fingerprint) throw cashError('CASH_SNAPSHOT_CORRUPT')
+    const stored = encodeV1CashFact(JSON.parse(body), scope)
+    if (stored.body !== body) throw cashError('CASH_SNAPSHOT_CORRUPT')
+    return stored.fact
+  } catch {
+    throw cashError('CASH_SNAPSHOT_CORRUPT')
+  }
 }

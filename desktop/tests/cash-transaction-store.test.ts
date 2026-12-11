@@ -156,7 +156,19 @@ describe('M1 CASH fact and LF-02 ledger', () => {
     expect(fixture.witness.load()?.acknowledged).toBeNull()
   })
 
-  it('keeps an unresolved attempt isolated when SQLite rolled back before committing the row set', () => {
+  it('does not promote a pending commit whose effect was already handed off', () => {
+    const fixture = lab()
+    const first = fixture.open()
+    fixture.inhibitAcknowledgement(true)
+    expect(first.store.commit(firstSale)).toEqual({ status: 'COMMIT_UNKNOWN' })
+    first.db.exec("UPDATE print_intent SET state='HANDED_OFF'")
+    first.close()
+    fixture.inhibitAcknowledgement(false)
+    expect(() => fixture.open()).toThrow('CASH_COMMIT_AMBIGUOUS')
+    expect(fixture.witness.load()?.pending?.transactionId).toBe(firstSale.transactionId)
+  })
+
+  it('blocks new writes after failed SQLite commit until an authorised resolution is recorded', () => {
     const fixture = lab()
     const first = fixture.open()
     first.db.exec("CREATE TEMP TRIGGER fail_cash_insert BEFORE INSERT ON cash_payment BEGIN SELECT RAISE(ABORT,'lab failure'); END")
@@ -166,8 +178,41 @@ describe('M1 CASH fact and LF-02 ledger', () => {
     }
     first.close()
     const reopened = fixture.open()
-    expect(reopened.store.recoverCommitted(identify(firstSale))).toEqual({ status: 'COMMIT_UNKNOWN' })
+    expect(reopened.store.recoverCommitted(identify(firstSale))).toEqual({ status: 'RECONCILIATION_REQUIRED' })
     expect(reopened.store.commit(secondSale)).toEqual({ status: 'COMMIT_UNKNOWN' })
+    expect(reopened.store.reconcileUncommitted(identify(firstSale), {
+      operatorId: 'operator', reference: 'cash-checked', occurredAt: '2026-12-11T00:00:00.000Z',
+    })).toEqual({ status: 'RECONCILED_NO_SALE' })
+    expect(reopened.db.prepare('SELECT operator_id,reference FROM cash_attempt_disposition').get())
+      .toEqual({ operator_id: 'operator', reference: 'cash-checked' })
+    expect(reopened.store.commit(firstSale)).toEqual({ status: 'RECONCILED_NO_SALE' })
+    expect(reopened.store.commit(secondSale)).toMatchObject({ status: 'COMMITTED', receipt: { sequence: 1 } })
+  })
+
+  it('preserves acknowledged readbacks and never deadlocks another writer on lock acquisition failure', () => {
+    const fixture = lab()
+    const first = fixture.open()
+    const competing = fixture.open()
+    expect(first.store.commit(firstSale).status).toBe('COMMITTED')
+    first.db.exec('BEGIN IMMEDIATE')
+    try {
+      expect(() => competing.store.commit(secondSale)).toThrow(/locked/)
+      expect(fixture.witness.load()?.pending).toBeNull()
+    } finally { first.db.exec('ROLLBACK') }
+    fixture.inhibitAcknowledgement(true)
+    expect(competing.store.commit(secondSale)).toEqual({ status: 'COMMIT_UNKNOWN' })
+    expect(first.store.getStatus(identify(firstSale))).toMatchObject({ status: 'COMMITTED', receipt: { sequence: 1 } })
+  })
+
+  it('retains immutable delivery provenance when later stages update queue state', () => {
+    const fixture = lab()
+    const first = fixture.open()
+    expect(first.store.commit(firstSale).status).toBe('COMMITTED')
+    first.db.exec("UPDATE sync_outbox SET state='ADMITTED'; UPDATE print_intent SET state='HANDED_OFF'")
+    first.close()
+    const reopened = fixture.open()
+    expect(reopened.store.getStatus(identify(firstSale)).status).toBe('COMMITTED')
+    expect(() => reopened.store.auditIntegrity()).not.toThrow()
   })
 
   it('fails closed rather than replacing malformed witness metadata for an existing ledger', () => {

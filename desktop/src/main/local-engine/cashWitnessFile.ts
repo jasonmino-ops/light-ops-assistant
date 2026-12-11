@@ -30,7 +30,9 @@ export class CashWitnessFile implements CashWitnessPort {
       if (!file.isFile() || file.nlink !== 1 || file.size === 0 || file.size > MAX_WITNESS_BYTES) {
         throw cashError('CASH_WITNESS_INVALID')
       }
-      const value: unknown = JSON.parse(readFileSync(this.path, 'utf8'))
+      const bytes = readFileSync(this.path, 'utf8')
+      let value: unknown
+      try { value = JSON.parse(bytes) } catch { throw cashError('CASH_WITNESS_INVALID') }
       if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 4 ||
           !['scope', 'ledgerId', 'acknowledged', 'pending'].every(field => Object.hasOwn(value, field))) {
         throw cashError('CASH_WITNESS_INVALID')
