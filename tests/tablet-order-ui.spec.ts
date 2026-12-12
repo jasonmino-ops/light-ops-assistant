@@ -235,7 +235,6 @@ test('owner copies the same pairing URL as the QR and can select it when clipboa
         return route.abort();
     });
     await page.goto('/?mode=devices');
-    await page.getByText('平板点餐设备', { exact: true }).click();
     await page.getByRole('button', { name: '添加平板', exact: true }).click();
     await page.getByLabel('平板名称').fill('Synthetic');
     await page.getByRole('button', { name: '生成配对码', exact: true }).click();
@@ -850,7 +849,6 @@ test('late pairing response from a previous store is never displayed in the curr
     });
     await page.addInitScript(() => localStorage.setItem('cashier:posDeviceToken:TEST', 'must-not-be-sent'));
     await page.goto('/?mode=devices');
-    await page.getByText('平板点餐设备', { exact: true }).click();
     await page.getByRole('button', { name: '添加平板', exact: true }).click();
     await page.getByLabel('平板名称').fill('SYNTHETIC');
     await page.getByRole('button', { name: '生成配对码' }).click();
@@ -859,7 +857,6 @@ test('late pairing response from a previous store is never displayed in the curr
     const sent = page.waitForResponse(response => response.request().method() === 'POST');
     release();
     await sent;
-    await page.getByText('平板点餐设备', { exact: true }).click();
     await expect(page.getByRole('button', { name: '添加平板' })).toBeVisible();
     await expect(page.getByText(/SENSITIVE-OLD-STORE|ABCDEFGHIJKLMNOPQRSTUVWXYZ/)).toHaveCount(0);
 });
@@ -943,11 +940,10 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
   await dialog.accept();
  });
  const managerLink = runtime + '/home/computer-client';
- const manager = employee.locator('details').filter({ has: employee.locator('summary').filter({ hasText: /^平板点餐设备$/ }) });
+ const manager = employee.getByRole('region', { name: '平板点餐设备', exact: true });
  const dineLink = runtime + '/desktop/dine-in?storeCode=' + f.storeCode + '&from=desktop&tablet=pending';
  async function openManager() {
   await employee.goto(managerLink);
-  await manager.locator(':scope > summary').click();
   await expect(manager.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
  }
  async function add(name: string) {
@@ -1001,7 +997,14 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
      await expect(page.getByText('暂时无法确认结果',{exact:true})).toBeVisible();
     }
     const original=await readJournal(page);expect(original.deviceId).toBe(pair.deviceId);expect(original.stage==='UNKNOWN'||original.stage==='SEND_STARTED'||!!original.endIntent).toBe(true);
-    if(!['REVOKE_SAVED','REVOKE_AFTER_LOST_END_REPLY'].includes(scenario)){await row(name).getByRole('button',{name:'停用',exact:true}).click();await expect(row(name).getByRole('button',{name:'启用',exact:true})).toBeVisible();await row(name).getByRole('button',{name:'启用',exact:true}).click();await expect(row(name).getByRole('button',{name:'停用',exact:true})).toBeVisible()}
+    if(!['REVOKE_SAVED','REVOKE_AFTER_LOST_END_REPLY'].includes(scenario)){
+     await row(name).getByRole('button',{name:'停用',exact:true}).click();
+     const disabled = manager.getByText(/^已停用设备/);
+     await expect(disabled).toBeVisible();
+     if (!(await disabled.evaluate(element => (element.parentElement as HTMLDetailsElement).open))) await disabled.click();
+     await row(name).getByRole('button',{name:'启用',exact:true}).click();
+     await expect(row(name).getByRole('button',{name:'停用',exact:true})).toBeVisible();
+    }
     if(scenario==='REVOKE_AFTER_LOST_END_REPLY'){
      // The successful server END rotated updatedAt. Read the current employee
      // device snapshot before a new revocation; never retry a stale action.
@@ -1099,7 +1102,6 @@ test('actual pages keep retail and disabled restaurant workspaces free of tablet
             await managementEligibility;
             await expect(page.locator('[data-desktop-activation-pin="owner-entry"]')).toBeVisible();
             if (restaurant) {
-                await page.getByText('平板点餐设备', { exact: true }).click();
                 await expect(page.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
                 await expect(page.getByRole('heading', { name: 'DORMANT TABLET 待配对', exact: true })).toBeVisible();
             } else {

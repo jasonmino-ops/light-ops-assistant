@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { deviceStyles } from '@/app/home/computer-client/deviceStyles';
 import QRCode from 'react-qr-code';
 import type { DiningTableView } from '@/lib/dine-in/commands';
@@ -32,6 +32,29 @@ type Form =
     | { kind: 'create' }
     | { kind: 'rename' | 'approve'; device: Device }
     | { kind: 'resolve'; device: Device; session: SessionTarget };
+
+const managementStyles = {
+    stack: { display: 'grid', gap: 14, minWidth: 0 },
+    header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 },
+    headerActions: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+    title: { margin: 0, fontSize: 18, lineHeight: 1.35, fontWeight: 900 },
+    group: { display: 'grid', gap: 8 },
+    groupTitle: { margin: 0, fontSize: 14, fontWeight: 800, color: 'var(--muted, #475569)' },
+    cardList: { display: 'grid', gap: 8 },
+    cardTitle: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 4, margin: 0, fontSize: 16, overflowWrap: 'anywhere' },
+    cardBody: { margin: '6px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--muted, #475569)', overflowWrap: 'anywhere' },
+    statusWaiting: { ...deviceStyles.statusActive, background: '#fef3c7', color: '#854d0e' },
+    actions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
+    primary: { ...deviceStyles.copyPinBtn, minHeight: 44, padding: '8px 16px', fontSize: 14 },
+    secondary: { ...deviceStyles.regeneratePinBtn, minHeight: 44, padding: '8px 12px', fontSize: 14 },
+    empty: { margin: 0, padding: '8px 0', fontSize: 13, color: 'var(--muted, #475569)' },
+    disclosure: { border: '1px solid #e2e8f0', borderRadius: 12, minWidth: 0 },
+    summary: { padding: '12px', lineHeight: '20px', fontSize: 14, cursor: 'pointer', fontWeight: 700 },
+    detailBody: { padding: '0 12px 12px', overflowWrap: 'anywhere' },
+    review: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: 0, padding: '8px 10px', borderRadius: 12, background: '#fffbeb', color: '#854d0e', fontSize: 14 },
+    form: { display: 'grid', gap: 8, minWidth: 0, padding: 12, border: '1px solid #cbd5e1', borderRadius: 12, overflowWrap: 'anywhere' },
+    input: { display: 'block', boxSizing: 'border-box', width: '100%', marginTop: 4, minHeight: 44, padding: '8px 10px', border: '1px solid #94a3b8', borderRadius: 8, fontSize: 16 },
+} satisfies Record<string, CSSProperties>;
 
 export default function TabletDeviceManager({ storeCode, tables = [], surface, allowPrebind = false }: {
     storeCode: string;
@@ -204,7 +227,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         if (generation === lifecycle.current && active.current === storeCode)
             setPairCopy({ handle, copied });
     }
-    const b = { ...deviceStyles.regeneratePinBtn, minHeight: 44, padding: '8px 12px', margin: 4 };
+    const b = management ? managementStyles.secondary : { ...deviceStyles.regeneratePinBtn, minHeight: 44, padding: '8px 12px', margin: 4 };
     const owner = management && role === 'OWNER';
     function technical(d: Device) {
         const selected = sessions[d.id] ?? `${d.currentSessionId}:${d.sessionSeq}`;
@@ -226,14 +249,11 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         const label = { PAIRING: '待配对', APPROVAL_PENDING: '待审批', ACTIVE: '已绑定', DISABLED: '已停用', REVOKED: '已撤销' }[d.status] ?? '需核对';
         const pending = Number(d.pendingCount);
         const canEnable = d.credentialExpiresAt && Date.parse(d.credentialExpiresAt) > Date.now();
-        return <article key={d.id} style={d.status === 'ACTIVE' ? deviceStyles.card : deviceStyles.cardDisabled}>
-            <h4>{d.name} <span style={d.status === 'ACTIVE' ? deviceStyles.statusActive : deviceStyles.statusDisabled}>{label}</span></h4>
-            {d.status === 'APPROVAL_PENDING' && d.claimFingerprint && <p>平板确认信息：{d.claimFingerprint}</p>}
-            {pending > 0 && <p role="status">{d.pendingCount} 笔点餐待核对</p>}
-            <p>{d.preboundTableId ? tables.find(t => t.id === d.preboundTableId)?.name ?? '已固定桌台' : '顾客自行选桌'}</p>
-            {owner && d.status === 'APPROVAL_PENDING' && canEnable && <button style={b} disabled={busy}
+        const waiting = d.status === 'PAIRING' || d.status === 'APPROVAL_PENDING';
+        const actions = <>
+            {owner && d.status === 'APPROVAL_PENDING' && canEnable && <button style={management ? managementStyles.primary : b} disabled={busy}
                 onClick={() => openForm({ kind: 'approve', device: d })}>核对并批准</button>}
-            {owner && ['PAIRING', 'APPROVAL_PENDING'].includes(d.status) && <button style={b} disabled={busy}
+            {owner && waiting && <button style={b} disabled={busy}
                 onClick={() => void action(d, 'ROTATE_PAIRING')}>重新生成配对邀请</button>}
             {owner && ['ACTIVE', 'DISABLED'].includes(d.status) && <>
                 <button style={b} disabled={busy} onClick={() => openForm({ kind: 'rename', device: d }, d.name)}>重命名</button>
@@ -242,6 +262,14 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
                         void action(d, d.status === 'ACTIVE' ? 'DISABLE' : 'ENABLE');
                 }}>{d.status === 'ACTIVE' ? '停用' : '启用'}</button>
             </>}
+        </>;
+        return <article key={d.id} style={d.status === 'ACTIVE' || (management && waiting) ? deviceStyles.card : deviceStyles.cardDisabled}>
+            <h4 style={management ? managementStyles.cardTitle : undefined}>{d.name}{' '}
+                <span style={d.status === 'ACTIVE' ? deviceStyles.statusActive : management && waiting ? managementStyles.statusWaiting : deviceStyles.statusDisabled}>{label}</span></h4>
+            {d.status === 'APPROVAL_PENDING' && d.claimFingerprint && <p style={management ? managementStyles.cardBody : undefined}>平板确认信息：{d.claimFingerprint}</p>}
+            {pending > 0 && <p role="status" style={management ? managementStyles.cardBody : undefined}>{d.pendingCount} 笔点餐待核对</p>}
+            <p style={management ? managementStyles.cardBody : undefined}>{d.preboundTableId ? tables.find(t => t.id === d.preboundTableId)?.name ?? '已固定桌台' : '顾客自行选桌'}</p>
+            {management ? <div style={managementStyles.actions}>{actions}</div> : actions}
             {!management && allowPrebind && d.status === 'ACTIVE' && d.sessionState === 'IDLE' && <label>固定桌台 <select
                 aria-label={`${d.name}预绑定桌台`} value={d.preboundTableId ?? ''} disabled={busy}
                 onChange={e => {
@@ -254,7 +282,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
                 <option value="">顾客自行选桌</option>
                 {tables.filter(t => t.isActive).map(t => <option value={t.id} key={t.id}>{t.name}</option>)}
             </select></label>}
-            {d.status !== 'REVOKED' && <details><summary>高级选项</summary>{technical(d)}</details>}
+            {d.status !== 'REVOKED' && <details><summary style={management ? managementStyles.summary : undefined}>高级选项</summary>{technical(d)}</details>}
             {d.status === 'REVOKED' && technical(d)}
         </article>;
     }
@@ -282,17 +310,10 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     </section>;
     };
     const prompt = form?.kind === 'resolve' ? '解除原因' : form?.kind === 'approve' ? '平板上显示的指纹' : '平板名称';
-    return <details open={management ? undefined : true} style={deviceStyles.pendingSection}>
-        <summary>{management ? '平板点餐设备' : '桌台预绑定与异常会话'}</summary>
-        {management && <p>在这里添加和管理顾客点餐平板。设备停用、撤销和交接均保留已保存的请求。</p>}
-        {error && <p role="alert">{error}</p>}
-        {outstanding && <p role="status">有异常会话或回执待核对 <button type="button" style={b} onClick={() => { if (advanced.current) advanced.current.open = true; requestAnimationFrame(() => advanced.current?.scrollIntoView({ block: 'nearest' })); }}>查看待核对记录</button></p>}
-        {history.filter(i => !i.receiptReviewedAt).map(renderFenceReceipt)}
-        {management && devices.some(d => Number(d.pendingCount) > 0) && <p role="status"><a href={`/desktop/dine-in?${new URLSearchParams({ from: 'desktop', storeCode, tablet: 'pending' })}`}>前往收银处理待确认订单</a></p>}
-        <button type="button" style={b} disabled={busy} onClick={() => void load().then(() => { if (createUnconfirmed) setCreateRefreshed(true); }).catch(e => setError(e.message))}>刷新设备</button>
-        {management && role === 'OWNER' && csrf && (
-            <button type="button" style={b} disabled={busy || form !== null || createUnconfirmed} onClick={() => openForm({ kind: 'create' })}>添加平板</button>
-        )}
+    const refresh = <button type="button" style={b} disabled={busy} onClick={() => void load().then(() => {
+        if (createUnconfirmed) setCreateRefreshed(true);
+    }).catch(e => setError(e.message))}>刷新设备</button>;
+    const deviceForm = <>
         {management && createUnconfirmed && (
             <p><button type="button" style={b} disabled={busy || !createRefreshed} onClick={() => {
                 setCreateUnconfirmed(false);
@@ -301,18 +322,21 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
             }}>我已核对设备列表</button></p>
         )}
         {form && (
-            <form onSubmit={event => void submitForm(event)} style={{ padding: 12, border: '1px solid #cbd5e1' }}>
+            <form onSubmit={event => void submitForm(event)} style={management ? managementStyles.form : { padding: 12, border: '1px solid #cbd5e1' }}>
                 {form.kind === 'resolve' && <p>核定 {form.device.name} 会话 #{form.session.seq} · {form.session.sessionId.slice(0, 8)}。先核对本店全部待确认请求。已保存的请求保留，请勿据此重下同一份菜。</p>}
                 {form.kind === 'approve' && <p>请现场核对 {form.device.name} 屏幕上的指纹。</p>}
-                <label>{prompt} <input autoFocus value={value} onChange={event => setValue(event.target.value)}
+                <label>{prompt} <input style={management ? managementStyles.input : undefined} autoFocus value={value} onChange={event => setValue(event.target.value)}
                     required maxLength={form.kind === 'resolve' ? 200 : 80} autoComplete="off" /></label>
-                <button type="submit" style={b} disabled={busy || !value.trim()}>
-                    {form.kind === 'create' ? '生成配对码' : form.kind === 'approve' ? '批准平板' : form.kind === 'rename' ? '保存名称' : '确认解除会话'}
-                </button>
-                <button type="button" style={b} onClick={closeForm}>取消</button>
+                <div style={management ? managementStyles.actions : { display: 'contents' }}>
+                    <button type="submit" style={management ? managementStyles.primary : b} disabled={busy || !value.trim()}>
+                        {form.kind === 'create' ? '生成配对码' : form.kind === 'approve' ? '批准平板' : form.kind === 'rename' ? '保存名称' : '确认解除会话'}
+                    </button>
+                    <button type="button" style={b} onClick={closeForm}>取消</button>
+                </div>
             </form>
         )}
- {management && role === 'OWNER' && pair && pairLink ? <div>
+    </>;
+    const pairingCard = management && role === 'OWNER' && pair && pairLink && <div style={managementStyles.form}>
     <h3>一次性配对 · 10 分钟有效</h3>
     <QRCode value={pairLink} size={180}/>
     <p>在点餐平板扫码，或打开配对链接。核对平板显示的信息后批准。</p>
@@ -320,27 +344,92 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     <button type="button" style={b} disabled={busy} onClick={() => void copyPairLink(pairLink, pair.handle)}>复制配对链接</button>
     {pairCopy?.handle === pair.handle && (pairCopy.copied ? <p role="status">已复制配对链接</p> :
         <label>无法自动复制，请手动复制配对链接
-            <input type="text" aria-label="配对链接" value={pairLink} readOnly onFocus={event => event.currentTarget.select()}/>
+            <input style={managementStyles.input} type="text" aria-label="配对链接" value={pairLink} readOnly onFocus={event => event.currentTarget.select()}/>
         </label>)}
     <button type="button" style={b} onClick={() => setPair(null)}>隐藏配对凭证</button>
- </div> : null}
- {groups.map(group => {
-    const items = devices.filter(d => group.statuses.includes(d.status));
-    return <section key={group.label}><h3>{group.label}</h3>
-        {items.length ? items.map(card) : <p style={deviceStyles.compactEmpty}>暂无{group.label}</p>}
-    </section>;
- })}
- <details ref={advanced}>
-    <summary>高级管理</summary>
-    {devices.filter(d => d.status === 'REVOKED').map(card)}
+    </div>;
+    const pendingReview = <>
     {devices.filter(d => d.status !== 'REVOKED' && d.recoverableSessions?.length).map(d => <details key={d.id}>
         <summary>{d.name} · 核对异常会话</summary>{technical(d)}
     </details>)}
  {history.filter(i => ['SEND_STARTED', 'UNKNOWN'].includes(i.phase)).map(i => <div key={i.id} role="status"><p>{i.kind} · {i.target} · 结果待核对</p><button style={b} disabled={busy} onClick={() => void query(i)}>查询原回执</button>{i.kind === 'SESSION_FENCE' ? <button style={b} disabled={busy} onClick={() => void replay(i)}>手动重发原负向收口</button> : null}</div>)}
- {history.filter(i => i.receiptReviewedAt).map(renderFenceReceipt)}
- </details>
- {management && role === 'OWNER' && policy ? <fieldset disabled={busy}><legend>门店点餐与安全设置</legend><label><input type="checkbox" checked={entry} onChange={e => setEntry(e.target.checked)}/>允许开始点餐</label><label><input type="checkbox" checked={acceptance} onChange={e => setAcceptance(e.target.checked)}/>允许员工接单</label><p>{policy.hasCode ? '已设置自定义交接码' : policy.codeVersion === 0 ? '默认交接确认码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p><input type="password" inputMode="numeric" autoComplete="new-password" aria-label="新门店交接码" value={code} minLength={8} maxLength={12} onChange={e => setCode(e.target.value)}/><p>自定义码为 8–12 位数字，留空保留当前设置。</p><button style={b} onClick={() => void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) }, 'PATCH'); setCode(''); if (r.outcome !== 'OK')
+    </>;
+    const settings = management && role === 'OWNER' && policy && <fieldset disabled={busy} style={managementStyles.form}><legend>门店点餐与安全设置</legend><label><input type="checkbox" checked={entry} onChange={e => setEntry(e.target.checked)}/>允许开始点餐</label><label><input type="checkbox" checked={acceptance} onChange={e => setAcceptance(e.target.checked)}/>允许员工接单</label><p>{policy.hasCode ? '已设置自定义交接码' : policy.codeVersion === 0 ? '默认交接确认码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p><input style={managementStyles.input} type="password" inputMode="numeric" autoComplete="new-password" aria-label="新门店交接码" value={code} minLength={8} maxLength={12} onChange={e => setCode(e.target.value)}/><p>自定义码为 8–12 位数字，留空保留当前设置。</p><button style={b} onClick={() => void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) }, 'PATCH'); setCode(''); if (r.outcome !== 'OK')
         throw Error('政策更新未确认，请读取当前版本后人工核对'); })}>保存设置</button><button style={b} onClick={() => { if (window.confirm('撤销门店交接码；普通平板交接将暂停，可由收银端核定。继续？'))
         void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, code: null }, 'PATCH'); if (r.outcome !== 'OK')
-            throw Error('撤销结果未确认，请刷新核对'); }); }}>撤销交接码</button></fieldset> : null}</details>;
+            throw Error('撤销结果未确认，请刷新核对'); }); }}>撤销交接码</button></fieldset>;
+    const unreadReceipts = history.filter(i => !i.receiptReviewedAt).map(renderFenceReceipt);
+    const reviewedReceipts = history.filter(i => i.receiptReviewedAt).map(renderFenceReceipt);
+    const revoked = devices.filter(d => d.status === 'REVOKED');
+
+    if (!management) return <details open style={deviceStyles.pendingSection}>
+        <summary>桌台预绑定与异常会话</summary>
+        {error && <p role="alert">{error}</p>}
+        {outstanding && <p role="status">有异常会话或回执待核对 <button type="button" style={b} onClick={() => { if (advanced.current) advanced.current.open = true; requestAnimationFrame(() => advanced.current?.scrollIntoView({ block: 'nearest' })); }}>查看待核对记录</button></p>}
+        {unreadReceipts}
+        {refresh}
+        {deviceForm}
+        {groups.map(group => {
+            const items = devices.filter(d => group.statuses.includes(d.status));
+            return <section key={group.label}><h3>{group.label}</h3>
+                {items.length ? items.map(card) : <p style={deviceStyles.compactEmpty}>暂无{group.label}</p>}
+            </section>;
+        })}
+        <details ref={advanced}>
+            <summary>高级管理</summary>
+            {revoked.map(card)}
+            {pendingReview}
+            {reviewedReceipts}
+        </details>
+    </details>;
+
+    const disabled = devices.filter(d => d.status === 'DISABLED');
+    const deviceSections = [
+        { label: '已绑定', status: 'ACTIVE', empty: '还没有已绑定平板' },
+        { label: '待审批', status: 'APPROVAL_PENDING', empty: '暂无待审批设备' },
+        { label: '待配对', status: 'PAIRING' },
+    ];
+    return <section aria-label="平板点餐设备" style={{ ...deviceStyles.pendingSection, ...managementStyles.stack }}>
+        <header style={managementStyles.header}>
+            <h2 style={managementStyles.title}>平板点餐设备</h2>
+            <div style={managementStyles.headerActions}>
+                {owner && csrf && <button type="button" style={managementStyles.primary} disabled={busy || form !== null || createUnconfirmed}
+                    onClick={() => openForm({ kind: 'create' })}>添加平板</button>}
+                {refresh}
+            </div>
+        </header>
+        {error && <details style={managementStyles.disclosure}>
+            <summary style={managementStyles.summary}><span role="alert">{createUnconfirmed ? '添加结果待确认，请先刷新并核对设备列表。' : '设备操作或读取未完成，查看提示'}</span></summary>
+            <div style={managementStyles.detailBody}>{error}</div>
+        </details>}
+        <details ref={advanced} hidden={!outstanding} style={managementStyles.disclosure}>
+            <summary style={{ ...managementStyles.summary, background: '#fffbeb', color: '#854d0e' }}>异常会话或回执待核对</summary>
+            <div style={managementStyles.detailBody}>{pendingReview}{unreadReceipts}</div>
+        </details>
+        {devices.some(d => Number(d.pendingCount) > 0) && <p role="status" style={managementStyles.review}>
+            <a href={`/desktop/dine-in?${new URLSearchParams({ from: 'desktop', storeCode, tablet: 'pending' })}`}>前往收银处理待确认订单</a>
+        </p>}
+        {deviceForm}
+        {pairingCard}
+        {deviceSections.map(({ label, status, empty }) => {
+            const items = devices.filter(d => d.status === status);
+            if (items.length === 0 && !empty) return null;
+            return <section key={status} style={managementStyles.group}>
+                <h3 style={managementStyles.groupTitle}>{label}{items.length > 0 ? ` · ${items.length}` : ''}</h3>
+                {items.length ? <div style={managementStyles.cardList}>{items.map(card)}</div> : <p style={managementStyles.empty}>{empty}</p>}
+            </section>;
+        })}
+        {disabled.length > 0 && <details style={managementStyles.disclosure}>
+            <summary style={managementStyles.summary}>已停用设备 <span>· {disabled.length}</span></summary>
+            <div style={{ ...managementStyles.detailBody, ...managementStyles.cardList }}>{disabled.map(card)}</div>
+        </details>}
+        <details style={managementStyles.disclosure}>
+            <summary style={managementStyles.summary}>高级管理</summary>
+            <div style={{ ...managementStyles.detailBody, ...managementStyles.stack }}>
+                {revoked.map(card)}
+                {reviewedReceipts}
+                {settings}
+            </div>
+        </details>
+    </section>;
 }
