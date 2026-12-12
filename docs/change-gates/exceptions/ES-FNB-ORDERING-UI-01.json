@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-ORDERING-UI-01",
+  "featureBranch": "codex/es-fnb-ordering-ui-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "2c350d2a62e448232cb3280c008137576c11aaaa",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder approved exact L2 DiningProductPicker UI candidate. Preserve ordinary cashier, dining commands, settlement, printing, and original recovery. This record grants precise scope for candidate preparation.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "b0824088040788512ac82c8f51ec5278d09e68c53382cbf112ec067e67ef5a40"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-12T06:42:58Z",
+  "approvedAt": "2026-12-12T06:42:58Z",
+  "approvalSource": {
+    "statement": "核验封存文件与哈希一致后，按照现有合法渠道完成 ACTIVE 登记、必要冻结复验、正式候选提交及发布准备。",
+    "approvedAtMeaning": "Time recorded from this Founder instruction."
+  },
+  "sealedPatchSha256": "91e92e86c3bfa32fc5f993529c459485566e631b56ca2e2b1a03ddfd011b43e7"
+}
