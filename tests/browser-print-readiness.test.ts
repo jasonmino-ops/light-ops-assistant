@@ -1,3 +1,4 @@
+import { readFnbSalesRecordsFrozenSuccessor } from './support/fnb-sales-records-frozen-successor.cjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -455,7 +456,14 @@ async function main() {
     await test('OrderDetail keeps the same browser fallback selection point', () => {
       const source = readFileSync('app/components/OrderDetailSheet.tsx', 'utf8')
       assert.match(source, /cloudRelayState !== 'enabled'[\s\S]*void openExistingBrowserPrint\(html, completePrintAction\)/)
-      assert.match(source, /html = buildPrintHTML\(d as ShareData, shareLabels\)/)
+      const fnbSalesRecords = readFnbSalesRecordsFrozenSuccessor(process.cwd())
+      assert.notEqual(fnbSalesRecords?.blocked, true, 'restaurant sales records freeze successor does not match the checkout')
+      if (fnbSalesRecords) {
+        assert.match(source, /const receipt = d\?\.diningSettlement \? \{ \.\.\.d, \.\.\.d\.diningSettlement, saleStatus: 'COMPLETED' \} : d/)
+        assert.match(source, /html = buildPrintHTML\(receipt as ShareData, shareLabels\)/)
+      } else {
+        assert.match(source, /html = buildPrintHTML\(d as ShareData, shareLabels\)/)
+      }
     })
 
     await test('legacy browser printing remains an about:blank popup contract', () => {

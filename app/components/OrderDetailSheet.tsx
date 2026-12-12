@@ -53,6 +53,10 @@ type OrderDetail = {
   createdAt: string
   saleStatus: string
   items: OrderItem[]
+  diningSettlement?: { items: OrderItem[]; totalAmount: number }
+  tableName?: string | null
+  confirmedPaymentAmount?: number
+  settlementMismatch?: boolean
   totalAmount: number
   paymentMethod: 'CASH' | 'KHQR' | 'QR' | string | null
   paymentStatus: string | null
@@ -92,9 +96,13 @@ function fmtDateTime(iso: string) {
 export default function OrderDetailSheet({
   orderNo,
   onClose,
+  wideLayout = false,
+  showDiningInfo = true,
 }: {
   orderNo: string | null
   onClose: () => void
+  wideLayout?: boolean
+  showDiningInfo?: boolean
 }) {
   const { t, lang } = useLocale()
   const [detail, setDetail] = useState<OrderDetail | null>(null)
@@ -196,14 +204,20 @@ export default function OrderDetailSheet({
     setLoading(true)
     setError(null)
     setDetail(null)
+    let active = true
     const detailRequest = isDesktopPosDeviceRuntime()
       ? readDesktopPosDeviceOrderDetail(orderNo)
       : apiFetch(`/api/orders/${encodeURIComponent(orderNo)}`)
     detailRequest
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(setDetail)
-      .catch(() => setError(t('order.loadFailed')))
-      .finally(() => setLoading(false))
+      .then((data: OrderDetail) => {
+        if (!active) return
+        if (data.orderNo === orderNo) setDetail(data)
+        else setError(t('order.loadFailed'))
+      })
+      .catch(() => { if (active) setError(t('order.loadFailed')) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [orderNo, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const guardedDetail = Boolean(orderNo && detail?.orderNo === orderNo && detail.orderSource !== 'CUSTOMER_H5')
@@ -212,15 +226,18 @@ export default function OrderDetailSheet({
 
   if (!orderNo) return null
 
-  const d = detail
+  const d = detail?.orderNo === orderNo ? detail : null
+  const receipt = d?.diningSettlement ? { ...d, ...d.diningSettlement, saleStatus: 'COMPLETED' } : d
+  const displayedSaleStatus = receipt?.saleStatus
   const isDeferred = d?.saleStatus === 'PENDING_PAYMENT' && !d?.paymentMethod
   const deferredBlocked = d?.orderNo !== orderNo || (ordinaryDeferred && deferredOutcome.uncertain)
   const isPending = d?.paymentStatus === 'PENDING' || isDeferred
-  const isCancelled = d?.paymentStatus === 'CANCELLED' || d?.saleStatus === 'CANCELLED'
+  const isCancelled = d?.paymentStatus === 'CANCELLED' || displayedSaleStatus === 'CANCELLED'
 
   const payMethodLabel =
     d?.paymentMethod === 'KHQR' ? 'KHQR' :
     d?.paymentMethod === 'CASH' ? t('order.payMethodCash') :
+    d?.diningSettlement && d.paymentMethod === 'MEMBER_BALANCE' ? t('records.memberBalanceSale') :
     t('order.noPayment')
   const payStatusLabel =
     d?.paymentStatus === 'PENDING'   ? t('order.payStatusPending') :
@@ -231,10 +248,10 @@ export default function OrderDetailSheet({
     isDeferred                       ? t('order.payStatusPending') :
     d?.paymentStatus ?? ''
   const saleStatusLabel =
-    d?.saleStatus === 'COMPLETED'       ? t('order.saleStatusCompleted') :
+    displayedSaleStatus === 'COMPLETED'       ? t('order.saleStatusCompleted') :
     d?.saleStatus === 'PENDING_PAYMENT' ? t('order.saleStatusPending') :
-    d?.saleStatus === 'CANCELLED'       ? t('order.saleStatusCancelled') :
-    d?.saleStatus ?? ''
+    displayedSaleStatus === 'CANCELLED'       ? t('order.saleStatusCancelled') :
+    displayedSaleStatus ?? ''
 
   // ── Share / Print labels ──────────────────────────────────────────────────
 
@@ -352,6 +369,11 @@ export default function OrderDetailSheet({
       || printInFlightRef.current
     ) return
 
+    if (d.settlementMismatch) {
+      setReprintError(t('records.settlementMismatch'))
+      return
+    }
+
     printInFlightRef.current = true
     setShareStatus('printing')
     const completePrintAction = () => {
@@ -374,7 +396,7 @@ export default function OrderDetailSheet({
 
     let html: string
     try {
-      html = buildPrintHTML(d as ShareData, shareLabels)
+      html = buildPrintHTML(receipt as ShareData, shareLabels)
     } catch (error) {
       console.warn('[es-tray-02] receipt document generation failed', error)
       if (cloudRelayState === 'enabled') window.alert(t('order.trayRelayFailed'))
@@ -451,6 +473,11 @@ export default function OrderDetailSheet({
     }
     if (!d || !reprintChoice || printInFlightRef.current) return
     const roles = reprintChoice === 'BOTH' ? ['FRONT', 'KITCHEN'] as const : [reprintChoice]
+    if (d.settlementMismatch && reprintChoice !== 'KITCHEN') {
+      setReprintError(t('records.settlementMismatch'))
+      return
+    }
+
     printInFlightRef.current = true
     setShareStatus('printing')
     setReprintError(null)
@@ -481,7 +508,7 @@ export default function OrderDetailSheet({
         const intent = v3ReprintIntentRef.current[role]!
         if (!intent.commandStream) {
           const html = role === 'FRONT'
-            ? buildPrintHTML(d as ShareData, shareLabels)
+            ? buildPrintHTML(receipt as ShareData, shareLabels)
             : getKitchenTicketHtmlForTest({
                 storeName: d.storeName,
                 orderNo: d.orderNo,
@@ -536,12 +563,13 @@ export default function OrderDetailSheet({
   }
 
   return (
-    <div style={sh.overlay} onClick={onClose}>
-      <div style={sh.sheet} onClick={(e) => e.stopPropagation()}>
+    <div className={wideLayout ? 'management-order-detail' : undefined} style={sh.overlay} onClick={onClose}>
+      {wideLayout && <style>{wideDetailStyles}</style>}
+      <div className="management-order-detail-panel" style={sh.sheet} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div style={sh.header}>
           <span style={sh.title}>{t('order.detailTitle')}</span>
-          <button style={sh.closeBtn} onClick={onClose}>✕</button>
+          <button style={sh.closeBtn} onClick={onClose} aria-label={t('common.close')}>✕</button>
         </div>
 
         {/* Loading */}
@@ -561,27 +589,47 @@ export default function OrderDetailSheet({
         {d && (
           <div style={sh.body}>
             {/* Meta */}
-            <div style={sh.metaGrid}>
+            <div className="management-order-detail-meta" style={sh.metaGrid}>
               <InfoRow label={t('order.labelOrderNo')} value={d.orderNo} mono />
               <InfoRow label={t('order.labelStore')} value={d.storeName} />
               <InfoRow label={t('order.labelOperator')} value={d.operatorDisplayName} />
               <InfoRow label={t('order.labelCreatedAt')} value={fmtDateTime(d.createdAt)} />
+              {showDiningInfo && d.tableName && <InfoRow label={t('records.tableName')} value={d.tableName} />}
             </div>
 
             {/* Items */}
             <div style={sh.section}>
-              <div style={sh.sectionLabel}>{t('order.labelProduct')}</div>
-              {d.items.map((item) => (
-                <div key={item.id} style={sh.itemRow}>
+              <div className="management-order-detail-compact-value" style={sh.sectionLabel}>{t('order.labelProduct')}</div>
+              {wideLayout && <div className="management-order-detail-columns" aria-hidden="true">
+                <span>{t('order.labelProduct')}</span>
+                <span>{t('order.qty')}</span>
+                <span>{t('sale.unitPrice')}</span>
+                <span>{t('order.labelTotal')}</span>
+              </div>}
+              {(receipt?.items ?? d.items).map((item) => (
+                <div key={item.id} className="management-order-detail-item" style={sh.itemRow}>
                   <div style={sh.itemName}>
                     {item.productNameSnapshot}
                     {item.specSnapshot && <span style={sh.itemSpec}> · {item.specSnapshot}</span>}
                   </div>
-                  <div style={sh.itemRight}>
-                    <span style={sh.itemQty}>
+                  <div className="management-order-detail-numbers" style={sh.itemRight}>
+                    <span className="management-order-detail-compact-value" style={sh.itemQty}>
                       {Math.abs(item.quantity)} × ${item.unitPrice.toFixed(2)}
                     </span>
-                    <span style={sh.itemAmt}>${Math.abs(item.lineAmount).toFixed(2)}</span>
+                    {wideLayout && <>
+                      <span className="management-order-detail-desktop-value">
+                        <span className="management-order-detail-cell-label">{t('order.qty')} </span>
+                        {Math.abs(item.quantity)}
+                      </span>
+                      <span className="management-order-detail-desktop-value">
+                        <span className="management-order-detail-cell-label">{t('sale.unitPrice')} </span>
+                        ${item.unitPrice.toFixed(2)}
+                      </span>
+                    </>}
+                    <span className="management-order-detail-line-amount" style={sh.itemAmt}>
+                      {wideLayout && <span className="management-order-detail-cell-label management-order-detail-desktop-value">{t('order.labelTotal')} </span>}
+                      ${Math.abs(item.lineAmount).toFixed(2)}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -598,13 +646,13 @@ export default function OrderDetailSheet({
                   </div>
                   <div style={sh.totalRow}>
                     <span style={sh.totalLabel}>{t('order.paidAmount')}</span>
-                    <span style={sh.totalAmt}>${Math.abs(d.totalAmount).toFixed(2)}</span>
+                    <span style={sh.totalAmt}>${Math.abs(receipt?.totalAmount ?? d.totalAmount).toFixed(2)}</span>
                   </div>
                 </>
               ) : (
                 <div style={sh.totalRow}>
                   <span style={sh.totalLabel}>{t('order.labelTotal')}</span>
-                  <span style={sh.totalAmt}>${Math.abs(d.totalAmount).toFixed(2)}</span>
+                  <span style={sh.totalAmt}>${Math.abs(receipt?.totalAmount ?? d.totalAmount).toFixed(2)}</span>
                 </div>
               )}
             </div>
@@ -664,6 +712,10 @@ export default function OrderDetailSheet({
               {d.paidAt && (
                 <InfoRow label={t('order.labelPaidAt')} value={fmtDateTime(d.paidAt)} />
               )}
+              {typeof d.confirmedPaymentAmount === 'number' && (
+                <InfoRow label={t('order.paidAmount')} value={`$${d.confirmedPaymentAmount.toFixed(2)}`} />
+              )}
+              {d.settlementMismatch && <div style={sh.errorText}>{t('records.settlementMismatch')}</div>}
             </div>
 
             {/* Sale status */}
@@ -672,7 +724,7 @@ export default function OrderDetailSheet({
                 <span style={sh.infoLabel}>{t('order.labelSaleStatus')}</span>
                 <span style={{
                   ...sh.statusBadge,
-                  ...(d.saleStatus === 'CANCELLED' ? sh.statusCancelled :
+                  ...(displayedSaleStatus === 'CANCELLED' ? sh.statusCancelled :
                       d.saleStatus === 'PENDING_PAYMENT' ? sh.statusPending : sh.statusPaid),
                 }}>
                   {saleStatusLabel}
@@ -794,7 +846,7 @@ export default function OrderDetailSheet({
       {/* Hidden share card — rendered off-screen for html2canvas capture */}
       {d && (
         <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1, pointerEvents: 'none' }}>
-          <OrderShareCard ref={shareCardRef} data={d as ShareData} labels={shareLabels} />
+          <OrderShareCard ref={shareCardRef} data={receipt as ShareData} labels={shareLabels} />
         </div>
       )}
 
@@ -841,6 +893,59 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
+
+const wideDetailStyles = `
+  .management-order-detail .management-order-detail-columns,
+  .management-order-detail .management-order-detail-desktop-value { display: none; }
+  .management-order-detail .management-order-detail-cell-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 900px) {
+    .management-order-detail { align-items: center !important; }
+    .management-order-detail .management-order-detail-panel {
+      width: min(840px, calc(100% - 48px)) !important;
+      max-width: none !important;
+      max-height: min(88dvh, calc(100dvh - 32px)) !important;
+      border-radius: 16px !important;
+    }
+    .management-order-detail .management-order-detail-meta {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px !important;
+    }
+    .management-order-detail .management-order-detail-meta > * { min-width: 0; overflow-wrap: anywhere; }
+    .management-order-detail .management-order-detail-item,
+    .management-order-detail .management-order-detail-columns {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 5.5rem 7rem 8rem;
+      align-items: baseline !important;
+      column-gap: 12px !important;
+      overflow-wrap: anywhere;
+    }
+    .management-order-detail .management-order-detail-columns {
+      background: #f8fafc;
+      padding: 8px 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted, #64748b);
+    }
+    .management-order-detail .management-order-detail-columns > :nth-child(n+2),
+    .management-order-detail .management-order-detail-item > :nth-child(n+2),
+    .management-order-detail .management-order-detail-line-amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .management-order-detail .management-order-detail-compact-value { display: none; }
+    .management-order-detail .management-order-detail-desktop-value { display: inline; }
+    .management-order-detail .management-order-detail-numbers { display: contents !important; }
+  }
+`
 
 const sh: Record<string, React.CSSProperties> = {
   overlay: {

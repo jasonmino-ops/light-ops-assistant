@@ -1,3 +1,4 @@
+import { readFnbSalesRecordsFrozenSuccessor } from './support/fnb-sales-records-frozen-successor.cjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import behavior from 'node:test'
@@ -149,12 +150,21 @@ test('the Desktop sales-record list remains sourced from the scoped records API'
   assert.match(openRecords, /headers: posDeviceHeaders\(storeCode\)/)
 })
 
+const fnbSalesRecords = readFnbSalesRecordsFrozenSuccessor(process.cwd())
+
 test('the sales-record row keeps orderNo distinct from its display record number', () => {
   const rowProjection = sourceBetween(cashier, 'const desktopRecordRows = (() =>', '// 待收款挂单')
   assert.match(rowProjection, /orderNo: string \| null/)
   assert.match(rowProjection, /displayNo: string/)
   assert.match(rowProjection, /orderNo: item\.orderNo,/)
-  assert.match(rowProjection, /displayNo: key,/)
+  assert.notEqual(fnbSalesRecords?.blocked, true, 'restaurant sales records freeze successor does not match the checkout')
+  if (fnbSalesRecords) {
+    assert.match(rowProjection, /const displayNo = item\.orderNo \|\| item\.recordNo/)
+    assert.match(rowProjection, /const key = item\.diningMealId \? 'dining:' \+ item\.diningMealId : displayNo/)
+    assert.match(rowProjection, /orderNo: item\.orderNo,\s*displayNo,/)
+  } else {
+    assert.match(rowProjection, /displayNo: key,/)
+  }
   assert.doesNotMatch(rowProjection, /orderNo: item\.orderNo \|\| item\.recordNo/)
 })
 
@@ -231,7 +241,9 @@ test('legacy reprint permission is refreshed at click time and fails closed afte
 
 test('the Relay-enabled path reuses the reviewed receipt renderer and explicit enqueue clients', () => {
   const printHandler = sourceBetween(orderDetail, 'async function handlePrint()', 'const busy =')
-  assert.match(printHandler, /html = buildPrintHTML\(d as ShareData, shareLabels\)/)
+  assert.match(printHandler, fnbSalesRecords
+    ? /html = buildPrintHTML\(receipt as ShareData, shareLabels\)/
+    : /html = buildPrintHTML\(d as ShareData, shareLabels\)/)
   assert.match(printHandler, /renderTicketHtmlToEscPosRaw\(html\)/)
   assert.match(printHandler, /submitEshopTray02DeviceCloudPrint[\s\S]*submitEshopTray02CloudPrint/)
   assert.equal((printHandler.match(/await submitPrint\(/g) ?? []).length, 1)

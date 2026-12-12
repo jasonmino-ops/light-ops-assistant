@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
 import { getPaymentBreakdown, getOrderPaymentMap } from '@/lib/payment-breakdown'
-import { authorizeDesktopPosRequest, unauthorizedPosResponse } from '@/lib/desktop-pos-auth'
+import { authorizeDesktopPosRequest, unauthorizedPosResponse, type DesktopPosAuthorization } from '@/lib/desktop-pos-auth'
+import type { Prisma } from '@prisma/client'
+import {
+  diningHistoryBatch, findMealIdsByTable, mealFromSaleRow, mealSettlement, readHistoryPageKeys, readMealTableLabels, recordsWindow, settledDiningWhere,
+} from '@/lib/dine-in/history'
 
 /**
  * GET /api/records?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd[&saleType=SALE|REFUND][&storeId=][&operatorUserId=][&page=1][&pageSize=20]
@@ -23,7 +27,7 @@ export async function GET(req: NextRequest) {
   const desktopStore = desktopStoreCode
       ? await prisma.store.findUnique({
         where: { code: desktopStoreCode },
-        select: { id: true, tenantId: true, status: true, name: true, currencyCode: true },
+        select: { id: true, tenantId: true, status: true, name: true, currencyCode: true, businessType: true },
       })
     : null
 
@@ -39,8 +43,9 @@ export async function GET(req: NextRequest) {
   if (desktopStore && desktopStore.status !== 'ACTIVE') {
     return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
   }
+  let posAuth: DesktopPosAuthorization | null = null
   if (isDesktopRequest && desktopStore) {
-    const posAuth = await authorizeDesktopPosRequest(req, {
+    posAuth = await authorizeDesktopPosRequest(req, {
       tenantId: desktopStore.tenantId,
       storeId: desktopStore.id,
       storeCode: desktopStoreCode!,
@@ -50,6 +55,9 @@ export async function GET(req: NextRequest) {
 
   const tenantId = desktopStore?.tenantId ?? ctx!.tenantId
   const isDesktopScoped = isDesktopRequest && !!desktopStore
+  const canReadDiningHistory = !isDesktopScoped || (
+    desktopStore.businessType === 'FOOD' && posAuth?.source !== 'STORE_CODE'
+  )
   const dateFrom = p.get('dateFrom')
   const dateTo = p.get('dateTo')
 
@@ -71,17 +79,24 @@ export async function GET(req: NextRequest) {
   }
 
   const saleTypeParam = p.get('saleType')
+  const orderView = canReadDiningHistory && p.get('view') === 'orders'
+  const tableSearch = p.get('tableSearch')?.trim() ?? ''
+  if (tableSearch.length > 40) return NextResponse.json({ error: 'INVALID_TABLE_SEARCH' }, { status: 400 })
+  if (tableSearch && !canReadDiningHistory) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
   const page = Math.max(1, parseInt(p.get('page') ?? '1', 10))
   const pageSize = Math.min(50, Math.max(1, parseInt(p.get('pageSize') ?? '20', 10)))
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const where: any = {
+  const useSettlementDates = canReadDiningHistory && (orderView || p.get('view') === 'ledger' || Boolean(tableSearch))
+  const where: Prisma.SaleRecordWhereInput = {
     tenantId,
-    createdAt: { gte: from, lte: to },
+    ...(useSettlementDates ? recordsWindow(from, to) : { createdAt: { gte: from, lte: to } }),
   }
 
   if (isDesktopScoped) {
     where.storeId = desktopStore!.id
+    if (canReadDiningHistory && posAuth?.source === 'ACCOUNT' && posAuth.role === 'STAFF') {
+      where.operatorUserId = posAuth.operatorUserId
+    }
   } else if (ctx!.role === 'STAFF') {
     // Hard-scope to own identity — query params for storeId/operatorUserId are ignored
     where.storeId = ctx!.storeId
@@ -98,6 +113,18 @@ export async function GET(req: NextRequest) {
     where.saleType = saleTypeParam
   }
 
+  const searchMealIds = tableSearch
+    ? saleTypeParam === 'REFUND' ? [] : await findMealIdsByTable(tenantId, tableSearch, { ...where, saleType: 'SALE' })
+    : null
+  if (searchMealIds) {
+    where.saleType = 'SALE'
+    where.diningBatch = { is: { mealId: { in: searchMealIds } } }
+  }
+  const searchPage = searchMealIds?.slice((page - 1) * pageSize, page * pageSize)
+  const amountWhere = canReadDiningHistory && !useSettlementDates
+    ? { ...where, createdAt: undefined, ...recordsWindow(from, to) }
+    : where
+
   // Zero-value placeholder for skipped aggregation branches
   const ZERO_AGG = { _sum: { lineAmount: null }, _count: 0 } as const
 
@@ -108,6 +135,8 @@ export async function GET(req: NextRequest) {
   const shouldIncludeCO =
     (isDesktopScoped || ctx!.role !== 'STAFF') &&
     saleTypeParam !== 'REFUND' &&
+    !tableSearch &&
+    !where.operatorUserId &&
     !operatorUserIdQ &&
     page === 1
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -121,28 +150,57 @@ export async function GET(req: NextRequest) {
       }
     : null
 
-  const [total, items, saleAgg, refundAgg, customerOrders] = await Promise.all([
-    prisma.saleRecord.count({ where }),
-    prisma.saleRecord.findMany({
-      where,
-      include: {
-        store: { select: { name: true } },
-        operatorUser: { select: { displayName: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+  const recordInclude = {
+    store: { select: { name: true } },
+    operatorUser: { select: { displayName: true } },
+    diningBatch: diningHistoryBatch,
+  } satisfies Prisma.SaleRecordInclude
+  const selectedPage = orderView && !searchPage && (saleTypeParam !== 'REFUND') ? readHistoryPageKeys({
+    tenantId, from, to, offset: (page - 1) * pageSize, size: pageSize,
+    storeId: typeof where.storeId === 'string' ? where.storeId : undefined,
+    operatorUserId: typeof where.operatorUserId === 'string' ? where.operatorUserId : undefined,
+    saleType: saleTypeParam === 'SALE' ? saleTypeParam : undefined,
+  }) : null
+  const legacyPage = (selectedPage || searchPage) ? null : prisma.saleRecord.findMany({
+    where,
+    include: recordInclude,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  })
+  const [total, pageRows, saleAgg, refundAgg, customerOrders, diningBills] = await Promise.all([
+    searchMealIds?.length ?? (selectedPage ? selectedPage.then(rows => rows[0]?.total ?? 0) : prisma.saleRecord.count({ where })),
+    selectedPage ? selectedPage.then(async keys => {
+      if (keys.length === 0) return []
+      const rows = await prisma.saleRecord.findMany({
+        where: {
+          id: { in: keys.map(key => key.id) },
+          tenantId,
+          storeId: where.storeId,
+          operatorUserId: where.operatorUserId,
+        },
+        include: recordInclude,
+      })
+      const byId = new Map(rows.map(row => [row.id, row]))
+      return keys.flatMap(key => {
+        const row = byId.get(key.id)
+        return row ? [row] : []
+      })
+    }) : legacyPage ?? prisma.saleRecord.findMany({
+      where: { ...where, diningBatch: { is: { mealId: { in: searchPage ?? [] } } } },
+      include: recordInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     }),
     saleTypeParam !== 'REFUND'
       ? prisma.saleRecord.aggregate({
-          where: { ...where, saleType: 'SALE', status: 'COMPLETED' },
+          where: { ...amountWhere, saleType: 'SALE', status: 'COMPLETED' },
           _sum: { lineAmount: true },
           _count: true,
         })
       : Promise.resolve(ZERO_AGG),
     saleTypeParam !== 'SALE'
       ? prisma.saleRecord.aggregate({
-          where: { ...where, saleType: 'REFUND', status: 'COMPLETED' },
+          where: { ...amountWhere, saleType: 'REFUND', status: 'COMPLETED' },
           _sum: { lineAmount: true },
           _count: true,
         })
@@ -154,6 +212,38 @@ export async function GET(req: NextRequest) {
           take: 500,
         })
       : Promise.resolve([]),
+    saleTypeParam !== 'REFUND' && canReadDiningHistory
+      ? prisma.saleRecord.groupBy({
+          by: ['storeId', 'orderNo'],
+          where: { AND: [amountWhere, settledDiningWhere(), { status: 'COMPLETED', orderNo: { not: null } }] },
+          _count: true,
+        })
+      : [],
+  ])
+
+  const searchRows = new Map<string, (typeof pageRows)[number]>()
+  if (searchPage) {
+    for (const row of pageRows) {
+      const meal = mealFromSaleRow(row)
+      if (meal && !searchRows.has(meal.id)) searchRows.set(meal.id, row)
+    }
+  }
+  const items = searchPage ? searchPage.flatMap(id => {
+    const row = searchRows.get(id)
+    return row ? [row] : []
+  }) : pageRows
+  const pageMeals = items.flatMap(row => {
+    const meal = mealFromSaleRow(row)
+    return meal ? [meal] : []
+  })
+  const expandMeals = orderView ? [...new Set(pageMeals.filter(meal => mealSettlement(meal)).map(meal => meal.id))] : []
+  const [tableLabels, completeRows] = await Promise.all([
+    orderView || tableSearch ? readMealTableLabels(pageMeals) : new Map<string, string>(),
+    searchPage ? pageRows : expandMeals.length > 0 ? prisma.saleRecord.findMany({
+      where: { AND: [where, { saleType: 'SALE', status: 'COMPLETED', diningBatch: { is: { mealId: { in: expandMeals } } } }] },
+      include: recordInclude,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    }) : [],
   ])
 
   // CO 门店名映射（CustomerOrder 无 store relation，按需单独查）
@@ -171,28 +261,33 @@ export async function GET(req: NextRequest) {
 
   // Payment breakdown (CASH vs KHQR paid) + per-order PI info
   const storeId = isDesktopScoped ? desktopStore!.id : ctx!.role === 'STAFF' ? ctx!.storeId : (where.storeId as string | undefined)
-  const operatorUserId = isDesktopScoped ? undefined : ctx!.role === 'STAFF' ? ctx!.userId : (where.operatorUserId as string | undefined)
+  const operatorUserId = typeof where.operatorUserId === 'string' ? where.operatorUserId : undefined
 
   const [breakdown, paymentMap] = await Promise.all([
     saleTypeParam !== 'REFUND'
-      ? getPaymentBreakdown({ tenantId, from, to, storeId, operatorUserId })
+      ? getPaymentBreakdown({ tenantId, from, to, storeId, operatorUserId, ...(canReadDiningHistory ? { recordsWhere: amountWhere } : {}) })
       : { cashSaleAmount: 0, khqrSaleAmount: 0 },
     (() => {
       const saleOrderNos = items
         .filter((r) => r.saleType === 'SALE' && r.orderNo)
         .map((r) => r.orderNo as string)
-      return getOrderPaymentMap([...new Set(saleOrderNos)])
+      return getOrderPaymentMap(tenantId, [...new Set(saleOrderNos)])
     })(),
   ])
 
   // 映射 SR 行（透传 source）
-  const srItems = items.map((r) => {
-    const pi = r.saleType === 'SALE' && r.orderNo ? paymentMap.get(r.orderNo) : undefined
+  const toRecordRow = (r: (typeof items)[number]) => {
+    const payment = r.saleType === 'SALE' && r.orderNo ? paymentMap.get(r.orderNo) : undefined
+    const pi = payment?.storeId === r.storeId ? payment : undefined
+    const meal = canReadDiningHistory ? mealFromSaleRow(r) : null
+    const settlement = r.status === 'COMPLETED' ? mealSettlement(meal) : null
+    const requiresVerifiedPayment = canReadDiningHistory && r.diningBatch?.meal.store.businessType === 'FOOD'
+      && r.status === 'COMPLETED'
     return {
       id: r.id,
       recordNo: r.recordNo,
       orderNo: r.orderNo,
-      createdAt: r.createdAt.toISOString(),
+      createdAt: (useSettlementDates ? settlement?.paidAt ?? r.createdAt : r.createdAt).toISOString(),
       storeName: r.store.name,
       operatorDisplayName: r.operatorUser.displayName,
       productNameSnapshot: r.productNameSnapshot,
@@ -208,8 +303,10 @@ export async function GET(req: NextRequest) {
       status: r.status,
       refundReason: r.refundReason,
       remark: r.remark,
-      paymentMethod: pi?.paymentMethod ?? (r.saleType === 'SALE' && r.status === 'COMPLETED' ? 'CASH' : null),
-      paymentStatus: pi?.paymentStatus ?? (r.saleType === 'SALE' && r.status === 'COMPLETED' ? 'PAID' : null),
+      paymentMethod: requiresVerifiedPayment && !settlement ? null
+        : settlement?.method ?? pi?.paymentMethod ?? (r.saleType === 'SALE' && r.status === 'COMPLETED' ? 'CASH' : null),
+      paymentStatus: requiresVerifiedPayment && !settlement ? 'UNKNOWN'
+        : settlement ? 'PAID' : pi?.paymentStatus ?? (r.saleType === 'SALE' && r.status === 'COMPLETED' ? 'PAID' : null),
       source: 'SALE_RECORD' as const,
       saleRecordSource: r.source,
       offlineOrderId: r.offlineOrderId,
@@ -217,8 +314,20 @@ export async function GET(req: NextRequest) {
       offlineSyncedAt: r.offlineSyncedAt?.toISOString() ?? null,
       offlineSyncStatus: r.offlineSyncStatus,
       inventoryException: r.inventoryException,
+      ...(useSettlementDates && meal ? { diningMealId: meal.id, tableName: tableLabels.get(meal.id) ?? null, diningStaffScope: Boolean(where.operatorUserId) } : {}),
+      ...(useSettlementDates && settlement && !where.operatorUserId ? { confirmedDiningPayment: settlement.amount } : {}),
     }
-  })
+  }
+  const srItems = items.map(toRecordRow)
+  const diningOrderRows = new Map<string, ReturnType<typeof toRecordRow>[]>()
+  for (const row of completeRows) {
+    const meal = mealFromSaleRow(row)
+    if (!meal) continue
+    const bucket = diningOrderRows.get(meal.id)
+    const record = toRecordRow(row)
+    if (bucket) bucket.push(record)
+    else diningOrderRows.set(meal.id, [record])
+  }
 
   // 映射 CO 行（单行聚合：itemsJson 解析后取首项 + 计数说明）
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -284,16 +393,21 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     total: total + coCount,
+    ...(orderView ? { paginationTotal: total } : {}),
     page,
     pageSize,
     items: merged,
+    ...(diningOrderRows.size > 0 ? { diningOrderRows: Object.fromEntries(diningOrderRows) } : {}),
     desktopStore: isDesktopScoped
-      ? { storeCode: desktopStoreCode, storeName: desktopStore!.name, currencyCode: desktopStore!.currencyCode }
+      ? {
+          storeCode: desktopStoreCode, storeName: desktopStore!.name, currencyCode: desktopStore!.currencyCode,
+          ...(canReadDiningHistory ? { businessType: desktopStore!.businessType } : {}),
+        }
       : null,
     summary: {
-      saleCount: saleAgg._count + coCount,
+      saleCount: saleAgg._count + coCount - diningBills.reduce((duplicates, bill) => duplicates + bill._count - 1, 0),
       refundCount: refundAgg._count,
-      netAmount: totalSaleAmount + totalRefundAmount + coSum,
+      netAmount: totalSaleAmount + totalRefundAmount + coSum + ('settledDiningAdjustment' in breakdown ? breakdown.settledDiningAdjustment ?? 0 : 0),
       cashSaleAmount: breakdown.cashSaleAmount + coCash,
       khqrSaleAmount: breakdown.khqrSaleAmount + coKhqr,
       deliveryCount,
