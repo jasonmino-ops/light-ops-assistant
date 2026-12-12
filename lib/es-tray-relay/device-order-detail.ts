@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { diningDetailProjection, diningHistoryBatch, mealFromSaleRow } from '@/lib/dine-in/history'
 import type { DeviceRelayContext } from './device-auth'
 
 type RawCustomerOrderItem = {
@@ -23,37 +24,43 @@ export async function readDeviceRelayOrderDetail(
     where: { orderNo, tenantId: scope.tenantId, storeId: scope.storeId },
     include: {
       store: { select: { name: true } },
+      diningBatch: diningHistoryBatch,
       operatorUser: { select: { displayName: true } },
     },
     orderBy: { createdAt: 'asc' },
   })
 
   if (records.length > 0) {
+    const diningMeal = records.map(mealFromSaleRow).find(Boolean)
+    if (records.some(row => row.diningBatchId) &&
+      (!diningMeal || records.some(row => mealFromSaleRow(row)?.id !== diningMeal.id))) return null
     const paymentIntent = await prisma.paymentIntent.findFirst({
       where: { orderNo, tenantId: scope.tenantId, storeId: scope.storeId },
     })
     const first = records[0]
+    const toItem = (record: (typeof records)[number]) => ({
+      id: record.id,
+      recordNo: record.recordNo,
+      productNameSnapshot: record.productNameSnapshot,
+      specSnapshot: record.specSnapshot ?? null,
+      quantity: record.quantity.toNumber(),
+      unitPrice: record.unitPrice.toNumber(),
+      lineAmount: record.lineAmount.toNumber(),
+      saleType: record.saleType,
+    })
     return {
       orderNo,
       storeName: first.store.name,
       operatorDisplayName: first.operatorUser.displayName,
       createdAt: first.createdAt.toISOString(),
       saleStatus: first.status,
-      items: records.map((record) => ({
-        id: record.id,
-        recordNo: record.recordNo,
-        productNameSnapshot: record.productNameSnapshot,
-        specSnapshot: record.specSnapshot ?? null,
-        quantity: record.quantity.toNumber(),
-        unitPrice: record.unitPrice.toNumber(),
-        lineAmount: record.lineAmount.toNumber(),
-        saleType: record.saleType,
-      })),
+      items: records.map(toItem),
       totalAmount: records.reduce((sum, record) => sum + record.lineAmount.toNumber(), 0),
       paymentMethod: paymentIntent?.paymentMethod ?? null,
       paymentStatus: paymentIntent?.status ?? null,
       paidAt: paymentIntent?.paidAt?.toISOString() ?? null,
       cancelledAt: paymentIntent?.cancelledAt?.toISOString() ?? null,
+      ...await diningDetailProjection(records, toItem),
     }
   }
 
