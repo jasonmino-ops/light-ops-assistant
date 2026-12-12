@@ -4,7 +4,7 @@
   "featureBranch": "codex/es-fnb-ordering-ui-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "2c350d2a62e448232cb3280c008137576c11aaaa",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -22,5 +22,8 @@
     "statement": "核验封存文件与哈希一致后，按照现有合法渠道完成 ACTIVE 登记、必要冻结复验、正式候选提交及发布准备。",
     "approvedAtMeaning": "Time recorded from this Founder instruction."
   },
-  "sealedPatchSha256": "91e92e86c3bfa32fc5f993529c459485566e631b56ca2e2b1a03ddfd011b43e7"
+  "sealedPatchSha256": "91e92e86c3bfa32fc5f993529c459485566e631b56ca2e2b1a03ddfd011b43e7",
+  "closedAt": "2026-12-12T07:05:24Z",
+  "featureMergeCommitSha": "39d5d0491162700bd8a18801282a16abdec9d157",
+  "closureReason": "The exact authorized source 6fea8b2debaf90824aef52509c6b355b9b9e5440 merged in PR #187. This closes implementation scope only."
 }
