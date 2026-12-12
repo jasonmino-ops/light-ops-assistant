@@ -1,20 +1,271 @@
-import { test, expect, request as playwrightRequest, type Page, type Route } from '@playwright/test';
+import { test, expect, devices, request as playwrightRequest, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { canonical, submissionBody } from '../lib/tablet/contracts';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import QRCode from 'react-qr-code';
 // Isolated component/ledger harness only. This does not stand in for frozen-root integration or FIELD.
 const origin = 'http://127.0.0.1:55472';
 let js = '', css = '';
 test.use({ baseURL: origin, extraHTTPHeaders: {}, viewport: { width: 1280, height: 800 } });
-test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode');if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();const draw=(open)=>root.render(<Panel open={open} onActivity={({count,hasUnresolved,enabled})=>{window.tabletActivity={count,unresolved:hasUnresolved};window.tabletEnabled=enabled;}} effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>);window.tabletSetOpen=draw;draw(true);}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST" onOpen={()=>window.tabletOpened=true}/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices key={scope} storeCode={scope} surface="management"/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
+test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode')??(location.pathname==='/tablet'?'app':null);if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();const draw=(open)=>root.render(<Panel open={open} onActivity={({count,hasUnresolved,enabled})=>{window.tabletActivity={count,unresolved:hasUnresolved};window.tabletEnabled=enabled;}} effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>);window.tabletSetOpen=draw;draw(true);}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST" onOpen={()=>window.tabletOpened=true}/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices key={scope} storeCode={scope} surface="management"/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
 async function harness(page: Page, api?: (r: Route) => Promise<void>) { await page.route('**/*', async (r) => { const u = new URL(r.request().url()); if (u.origin !== origin)
     return r.abort(); if (u.pathname === '/harness.js')
     return r.fulfill({ contentType: 'text/javascript', body: js }); if (u.pathname === '/harness.css')
     return r.fulfill({ contentType: 'text/css', body: css }); if (u.pathname.startsWith('/api/'))
     return api ? api(r) : r.abort(); return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><link rel="stylesheet" href="/harness.css"/></head><body data-tablet-document="true"><div id="root"></div><script src="/harness.js"></script></body></html>' }); }); await page.goto('/'); await page.waitForFunction(() => !!(window as any).tabletTest); }
+const pairingHandle = '01234567-89ab-4def-8123-456789abcdef';
+const pairingCode = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const pairingQuery = new URLSearchParams({ handle: pairingHandle, code: pairingCode }).toString();
+const pairingLink = `${origin}/tablet#${pairingQuery}`;
+
+function pairingEnvelope(data: unknown, outcome = 'OK') {
+    return { protocol: 1, outcome, data, operationId: 'synthetic', serverNow: new Date().toISOString() };
+}
+
+function qrSvg(value: string) {
+    return renderToStaticMarkup(createElement(QRCode, { value, size: 320 }));
+}
+
+function cameraQr(value: string) {
+    const svg = qrSvg(value);
+    const size = Number(svg.match(/viewBox="0 0 (\d+) \d+"/)?.[1]) * 6;
+    return Buffer.from(svg.replace('height="320"', `height="${size}"`).replace('width="320"', `width="${size}"`)).toString('base64');
+}
+
+async function mockQrCamera(page: Page, value: string, delay = false) {
+    const svg = cameraQr(value);
+    await page.addInitScript(({ svg, delay }) => {
+        const camera = { opens: 0, tracks: [] as MediaStreamTrack[], release: undefined as (() => void) | undefined,
+            svg, deny: false, delay };
+        (window as any).fixtureCamera = camera;
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+            configurable: true,
+            value: async () => {
+                camera.opens++;
+                if (camera.deny) throw new DOMException('Permission denied', 'NotAllowedError');
+                if (camera.delay) await new Promise<void>(resolve => { camera.release = resolve; });
+                const image = new Image();
+                image.src = 'data:image/svg+xml;base64,' + camera.svg;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = 384;
+                canvas.height = 384;
+                const context = canvas.getContext('2d')!;
+                function frame() {
+                    context.fillStyle = '#fff';
+                    context.fillRect(0, 0, 384, 384);
+                    const position = Math.floor((384 - image.naturalWidth) / 2);
+                    context.drawImage(image, position, position);
+                }
+                frame();
+                const stream = canvas.captureStream(15);
+                const [track] = stream.getVideoTracks();
+                camera.tracks.push(track);
+                const timer = window.setInterval(() => {
+                    if (track.readyState === 'ended') window.clearInterval(timer);
+                    else frame();
+                }, 65);
+                return stream;
+            },
+        });
+    }, { svg, delay });
+}
+
+async function setupGuestPairing(page: Page, received: unknown[]) {
+    await harness(page, async route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/tablet/bootstrap') {
+            return received.length
+                ? route.fulfill({ json: pairingEnvelope({ deviceId: pairingHandle, name: 'Synthetic Tablet', status: 'APPROVAL_PENDING', fingerprint: 'ABC123' }) })
+                : route.fulfill({ status: 403, json: pairingEnvelope({ code: 'DEVICE_UNAUTHORIZED' }, 'UNKNOWN') });
+        }
+        if (pathname === '/api/tablet/pair') {
+            received.push(route.request().postDataJSON());
+            return route.fulfill({ status: 201, json: pairingEnvelope({}, 'APPROVAL_PENDING') });
+        }
+        return route.abort();
+    });
+}
+
+test.describe('Android Chrome landscape profile', () => {
+    const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7 landscape'];
+    test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor });
+    test('pairing camera decodes the invitation, stops, and only submits after confirmation', async ({ page }) => {
+        const requests: unknown[] = [];
+        const messages: string[] = [];
+        page.on('console', message => messages.push(message.text()));
+        await mockQrCamera(page, pairingLink);
+        await setupGuestPairing(page, requests);
+        await page.goto('/tablet?mode=app');
+        await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue(pairingCode);
+        await expect(page.getByRole('dialog', { name: '扫码配对' })).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+        expect(requests).toEqual([]);
+        await page.getByRole('button', { name: '设备配对', exact: true }).click();
+        await expect(page.getByText('等待负责人核对指纹并批准')).toBeVisible();
+        expect(requests).toEqual([{ handle: pairingHandle, code: pairingCode }]);
+        expect(messages.join('\n')).not.toContain(pairingHandle);
+        expect(messages.join('\n')).not.toContain(pairingCode);
+    });
+});
+
+test('table, external and malformed QR codes leave pairing untouched', async ({ page }) => {
+    const requests: unknown[] = [];
+    await mockQrCamera(page, pairingLink);
+    await setupGuestPairing(page, requests);
+    await page.goto('/tablet');
+    for (const invalid of [
+        `${origin}/menu?code=DEMO&table=1`,
+        `https://example.invalid/tablet#${pairingQuery}`,
+        `${origin}/tablet#${pairingQuery}&code=ABCDE`,
+        `${origin}/tablet#handle=${pairingHandle}&code=bad`,
+    ]) {
+        const svg = cameraQr(invalid);
+        await page.evaluate(svg => { (window as any).fixtureCamera.svg = svg; }, svg);
+        await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+        await expect(page.getByRole('alert')).toHaveText('请扫描店小二平板设备管理页面生成的配对二维码。');
+        await expect(page.getByRole('dialog', { name: '扫码配对' })).toHaveCount(0);
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue('');
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue('');
+    }
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => (window as any).fixtureCamera.tracks.map((track: MediaStreamTrack) => track.readyState)))
+        .toEqual(['ended', 'ended', 'ended', 'ended']);
+    await page.goto(pairingLink);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+    expect(requests).toEqual([]);
+});
+
+test('closing the scanner releases late camera access and denial retains manual pairing', async ({ page }) => {
+    const requests: unknown[] = [];
+    await mockQrCamera(page, pairingLink, true);
+    await setupGuestPairing(page, requests);
+    await page.goto('/tablet?mode=app');
+    await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.opens)).toBe(1);
+    const scan = page.getByRole('dialog', { name: '扫码配对' });
+    await scan.getByRole('button', { name: '关闭', exact: true }).click();
+    await page.evaluate(() => (window as any).fixtureCamera.release());
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+    await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue('');
+    await page.evaluate(() => { (window as any).fixtureCamera.deny = true; });
+    await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+    await expect(scan.getByRole('alert')).toHaveText('无法开启相机，可使用配对链接或手动输入。');
+    await scan.getByRole('button', { name: '手动输入配对信息' }).click();
+    await page.getByLabel('配对标识', { exact: true }).fill(pairingHandle);
+    await page.getByLabel('配对码', { exact: true }).fill(pairingCode);
+    await page.getByRole('button', { name: '设备配对', exact: true }).click();
+    await expect(page.getByText('等待负责人核对指纹并批准')).toBeVisible();
+    expect(requests).toEqual([{ handle: pairingHandle, code: pairingCode }]);
+});
+
+test('shared tablet scanner sends table codes only to the existing table resolution route', async ({ page }) => {
+    const tableQr = `${origin}/menu?code=TEST&table=1`;
+    const received: unknown[] = [];
+    let started = false, pairs = 0;
+    await mockQrCamera(page, tableQr);
+    await harness(page, async route => {
+        switch (new URL(route.request().url()).pathname) {
+            case '/api/tablet/bootstrap':
+                return route.fulfill({ json: pairingEnvelope({ deviceId: pairingHandle, status: 'ACTIVE', storeName: 'TEST',
+                    sessionId: pairingHandle, seq: '1', sessionState: started ? 'IN_USE' : 'IDLE', preboundTableId: null,
+                    bindingVersion: '1', entryEnabled: true, csrfToken: 'synthetic', currentSubmission: null }) });
+            case '/api/tablet/session/start':
+                started = true;
+                return route.fulfill({ json: pairingEnvelope({ sessionId: pairingHandle, seq: '1' }) });
+            case '/api/tablet/menu':
+                return route.fulfill({ json: pairingEnvelope({ catalogRevision: 'test', categories: [{ id: 'cat', name: '菜单', products: [{
+                    id: 'dish', name: 'TEST DISH', description: '', spec: null, imageUrl: null, unitPrice: '12.35', state: 'AVAILABLE', quoteToken: 'synthetic',
+                }] }] }) });
+            case '/api/tablet/table-resolution':
+                received.push(route.request().postDataJSON());
+                return route.fulfill({ json: pairingEnvelope({ table: { id: 'table-test', name: '1', areaKind: 'HALL' },
+                    context: Buffer.from(JSON.stringify({ value: { observedMealId: null, endedCount: '0' } })).toString('base64url') + '.synthetic' }) });
+            case '/api/tablet/pair':
+                pairs++;
+                return route.abort();
+            default:
+                return route.abort();
+        }
+    });
+    await page.goto('/tablet?mode=app');
+    await page.getByRole('button', { name: '开始点餐', exact: true }).click();
+    await page.getByRole('button', { name: '+ TEST DISH', exact: true }).click();
+    await page.getByRole('button', { name: '核对订单', exact: true }).click();
+    await page.getByRole('button', { name: '扫描桌台二维码', exact: true }).click();
+    await expect(page.getByRole('button', { name: '提交到 1', exact: true })).toBeEnabled();
+    expect(received).toEqual([{ rawQr: tableQr }]);
+    expect(pairs).toBe(0);
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+});
+
+test('owner copies the same pairing URL as the QR and can select it when clipboard is denied', async ({ page }) => {
+    let creates = 0;
+    const messages: string[] = [];
+    page.on('console', message => messages.push(message.text()));
+    await page.addInitScript(() => {
+        const calls: string[] = [];
+        (window as any).fixtureClipboard = { calls, deny: false };
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+            writeText: async (text: string) => {
+                if ((window as any).fixtureClipboard.deny) throw new DOMException('Clipboard denied', 'NotAllowedError');
+                calls.push(text);
+            },
+        } });
+    });
+    await harness(page, async route => {
+        const request = route.request(), { pathname } = new URL(request.url());
+        if (pathname === '/api/tablet-staff/devices' && request.method() === 'POST') {
+            creates++;
+            return route.fulfill({ json: pairingEnvelope({ handle: pairingHandle, code: pairingCode, expiresInSeconds: 600 }, 'DEVICE_CREATED') });
+        }
+        if (pathname === '/api/tablet-staff/devices')
+            return route.fulfill({ json: pairingEnvelope({ devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'synthetic' }) });
+        if (pathname === '/api/tablet-staff/policy')
+            return route.fulfill({ json: pairingEnvelope({ entryEnabled: false, acceptanceEnabled: false, hasCode: false, codeVersion: 0, version: '1', productOverrides: {} }) });
+        return route.abort();
+    });
+    await page.goto('/?mode=devices');
+    await page.getByText('平板点餐设备', { exact: true }).click();
+    await page.getByRole('button', { name: '添加平板', exact: true }).click();
+    await page.getByLabel('平板名称').fill('Synthetic');
+    await page.getByRole('button', { name: '生成配对码', exact: true }).click();
+    const copy = page.getByRole('button', { name: '复制配对链接', exact: true });
+    await copy.click();
+    await expect(page.getByRole('status')).toHaveText('已复制配对链接');
+    const [copied] = await page.evaluate(() => (window as any).fixtureClipboard.calls);
+    expect(copied).toBe(pairingLink);
+    const expectedPaths = Array.from(qrSvg(copied).matchAll(/<path[^>]*\sd="([^"]+)"/g), match => match[1]);
+    expect(expectedPaths.length).toBeGreaterThan(0);
+    expect(await page.locator('svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(expectedPaths);
+    await page.evaluate(() => { (window as any).fixtureClipboard.deny = true; });
+    await copy.click();
+    await expect(page.getByRole('textbox', { name: '配对链接' })).toHaveValue(pairingLink);
+    expect(creates).toBe(1);
+    expect(messages.join('\n')).not.toContain(pairingHandle);
+    expect(messages.join('\n')).not.toContain(pairingCode);
+});
+
+test('new fragment links and existing query links prefill without a pairing POST', async ({ page }) => {
+    const requests: unknown[] = [];
+    await setupGuestPairing(page, requests);
+    for (const path of [`/tablet?${pairingQuery}`, `/tablet#${pairingQuery}`]) {
+        await page.goto(path);
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue(pairingCode);
+        await expect(page).toHaveURL(`${origin}/tablet`);
+    }
+    expect(requests).toEqual([]);
+});
+
 test('strict ledger CAS prevents stale second-tab DRAFT from replacing SEND_STARTED, including stale clear', async ({ page }) => {
     await harness(page);
     const other = await page.context().newPage();
