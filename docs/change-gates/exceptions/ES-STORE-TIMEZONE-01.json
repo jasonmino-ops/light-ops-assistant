@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "taskId": "ES-STORE-TIMEZONE-01",
+  "featureBranch": "codex/es-store-timezone-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "9187f21f30f2ce1ef617ed268e964b588b41e008",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder approved exact reviewed L2 reporting/calendar candidate for source candidate submission and validation. All transaction, settlement, and print effect paths remain outside this grant.",
+  "authorizedPaths": [
+    "app/cashier/page.tsx",
+    "app/dashboard/page.tsx",
+    "app/records/page.tsx",
+    "app/sale/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/cashier/page.tsx": "40af134f721e2ad67fbe5f445cd992f32bcb1ae65116051b1a1afbcbf64652fb",
+    "app/dashboard/page.tsx": "0c46b95edea0e4ca66a4145db54639a40db74cbe7bfc2168928bf68eae9d4c44",
+    "app/records/page.tsx": "af5fe8b679f6cc74f1d19e4569910660ca4e5ca52f216224ee8df3c58b6d45cb",
+    "app/sale/page.tsx": "1c1d7e4ddb248254a64b86b78ae3dbe51a1002d6938b50744a6211e62b31cef4"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-12T07:00:59Z",
+  "approvedAt": "2026-12-12T07:00:59Z",
+  "approvalSource": {
+    "statement": "同意以当前已完成独立审查的封存清单为授权依据，核验 cashier、dashboard、records、sale 四个受保护页面的实际文件及 SHA-256 后，按现有合法渠道完成精确 ACTIVE 登记、正式候选提交及验证。",
+    "approvedAtMeaning": "Time recorded from the Founder instruction."
+  },
+  "sealedPatchSha256": "61bbdd9386a561be0ca25bd7792816d491bf324b5252c6ddfc8684b4c77f814c"
+}
