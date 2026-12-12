@@ -29,15 +29,52 @@ function claim(token: string) { try {
 catch {
     return null;
 } }
+function pairingDetails(link: URL) {
+    // New invitations use the fragment to keep pairing data out of HTTP access logs.
+    // Keep the original query links working for invitations already issued.
+    if (link.hash && link.search) return null;
+    const params = new URLSearchParams(link.hash ? link.hash.slice(1) : link.search);
+    const handles = params.getAll('handle'), codes = params.getAll('code');
+    if (handles.length !== 1 || codes.length !== 1 || [...params.keys()].length !== 2) return null;
+    const [handle] = handles, [code] = codes;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(handle)
+        || !/^[A-Z2-7]{26}$/.test(code)) return null;
+    return { handle, code };
+}
+
+function scannedPairingDetails(raw: string, origin: string) {
+    try {
+        const link = new URL(raw);
+        if (link.origin !== origin || link.pathname !== '/tablet' || link.username || link.password)
+            return null;
+        return pairingDetails(link);
+    } catch {
+        return null;
+    }
+}
+
 export default function TabletApp() {
-    const [boot, setBoot] = useState<Bootstrap | null>(null), [journal, setJournal] = useState<Journal | null>(null), [catalog, setCatalog] = useState<MenuData>({ categories: [], catalogRevision: '' }), [lang, setLang] = useState<TabletLang>('zh'), [view, setView] = useState<'welcome' | 'menu' | 'review' | 'result'>('welcome'), [modal, setModal] = useState<'handoff' | 'table' | 'scan' | null>(null), [tables, setTables] = useState<TableChoice[]>([]), [context, setContext] = useState(''), [contextChanged, setContextChanged] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [storage, setStorage] = useState(true), [singleWriter, setSingleWriter] = useState(false), [clearance, setClearance] = useState(false), [handle, setHandle] = useState(''), [pairCode, setPairCode] = useState(''), [priceChanges, setPriceChanges] = useState<CartLine[] | null>(null);
+    const [boot, setBoot] = useState<Bootstrap | null>(null), [journal, setJournal] = useState<Journal | null>(null), [catalog, setCatalog] = useState<MenuData>({ categories: [], catalogRevision: '' }), [lang, setLang] = useState<TabletLang>('zh'), [view, setView] = useState<'welcome' | 'menu' | 'review' | 'result'>('welcome'), [modal, setModal] = useState<'handoff' | 'table' | 'scan' | 'pair-scan' | null>(null), [tables, setTables] = useState<TableChoice[]>([]), [context, setContext] = useState(''), [contextChanged, setContextChanged] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [storage, setStorage] = useState(true), [singleWriter, setSingleWriter] = useState(false), [clearance, setClearance] = useState(false), [handle, setHandle] = useState(''), [pairCode, setPairCode] = useState(''), [priceChanges, setPriceChanges] = useState<CartLine[] | null>(null);
     const current = useRef<Journal | null>(null), currentBoot = useRef<Bootstrap | null>(null), operation = useRef(false), epoch = useRef(0), writer = useRef(false), mounted = useRef(true), refreshBusy = useRef(false), refreshQueued = useRef(false);
     const t = tabletText(lang);
-    useEffect(() => { const q = new URLSearchParams(window.location.search); if (q.get('handle') && q.get('code')) {
-        setHandle(q.get('handle')!);
-        setPairCode(q.get('code')!);
-        history.replaceState(null, '', '/tablet');
-    } }, []);
+    useEffect(() => {
+        function readPairingLink() {
+            const link = new URL(window.location.href);
+            const query = link.searchParams, fragment = new URLSearchParams(link.hash.slice(1));
+            if (!query.has('handle') && !query.has('code') && !fragment.has('handle') && !fragment.has('code'))
+                return;
+            const details = pairingDetails(link);
+            history.replaceState(null, '', '/tablet');
+            if (!details || currentBoot.current) return;
+            setModal(open => open === 'pair-scan' ? null : open);
+            setError('');
+            setHandle(details.handle);
+            setPairCode(details.code);
+        }
+        readPairingLink();
+        window.addEventListener('hashchange', readPairingLink);
+        return () => window.removeEventListener('hashchange', readPairingLink);
+    }, []);
     const keep = useCallback(async (j: Journal) => { if (!writer.current || !mounted.current)
         throw Error('READ_ONLY_TAB'); try { const saved = await saveJournal(j); if (!mounted.current)
         throw Error('PAGE_CLOSED'); current.current = saved; setJournal(saved); localStorage.setItem(POINTER, saved.id); setStorage(true); return saved; } catch(error) { if (mounted.current) setStorage(false); if(error instanceof Error && error.message === 'STALE_JOURNAL_READ_ONLY') throw error; throw Error('STORAGE_WRITE_FAILED'); } }, []);
@@ -307,16 +344,30 @@ export default function TabletApp() {
     }
     async function clearApproved() { await run(async () => { const j = current.current; if (!writer.current || !j || !clearance)
         return; await clearJournal(j.id, j.revision ?? 0); localStorage.removeItem(POINTER); current.current = null; setJournal(null); setContext(''); setClearance(false); epoch.current++; const channel = new BroadcastChannel('eshop-tablet-handoff'); channel.postMessage('fenced'); channel.close(); await refresh(); }); }
+    function readPairingQr(raw: string) {
+        setModal(null);
+        const details = scannedPairingDetails(raw, window.location.origin);
+        if (!details) {
+            setError(t.invalidPairingQr);
+            return;
+        }
+        setError('');
+        setHandle(details.handle);
+        setPairCode(details.code);
+    }
     async function pair() { await run(async () => { const r = await request('pair', undefined, { handle, code: pairCode }); setPairCode(''); if (r.outcome !== 'APPROVAL_PENDING')
         throw Error('PAIRING_UNAVAILABLE'); history.replaceState(null, '', '/tablet'); await refresh(); }); }
     const stage = journal?.stage ?? 'DRAFT', editable = stage === 'DRAFT' && !journal?.endIntent && singleWriter && storage;
     return <div className={s.app}><header className={s.top}><div className={s.brand}>{boot?.storeName ?? '店小二'}</div><span className={s.tag}>{t.online}</span><div className={s.spacer}/><span className={s.tablebadge}>{journal?.table ? `${journal.table.areaKind === 'ROOM' ? t.room : t.hall} · ${journal.table.name}` : boot?.preboundTableId ? t.locked : t.notSelected}</span><select className={s.lang} aria-label="Language" value={lang} disabled={busy || stage === 'SEND_STARTED' || stage === 'UNKNOWN'} onChange={e => { const l = e.target.value as TabletLang; setLang(l); localStorage.setItem('eshop-tablet-lang', l); if (boot?.sessionState === 'IN_USE')
         void readMenu(boot, l).catch(showError); }}><option value="zh">中文</option><option value="en">English</option><option value="km">ខ្មែរ</option></select><button className={s.employee} disabled={busy || stage === 'SEND_STARTED' || stage === 'UNKNOWN' || !!journal?.endIntent} onClick={() => setModal('handoff')}>{t.staff}</button></header>
  {error && <div role="alert" className={s.error}>{error}</div>}{journal && (['UNKNOWN','SEND_STARTED'].includes(journal.stage) || journal.endIntent || clearance) && <aside className={s.error}>请服务员核对：平板 {journal.deviceId.slice(0,8)} · 会话 #{journal.seq} · {journal.sessionId.slice(0,8)}。核定前请勿清除记录或重新下同一份菜。<button className={s.ghost} disabled={busy} onClick={() => void refresh().catch(showError)}>重新读取会话</button></aside>}{boot?.status==='ACTIVE'&&!singleWriter && <div className={s.error}>此设备已有点餐页面，请关闭其他标签页后重新读取 / Another ordering tab is active <button onClick={()=>window.location.reload()}>{t.refresh}</button></div>}
- <main className={s.main}>{!boot ? <section className={`${s.screen} ${s.active} ${s.welcome}`}><form className={s['welcome-card']} onSubmit={e => { e.preventDefault(); void pair(); }}><h1>{t.pair}</h1><p>{t.pairHint}</p><input className={s.pairInput} aria-label={t.handle} placeholder={t.handle} value={handle} onChange={e => setHandle(e.target.value)} required/><input className={s.pairInput} aria-label={t.code} placeholder={t.code} value={pairCode} onChange={e => setPairCode(e.target.value)} autoComplete="off" required/><button className={s.primary} disabled={busy}>{t.pair}</button><button type="button" className={s.ghost} onClick={() => void refresh().catch(showError)}>{t.refresh}</button></form></section> : boot.status === 'APPROVAL_PENDING' ? <section className={`${s.screen} ${s.active} ${s.welcome}`}><div className={s['welcome-card']}><h2>{t.pending}</h2><strong>{boot.fingerprint}</strong><p>{boot.name}</p></div></section> : !journal ? <p>{t.storage}</p> : journal.endIntent || clearance ? <section className={`${s.screen} ${s.active} ${s.result}`}><div className={s['result-card']}><h2>{clearance ? '员工已核定旧会话 / Session reconciled' : t.unknown}</h2><p>{t.handoffHint}</p><button className={s.secondary} onClick={() => void refresh().catch(showError)}>{t.lookup}</button><button className={s.primary} disabled={!clearance || busy} onClick={() => void clearApproved()}>{t.end}</button></div></section> : view === 'welcome' ? <Welcome boot={boot} lang={lang} busy={busy || !storage || !singleWriter} onStart={() => void start()}/> : view === 'menu' ? <Menu categories={catalog.categories} cart={journal.cart} lang={lang} onChange={(d, n) => void change(d, n)} onReview={() => void review()} disabled={busy || !editable} session={journal.sessionId}/> : view === 'review' ? <Review cart={journal.cart} table={journal.table} locked={!!boot.preboundTableId} lang={lang} busy={busy || !editable} contextChanged={contextChanged} onAcknowledge={() => void run(async () => { const j = current.current; if (!j)
+ <main className={s.main}>{!boot ? <section className={`${s.screen} ${s.active} ${s.welcome}`}><form className={s['welcome-card']} onSubmit={e => { e.preventDefault(); void pair(); }}><h1>{t.pair}</h1><p>{t.pairHint}</p>
+        <button type="button" className={s.secondary} disabled={busy} onClick={() => { setError(''); setModal('pair-scan'); }}>{t.scanPairing}</button>
+        <input className={s.pairInput} aria-label={t.handle} placeholder={t.handle} value={handle} onChange={e => setHandle(e.target.value)} required/><input className={s.pairInput} aria-label={t.code} placeholder={t.code} value={pairCode} onChange={e => setPairCode(e.target.value)} autoComplete="off" required/><button className={s.primary} disabled={busy}>{t.pair}</button><button type="button" className={s.ghost} onClick={() => void refresh().catch(showError)}>{t.refresh}</button></form></section> : boot.status === 'APPROVAL_PENDING' ? <section className={`${s.screen} ${s.active} ${s.welcome}`}><div className={s['welcome-card']}><h2>{t.pending}</h2><strong>{boot.fingerprint}</strong><p>{boot.name}</p></div></section> : !journal ? <p>{t.storage}</p> : journal.endIntent || clearance ? <section className={`${s.screen} ${s.active} ${s.result}`}><div className={s['result-card']}><h2>{clearance ? '员工已核定旧会话 / Session reconciled' : t.unknown}</h2><p>{t.handoffHint}</p><button className={s.secondary} onClick={() => void refresh().catch(showError)}>{t.lookup}</button><button className={s.primary} disabled={!clearance || busy} onClick={() => void clearApproved()}>{t.end}</button></div></section> : view === 'welcome' ? <Welcome boot={boot} lang={lang} busy={busy || !storage || !singleWriter} onStart={() => void start()}/> : view === 'menu' ? <Menu categories={catalog.categories} cart={journal.cart} lang={lang} onChange={(d, n) => void change(d, n)} onReview={() => void review()} disabled={busy || !editable} session={journal.sessionId}/> : view === 'review' ? <Review cart={journal.cart} table={journal.table} locked={!!boot.preboundTableId} lang={lang} busy={busy || !editable} contextChanged={contextChanged} onAcknowledge={() => void run(async () => { const j = current.current; if (!j)
         return; await keep({ ...j, tableContextNeedsAcknowledgement: false }); setContextChanged(false); })} onBack={() => setView('menu')} onPick={() => void openTables()} onScan={() => setModal('scan')} onSubmit={() => void submit()} onChange={(d, n) => void change(d, n)}/> : <SubmissionResult stage={stage} receipt={journal.receipt} lang={lang} onLookup={() => void lookup().catch(showError)} onBack={() => void run(async () => { if (stage !== 'FAILED')
         return; await keep({ ...journal, stage: 'DRAFT', body: undefined, payloadHash: undefined, receipt: undefined }); setView('menu'); })} onHandoff={() => setModal('handoff')}/>}</main>
  {boot?.status === 'ACTIVE' && view !== 'welcome' && <div className={s.portraitGuard}>{t.portrait}</div>}
+ {modal === 'pair-scan' && !boot && !busy && <TabletScanner lang={lang} mode="pairing" onCode={readPairingQr} onManual={() => setModal(null)} onClose={() => setModal(null)}/>}
  {modal === 'table' && editable && <TablePicker tables={tables} lang={lang} onSelect={v => void choose({ tableId: v.id })} onClose={() => setModal(null)}/>} {modal === 'scan' && editable && <TabletScanner lang={lang} onCode={raw => void choose({ rawQr: raw })} onManual={() => void openTables()} onClose={() => setModal(null)}/>} {modal === 'handoff' && !['UNKNOWN', 'SEND_STARTED'].includes(stage) && <Handoff lang={lang} busy={busy} onEnd={end} onClose={() => setModal(null)}/>}
  {priceChanges && <div className={`${s.modal} ${s.open}`} role="dialog" aria-modal="true"><div className={s.dialog}><div className={s['dialog-body']}><h2>菜品或价格已变化 / Menu changed</h2><p>请核对新价格；不可点菜品将移除，不会部分提交。</p>{priceChanges.map(l => <div key={l.id}>{l.name} · ${l.unitPrice} × {l.quantity}</div>)}</div><div className={s['dialog-foot']}><button className={s.secondary} onClick={() => setPriceChanges(null)}>{t.close}</button><button className={s.primary} onClick={() => void run(async () => { if (current.current?.stage !== 'DRAFT')
         return; await keep({ ...current.current, cart: priceChanges }); setPriceChanges(null); setView('menu'); })}>确认以上修改 / Confirm changes</button></div></div></div>}
