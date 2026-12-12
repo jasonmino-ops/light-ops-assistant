@@ -154,3 +154,19 @@ Founder 在本任务签认候选 `ca31e94c68e2c25a358196ab2b24ccf53c41e6b0`，�
   }
 }
 ```
+
+## Founder 最终工程收口裁决下的发布限定处置
+
+Founder 就 `ES-FNB-SALES-RECORD-OPTIMIZATION-01` 裁决维持 L2，并明确允许「按照现有治理机制登记本次发布限定的既有失败例外」。该例外只覆盖发布候选 `0072b20b40d091ae3933dcd0a46690a5a05052ec`、其 Production 父提交 `52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800`，以及本节引用的实际失败和证据。投影源 `be18576d7aad89f5827829b12f4c05c2c21444d7` 由 PR #184 纳入可信 main `39acea9a17f54e46191130b56b3567cd99e60c89`。`git merge-base --is-ancestor` 已证明该源的祖先关系。发布候选保留唯一的 Production 父提交。发布候选与该源具有相同的 Git tree，并通过已登记源映射取得 `CONTENT_SUBSET PASS`。待放行事项为独立 Production 授权及适用的门店现场验收。
+
+原 CORE 运行结果保留 RAW FAIL / BLOCKED。生产对照在同一完整 111 项清单下执行，106 通过、5 失败；候选 108 通过、3 失败；两边均零跳过、零未执行测试文件。生产对照的两项额外设备打印和 V3 历史补打冻结失败在候选通过。Runner 原 `NOT_IN_ACTIVE_BASELINE` 分类保留。两次运行各自记录的 `recoveredFailures=1` 基于仓库既有 KTF 输入。此处的两项恢复来自同一 111 项清单下 Production 对照与候选的直接比较。以下三个达到的失败点经逐项基线复现、输入与输出核对。本处置只认可这些具体失败与对应证据。
+
+| 测试 | 生产与候选的同一断言 | 原因 |
+| --- | --- | --- |
+| `tests/cashier-realtime-integration.test.ts` | 原 checkout route 的直接通知计数 0/1 | 已迁移的 post-commit 通知在 `cloud-deferred-http.ts` 共享适配器。实际 checkout、通知适配器及网关文件逐字节一致。 |
+| `tests/dine-in-m1-contract.test.ts` | 堂食 API handler 清单 12/11 | 堂食 API 路径与实装字节一致。旧枚举数量与已上线目录不一致。 |
+| `tests/tablet-order-document.test.ts` | 历史 cart-key／桥接源码计数 10/8 | Tablet 与 Desktop 源码一致。前版候选新增的 manifest 断言已在精确投影补丁中收口。原全量失败留存。最终版本与生产对照的 manifest 用例均通过。新增的 import 和前一个 manifest 用例使源字节相同的 cart-key 断言从第 42 行移至第 55 行。 |
+
+Build、独立 Claude 增量复审、收银实时通知网关专项和有效的正常收银写入、堂食、设备打印、FRONT 补打回归均有证据。隔离数据库共 34 项通过，含餐饮 32、收银安全和设备运行时两份测试文件。测试中打印执行/请求身份、防重复、付款与桌台历史联系保留。旧断言失败后未到达的语句仍未执行。真实设备现场结果留待获批验收。
+
+机器可读证据 `docs/change-gates/evidence/ES-FNB-SALES-RECORD-OPTIMIZATION-01/known-failures.json` SHA-256 `bc62457a7c8072d26f7dfe10ca290761ce3a544182fd73f1dc6155abe0eb1bef`。该案限定处置的截止时间为 `2026-12-19T05:50:28Z`。候选、生产、输入、失败状态、证据范围变化或到期时须重新核验。此处置不改变全局 KTF、默认测试清单入口、Scope Guard 或 Release Lineage 校验。
