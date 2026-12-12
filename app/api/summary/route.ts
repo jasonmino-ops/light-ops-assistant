@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
 import { getPaymentBreakdown } from '@/lib/payment-breakdown'
+import type { Prisma } from '@prisma/client'
+import { recordsWindow } from '@/lib/dine-in/history'
 
 /**
  * GET /api/summary?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd[&storeId=][&operatorUserId=]
@@ -96,10 +98,9 @@ export async function GET(req: NextRequest) {
   // ── Live queries ──────────────────────────────────────────────────────────
   // Keep /dashboard aligned with /records. Daily summary tables are maintained
   // by ops jobs and can lag behind same-day SaleRecord / CustomerOrder changes.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const baseWhere: any = {
+  const baseWhere: Prisma.SaleRecordWhereInput = {
     tenantId: ctx.tenantId,
-    createdAt: { gte: from, lte: to },
+    ...recordsWindow(from, to),
     ...(storeId ? { storeId } : {}),
     ...(operatorUserId ? { operatorUserId } : {}),
   }
@@ -145,10 +146,10 @@ export async function GET(req: NextRequest) {
         ...baseWhere,
         saleType: 'SALE',
         status: 'COMPLETED',
-        OR: [
+        AND: [{ OR: [
           { offlineOrderId: { not: null } },
           { source: 'CASHIER_OFFLINE' },
-        ],
+        ] }],
       },
       select: {
         orderNo: true,
@@ -181,7 +182,7 @@ export async function GET(req: NextRequest) {
   // 收款拆分 + 顾客订单（并行）
   type CoRow = { itemsJson: string; totalAmount: { toNumber(): number }; paymentMethod: string | null }
   const [breakdown, coOrders] = await Promise.all([
-    getPaymentBreakdown({ tenantId: ctx.tenantId, from, to, storeId, operatorUserId }),
+    getPaymentBreakdown({ tenantId: ctx.tenantId, from, to, storeId, operatorUserId, recordsWhere: baseWhere }),
     (coWhere
       ? prisma.customerOrder.findMany({
           where: coWhere,
@@ -227,8 +228,9 @@ export async function GET(req: NextRequest) {
     .sort((a, b) => b.totalQty - a.totalQty)
     .slice(0, 3)
 
-  const finalTotal = totalSaleAmount + coTotal
-  const finalNet   = netAmount + coTotal
+  const settledDiningAdjustment = breakdown.settledDiningAdjustment ?? 0
+  const finalTotal = totalSaleAmount + coTotal + settledDiningAdjustment
+  const finalNet   = netAmount + coTotal + settledDiningAdjustment
   const finalCount = saleCount + coCount
 
   return NextResponse.json({

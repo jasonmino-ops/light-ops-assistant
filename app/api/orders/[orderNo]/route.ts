@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
+import { diningDetailProjection, diningHistoryBatch, mealFromSaleRow } from '@/lib/dine-in/history'
 
 /**
  * GET /api/orders/:orderNo
@@ -19,6 +20,7 @@ export async function GET(
     where: { orderNo, tenantId: ctx.tenantId },
     include: {
       store: { select: { name: true } },
+      diningBatch: diningHistoryBatch,
       operatorUser: { select: { displayName: true } },
     },
     orderBy: { createdAt: 'asc' },
@@ -106,12 +108,29 @@ export async function GET(
     })
   }
 
+  const diningMeal = records.map(mealFromSaleRow).find(Boolean)
+  if (records.some(row => row.diningBatchId) && (
+    !diningMeal || records.some(row => mealFromSaleRow(row)?.id !== diningMeal.id) ||
+    (ctx.role === 'STAFF' && records.some(row => row.storeId !== ctx.storeId || row.operatorUserId !== ctx.userId))
+  )) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+
   const pi = await prisma.paymentIntent.findFirst({
-    where: { orderNo, tenantId: ctx.tenantId },
+    where: { orderNo, tenantId: ctx.tenantId, ...(diningMeal ? { storeId: diningMeal.storeId } : {}) },
   })
 
   const first = records[0]
   const totalAmount = records.reduce((sum, r) => sum + r.lineAmount.toNumber(), 0)
+
+  const toItem = (r: (typeof records)[number]) => ({
+    id: r.id,
+    recordNo: r.recordNo,
+    productNameSnapshot: r.productNameSnapshot,
+    specSnapshot: r.specSnapshot ?? null,
+    quantity: r.quantity.toNumber(),
+    unitPrice: r.unitPrice.toNumber(),
+    lineAmount: r.lineAmount.toNumber(),
+    saleType: r.saleType,
+  })
 
   return NextResponse.json({
     orderNo,
@@ -119,20 +138,12 @@ export async function GET(
     operatorDisplayName: first.operatorUser.displayName,
     createdAt: first.createdAt.toISOString(),
     saleStatus: first.status,
-    items: records.map((r) => ({
-      id: r.id,
-      recordNo: r.recordNo,
-      productNameSnapshot: r.productNameSnapshot,
-      specSnapshot: r.specSnapshot ?? null,
-      quantity: r.quantity.toNumber(),
-      unitPrice: r.unitPrice.toNumber(),
-      lineAmount: r.lineAmount.toNumber(),
-      saleType: r.saleType,
-    })),
+    items: records.map(toItem),
     totalAmount,
     paymentMethod: pi?.paymentMethod ?? null,
     paymentStatus: pi?.status ?? null,
     paidAt: pi?.paidAt?.toISOString() ?? null,
     cancelledAt: pi?.cancelledAt?.toISOString() ?? null,
+    ...await diningDetailProjection(records, toItem),
   })
 }

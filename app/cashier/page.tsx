@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmedRecordAmounts, displayRecordLines } from '@/lib/records-display'
 import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
 
 import DiamondRecoveryAction from './components/DiamondRecoveryAction'
@@ -229,11 +230,13 @@ type CustomerDisplaySyncOptions = { focusKhqr?: boolean }
 type ShiftRecordItem = {
   recordNo: string
   orderNo: string | null
+  diningMealId?: string
+  confirmedDiningPayment?: number
   createdAt: string
   lineAmount: number
   saleType: 'SALE' | 'REFUND'
   status?: string
-  paymentStatus: string | null
+  paymentStatus?: string | null
   paymentMethod: string | null
   productNameSnapshot?: string
   specSnapshot?: string | null
@@ -246,6 +249,8 @@ type ShiftRecordsResponse = {
   page: number
   pageSize: number
   items: ShiftRecordItem[]
+  diningOrderRows?: Record<string, ShiftRecordItem[]>
+
 }
 type DayCloseSummaryResponse = {
   dateFrom: string
@@ -2822,6 +2827,7 @@ export default function CashierPage() {
         dateTo: dateParamFromIso(dateTo.toISOString()),
         pageSize: '30',
         page: '1',
+        view: 'orders',
       })
       const res = await fetch(`/api/records?${params.toString()}`, { cache: 'no-store', headers: posDeviceHeaders(storeCode) })
       const maybeBody = await res.clone().json().catch(() => null)
@@ -2833,7 +2839,7 @@ export default function CashierPage() {
         throw new Error('DESKTOP_RECORDS_LOAD_FAILED')
       }
       const data: ShiftRecordsResponse = await res.json()
-      setDesktopRecords({ loading: false, error: '', items: data.items })
+      setDesktopRecords({ loading: false, error: '', items: displayRecordLines(data.items, data.diningOrderRows) })
     } catch (err) {
       console.warn('[cashier:desktop-records] load failed', err)
       setDesktopRecords({ loading: false, error: '销售记录加载失败，请稍后重试', items: [] })
@@ -2857,6 +2863,7 @@ export default function CashierPage() {
         pageSize: '50',
         storeCode,
         from: 'desktop',
+        view: 'ledger',
       })
 
       const allItems: ShiftRecordItem[] = []
@@ -2895,17 +2902,18 @@ export default function CashierPage() {
         )
       })
 
+      const paidItems = confirmedRecordAmounts(shiftItems)
       const orderKeys = new Set<string>()
       const cashOrderKeys = new Set<string>()
       const khqrOrderKeys = new Set<string>()
       const otherOrderKeys = new Set<string>()
-      const otherDetails = otherDetailsFromRecords(shiftItems)
+      const otherDetails = otherDetailsFromRecords(paidItems)
       let salesAmount = 0
       let cashAmount = 0
       let khqrAmount = 0
       let otherAmount = 0
 
-      shiftItems.forEach((item) => {
+      paidItems.forEach((item) => {
         const amount = Number(item.lineAmount) || 0
         const orderKey = item.orderNo || item.recordNo
         salesAmount += amount
@@ -2984,6 +2992,7 @@ export default function CashierPage() {
         dateTo: date,
         storeCode,
         from: 'desktop',
+        view: 'ledger',
         pageSize: '50',
         page: String(page),
       })
@@ -3033,10 +3042,13 @@ export default function CashierPage() {
     ])
     const cashAmount = Number(summary?.cashSaleAmount) || 0
     const khqrAmount = Number(summary?.khqrSaleAmount) || 0
-    const totalSaleAmount = saleItems.reduce((sum, item) => sum + (Number(item.lineAmount) || 0), 0)
+    const paidItems = confirmedRecordAmounts(saleItems)
+    const totalSaleAmount = paidItems
+      .filter((item) => !item.diningMealId || typeof item.confirmedDiningPayment === 'number')
+      .reduce((sum, item) => sum + (Number(item.lineAmount) || 0), 0)
     const refundAmount = refundItems.reduce((sum, item) => sum + (Number(item.lineAmount) || 0), 0)
     const otherAmount = Math.max(0, roundMoney(totalSaleAmount - cashAmount - khqrAmount))
-    const otherDetails = otherDetailsFromRecords(saleItems)
+    const otherDetails = otherDetailsFromRecords(paidItems)
     const report: DayCloseReportData = {
       date,
       storeName: recordsStoreName || storeName || storeCode || 'Store',
@@ -3090,7 +3102,7 @@ export default function CashierPage() {
       let otherDetails: ReturnType<typeof otherDetailsFromRecords> = []
       try {
         const { items: saleItems } = await fetchDesktopRecordsForDay(today, 'SALE')
-        otherDetails = otherDetailsFromRecords(saleItems)
+        otherDetails = otherDetailsFromRecords(confirmedRecordAmounts(saleItems))
       } catch (recordsErr) {
         console.warn('[cashier:day-close] other details load failed', recordsErr)
       }
@@ -4284,12 +4296,13 @@ export default function CashierPage() {
       items: ShiftRecordItem[]
     }>()
     desktopRecords.items.forEach((item) => {
-      const key = item.orderNo || item.recordNo
+      const displayNo = item.orderNo || item.recordNo
+      const key = item.diningMealId ? 'dining:' + item.diningMealId : displayNo
       const current = rows.get(key)
       const amount = Number(item.lineAmount) || 0
       const isPending = item.status === 'PENDING_PAYMENT'
       if (current) {
-        current.amount += amount
+        if (item.confirmedDiningPayment === undefined) current.amount += amount
         current.itemCount += 1
         current.pending = current.pending || isPending
         current.items.push(item)
@@ -4298,11 +4311,11 @@ export default function CashierPage() {
       rows.set(key, {
         key,
         orderNo: item.orderNo,
-        displayNo: key,
+        displayNo,
         createdAt: item.createdAt,
         paymentMethod: item.paymentMethod,
         pending: isPending,
-        amount,
+        amount: item.confirmedDiningPayment ?? amount,
         itemCount: 1,
         items: [item],
       })
