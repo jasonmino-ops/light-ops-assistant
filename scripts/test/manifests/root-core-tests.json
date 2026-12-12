@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "CORE",
-  "expectedCount": 110,
+  "expectedCount": 111,
   "tests": [
     {
       "file": "tests/inventory-profit-feed.test.ts",
@@ -772,6 +772,13 @@
       "reason": "ES-TABLET-ORDER-01 scoped safety and recovery evidence; existing entries preserved.",
       "dependencyType": "NONE",
       "evidence": "tests/tablet-order-successor.test.cjs:1"
+    },
+    {
+      "file": "tests/api-version.test.ts",
+      "lane": "CORE",
+      "reason": "GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.",
+      "dependencyType": "NONE",
+      "evidence": "tests/api-version.test.ts:1"
     }
   ]
 }
