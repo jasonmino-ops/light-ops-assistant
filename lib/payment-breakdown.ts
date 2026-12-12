@@ -12,10 +12,13 @@
  *  - SaleRecord.status = PENDING_PAYMENT   → 已被 status 过滤掉，不参与（待收款单不计收入）
  */
 import { prisma } from './prisma'
+import type { Prisma } from '@prisma/client'
+import { diningHistoryBatch, diningSaleSource, mealFromSaleRow, mealSettlement } from './dine-in/history'
 
 export type PaymentBreakdown = {
   cashSaleAmount: number
   khqrSaleAmount: number
+  settledDiningAdjustment?: number
 }
 
 export async function getPaymentBreakdown(params: {
@@ -24,15 +27,16 @@ export async function getPaymentBreakdown(params: {
   to: Date
   storeId?: string
   operatorUserId?: string
+  recordsWhere?: Prisma.SaleRecordWhereInput
 }): Promise<PaymentBreakdown> {
   const { tenantId, from, to, storeId, operatorUserId } = params
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const saleWhere: any = {
+  const saleWhere: Prisma.SaleRecordWhereInput = {
+    ...params.recordsWhere,
     tenantId,
     saleType: 'SALE',
     status: 'COMPLETED',
-    createdAt: { gte: from, lte: to },
+    ...(!params.recordsWhere ? { createdAt: { gte: from, lte: to } } : {}),
   }
   if (storeId) saleWhere.storeId = storeId
   if (operatorUserId) saleWhere.operatorUserId = operatorUserId
@@ -48,17 +52,39 @@ export async function getPaymentBreakdown(params: {
   if (orderNos.length === 0) return { cashSaleAmount: 0, khqrSaleAmount: 0 }
 
   // Step 2: look up PaymentIntents for those orderNos
-  const pis = await prisma.paymentIntent.findMany({
-    where: { orderNo: { in: orderNos } },
-    select: { orderNo: true, paymentMethod: true, status: true },
-  })
+  const [pis, diningRows] = await Promise.all([
+    prisma.paymentIntent.findMany({
+      where: { tenantId, ...(storeId ? { storeId } : {}), orderNo: { in: orderNos } },
+      select: { orderNo: true, paymentMethod: true, status: true },
+    }),
+    params.recordsWhere ? prisma.saleRecord.findMany({
+      where: { AND: [saleWhere, diningSaleSource, { orderNo: { not: null } }] },
+      distinct: ['storeId', 'orderNo'],
+      select: { tenantId: true, storeId: true, orderNo: true, saleType: true, diningBatch: diningHistoryBatch },
+    }) : [],
+  ])
   const piMap = new Map(pis.map((pi) => [pi.orderNo, pi]))
+  const diningPayments = new Map(diningRows.flatMap(row => {
+    const settlement = mealSettlement(mealFromSaleRow(row))
+    return row.orderNo && settlement && !operatorUserId ? [[row.orderNo, Math.round(settlement.amount * 100)] as const] : []
+  }))
+  const unsettledDiningOrders = diningRows.filter(row => !mealSettlement(mealFromSaleRow(row)))
+  const diningWithoutPayment = new Set(unsettledDiningOrders.map(row => row.orderNo))
 
   const cashOrderNos: string[] = []
   const khqrOrderNos: string[] = []
+  let diningCashCents = 0
+  let diningKhqrCents = 0
 
   for (const orderNo of orderNos) {
+    if (diningWithoutPayment.has(orderNo)) continue
     const pi = piMap.get(orderNo)
+    const diningAmount = diningPayments.get(orderNo)
+    if (diningAmount !== undefined) {
+      if (pi?.paymentMethod === 'CASH') diningCashCents += diningAmount
+      if (pi?.paymentMethod === 'KHQR') diningKhqrCents += diningAmount
+      continue
+    }
     if (!pi) {
       // 无 PI = 历史单，视为现金已付
       cashOrderNos.push(orderNo)
@@ -71,7 +97,7 @@ export async function getPaymentBreakdown(params: {
   }
 
   // Step 3: aggregate
-  const [cashAgg, khqrAgg] = await Promise.all([
+  const [cashAgg, khqrAgg, diningAgg] = await Promise.all([
     cashOrderNos.length > 0
       ? prisma.saleRecord.aggregate({
           where: { ...saleWhere, orderNo: { in: cashOrderNos } },
@@ -84,11 +110,23 @@ export async function getPaymentBreakdown(params: {
           _sum: { lineAmount: true },
         })
       : null,
+    diningPayments.size > 0 || unsettledDiningOrders.length > 0
+      ? prisma.saleRecord.aggregate({
+          where: { AND: [
+            saleWhere, diningSaleSource,
+            { orderNo: { in: [...diningPayments.keys(), ...unsettledDiningOrders.flatMap(row => row.orderNo ? [row.orderNo] : [])] } },
+          ] },
+          _sum: { lineAmount: true },
+        })
+      : null,
   ])
+  const paidDiningCents = [...diningPayments.values()].reduce((total, amount) => total + amount, 0)
+  const completedDiningCents = Math.round((diningAgg?._sum.lineAmount?.toNumber() ?? 0) * 100)
 
   return {
-    cashSaleAmount: parseFloat((cashAgg?._sum.lineAmount?.toNumber() ?? 0).toFixed(2)),
-    khqrSaleAmount: parseFloat((khqrAgg?._sum.lineAmount?.toNumber() ?? 0).toFixed(2)),
+    cashSaleAmount: parseFloat(((cashAgg?._sum.lineAmount?.toNumber() ?? 0) + diningCashCents / 100).toFixed(2)),
+    khqrSaleAmount: parseFloat(((khqrAgg?._sum.lineAmount?.toNumber() ?? 0) + diningKhqrCents / 100).toFixed(2)),
+    ...(diningAgg ? { settledDiningAdjustment: (paidDiningCents - completedDiningCents) / 100 } : {}),
   }
 }
 
@@ -97,13 +135,14 @@ export async function getPaymentBreakdown(params: {
  * 返回 Map<orderNo, { paymentMethod, paymentStatus }>。
  */
 export async function getOrderPaymentMap(
+  tenantId: string,
   orderNos: string[],
-): Promise<Map<string, { paymentMethod: 'CASH' | 'KHQR' | 'MEMBER_BALANCE'; paymentStatus: string }>> {
+): Promise<Map<string, { paymentMethod: 'CASH' | 'KHQR' | 'MEMBER_BALANCE'; paymentStatus: string; storeId: string }>> {
   if (orderNos.length === 0) return new Map()
 
   const pis = await prisma.paymentIntent.findMany({
-    where: { orderNo: { in: orderNos } },
-    select: { orderNo: true, paymentMethod: true, status: true },
+    where: { tenantId, orderNo: { in: orderNos } },
+    select: { orderNo: true, paymentMethod: true, status: true, storeId: true },
   })
 
   return new Map(
@@ -112,6 +151,7 @@ export async function getOrderPaymentMap(
       {
         paymentMethod: pi.paymentMethod as 'CASH' | 'KHQR' | 'MEMBER_BALANCE',
         paymentStatus: pi.status,
+        storeId: pi.storeId,
       },
     ]),
   )

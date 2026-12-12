@@ -656,6 +656,13 @@ const km = {
     },
   },
   records: {
+    paymentUnknown: 'មិនទាន់ផ្ទៀងផ្ទាត់ការទូទាត់',
+    transactionTime: 'ពេលប្រតិបត្តិការ',
+    diningStaffScope: 'បញ្ជីទំនិញរបស់បុគ្គលិក',
+    settlementMismatch: 'ទឹកប្រាក់សរុបនៃមុខទំនិញខុសពីទឹកប្រាក់ដែលបានបញ្ជាក់។ សូមពិនិត្យប្រតិបត្តិការដើមមុនបោះពុម្ពវិក្កយបត្រម្ដងទៀត។',
+    tableName: 'បន្ទប់ / លេខតុ',
+    tableSearch: 'ស្វែងរកតាមបន្ទប់ ឬលេខតុ',
+    search: 'ស្វែងរក',
     title: 'កំណត់ត្រា',
     workbenchSub: 'កំណត់ត្រាលក់ និងសង្ខេបអាជីវកម្ម',
     backToCashier: 'Back to cashier',

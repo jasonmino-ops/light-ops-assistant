@@ -1608,8 +1608,9 @@ async function routes() {
     legacyCheckout: await load('../app/api/orders/[orderNo]/checkout/route'),
     legacyCancel: await load('../app/api/orders/[orderNo]/cancel/route'),
   }
-  const call = async (handler: (req: any, ctx: any) => Promise<Response>, input: { method?: string; storeCode?: string; headers?: Record<string, string>; body?: unknown; params?: Record<string, string> }): Promise<Call> => {
-    const url = `https://isolated.test/api/x${input.storeCode ? `?storeCode=${encodeURIComponent(input.storeCode)}` : ''}`
+  const call = async (handler: (req: any, ctx: any) => Promise<Response>, input: { method?: string; storeCode?: string; headers?: Record<string, string>; body?: unknown; params?: Record<string, string>; query?: Record<string, string> }): Promise<Call> => {
+    const query = new URLSearchParams({ ...(input.storeCode ? { storeCode: input.storeCode } : {}), ...input.query })
+    const url = `https://isolated.test/api/x?${query}`
     const init = { method: input.method ?? 'POST', headers: { 'content-type': 'application/json', ...(input.headers ?? {}) }, ...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }) }
     return workAsyncStorage.run({ afterContext: { after: () => {} } } as never, async () => {
       const res = await handler(new NextRequest(url, init), { params: Promise.resolve(input.params ?? {}) })
@@ -1853,4 +1854,144 @@ test('legacy checkout and cancel refuse a dining bill and still serve an ordinar
   const after = await r.call(r.handlers.legacyCheckout.POST, { headers: ownerAccount, params: { orderNo: dining.billNo! }, body: { paymentMethod: 'CASH' } })
   assert.notEqual(after.status, 200)
   assert.equal(await db.paymentIntent.count({ where: { tenantId: f.tenantId, orderNo: dining.billNo! } }), 1)
+})
+
+test('dining sales history keeps the settled bill and the original room across dates, pages and table reuse', { skip }, async () => {
+  const f = await fixture(), db = admin(), r = await routes()
+  const records = await import('../app/api/records/route')
+  const summary = await import('../app/api/summary/route')
+  const orderDetail = await import('../app/api/orders/[orderNo]/route')
+  const { readDeviceRelayOrderDetail } = await import('../lib/es-tray-relay/device-order-detail')
+  const { displayRecordLines } = await import('../lib/records-display')
+  const oldDate = new Date('2025-02-11T23:59:00Z')
+  const chargedAt = new Date('2025-02-12T00:02:00Z')
+  const date = '2025-02-12'
+  const ownerHeaders = r.account(f.tenantId, f.a.id, f.owner.userId, 'OWNER')
+
+  await db.diningTable.update({ where: { id: f.table2Id }, data: { name: '松鹤厅' } })
+  const room = await open(f, f.table2Id)
+  await order(f, room.mealId, [{ barcode: f.food.barcode, quantity: 40 }, { barcode: f.drink.barcode, quantity: 1 }])
+  const added = await order(f, room.mealId, [{ barcode: f.food.barcode, quantity: 1 }])
+  const drinkLine = await db.saleRecord.findFirstOrThrow({
+    where: { ...f.a.scope, orderNo: added.meal.billNo, barcode: f.drink.barcode },
+  })
+  const removed = await voidLines(db, f.a.scope, f.owner, {
+    mealId: room.mealId,
+    requestKey: key(),
+    lines: [{ saleRecordId: drinkLine.id, quantity: 1 }],
+    reason: 'guest changed order',
+  })
+  const paid = await settle(f, removed.meal)
+  assert.equal(paid.meal.billNo, added.meal.billNo)
+  assert.ok(paid.meal.billNo)
+  const billNo = paid.meal.billNo
+  await db.paymentIntent.update({ where: { orderNo: billNo }, data: { paidAt: chargedAt } })
+  await clearMeal(db, f.a.scope, f.owner, { mealId: room.mealId, requestKey: key() })
+
+  await db.diningTable.update({ where: { id: f.table2Id }, data: { name: '新包间' } })
+  const reused = await open(f, f.table2Id)
+  const reusedBill = (await order(f, reused.mealId, [{ barcode: f.drink.barcode, quantity: 1 }])).meal
+  await settle(f, reusedBill)
+  await db.paymentIntent.update({ where: { orderNo: reusedBill.billNo! }, data: { paidAt: chargedAt } })
+
+  const hall = await open(f)
+  const hallBill = (await order(f, hall.mealId, [{ barcode: f.food.barcode, quantity: 1 }])).meal
+  await settle(f, hallBill)
+  await db.paymentIntent.update({ where: { orderNo: hallBill.billNo! }, data: { paidAt: chargedAt } })
+  await db.saleRecord.updateMany({ where: { ...f.a.scope, orderNo: billNo }, data: { createdAt: oldDate } })
+
+  const before = await counts(f)
+  const read = (query: Record<string, string>, headers = ownerHeaders) =>
+    r.call(records.GET, { method: 'GET', headers, query: { dateFrom: date, dateTo: date, view: 'orders', ...query } })
+  const firstPage = await read({ pageSize: '2' })
+  assert.equal(firstPage.body.total, 3)
+  const secondPage = await read({ pageSize: '2', page: '2' })
+  assert.equal(secondPage.body.total, 3)
+  const pages = [...firstPage.body.items, ...secondPage.body.items]
+  assert.equal(new Set(pages.map(item => item.orderNo)).size, 3)
+  assert.equal(pages.filter(item => item.orderNo === billNo).length, 1)
+  const original = await read({ tableSearch: '松鹤', pageSize: '1' })
+  assert.equal(original.status, 200)
+  assert.equal(original.body.total, 1)
+  assert.equal(original.body.items.length, 1)
+  assert.equal(original.body.items[0].tableName, '松鹤厅')
+  assert.equal(original.body.items[0].createdAt, chargedAt.toISOString())
+  assert.equal(original.body.items[0].orderNo, billNo)
+  const complete = displayRecordLines(original.body.items, original.body.diningOrderRows) as Array<{ lineAmount: number }>
+  assert.equal(complete.length, 2)
+  assert.equal(complete.reduce((amount, item) => amount + item.lineAmount, 0), 143.50)
+  assert.equal(original.body.summary.saleCount, 1)
+  assert.equal(original.body.summary.netAmount, 143.50)
+  assert.equal(original.body.summary.cashSaleAmount, 143.50)
+  const remainder = await read({ tableSearch: '松鹤', pageSize: '1', page: '2' })
+  assert.deepEqual(remainder.body.items, [])
+  assert.equal(remainder.body.total, 1)
+  assert.equal((await read({ tableSearch: '新包间' })).body.items[0].orderNo, reusedBill.billNo)
+  const hallResult = await read({ from: 'desktop', storeCode: f.a.code, tableSearch: 't1' }, r.device(f.tenantId, f.a))
+  assert.equal(hallResult.status, 200)
+  assert.equal(hallResult.body.items[0].orderNo, hallBill.billNo)
+  assert.equal(hallResult.body.items[0].tableName, 'T1')
+  assert.equal((await read({ storeId: f.b.id, tableSearch: '松鹤' })).body.total, 0)
+  assert.equal((await read({ tableSearch: '松鹤' }, r.account(f.tenantId, f.a.id, f.staff.userId, 'STAFF'))).body.total, 0)
+  assert.equal((await read({ tableSearch: '松鹤', saleType: 'REFUND' })).body.total, 0)
+  const compatibilityHeaders = { 'x-lightops-client': 'desktop-pos' }
+  const desktopScope = { from: 'desktop', storeCode: f.a.code }
+  const compat = await read({ ...desktopScope, dateFrom: '2025-02-11', dateTo: '2025-02-11' }, compatibilityHeaders)
+  assert.equal(compat.status, 200)
+  assert.equal(compat.body.diningOrderRows, undefined)
+  assert.equal(compat.body.items.some((item: { tableName?: string }) => typeof item.tableName === 'string'), false)
+  assert.equal((await read({ ...desktopScope, tableSearch: '松鹤' }, compatibilityHeaders)).status, 403)
+  assert.equal((await read({ ...desktopScope, tableSearch: '松鹤' },
+    r.account(f.tenantId, f.a.id, f.staff.userId, 'STAFF'))).body.total, 0)
+
+  const account = await r.call(orderDetail.GET, { method: 'GET', headers: ownerHeaders, params: { orderNo: billNo } })
+  const device = await readDeviceRelayOrderDetail(f.a.scope, billNo)
+  assert.equal(account.status, 200)
+  for (const detail of [account.body, device]) {
+    assert.equal(detail.orderNo, billNo)
+    assert.equal(detail.tableName, '松鹤厅')
+    assert.equal(detail.diningSettlement.totalAmount, 143.50)
+    assert.equal(detail.confirmedPaymentAmount, 143.50)
+    assert.equal(detail.diningSettlement.items.length, 2)
+    assert.equal(detail.items.length, 3)
+    assert.equal(detail.settlementMismatch, false)
+  }
+  assert.equal(await readDeviceRelayOrderDetail(f.b.scope, billNo), null)
+  assert.equal((await r.call(orderDetail.GET, {
+    method: 'GET', headers: r.account(f.tenantId, f.a.id, f.staff.userId, 'STAFF'), params: { orderNo: billNo },
+  })).status, 404)
+
+  const totals = (day: string) => r.call(summary.GET, {
+    method: 'GET', headers: ownerHeaders, query: { storeId: f.a.id, dateFrom: day, dateTo: day },
+  })
+  assert.equal((await totals('2025-02-11')).body.totalSaleAmount, 0)
+  const settledDate = await totals(date)
+  assert.equal(settledDate.body.totalSaleAmount, 148.20)
+  assert.equal(settledDate.body.cashSaleAmount, 148.20)
+  assert.equal(settledDate.body.saleOrderCount, 3)
+  assert.deepEqual(await counts(f), before)
+
+  // Deliberate inconsistencies below only exist in this disposable fixture.
+  // Reporting distinguishes confirmed payment from line totals. Missing
+  // trustworthy opening evidence never falls back to the current name.
+  await db.paymentIntent.update({ where: { orderNo: billNo }, data: { amount: '142.50' } })
+  const mismatch = await readDeviceRelayOrderDetail(f.a.scope, billNo)
+  assert.ok(mismatch && 'settlementMismatch' in mismatch)
+  assert.equal(mismatch.settlementMismatch, true)
+  assert.equal(mismatch.diningSettlement?.totalAmount, 143.50)
+  assert.equal(mismatch.confirmedPaymentAmount, 142.50)
+  const adjusted = await totals(date)
+  assert.deepEqual([adjusted.body.totalSaleAmount, adjusted.body.cashSaleAmount], [147.20, 147.20])
+  await db.paymentIntent.update({ where: { orderNo: billNo }, data: { amount: '143.50' } })
+
+  const audit = await db.operationLog.findFirstOrThrow({
+    where: { ...f.a.scope, actionType: 'DINE_IN_OPEN', targetId: hall.mealId, status: 'SUCCESS' },
+  })
+  const payload = audit.payloadSnapshot as Prisma.InputJsonObject
+  await db.operationLog.update({ where: { id: audit.id }, data: { payloadSnapshot: { ...payload, tableId: f.table2Id } } })
+  assert.equal((await read({ tableSearch: 'T1' })).body.total, 0)
+  const unverified = await readDeviceRelayOrderDetail(f.a.scope, hallBill.billNo!)
+  assert.ok(unverified && 'tableName' in unverified)
+  assert.equal(unverified.tableName, null)
+  await db.operationLog.update({ where: { id: audit.id }, data: { payloadSnapshot: payload } })
 })

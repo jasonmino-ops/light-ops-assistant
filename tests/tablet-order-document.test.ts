@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { readFnbSalesRecordsFrozenSuccessor } from './support/fnb-sales-records-frozen-successor.cjs';
 const base = 'ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e';
 const source = (p: string) => readFileSync(resolve(process.env.TABLET_EXACT_CANDIDATES ?? '.', p), 'utf8');
 test('tablet document delegates before merchant cookies, has no merchant SDK/provider and guards client navigation', () => {
@@ -23,17 +24,29 @@ test('security headers are scoped and allow only formal image origins, not arbit
     assert.doesNotMatch(config, /img-src[^;]*https:;|Access-Control-Allow-Origin/);
 });
 test('old test entries are preserved verbatim as objects and new tests are accurately registered', () => {
+    const successor = readFnbSalesRecordsFrozenSuccessor(process.cwd());
+    const apiVersionEntry = {
+        file: 'tests/api-version.test.ts',
+        lane: 'CORE',
+        reason: 'GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.',
+        dependencyType: 'NONE',
+        evidence: 'tests/api-version.test.ts:1',
+    };
     for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 110], ['scripts/test/manifests/root-integration-tests.json', 31]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
         assert.deepEqual(next.tests.slice(0, old.tests.length), old.tests);
-        // New signed release-baseline successor accepts exactly the current31 manifest; no entries removed or weakened.
         const accepted = JSON.parse(execFileSync('git', ['show', `054b00b75c9776febf029f3026697a0938ed53d7:${p}`], { encoding: 'utf8' }));
-        assert.deepEqual(next, accepted);
-        assert.equal(next.expectedCount, count);
-        assert.equal(next.tests.length, count);
+        // Only the registered restaurant projection may append this exact
+        // CORE entry. The existing entries and integration manifest stay pinned.
+        const appendVersion = Boolean(successor?.cashierHash) && p === 'scripts/test/manifests/root-core-tests.json';
+        const expectedCount = count + Number(appendVersion);
+        const expected = appendVersion ? { ...accepted, expectedCount, tests: [...accepted.tests, apiVersionEntry] } : accepted;
+        assert.deepEqual(next, expected);
+        assert.equal(next.expectedCount, expectedCount);
+        assert.equal(next.tests.length, expectedCount);
         assert.equal(new Set(next.tests.map((x: {
             file: string;
-        }) => x.file)).size, count);
+        }) => x.file)).size, expectedCount);
     }
 });
 test('frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch', () => {
