@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useTabletSummary } from '../tablet/useTabletSummary';
 
 const text = {
@@ -8,15 +9,28 @@ const text = {
     km: { title: 'ការកុម្ម៉ង់តាមថេប្លេត', open: 'បើកការកុម្ម៉ង់រង់ចាំ', pending: 'រង់ចាំ', overdue: 'ហួសពេល', unsent: 'មិនទាន់ផ្ញើទៅផ្ទះបាយ', attention: 'ត្រូវពិនិត្យ', stale: 'សូមធ្វើបច្ចុប្បន្នភាព ឬពិនិត្យការកុម្ម៉ង់រង់ចាំ។', refresh: 'ធ្វើបច្ចុប្បន្នភាព', sound: 'បើកសំឡេងជូនដំណឹង', soundOn: 'បានបើកសំឡេងជូនដំណឹង' },
 };
 
-export default function TabletPendingReminder({ storeCode, onOpen, lang = 'zh', newBusinessEligible = true }: {
+export default function TabletPendingReminder({ storeCode, onOpen, onAutoOpen, lang = 'zh', newBusinessEligible = true }: {
     storeCode: string;
     onOpen: () => void;
+    onAutoOpen?: () => boolean;
     lang?: string;
     newBusinessEligible?: boolean;
 }) {
     const { summary, stale, refresh, sound, enableSound } = useTabletSummary(storeCode, true, newBusinessEligible);
     const t = text[lang as keyof typeof text] ?? text.zh;
     const work = summary ? summary.pendingCount + summary.noticeUnsentCount + summary.noticeAttentionCount : 0;
+    const notified = useRef<string | null>(null);
+    const first = summary?.oldestReceivedAt && summary.pendingCount > 0 ? summary.revision : null;
+    useEffect(() => {
+        if (!first) { notified.current = null; return; }
+        if (stale || !newBusinessEligible || summary?.tabletOrderingEnabled !== true || !onAutoOpen || notified.current === first) return;
+        let timer: number | undefined;
+        const attempt = () => { if (notified.current !== first && onAutoOpen()) notified.current = first; };
+        const afterFocus = () => { window.clearTimeout(timer); timer = window.setTimeout(attempt, 0); };
+        attempt();
+        document.addEventListener('focusout', afterFocus);
+        return () => { window.clearTimeout(timer); document.removeEventListener('focusout', afterFocus); };
+    }, [first, stale, newBusinessEligible, summary?.tabletOrderingEnabled, onAutoOpen]);
     if (!summary || work <= 0) return null;
 
     return (

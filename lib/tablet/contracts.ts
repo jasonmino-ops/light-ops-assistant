@@ -9,6 +9,7 @@ export type Actor = {
     role?: 'OWNER' | 'STAFF';
 };
 export type Device = Scope & {
+    createdBySource?: string;
     id: string;
     name: string;
     status: 'PAIRING' | 'APPROVAL_PENDING' | 'ACTIVE' | 'DISABLED' | 'REVOKED';

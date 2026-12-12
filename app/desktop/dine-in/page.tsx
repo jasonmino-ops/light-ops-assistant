@@ -14,7 +14,7 @@
  *     is the only place that calls it for kitchen notices, and it can only run
  *     after the server handed this page the content (which it does once).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from '@/app/components/LangProvider'
 import { renderDesktopReceiptHtml, type DesktopReceiptData } from '@/app/components/DesktopReceipt'
@@ -41,6 +41,7 @@ import DiningMealBill from './components/DiningMealBill'
 import { renderDiningTicketBundle } from '@/lib/dine-in/ticket-bundle'
 import { canClearMenuDraft, menuDraftKey, readMenuDraft, type MenuPrintDraft } from '@/lib/dine-in/menu-print-draft'
 import DiningProductPicker, { type DiningCategory, type DiningProduct, type DiningCartLine } from './components/DiningProductPicker'
+import { TabletNoticeContext } from '../tablet/TabletNoticeContext'
 import TabletPendingPanel, { type TabletActivity } from '../tablet/TabletPendingPanel'
 import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import { staffRequest } from '../tablet/staff-ledger'
@@ -152,6 +153,9 @@ const s: Record<string, CSSProperties> = {
 
 export default function DineInPage() {
   const router = useRouter()
+  const tabletNotice = useContext(TabletNoticeContext)
+  const noticeStore = tabletNotice?.storeCode
+  const linkedTabletMeal = useRef<string | null>(null)
   const { lang: localeLang } = useLocale()
   const lang = localeLang as DiningLang
   const t = diningText(lang)
@@ -180,7 +184,13 @@ export default function DineInPage() {
   const [submittingNotices, setSubmittingNotices] = useState<ReadonlySet<string>>(new Set())
   const [receipt, setReceipt] = useState<{ mealId: string; text: string } | null>(null)
   const [tabletOpen, setTabletOpen] = useState(false)
+  const [tabletAutoSelect, setTabletAutoSelect] = useState(false)
+  const tabletFirstSeen = useRef<string | null>(null)
   const [tabletActivity, setTabletActivity] = useState<TabletActivity>({ count: 0, hasUnresolved: false, configured: false, enabled: false })
+  const updateTabletActivity = useCallback((next: TabletActivity) => {
+    setTabletActivity(current => current.count === next.count && current.hasUnresolved === next.hasUnresolved &&
+      current.configured === next.configured && current.enabled === next.enabled && current.pendingRevision === next.pendingRevision ? current : next)
+  }, [])
   const [tabletRecovery, setTabletRecovery] = useState(false)
   const [tabletOperations, setTabletOperations] = useState(false)
   const [tabletActionBusy, setTabletActionBusy] = useState(false)
@@ -210,6 +220,13 @@ export default function DineInPage() {
   const tablesBusy = useRef<'idle' | 'busy' | 'again'>('idle')
   const noticeLocks = useRef(new Set<string>())
   const tabletDialog = useRef<HTMLElement>(null)
+  const [tabletPageVisible, setTabletPageVisible] = useState(true)
+  useEffect(() => {
+    const update = () => setTabletPageVisible(!document.hidden)
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
 
   const currencyCode = gate?.store.currencyCode ?? 'USD'
   const isOwner = gate?.role === 'OWNER'
@@ -222,6 +239,17 @@ export default function DineInPage() {
   const tabletIdleEnabled = online && tabletActivity.enabled
   const canShowTabletWork = tabletActivity.count > 0 || tabletActivity.hasUnresolved || tabletIdleEnabled || tabletRecovery
   const tabletWorkOpen = tabletOpen && (canShowTabletWork || tabletActionBusy || submittingNotices.size > 0)
+  useEffect(() => {
+    if (tabletNotice || !tabletStore || !tabletActivity.enabled) return
+    const first = tabletActivity.pendingRevision ?? null
+    if (!first) { tabletFirstSeen.current = null; return }
+    if (tabletFirstSeen.current === first || !tabletPageVisible || tabletOpen || dialog || cart.length || orderPhase !== 'idle' ||
+        receiptBusy || tableBusy || submittingNotices.size || view.kind === 'menu') return
+    tabletFirstSeen.current = first
+    setTabletAutoSelect(true)
+    setTabletOpen(true)
+  }, [tabletNotice, tabletStore, tabletActivity.enabled, tabletActivity.pendingRevision, tabletOpen, dialog, cart.length, orderPhase,
+      receiptBusy, tableBusy, submittingNotices.size, view.kind, tabletPageVisible])
   useEffect(() => {
     if (!tabletStore || !tabletWorkOpen || !tabletDialog.current) return
     const previousFocus = document.activeElement
@@ -273,8 +301,11 @@ export default function DineInPage() {
   useEffect(() => {
     mounted.current = true
     const query = new URLSearchParams(window.location.search)
-    setStoreCode(query.get('storeCode')?.trim() ?? '')
-    setTabletOpen(query.get('tablet') === 'pending')
+    setStoreCode(noticeStore ?? query.get('storeCode')?.trim() ?? '')
+    setTabletOpen(!!noticeStore || query.get('tablet') === 'pending')
+    const linkedMeal = query.get('tabletMeal')
+    linkedTabletMeal.current = !noticeStore && linkedMeal && /^[a-z0-9-]{1,100}$/i.test(linkedMeal) ? linkedMeal : null
+    setTabletAutoSelect(!!noticeStore)
     setHasBridge(printBridge() !== null)
     const update = () => setOnline(navigator.onLine)
     update()
@@ -288,7 +319,7 @@ export default function DineInPage() {
       window.removeEventListener('offline', update)
       window.clearInterval(clock)
     }
-  }, [])
+  }, [noticeStore])
 
   const isCurrentScope = useCallback((scope: ReadScope) => mounted.current && scope.active &&
     readScope.current === scope && storeCodeRef.current === scope.code &&
@@ -456,6 +487,14 @@ export default function DineInPage() {
     setMeal((previous) => (previous?.mealId === mealId ? previous : null))
     if (storeCode) void refreshMeal(storeCode, mealId)
   }, [storeCode, refreshMeal])
+
+  useEffect(() => {
+    if (linkedTabletMeal.current && gate?.recoveryAvailable && gate.store.code === storeCode) {
+      const mealId = linkedTabletMeal.current
+      linkedTabletMeal.current = null
+      showMeal(mealId)
+    }
+  }, [gate, storeCode, showMeal])
 
   const menuCatalogEnabled = view.kind === 'menu' && gate?.eligible && gate.store.code === storeCode
   const catalogScopeGeneration = readScope.current?.generation
@@ -1082,6 +1121,58 @@ export default function DineInPage() {
     ? <div style={s.dWarn} data-kitchen-info>{fill(template, { seqs: seqs.join(', ') })}</div>
     : null)
 
+  const tabletPanel = tabletStore && (
+          <div hidden={!tabletWorkOpen}>
+            <section ref={tabletDialog} tabIndex={-1} style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}
+              onKeyDown={event => {
+                if (event.key !== 'Tab') return
+                const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]'))
+                  .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0)
+                const first = focusable[0], last = focusable.at(-1)
+                if (!first || !last) { event.preventDefault(); return }
+                const active = document.activeElement
+                if (event.shiftKey && (active === first || active === event.currentTarget)) {
+                  event.preventDefault()
+                  last.focus()
+                } else if (!event.shiftKey && active === last) {
+                  event.preventDefault()
+                  first.focus()
+                }
+              }}>
+              <div style={{ ...s.dialog, width: 'min(880px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
+                <button type="button" style={s.ghost} disabled={tabletActionBusy || submittingNotices.size > 0}
+                  onClick={() => { setTabletOpen(false); setTabletAutoSelect(false); setTabletOperations(false); tabletNotice?.close() }}>{t.close}</button>
+                {tabletNotice && notice && <p role="status">{notice.text}</p>}
+                <TabletPendingPanel key={`pending:${tabletStore}`} effectGuardProtocol={1} storeCode={tabletStore}
+                  open={tabletWorkOpen} autoSelect={tabletAutoSelect} onActivity={updateTabletActivity} onBusyChange={setTabletActionBusy} tables={tables ?? []}
+                  onOpenMeal={(id) => { if (tabletActionBusy || noticeLocks.current.size > 0) return; setTabletOpen(false); setTabletOperations(false); setTabletAutoSelect(false); if (tabletNotice) {
+                    tabletNotice.close()
+                    router.push(`/desktop/dine-in?${new URLSearchParams({ storeCode: tabletStore, from: 'desktop', tabletMeal: id })}`)
+                  } else showMeal(id) }}
+                  onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }}
+                  onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(tabletStore); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
+                {tabletOpen && canShowTabletWork && (
+                  <button type="button" style={s.ghost} aria-expanded={tabletOperations} onClick={() => setTabletOperations(open => !open)}>
+                    {lang === 'en' ? 'Table assignment and session recovery' : lang === 'km' ? 'កំណត់តុ និងស្ដារវគ្គ' : '桌台预绑定与异常会话'}
+                  </button>
+                )}
+                {tabletOpen && canShowTabletWork && tabletOperations && (
+                  <TabletDeviceManager key={`devices:${tabletStore}`} storeCode={tabletStore} surface="operations" allowPrebind={tabletIdleEnabled} tables={tables ?? []} />
+                )}
+              </div>
+            </section>
+          </div>
+        )
+  if (tabletNotice) {
+    return <>{tabletPanel}{!tabletWorkOpen &&
+      <section style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}>
+        <div style={s.dialog}>
+          <p>{gateProblem ? t.errUnknownResult : (gate && !tabletStore ? t.recoveryOnly : tabletLabel)}</p>
+          <button type="button" ref={element => element?.focus()} style={s.ghost} onClick={tabletNotice.close}>{t.close}</button>
+        </div>
+      </section>}</>
+  }
+
   return (
     <div style={s.root} data-dine-in-root>
       <header style={s.top}>
@@ -1106,44 +1197,7 @@ export default function DineInPage() {
             <button type="button" style={s.bannerBtn} onClick={() => setNotice(null)}>{t.close}</button>
           </div>
         )}
-        {tabletStore && (
-          <div hidden={!tabletWorkOpen}>
-            <section ref={tabletDialog} tabIndex={-1} style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}
-              onKeyDown={event => {
-                if (event.key !== 'Tab') return
-                const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]'))
-                  .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0)
-                const first = focusable[0], last = focusable.at(-1)
-                if (!first || !last) { event.preventDefault(); return }
-                const active = document.activeElement
-                if (event.shiftKey && (active === first || active === event.currentTarget)) {
-                  event.preventDefault()
-                  last.focus()
-                } else if (!event.shiftKey && active === last) {
-                  event.preventDefault()
-                  first.focus()
-                }
-              }}>
-              <div style={{ ...s.dialog, width: 'min(880px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
-                <button type="button" style={s.ghost} disabled={tabletActionBusy || submittingNotices.size > 0}
-                  onClick={() => { setTabletOpen(false); setTabletOperations(false) }}>{t.close}</button>
-                <TabletPendingPanel key={tabletStore} effectGuardProtocol={1} storeCode={tabletStore}
-                  open={tabletWorkOpen} onActivity={setTabletActivity} onBusyChange={setTabletActionBusy} tables={tables ?? []}
-                  onOpenMeal={(id) => { if (tabletActionBusy || noticeLocks.current.size > 0) return; setTabletOpen(false); setTabletOperations(false); showMeal(id) }}
-                  onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }}
-                  onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(tabletStore); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
-                {tabletOpen && canShowTabletWork && (
-                  <button type="button" style={s.ghost} aria-expanded={tabletOperations} onClick={() => setTabletOperations(open => !open)}>
-                    {lang === 'en' ? 'Table assignment and session recovery' : lang === 'km' ? 'កំណត់តុ និងស្ដារវគ្គ' : '桌台预绑定与异常会话'}
-                  </button>
-                )}
-                {tabletOpen && canShowTabletWork && tabletOperations && (
-                  <TabletDeviceManager key={tabletStore} storeCode={tabletStore} surface="operations" allowPrebind={tabletIdleEnabled} tables={tables ?? []} />
-                )}
-              </div>
-            </section>
-          </div>
-        )}
+        {tabletPanel}
         {body}
       </main>
 
