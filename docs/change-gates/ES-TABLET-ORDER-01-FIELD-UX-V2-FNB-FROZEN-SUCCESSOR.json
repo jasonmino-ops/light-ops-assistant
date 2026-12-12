@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "taskId": "ES-TABLET-ORDER-01-FIELD-UX-V2",
+  "status": "APPROVED",
+  "approvedBy": "Founder",
+  "base": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+  "productTree": "d42dab1d66b840a34cdc60e77aad9d3b09733db6",
+  "productManifestSha256": "89938d84ed170b17d3e33f16eb05a976d19d77aeb020982bfba0f584bf76e470",
+  "validationTree": "20d78c3729e2571a7e95c599a8e43676b0d7ada2",
+  "scopeSha256": "09895d107653e734ec62240c3ba2babd6881f7e845b83c840d72ff67b38d92b5",
+  "cashierSha256": "402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511",
+  "readerSha256": "f1cd6d76424100ab96d02a86e608467944320e97d4ef2cc63762fbfa8634e5b5"
+}
