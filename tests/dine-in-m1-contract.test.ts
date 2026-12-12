@@ -264,7 +264,7 @@ test('wording: three complete languages with matching placeholders', () => {
   const thrown = [...new Set([...server.matchAll(/DiningCommandError\('([A-Z0-9_]+)'/g)].map((match) => match[1]))]
   assert.ok(thrown.length > 40)
   assert.deepEqual(thrown.filter((code) => !DINING_ERROR_CODES.zh.includes(code)).sort(), [
-    'BATCH_TYPE_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'INVALID_JSON', 'MISSING_STORE_CODE', 'NOTICE_NOT_CLAIMED',
+    'BATCH_TYPE_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'INVALID_JSON', 'MEAL_CHANGED', 'MISSING_STORE_CODE', 'NOTICE_NOT_CLAIMED',
     'NOTICE_OUTCOME_INVALID', 'ORDER_ITEMS_REQUIRED', 'PAYMENT_METHOD_INVALID', 'REQUEST_KEY_REQUIRED', 'SESSION_ACTION_INVALID',
     'TABLE_ACTIVE_INVALID', 'TABLE_AREA_INVALID', 'TABLE_SORT_INVALID', 'VOID_LINES_REQUIRED', 'VOID_LINE_INVALID',
   ])
@@ -372,10 +372,15 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   }
   const openBody = commands.slice(commands.indexOf('export async function openMeal'), commands.indexOf('// ── Order batch'))
   assert.ok(openBody.indexOf('const earlier = await replay(tx)') < openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)'))
-  assert.ok(openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < openBody.indexOf('diningMeal.create('))
+  assert.ok(openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < openBody.indexOf('insertOpenMeal(tx'))
+  assert.match(commands.slice(commands.indexOf('async function insertOpenMeal'), commands.indexOf('export async function openMeal')), /tx\.diningMeal\.create\(/)
   const orderBody = commands.slice(commands.indexOf('export async function addOrderBatch'), commands.indexOf('// ── Void lines'))
-  assert.ok(orderBody.indexOf("replayBatch(tx, meal, 'ORDER'") < orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)'))
-  assert.ok(orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < orderBody.indexOf('diningBatch.create('))
+  const manualOrder = orderBody.slice(orderBody.indexOf("replayBatch(tx, meal, 'ORDER'"))
+  assert.match(manualOrder, /replayBatch\(tx, meal, 'ORDER'/)
+  assert.ok(manualOrder.indexOf('requireNewBusiness(input.newBusinessBlockers)') > 0)
+  assert.ok(manualOrder.indexOf('requireNewBusiness(input.newBusinessBlockers)') < manualOrder.indexOf('diningBatch.create('))
+  const tabletOpen = orderBody.slice(orderBody.indexOf('if (input.tabletAutoOpen)'), orderBody.indexOf('insertOpenMeal(tx'))
+  assert.match(tabletOpen, /requireNewBusiness\(input.newBusinessBlockers\)/)
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
   // Everything else is recovery only.
   for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify', 'void-notice-resolution']) {
