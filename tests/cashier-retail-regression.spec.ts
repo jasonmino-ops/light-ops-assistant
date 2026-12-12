@@ -95,7 +95,8 @@ async function open(page: Page, scenario: Scenario = {}) {
       recordsReads++
       if (scenario.denied) return r.fulfill({ status: 403, json: { error: 'POS_DEVICE_UNAUTHORIZED' } })
       const record = (id: string, amount: string, method: string, orderNo: string, extra = {}) => ({
-        id, recordNo: id, orderNo, lineAmount: amount, paymentMethod: method, source: 'SALE_RECORD', saleType: 'SALE', createdAt: new Date(Date.now() - 1000).toISOString(), ...extra,
+        id, recordNo: id, orderNo, lineAmount: amount, paymentMethod: method, source: 'SALE_RECORD', saleType: 'SALE',
+        status: 'COMPLETED', paymentStatus: 'PAID', createdAt: new Date(Date.now() - 1000).toISOString(), ...extra,
       })
       const items = [record('1', '12.50', 'CASH', 'A'), record('2', '2.50', 'CASH', 'A'),
         record('3', '20.00', 'KHQR', 'B'), record('4', '3.00', 'OTHER', 'C'),
