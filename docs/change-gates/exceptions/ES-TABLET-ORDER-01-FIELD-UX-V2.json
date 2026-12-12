@@ -6,7 +6,7 @@
   "baseOriginMainSha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/tablet-staff/submissions/[id]/accept/route.ts",
     "app/api/tablet/pair/route.ts",
@@ -73,5 +73,8 @@
   "createdAt": "2026-12-12T15:12:01Z",
   "approvedAt": "2026-12-12T15:23:17Z",
   "closeAfter": "FEATURE_MERGE",
-  "reason": "Founder exact Main admission for FIELD UX V2 B4, signed package manifest a9b6db8fd976113a0543d8b203f0cbd3b86c02422aae980db6804124ef596755. Exactly three protected paths, complete 29-path byte inventory. Close after feature merge."
+  "reason": "Founder exact Main admission for FIELD UX V2 B4, signed package manifest a9b6db8fd976113a0543d8b203f0cbd3b86c02422aae980db6804124ef596755. Exactly three protected paths, complete 29-path byte inventory. Close after feature merge.",
+  "closedAt": "2026-12-12T16:02:10Z",
+  "featureMergeCommitSha": "e3c564968501b74d198f15f43580d54b8f34f616",
+  "closeReason": "The exact FIELD UX V2 B4 product was admitted with GitHub required checks and the independent Code Owner approval. Preserve the original scope inventory and its historical bindings."
 }
