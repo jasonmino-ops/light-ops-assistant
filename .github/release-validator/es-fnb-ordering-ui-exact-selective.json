@@ -1,0 +1,45 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-FNB-ORDERING-UI-01",
+    "taskIds": [
+      "ES-FNB-ORDERING-UI-01"
+    ],
+    "baseProductionSha": "0072b20b40d091ae3933dcd0a46690a5a05052ec",
+    "sourceMainSha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+    "includedSourceCommits": [
+      "6fea8b2debaf90824aef52509c6b355b9b9e5440",
+      "f900c430d806468933da39b5644debdc0fe525ed"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-FNB-ORDERING-UI-01-PRODUCTION-20261212",
+      "status": "APPROVED",
+      "approvedBy": "Founder",
+      "approvedAt": "2026-12-12T07:43:13Z",
+      "approvedAtMeaning": "Agent read-back time of the Founder release authorization",
+      "includedSourceCommits": [
+        "6fea8b2debaf90824aef52509c6b355b9b9e5440",
+        "f900c430d806468933da39b5644debdc0fe525ed"
+      ],
+      "authorizedCandidateSha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+      "authorizedProductionSha": "0072b20b40d091ae3933dcd0a46690a5a05052ec",
+      "authorizationReceiptSha256": "ee9b3ce5568d6bf599923a0ee41561a73762f96e8b43555b8047a696f1d772d8"
+    },
+    "releaseSha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "releaseTree": "8f8d46e5dc923e30340cffe7f389f926266410b2",
+  "sourceMainTree": "b6f8ac575d2d40098f6dc0587bff18b5b831d6e3",
+  "rollback": {
+    "sha": "0072b20b40d091ae3933dcd0a46690a5a05052ec",
+    "deploymentId": "dpl_8uZZL71tW5fS7akEWZ2pGpqAh1c7"
+  },
+  "governance": {
+    "scopeSha256": "f03af8dc22b0acb96673d537caf108e1cd88abc5fb6702e4aa7e5b2fe0eb11f0",
+    "frozenSha256": "ef444e3a97a3b3e15aeb09ca876e991fc9f62ce11cfd41fc227622af962f7306"
+  },
+  "approvedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "b0824088040788512ac82c8f51ec5278d09e68c53382cbf112ec067e67ef5a40",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "243e293824a40e5d54e53da5c1baeb643376bc5c0fc2594a12df6e0c09f13fd4"
+  }
+}
