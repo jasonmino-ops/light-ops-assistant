@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-FNB-ORDERING-UI-01",
+  "approvedBy": "Founder",
+  "approval": "授权复用上一轮已验证的冻结后继及独立发布治理机制，自主完成本次投影的最小必要登记、读取器兼容处理及原冻结断言复验。",
+  "predecessor": "0072b20b40d091ae3933dcd0a46690a5a05052ec",
+  "pickerProjection": "a6ff94e301450a1085d635951c9b11bbb6ab1b01",
+  "pickerSource": "6fea8b2debaf90824aef52509c6b355b9b9e5440",
+  "pickerSha256": "b0824088040788512ac82c8f51ec5278d09e68c53382cbf112ec067e67ef5a40",
+  "readerSource": "f900c430d806468933da39b5644debdc0fe525ed",
+  "readerSha256": "243e293824a40e5d54e53da5c1baeb643376bc5c0fc2594a12df6e0c09f13fd4",
+  "releaseSha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+  "releaseTree": "8f8d46e5dc923e30340cffe7f389f926266410b2"
+}

@@ -8,6 +8,12 @@ const { dirname, resolve } = require('node:path')
 const TASK = 'ES-FNB-SALES-RECORD-OPTIMIZATION-01'
 const GRANT = `docs/change-gates/exceptions/${TASK}.json`
 const EXECUTOR = 'tests/support/fnb-sales-records-frozen-successor.cjs'
+const ORDERING_GRANT = 'docs/change-gates/ES-FNB-ORDERING-UI-01-FROZEN-SUCCESSOR.json'
+const ORDERING_SCOPE = 'docs/change-gates/exceptions/ES-FNB-ORDERING-UI-01.json'
+const ORDERING_BASE = '0072b20b40d091ae3933dcd0a46690a5a05052ec'
+const ORDERING_PROJECTION = 'a6ff94e301450a1085d635951c9b11bbb6ab1b01'
+const ORDERING_PICKER = 'app/desktop/dine-in/components/DiningProductPicker.tsx'
+const ORDERING_TASK = 'ES-FNB-ORDERING-UI-01'
 const CASHIER = 'app/cashier/page.tsx'
 const RECORDS = 'app/records/page.tsx'
 const PRINT = 'app/components/ShiftReportPrint.tsx'
@@ -69,17 +75,71 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       if (existsSync(resolve(root, text('rev-parse', '--git-path', path)))) return BLOCKED
     }
     git('merge-base', '--is-ancestor', MAIN_BASE, main)
-    const projected = revision.projectionSource
+    const orderingPresent = !!text('ls-tree', main, '--', ORDERING_GRANT)
+    const ordering = orderingPresent ? JSON.parse(blob(main, ORDERING_GRANT)) : null
+    if (orderingPresent && (!ordering || ordering.taskId !== ORDERING_TASK || ordering.approvedBy !== 'Founder' ||
+        ordering.schemaVersion !== 1 || !['predecessor', 'pickerProjection', 'pickerSource', 'readerSource', 'releaseSha', 'releaseTree']
+          .every(key => COMMIT.test(ordering[key])) ||
+        !HASH.test(ordering.readerSha256) || !HASH.test(ordering.pickerSha256))) return BLOCKED
+
+    const isOrderingRelease = ordering && head === ordering.releaseSha
     const isRelease = parents(head) === PRODUCTION
-    const variant = isRelease ? revision.projectionPathSha256 : grant.authorizedPathSha256
+    const releaseRevision = revision.tabletCoreManifestCompatibility ?? revision
+    // The audited production variant must not replace the original main admission.
+    const projection = isRelease || isOrderingRelease ? releaseRevision : revision
+    const projected = projection.projectionSource
+    if (!COMMIT.test(projected) || !COMMIT.test(projection.projectionTree)) return BLOCKED
+    const variant = isRelease || isOrderingRelease ? revision.projectionPathSha256 : grant.authorizedPathSha256
     const protectedPaths = [CASHIER, RECORDS, EXECUTOR, ...CONSUMERS]
     if (!variant || !protectedPaths.every(path => HASH.test(variant[path]))) return BLOCKED
     const auditedPaths = Object.keys(variant)
     let checkoutPaths = auditedPaths
-    if (isRelease) {
+    if (ordering) {
+      const { predecessor, pickerProjection, pickerSource, readerSource, releaseSha, releaseTree } = ordering
+      const originalSource = releaseRevision.projectionSource
+      const approvedReleaseInputs = revision.projectionPathSha256
+      const scope = JSON.parse(blob(main, ORDERING_SCOPE))
+      const corePaths = Object.keys(approvedReleaseInputs)
+      git('merge-base', '--is-ancestor', originalSource, main)
+      git('merge-base', '--is-ancestor', scope.featureMergeCommitSha, main)
+      git('merge-base', '--is-ancestor', pickerSource, scope.featureMergeCommitSha)
+      git('merge-base', '--is-ancestor', readerSource, main)
+      git('merge-base', '--is-ancestor', releaseSha, main)
+      if (scope.taskId !== ORDERING_TASK || scope.approvedBy !== 'Founder' || scope.status !== 'CLOSED' ||
+          !samePaths(scope.authorizedPaths, [ORDERING_PICKER]) ||
+          scope.authorizedPathSha256[ORDERING_PICKER] !== ordering.pickerSha256 ||
+          predecessor !== ORDERING_BASE || pickerProjection !== ORDERING_PROJECTION ||
+          parents(originalSource) !== PRODUCTION || parents(predecessor) !== PRODUCTION ||
+          tree(originalSource) !== releaseRevision.projectionTree || tree(predecessor) !== releaseRevision.projectionTree ||
+          !samePaths(changed(PRODUCTION, predecessor), corePaths) ||
+          (predecessor !== originalSource && !text('show', '-s', '--format=%B', predecessor)
+            .endsWith(`
+(cherry picked from commit ${originalSource})`)) ||
+          !corePaths.every(path => sha(blob(predecessor, path)) === approvedReleaseInputs[path]) ||
+          parents(pickerProjection) !== predecessor || parents(releaseSha) !== pickerProjection ||
+          tree(releaseSha) !== releaseTree ||
+          !samePaths(changed(predecessor, pickerProjection), [ORDERING_PICKER]) ||
+          !samePaths(changed(pickerProjection, releaseSha), [EXECUTOR]) ||
+          !samePaths(changed(predecessor, releaseSha), [ORDERING_PICKER, EXECUTOR]) ||
+          !samePaths(changed(parents(pickerSource), pickerSource), [ORDERING_PICKER]) ||
+          tree(parents(readerSource)) !== tree(predecessor) ||
+          !samePaths(changed(parents(readerSource), readerSource), [EXECUTOR]) ||
+          !text('show', '-s', '--format=%B', pickerProjection).endsWith(`
+(cherry picked from commit ${pickerSource})`) ||
+          !text('show', '-s', '--format=%B', releaseSha).endsWith(`
+(cherry picked from commit ${readerSource})`) ||
+          sha(blob(pickerProjection, ORDERING_PICKER)) !== ordering.pickerSha256 ||
+          sha(blob(pickerSource, ORDERING_PICKER)) !== ordering.pickerSha256 ||
+          sha(blob(parents(pickerSource), ORDERING_PICKER)) !== sha(blob(predecessor, ORDERING_PICKER)) ||
+          sha(blob(readerSource, EXECUTOR)) !== ordering.readerSha256 ||
+          sha(blob(releaseSha, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
+    }
+    if (isOrderingRelease) {
+      if (!matches(ORDERING_PICKER, ordering.pickerSha256)) return BLOCKED
+    } else if (isRelease) {
       git('merge-base', '--is-ancestor', projected, main)
-      if (parents(projected) !== PRODUCTION || tree(projected) !== revision.projectionTree ||
-          tree(head) !== revision.projectionTree || !samePaths(changed(PRODUCTION, head), auditedPaths) ||
+      if (parents(projected) !== PRODUCTION || tree(projected) !== projection.projectionTree ||
+          tree(head) !== projection.projectionTree || !samePaths(changed(PRODUCTION, head), auditedPaths) ||
           (head !== projected && !text('show', '-s', '--format=%B', head).endsWith(`\n(cherry picked from commit ${projected})`))) return BLOCKED
     } else {
       git('merge-base', '--is-ancestor', MAIN_BASE, head)
@@ -108,8 +168,22 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
-    if (!checkoutPaths.every(path => matches(path, variant[path])) ||
-        !matches(PRINT, sha(blob(isRelease ? PRODUCTION : MAIN_BASE, PRINT)))) return BLOCKED
+    let readerHash = variant[EXECUTOR]
+    if (isOrderingRelease) {
+      readerHash = ordering.readerSha256
+    } else if (!isRelease && ordering) {
+      const admission = text('log', '--first-parent', '-1', '--format=%H', main, '--', ORDERING_GRANT)
+      const afterAdmission = text('rev-list', '--count', `${head}..${admission}`) === '0'
+      if (afterAdmission || sha(blob(head, EXECUTOR)) !== readerHash || text('ls-tree', head, '--', ORDERING_GRANT)) {
+        git('merge-base', '--is-ancestor', admission, head)
+        if (!matches(ORDERING_GRANT, sha(blob(main, ORDERING_GRANT))) ||
+            sha(blob(main, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
+        readerHash = ordering.readerSha256
+      }
+    }
+    const printBase = isRelease || isOrderingRelease ? PRODUCTION : MAIN_BASE
+    if (!checkoutPaths.every(path => matches(path, path === EXECUTOR ? readerHash : variant[path])) ||
+        !matches(PRINT, sha(blob(printBase, PRINT)))) return BLOCKED
     return { cashierHash: variant[CASHIER], recordsHash: variant[RECORDS] }
   } catch {
     return registered ? BLOCKED : null
