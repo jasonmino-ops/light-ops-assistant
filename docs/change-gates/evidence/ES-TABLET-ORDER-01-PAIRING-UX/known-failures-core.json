@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "sha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+    "tree": "b6f8ac575d2d40098f6dc0587bff18b5b831d6e3"
+  },
+  "candidate": {
+    "sha": "444f591bd8a39696c3aa7dd32d8e89bf90e8b524",
+    "tree": "a0c047c1fb4bc4a02e4bd53e956e087f7027d325"
+  },
+  "environment_toolchain_config_sha256": "d206cbf41ace8bcfad6052144bc310187eb440cf3f2c4ef57d67b965cf215c50",
+  "baseline_evidence": {
+    "path": "evidence/core-clean-main.log",
+    "sha256": "99503ac47028771d1ed447eba849a89aa31a97d8c341b9d377162afd022e1ea6"
+  },
+  "candidate_evidence": {
+    "path": "evidence/core-clean-product.log",
+    "sha256": "74dff2ea10496accd111b3482ab22f42c60be23e40ffcc5727dbe9b6f3d8b4e5"
+  },
+  "raw_status": "BLOCKED",
+  "failure_set_sha256": "8e89496d14b777820685ffc64db5ca0afa413be94f4ecffc5d638467517264b1",
+  "failures": [
+    {
+      "test_id": "tests/dine-in-m1-contract.test.ts",
+      "assertion": "tests/dine-in-m1-contract.test.ts:436:12",
+      "expected": "true",
+      "actual": "false",
+      "diagnostic_or_exit_code": "ERR_ASSERTION / exit 1",
+      "fingerprint": "b902ee8f07a770ba6c735a65620d917a6977900ccb72ed6cb0d4d0a43d6cfa32",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/core-clean-product.log",
+        "sha256": "74dff2ea10496accd111b3482ab22f42c60be23e40ffcc5727dbe9b6f3d8b4e5"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    },
+    {
+      "test_id": "tests/tablet-order-document.test.ts",
+      "assertion": "tests/tablet-order-document.test.ts:74:16",
+      "expected": "historical CORE manifest entries equal prefix verbatim",
+      "actual": "pre-existing ops-desktop-devices-auth.test.ts entry inside prefix; one historical entry displaced at prefix end",
+      "diagnostic_or_exit_code": "ERR_ASSERTION / exit 1",
+      "fingerprint": "f680ca65f49c4733658c05719d3e653610397ac155fcb137c601499bc73b5589",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/core-clean-product.log",
+        "sha256": "74dff2ea10496accd111b3482ab22f42c60be23e40ffcc5727dbe9b6f3d8b4e5"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    }
+  ],
+  "invalidate_on": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry"
+  ]
+}

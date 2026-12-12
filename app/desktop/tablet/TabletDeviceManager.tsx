@@ -55,6 +55,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         name: string;
         spec: string | null;
     }[]>([]), [search, setSearch] = useState(''), [sessions, setSessions] = useState<Record<string,string>>({});
+    const [pairCopy, setPairCopy] = useState<{ handle: string; copied: boolean } | null>(null);
     const lifecycle = useRef(0), active = useRef(storeCode), running = useRef(false);
     active.current = storeCode;
     const load = useCallback(async () => { const scope = storeCode, generation = lifecycle.current, r = await request<{
@@ -194,6 +195,21 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     async function replay(i: StaffIntent) { if (!window.confirm('仅以同一键及原内容重发负向会话核定，不下单、不接单、不打印。继续？'))
         return; await run(async () => { const r = await sendIntent(i, csrf, true, transport); if (r.intent.phase !== 'DONE')
         throw Error('仍未知，请继续查询'); await reconcileActions(i.target, r.response.data); }); }
+    const pairLink = pair && typeof window !== 'undefined'
+        ? `${process.env.NODE_ENV === 'production' ? 'https://elifekh.com' : window.location.origin}/tablet#${new URLSearchParams({ handle: pair.handle, code: pair.code })}`
+        : '';
+    async function copyPairLink(link: string, handle: string) {
+        const generation = lifecycle.current;
+        let copied = false;
+        try {
+            await navigator.clipboard.writeText(link);
+            copied = true;
+        } catch {
+            // The owner can still select and copy the existing invitation manually.
+        }
+        if (generation === lifecycle.current && active.current === storeCode)
+            setPairCopy({ handle, copied });
+    }
     const b = { minHeight: 44, padding: '8px 12px', margin: 4 };
     const prompt = form?.kind === 'resolve' ? '解除原因' : form?.kind === 'approve' ? '平板上显示的指纹' : '平板名称';
     return <details open={management ? undefined : true} style={{ background: '#fff', padding: 16, color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: 12 }}>
@@ -223,7 +239,19 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
                 <button type="button" style={b} onClick={closeForm}>取消</button>
             </form>
         )}
- {pair ? <div><h3>一次性配对 · 10 分钟有效</h3><QRCode value={`${typeof window === 'undefined' ? '' : window.location.origin}/tablet?handle=${pair.handle}&code=${pair.code}`} size={180}/><p>Handle: {pair.handle}</p><p>配对码：{pair.code}</p><p>在平板打开 /tablet，扫码或输入。配对后核对两端指纹并批准。</p><button style={b} onClick={() => setPair(null)}>隐藏配对凭证</button></div> : null}
+ {management && role === 'OWNER' && pair && pairLink ? <div>
+    <h3>一次性配对 · 10 分钟有效</h3>
+    <QRCode value={pairLink} size={180}/>
+    <p>Handle: {pair.handle}</p>
+    <p>配对码：{pair.code}</p>
+    <p>在平板打开 /tablet，扫码或输入。配对后核对两端指纹并批准。</p>
+    <button type="button" style={b} disabled={busy} onClick={() => void copyPairLink(pairLink, pair.handle)}>复制配对链接</button>
+    {pairCopy?.handle === pair.handle && (pairCopy.copied ? <p role="status">已复制配对链接</p> :
+        <label>无法自动复制，请手动复制配对链接
+            <input type="text" aria-label="配对链接" value={pairLink} readOnly onFocus={event => event.currentTarget.select()}/>
+        </label>)}
+    <button type="button" style={b} onClick={() => setPair(null)}>隐藏配对凭证</button>
+ </div> : null}
  {history.filter(i => ['SEND_STARTED', 'UNKNOWN'].includes(i.phase)).map(i => <div key={i.id} role="status"><p>{i.kind} · {i.target} · 结果待核对</p><button style={b} disabled={busy} onClick={() => void query(i)}>查询原回执</button>{i.kind === 'SESSION_FENCE' ? <button style={b} disabled={busy} onClick={() => void replay(i)}>手动重发原负向收口</button> : null}</div>)}
  {history.map(i => {
     const receipt = sessionFenceReceipt(i);
