@@ -1,3 +1,4 @@
+import { readFnbSalesRecordsFrozenSuccessor } from './support/fnb-sales-records-frozen-successor.cjs'
 import { readCrossDevicePendingSaleSuccessor } from '../scripts/governance/es-cross-device-pending-sale-01.cjs'
 import { readUnchangedProductBaseline } from './support/unchanged-product-baseline.cjs'
 import { readPrintProtectedSourceBaseline } from './support/print-protected-source-baseline.cjs'
@@ -480,7 +481,8 @@ async function main() {
     const crossDevice = readCrossDevicePendingSaleSuccessor(process.cwd())
     const protectedSources = readPrintProtectedSourceBaseline(process.cwd())
     const lf01a = readLf01aPrintFrozenSuccessor(process.cwd())
-    const successor = lf01a ?? protectedSources ?? crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
+    const fnbSalesRecords = readFnbSalesRecordsFrozenSuccessor(process.cwd())
+    const successor = fnbSalesRecords ?? lf01a ?? protectedSources ?? crossDevice ?? unchangedProduct ?? nativeInventoryM1 ?? (readDirectShiftSuccessor(process.cwd()) ?? readShiftReportSuccessor(process.cwd()))
     assert.notEqual(successor?.blocked, true, 'merged shift report freeze successor does not match the checkout')
     assert.equal(
       createHash('sha256').update(cashier).digest('hex'),

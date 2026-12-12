@@ -656,6 +656,13 @@ const zh = {
     },
   },
   records: {
+    paymentUnknown: '付款待核对',
+    transactionTime: '交易时间',
+    diningStaffScope: '员工明细',
+    settlementMismatch: '菜品合计与已确认付款不一致，请核对原交易后再补打前台小票。',
+    tableName: '包间 / 桌号',
+    tableSearch: '按包间名称或桌号查询',
+    search: '查询',
     title: '记录',
     workbenchSub: '销售记录与经营复盘',
     backToCashier: '返回收银台',
