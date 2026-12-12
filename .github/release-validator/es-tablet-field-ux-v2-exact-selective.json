@@ -1,0 +1,89 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-TABLET-ORDER-01-FIELD-UX-V2",
+    "taskIds": [
+      "ES-TABLET-ORDER-01-FIELD-UX-V2"
+    ],
+    "baseProductionSha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+    "sourceMainSha": "f9e94daff7cc808433ee2e400c28b3563ae4fcc0",
+    "includedSourceCommits": [
+      "444f591bd8a39696c3aa7dd32d8e89bf90e8b524",
+      "9486cb94f206d6b4e68f596d93dfa2f076c8d364",
+      "0337edf2e4c0d184c25f8677e7a2a566cce5a450"
+    ],
+    "founderAuthorization": {
+      "status": "APPROVED",
+      "approvedBy": "Founder",
+      "authorizationId": "ES-TABLET-FIELD-UX-V2-EXACT-TYPE-REBIND",
+      "approvedAt": "2026-12-12T18:55:04Z",
+      "approvedAtMeaning": "Observed readback of Founder authorization for the one-line validation correction, exact rebind, nondeployment CI and protected App receipt",
+      "includedSourceCommits": [
+        "444f591bd8a39696c3aa7dd32d8e89bf90e8b524",
+        "9486cb94f206d6b4e68f596d93dfa2f076c8d364",
+        "0337edf2e4c0d184c25f8677e7a2a566cce5a450"
+      ],
+      "authorizedCandidateSha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+      "authorizedProductionSha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+      "authorizationReceiptSha256": "a9cecb4a2376a81fc036462820838c8714076820e72a07c7f12304257bf85f39",
+      "authorizedManifestSha256": "d9d22bc98749db83f57ef2175c467bbbc9a1d091457f47f7a930f112cddbd31e"
+    },
+    "releaseSha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "productionDeploymentAuthorized": false
+  },
+  "releaseTree": "4987248df0697fe06f97fc476e35781976c20e99",
+  "sourceMainTree": "29462293c99935e5bd052e8e96ffe4741b1fc49e",
+  "governance": {
+    "docs/change-gates/ES-TABLET-ORDER-01-FIELD-UX-V2-FNB-RELEASE-SUCCESSOR.json": "e25acb6e534a333b7e7954a4dd8cab68c6610d20ba40a456187eeb65b1abd00e",
+    "docs/change-gates/evidence/ES-TABLET-ORDER-01-FIELD-UX-V2/release-known-failures.json": "83a0c865c3769ff01064e3e218028c060355dfe14bf6653967ec0218720601e2"
+  },
+  "approvedPathSha256": {
+    "app/api/tablet-staff/submissions/[id]/accept/route.ts": "64bf8995769e79c3658c4057e052f57d80078530f802ee2e9ce61f4706316a5d",
+    "app/api/tablet/pair/route.ts": "90efe748ae285cb51a27bb437c9545506376bee6bf77beb656e3c3d1ef389c1b",
+    "app/cashier/page.tsx": "402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511",
+    "app/desktop/dine-in/page.tsx": "d58f20128a02841b5af88f82b2326c1af6a355d90528d65808b96aa93854e53b",
+    "app/desktop/pos/TabletPendingReminder.tsx": "30af49e1ad9bf6286ed276b262bf347c3a8995a2222f4a956e9e9c36dd7d1d1b",
+    "app/desktop/tablet/TabletDeviceManager.tsx": "6bfafc7385e84a4fe51b4d40dd69393c34d69129c5380101dacf04a601af23a5",
+    "app/desktop/tablet/TabletNoticeContext.ts": "5ec9bd79ca157fd5851cd3fba2e0c3f71cfad86dde2428077750716088bd61f8",
+    "app/desktop/tablet/TabletPendingPanel.tsx": "800d64626d5810bbd1ae466ca9174fea139a6b613f33fe1f5577d6a882cfe53d",
+    "app/desktop/tablet/staff-ledger.ts": "51e47abc6a4e378d3f810c5849b95b1ca01b3d423009e4628c38c0ffe9f77828",
+    "app/home/computer-client/deviceStyles.ts": "9ed41b246ddc17f2e1a27ac27ada208923215e0d797a3c93a9a5ef97336a4600",
+    "app/home/computer-client/page.tsx": "8d411aa984bfbb08a45f8777482e2fbfe1c3d4a06ccb8dfdca33f447aa23e59a",
+    "app/products/TabletProductSettings.tsx": "a8041da066667bb39a46fb844ab57f746a7594113c3d33374af45f9f7cdb1236",
+    "app/products/page.tsx": "efcac7035b471c8952b9f75f0474371a1b9307b447b4c505b6b4bbc5d029d7d8",
+    "app/tablet/TabletApp.tsx": "c8692cf65419db5a704c9e511dcb2072b975ed4ceb88439ed9e9cd9ba137effc",
+    "app/tablet/components/Handoff.tsx": "02b1fcbccb8bd1951d8fc26128afe2362deb745a9bc5ab4d0667351f67f8cece",
+    "app/tablet/components/TabletScanner.tsx": "4d9b6bece821bde6707c909ca4cc79f883a1228cb9a286e0c778c1dfaed2e1f1",
+    "lib/dine-in/commands.ts": "10b692c7ecd0e1dba1be389849b06f8326b10961d41a5f83d0f8b32ae0ad7167",
+    "lib/tablet/acceptance.ts": "fa5be6d55bf6b7eacce387c8fb17056ec568a108178024c9f0424b41c03f1b60",
+    "lib/tablet/contracts.ts": "0000b1e051a3337ac446b77ddc85aa07b34a7b8e48fd0f810ac5c15f582635fa",
+    "lib/tablet/i18n.ts": "92938792061688bd47534098f407334c6287615a9d08eed6192efc1a2eebae4f",
+    "lib/tablet/pairing.ts": "4a6e6ae9bfef4defea0c88680dd87174f19978bd3612ea358875c76ea98aba4d",
+    "lib/tablet/sessions.ts": "1c7e85c8eb0680d6c22c5913ec7aca39733cd3bf22e0a9ead9273c3d3b7f74d6",
+    "tests/dine-in-m1-contract.test.ts": "e12f6fddfcc5aae44c85283b019cac6f46ab266d70d93f14e8f857f13b2feef4",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "4cde30abe5bf226a1ccbb19ddf051813e5b4981c072c8096953ee2f3150e70c1",
+    "tests/tablet-order-document.test.ts": "70311d72351bf33f654dbb79e9a28bed03b7d94f3eebe9a466991bada5301614",
+    "tests/tablet-order-security.test.ts": "fddc0fb800f366a200c75306c674364901ede0b9b772f7444fed7eaa052c8f0d",
+    "tests/tablet-order-ui.spec.ts": "4b2d29ae4f9b5b9d82cfdd3ef84e1bb73c162dabe672234680f6372655c7c7b1"
+  },
+  "window": {
+    "start": "2026-12-12T18:00:00Z",
+    "endExclusive": "2026-12-12T22:00:00Z"
+  },
+  "scopeSha256": "a111e15b90b73a6209dfa8295fc6206c64f2761294ba9c3f2c44e17e61036f12",
+  "rollback": {
+    "sha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+    "deploymentId": "dpl_GxStYs2h7bbtPrUwW4qRLTvWKs7q"
+  },
+  "registeredPR": [
+    198,
+    "f8839c77ebcee6ea9c85f4400f4373cc14551761",
+    "f9e94daff7cc808433ee2e400c28b3563ae4fcc0",
+    49013442297,
+    49013442503
+  ],
+  "approvedReview": 6314906433,
+  "candidateCloud": 49012783040,
+  "bridge": "f0c694164b5b5e2aa0f3d781ffd8d301e11e5be9"
+}
