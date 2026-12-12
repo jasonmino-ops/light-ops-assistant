@@ -371,6 +371,8 @@ export default function ComputerClientPage() {
           </div>
         </section>
 
+        {storeCode && tabletStore === storeCode && <TabletDeviceManager key={storeCode} storeCode={storeCode} surface="management" />}
+
         <section
           style={s.activationSection}
           aria-labelledby="desktop-activation-pin-title"
@@ -436,8 +438,6 @@ export default function ComputerClientPage() {
             </button>
           )}
         </section>
-
-        {storeCode && tabletStore === storeCode && <TabletDeviceManager key={storeCode} storeCode={storeCode} surface="management" />}
 
         <section style={s.pendingSection} aria-labelledby="terminals-title">
           <div style={s.sectionHeading}>
