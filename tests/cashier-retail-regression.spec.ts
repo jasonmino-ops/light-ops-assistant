@@ -1,18 +1,18 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { mkdtempSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
 // Actual cashier + report + reminder components, synthetic HTTP and Desktop bridge only.
 // No production requests, transactions, hardware output or FIELD claim.
 const origin = 'http://127.0.0.1:55473'
-let bundle = ''
+const browserModules = new Map<string, string>()
 test.use({ baseURL: origin, extraHTTPHeaders: {} })
 test.beforeAll(async () => {
-  const out = join(mkdtempSync(join(tmpdir(), 'cashier-regression-')), 'harness.js')
-  await build({ absWorkingDir: process.cwd(), nodePaths: [resolve('node_modules')],
+  const out = mkdtempSync(join(tmpdir(), 'cashier-regression-'))
+  const built = await build({ absWorkingDir: process.cwd(), nodePaths: [resolve('node_modules')],
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import React from 'react'; import {createRoot} from 'react-dom/client';
       import Cashier from './app/cashier/page';
@@ -41,34 +41,56 @@ test.beforeAll(async () => {
         root.render(<Cashier/>);
       }` },
     plugins: [{ name: 'synthetic-navigation', setup(b) {
+      b.onResolve({ filter: /^@\/app\/desktop\/dine-in\/page$/ }, () => ({ path: 'tablet-notice', namespace: 'notice-fixture' }))
+      b.onLoad({ filter: /.*/, namespace: 'notice-fixture' }, () => ({ resolveDir: process.cwd(), loader: 'tsx', contents: `
+        import DiningPage from './app/desktop/dine-in/page';
+        export default function Notice() {
+          if (window.tabletNoticeRenderFault) throw new Error('SYNTHETIC_TABLET_NOTICE_RENDER_FAILURE');
+          return <DiningPage/>;
+        }` }))
+      b.onResolve({ filter: /^@\/app\/desktop\/pos\/TabletPendingReminder$/ }, () => ({ path: 'tablet-badge', namespace: 'badge-fixture' }))
+      b.onLoad({ filter: /.*/, namespace: 'badge-fixture' }, () => ({ resolveDir: process.cwd(), loader: 'tsx', contents: `
+        import Reminder from './app/desktop/pos/TabletPendingReminder';
+        export default function Badge(props) {
+          if (window.tabletReminderRenderFault) throw new Error('SYNTHETIC_TABLET_BADGE_RENDER_FAILURE');
+          return <Reminder {...props}/>;
+        }` }))
       b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'synthetic' }))
       b.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: `const router={push(){},replace(){},refresh(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);` }))
-    } }], bundle: true, platform: 'browser', jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, outfile: out, logLevel: 'silent' })
-  bundle = readFileSync(out, 'utf8')
+    } }], bundle: true, splitting: true, format: 'esm', platform: 'browser', jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
+    outdir: out, entryNames: 'harness', chunkNames: 'chunks/[name]-[hash]', write: false, logLevel: 'silent' })
+  for (const file of built.outputFiles) browserModules.set('/' + relative(out, file.path).replaceAll('\\', '/'), file.text)
 })
 
-type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean; catalog?: (route: Route, url: URL) => Promise<void> }
+type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean; catalog?: (route: Route, url: URL) => Promise<void> } & {
+  noticeSummary?: () => { revision: string; oldestReceivedAt: string | null }
+  noticeChunk?: (route: Route) => Promise<void>
+  noticeRenderFault?: boolean
+}
 async function open(page: Page, scenario: Scenario = {}) {
   page.on('pageerror', error => { throw error })
   let summaryReads = 0, recordsReads = 0
   const writes: string[] = []
   const start = new Date(Date.now() - 3600000).toISOString()
-  await page.addInitScript(({ start, denied }) => {
+  await page.addInitScript(({ start, noticeRenderFault }) => {
     localStorage.setItem('cashier:shiftStart:SYNTHETIC', start)
     localStorage.setItem('cashier:shiftOperator:SYNTHETIC', 'Test operator')
     localStorage.setItem('cashier:posDeviceToken:SYNTHETIC', 'synthetic-test-token')
+    ;(window as any).tabletNoticeRenderFault = noticeRenderFault
     ;(window as any).printCalls = []
     ;(window as any).eshopDesktopRuntime = { isDesktop: true, windowRole: 'employee' }
     ;(window as any).eshopDesktopShiftReport = { print: async (payload: unknown) => {
       ;(window as any).printCalls.push(payload); return 'PRINTED'
     } }
-  }, { start, denied: scenario.denied ?? false })
+  }, { start, noticeRenderFault: scenario.noticeRenderFault ?? false })
   await page.route('**/*', async r => {
     const u = new URL(r.request().url())
     if (u.origin !== origin) return r.abort()
-    if (u.pathname === '/harness.js') return r.fulfill({ contentType: 'text/javascript', body: bundle })
-    if (!u.pathname.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script src="/harness.js"></script></body></html>' })
+    if (scenario.noticeChunk && u.pathname.startsWith('/chunks/tablet-notice-')) return scenario.noticeChunk(r)
+    const module = browserModules.get(u.pathname)
+    if (module) return r.fulfill({ contentType: 'text/javascript', body: module })
+    if (!u.pathname.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script type="module" src="/harness.js"></script></body></html>' })
     if (r.request().method() !== 'GET') writes.push(u.pathname)
     if (u.pathname === '/api/cashier/access') return r.fulfill({ json: { ok: true } })
     if (u.pathname === '/api/cashier/store' && scenario.catalog) return scenario.catalog(r, u)
@@ -89,13 +111,15 @@ async function open(page: Page, scenario: Scenario = {}) {
         tabletOrderingEnabled: scenario.enabled ?? false, configured: !!scenario.enabled,
         pendingCount: scenario.work ?? 0, overdueCount: 0, noticeUnsentCount: 0, noticeAttentionCount: 0,
         revision: 'test', csrfToken: 'test', operatorContext: 'test', serverNow: new Date().toISOString(), oldestReceivedAt: null,
+        ...scenario.noticeSummary?.(),
       } } })
     }
     if (u.pathname === '/api/records') {
       recordsReads++
       if (scenario.denied) return r.fulfill({ status: 403, json: { error: 'POS_DEVICE_UNAUTHORIZED' } })
       const record = (id: string, amount: string, method: string, orderNo: string, extra = {}) => ({
-        id, recordNo: id, orderNo, lineAmount: amount, paymentMethod: method, source: 'SALE_RECORD', saleType: 'SALE', createdAt: new Date(Date.now() - 1000).toISOString(), ...extra,
+        id, recordNo: id, orderNo, lineAmount: amount, paymentMethod: method, source: 'SALE_RECORD', saleType: 'SALE',
+        status: 'COMPLETED', paymentStatus: 'PAID', createdAt: new Date(Date.now() - 1000).toISOString(), ...extra,
       })
       const items = [record('1', '12.50', 'CASH', 'A'), record('2', '2.50', 'CASH', 'A'),
         record('3', '20.00', 'KHQR', 'B'), record('4', '3.00', 'OTHER', 'C'),
@@ -214,8 +238,9 @@ test('dining product picker displays and searches the localized name without cha
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.origin !== origin) return route.abort()
-    if (url.pathname === '/harness.js') return route.fulfill({ body: bundle, contentType: 'text/javascript' })
-    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script src="/harness.js"></script>' })
+    const module = browserModules.get(url.pathname)
+    if (module) return route.fulfill({ body: module, contentType: 'text/javascript' })
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script type="module" src="/harness.js"></script>' })
   })
   await page.goto('/dining-name-fixture')
   const product = page.getByRole('button', { name: /中文展示名称/ })
@@ -318,8 +343,9 @@ test('dining cart: current price, cancel, confirmation, and staff rename reuse t
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
     if (url.origin !== origin) return route.abort()
-    if (url.pathname === '/harness.js') return route.fulfill({ body: bundle, contentType: 'text/javascript' })
-    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script src="/harness.js"></script>' })
+    const module = browserModules.get(url.pathname)
+    if (module) return route.fulfill({ body: module, contentType: 'text/javascript' })
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script type="module" src="/harness.js"></script>' })
   })
   await page.goto('/dining-name-fixture')
   await page.getByRole('button', { name: '原有菜品快照' }).click()
@@ -356,4 +382,109 @@ test('dining cart: current price, cancel, confirmation, and staff rename reuse t
   await name.fill('店员改名')
   await dialog.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: '店员改名' })).toBeVisible()
+})
+
+
+for (const failure of ['render', 'load', 'timeout', 'cancel'] as const) {
+  test(`tablet popup ${failure} preserves the cashier, scanner and pending recovery`, async ({ page }) => {
+    await page.clock.install()
+    let revision = 0, noticeImports = 0
+    let rejectDelayedChunk!: () => void
+    const delayedChunk = new Promise<void>(resolve => { rejectDelayedChunk = resolve })
+    const state = await open(page, {
+      food: true, enabled: true, work: 1,
+      noticeSummary: () => ({ revision: String(revision), oldestReceivedAt: revision ? new Date(Date.now() - 1000).toISOString() : null }),
+      noticeRenderFault: failure === 'render',
+      noticeChunk: failure === 'render' ? undefined : async route => {
+        noticeImports++
+        if (failure !== 'load') await delayedChunk
+        await route.abort('failed')
+      },
+    })
+    const scanner = page.getByRole('textbox', { name: 'Scanner input' })
+    await expect(scanner).toBeFocused()
+    await scanner.evaluate(element => element.setAttribute('data-b4-original', 'true'))
+    const receipt = { id: 'b4-original', target: 'synthetic-request', scope: 'SYNTHETIC', phase: 'UNKNOWN' }
+    async function readRecovery(value?: typeof receipt) {
+      return page.evaluate(({ value, key }) => new Promise<unknown>((resolve, reject) => {
+        const request = indexedDB.open('eshop-tablet-staff-v1', 1)
+        request.onupgradeneeded = () => request.result.createObjectStore('intent', { keyPath: 'id' })
+        request.onerror = () => reject(request.error)
+        request.onsuccess = () => {
+          const db = request.result
+          const transaction = db.transaction('intent', value ? 'readwrite' : 'readonly')
+          const intents = transaction.objectStore('intent')
+          const operation = value ? intents.put(value) : intents.get(key)
+          transaction.oncomplete = () => { resolve(operation.result); db.close() }
+          transaction.onerror = () => { reject(transaction.error); db.close() }
+        }
+      }), { value, key: receipt.id })
+    }
+    if (failure === 'render') await readRecovery(receipt)
+
+    try {
+      revision = 1
+      const reminder = page.getByRole('group', { name: '平板点餐' })
+      await reminder.getByText('平板点餐 · 1', { exact: true }).click()
+      await reminder.getByRole('button', { name: '刷新', exact: true }).click()
+      const loading = page.getByRole('dialog', { name: '正在加载平板待确认区' })
+      if (failure === 'cancel' || failure === 'timeout') {
+        await expect(loading).toBeVisible()
+        if (failure === 'cancel') await loading.getByRole('button', { name: '关闭' }).click()
+        else await page.clock.runFor(5000)
+        rejectDelayedChunk()
+      }
+      if (failure !== 'cancel') await expect(page.getByText(/平板提醒暂时无法弹出/)).toBeVisible()
+      await expect(loading).toHaveCount(0)
+      await expect(page.getByRole('button', { name: '查看交班报表', exact: true })).toBeVisible()
+      await expect(scanner).toHaveAttribute('data-b4-original', 'true')
+      await expect(scanner).toBeFocused()
+      if (failure === 'render') await expect.poll(() => readRecovery()).toEqual(receipt)
+      expect(state.writes).toEqual([])
+      expect(await page.evaluate(() => (window as any).printCalls)).toEqual([])
+
+      revision = 2
+      await page.clock.runFor(16000)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(scanner).toBeFocused()
+      if (failure !== 'render') expect(noticeImports).toBe(1)
+      const manualEntry = reminder.getByRole('button', { name: '打开待确认区' })
+      if (!await manualEntry.isVisible()) await reminder.getByText('平板点餐 · 1', { exact: true }).click()
+      await expect(manualEntry).toBeVisible()
+    } finally {
+      rejectDelayedChunk()
+    }
+  })
+}
+
+test('new or failed tablet reminders leave an open cash payment and its focus intact', async ({ page }) => {
+  await page.clock.install()
+  let pending = false, noticeImports = 0
+  const state = await open(page, {
+    food: true, enabled: true, work: 1,
+    noticeSummary: () => ({ revision: pending ? 'new-request' : 'no-auto-open',
+      oldestReceivedAt: pending ? new Date(Date.now() - 1000).toISOString() : null }),
+    noticeChunk: async route => { noticeImports++; await route.abort('failed') },
+  })
+  await page.getByText('Test item', { exact: true }).click()
+  await page.getByRole('button', { name: '✓ 确认本单', exact: true }).click()
+  await page.getByRole('button', { name: '确认本单，选择收款方式' }).click()
+  await page.getByRole('button', { name: /现金收款 CASH/ }).click()
+  const amount = page.getByRole('textbox', { name: '实收现金 (USD)', exact: true })
+  await amount.fill('12')
+  const reads = state.summaryReads()
+  pending = true
+  await page.clock.runFor(16000)
+  await expect.poll(() => state.summaryReads()).toBeGreaterThan(reads)
+  await expect(amount).toBeFocused()
+  await expect(amount).toHaveValue('12')
+  expect(noticeImports).toBe(0)
+
+  await page.evaluate(() => { (window as any).tabletReminderRenderFault = true })
+  await amount.fill('13')
+  await expect(page.getByText(/平板提醒暂时无法弹出/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '打开待确认区' })).toBeVisible()
+  await expect(amount).toHaveValue('13')
+  await expect(amount).toBeFocused()
+  expect(state.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([])
 })

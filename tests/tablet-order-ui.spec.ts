@@ -1,20 +1,272 @@
-import { test, expect, request as playwrightRequest, type Page, type Route } from '@playwright/test';
+import { test, expect, devices, request as playwrightRequest, type Page, type Route, type Locator } from '@playwright/test';
 import { build } from 'esbuild';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { canonical, submissionBody } from '../lib/tablet/contracts';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import QRCode from 'react-qr-code';
 // Isolated component/ledger harness only. This does not stand in for frozen-root integration or FIELD.
 const origin = 'http://127.0.0.1:55472';
 let js = '', css = '';
 test.use({ baseURL: origin, extraHTTPHeaders: {}, viewport: { width: 1280, height: 800 } });
-test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode');if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();const draw=(open)=>root.render(<Panel open={open} onActivity={({count,hasUnresolved,enabled})=>{window.tabletActivity={count,unresolved:hasUnresolved};window.tabletEnabled=enabled;}} effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>);window.tabletSetOpen=draw;draw(true);}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST" onOpen={()=>window.tabletOpened=true}/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices key={scope} storeCode={scope} surface="management"/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
+test.beforeAll(async () => { const root = process.cwd(), out = join(mkdtempSync(join(tmpdir(), 'tablet-browser-')), 'harness.js'); await build({ absWorkingDir: root, nodePaths: [join(root, 'node_modules')], stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import * as ledger from ${JSON.stringify(resolve('app/tablet/client-ledger.ts'))}; import App from ${JSON.stringify(resolve('app/tablet/TabletApp.tsx'))}; import styles from ${JSON.stringify(resolve('app/tablet/tablet.module.css'))}; import Reminder from ${JSON.stringify(resolve('app/desktop/pos/TabletPendingReminder.tsx'))};import Panel from ${JSON.stringify(resolve('app/desktop/tablet/TabletPendingPanel.tsx'))};import Devices from ${JSON.stringify(resolve('app/desktop/tablet/TabletDeviceManager.tsx'))};import * as staffLedger from ${JSON.stringify(resolve('app/desktop/tablet/staff-ledger.ts'))};window.tabletStaffLedger=staffLedger;window.tabletTest=ledger;const mode=new URLSearchParams(location.search).get('mode')??(location.pathname==='/tablet'?'app':null);if(mode==='app'){document.documentElement.className=styles.document;document.body.className=styles.document;createRoot(document.getElementById('root')).render(<App/>);}if(mode==='panel'){const params=new URLSearchParams(location.search); const vacant=params.has('vacant');window.tabletCallbacks=0;const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();const draw=(open, hasMeal=!vacant)=>root.render(<Panel autoSelect={params.has('next')} open={open} onActivity={({count,hasUnresolved,enabled})=>{window.tabletActivity={count,unresolved:hasUnresolved};window.tabletEnabled=enabled;}} effectGuardProtocol={1} storeCode="TEST" tables={[{id:'table',name:'1',areaKind:'HALL',isActive:true,sortOrder:0,meal:hasMeal?{mealId:'meal',state:'OPEN',billNo:'BILL',guestCount:2,openedAt:'2026-11-30',unpaidAmount:'0.00',batchCount:0,pendingNoticeCount:0}:null}]} onAccepted={(_batch,guard)=>{window.tabletCallbacks++;window.tabletEffectGuard=guard;}} onOpenMeal={()=>{}} onNotice={()=>{}}/>);window.tabletSetOpen=draw;draw(true);}if(mode==='summary'){const root=createRoot(document.getElementById('root'));window.tabletUnmount=()=>root.unmount();root.render(<Reminder storeCode="TEST" onOpen={()=>window.tabletOpened=true}/>);}if(mode==='devices'){function Switch(){const [scope,setScope]=React.useState('TEST');return <><button onClick={()=>setScope('OTHER')}>Switch store</button><Devices key={scope} storeCode={scope} surface="management"/></>};createRoot(document.getElementById('root')).render(<Switch/>);}`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, outfile: out, logLevel: 'silent' }); js = readFileSync(out, 'utf8'); css = readFileSync(out.replace('.js', '.css'), 'utf8'); });
 async function harness(page: Page, api?: (r: Route) => Promise<void>) { await page.route('**/*', async (r) => { const u = new URL(r.request().url()); if (u.origin !== origin)
     return r.abort(); if (u.pathname === '/harness.js')
     return r.fulfill({ contentType: 'text/javascript', body: js }); if (u.pathname === '/harness.css')
     return r.fulfill({ contentType: 'text/css', body: css }); if (u.pathname.startsWith('/api/'))
     return api ? api(r) : r.abort(); return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><link rel="stylesheet" href="/harness.css"/></head><body data-tablet-document="true"><div id="root"></div><script src="/harness.js"></script></body></html>' }); }); await page.goto('/'); await page.waitForFunction(() => !!(window as any).tabletTest); }
+const pairingHandle = '01234567-89ab-4def-8123-456789abcdef';
+const pairingCode = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const pairingQuery = new URLSearchParams({ handle: pairingHandle, code: pairingCode }).toString();
+const pairingLink = `${origin}/tablet#${pairingQuery}`;
+
+function pairingEnvelope(data: unknown, outcome = 'OK') {
+    return { protocol: 1, outcome, data, operationId: 'synthetic', serverNow: new Date().toISOString() };
+}
+
+function qrSvg(value: string) {
+    return renderToStaticMarkup(createElement(QRCode, { value, size: 320 }));
+}
+
+function cameraQr(value: string) {
+    const svg = qrSvg(value);
+    const size = Number(svg.match(/viewBox="0 0 (\d+) \d+"/)?.[1]) * 6;
+    return Buffer.from(svg.replace('height="320"', `height="${size}"`).replace('width="320"', `width="${size}"`)).toString('base64');
+}
+
+async function mockQrCamera(page: Page, value: string, delay = false) {
+    const svg = cameraQr(value);
+    await page.addInitScript(({ svg, delay }) => {
+        const camera = { opens: 0, tracks: [] as MediaStreamTrack[], release: undefined as (() => void) | undefined,
+            svg, deny: false, delay };
+        (window as any).fixtureCamera = camera;
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+            configurable: true,
+            value: async () => {
+                camera.opens++;
+                if (camera.deny) throw new DOMException('Permission denied', 'NotAllowedError');
+                if (camera.delay) await new Promise<void>(resolve => { camera.release = resolve; });
+                const image = new Image();
+                image.src = 'data:image/svg+xml;base64,' + camera.svg;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = 384;
+                canvas.height = 384;
+                const context = canvas.getContext('2d')!;
+                function frame() {
+                    context.fillStyle = '#fff';
+                    context.fillRect(0, 0, 384, 384);
+                    const position = Math.floor((384 - image.naturalWidth) / 2);
+                    context.drawImage(image, position, position);
+                }
+                frame();
+                const stream = canvas.captureStream(15);
+                const [track] = stream.getVideoTracks();
+                camera.tracks.push(track);
+                const timer = window.setInterval(() => {
+                    if (track.readyState === 'ended') window.clearInterval(timer);
+                    else frame();
+                }, 65);
+                return stream;
+            },
+        });
+    }, { svg, delay });
+}
+
+async function setupGuestPairing(page: Page, received: unknown[]) {
+    await harness(page, async route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/tablet/bootstrap') {
+            return received.length
+                ? route.fulfill({ json: pairingEnvelope({ deviceId: pairingHandle, name: 'Synthetic Tablet', status: 'APPROVAL_PENDING', fingerprint: 'ABC123' }) })
+                : route.fulfill({ status: 403, json: pairingEnvelope({ code: 'DEVICE_UNAUTHORIZED' }, 'UNKNOWN') });
+        }
+        if (pathname === '/api/tablet/pair' && route.request().method() === 'GET') return route.fulfill({ json: pairingEnvelope({ ready: true }) });
+        if (pathname === '/api/tablet/pair') {
+            received.push(route.request().postDataJSON());
+            return route.fulfill({ status: 201, json: pairingEnvelope({}, 'APPROVAL_PENDING') });
+        }
+        return route.abort();
+    });
+}
+
+test.describe('Android Chrome landscape profile', () => {
+    const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7 landscape'];
+    test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor });
+    test('pairing camera decodes the invitation, stops, and only submits after confirmation', async ({ page }) => {
+        const requests: unknown[] = [];
+        const messages: string[] = [];
+        page.on('console', message => messages.push(message.text()));
+        await mockQrCamera(page, pairingLink);
+        await setupGuestPairing(page, requests);
+        await page.goto('/tablet?mode=app');
+        await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue(pairingCode);
+        await expect(page.getByRole('dialog', { name: '扫码配对' })).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+        expect(requests).toEqual([]);
+        await page.getByRole('button', { name: '设备配对', exact: true }).click();
+        await expect(page.getByText('等待负责人核对指纹并批准')).toBeVisible();
+        expect(requests).toEqual([{ handle: pairingHandle, code: pairingCode }]);
+        expect(messages.join('\n')).not.toContain(pairingHandle);
+        expect(messages.join('\n')).not.toContain(pairingCode);
+    });
+});
+
+test('table, external and malformed QR codes leave pairing untouched', async ({ page }) => {
+    const requests: unknown[] = [];
+    await mockQrCamera(page, pairingLink);
+    await setupGuestPairing(page, requests);
+    await page.goto('/tablet');
+    for (const invalid of [
+        `${origin}/menu?code=DEMO&table=1`,
+        `https://example.invalid/tablet#${pairingQuery}`,
+        `${origin}/tablet#${pairingQuery}&code=ABCDE`,
+        `${origin}/tablet#handle=${pairingHandle}&code=bad`,
+    ]) {
+        const svg = cameraQr(invalid);
+        await page.evaluate(svg => { (window as any).fixtureCamera.svg = svg; }, svg);
+        await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+        await expect(page.getByRole('alert')).toHaveText('请扫描店小二平板设备管理页面生成的配对二维码。');
+        await expect(page.getByRole('dialog', { name: '扫码配对' })).toHaveCount(0);
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue('');
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue('');
+    }
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => (window as any).fixtureCamera.tracks.map((track: MediaStreamTrack) => track.readyState)))
+        .toEqual(['ended', 'ended', 'ended', 'ended']);
+    await page.goto(pairingLink);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+    expect(requests).toEqual([]);
+});
+
+test('closing the scanner releases late camera access and denial retains manual pairing', async ({ page }) => {
+    const requests: unknown[] = [];
+    await mockQrCamera(page, pairingLink, true);
+    await setupGuestPairing(page, requests);
+    await page.goto('/tablet?mode=app');
+    await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.opens)).toBe(1);
+    const scan = page.getByRole('dialog', { name: '扫码配对' });
+    await scan.getByRole('button', { name: '关闭', exact: true }).click();
+    await page.evaluate(() => (window as any).fixtureCamera.release());
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+    await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue('');
+    await page.evaluate(() => { (window as any).fixtureCamera.deny = true; });
+    await page.getByRole('button', { name: '扫码配对', exact: true }).click();
+    await expect(scan.getByRole('alert')).toHaveText('无法开启相机，可使用配对链接或手动输入。');
+    await scan.getByRole('button', { name: '手动输入配对信息' }).click();
+    await page.getByLabel('配对标识', { exact: true }).fill(pairingHandle);
+    await page.getByLabel('配对码', { exact: true }).fill(pairingCode);
+    await page.getByRole('button', { name: '设备配对', exact: true }).click();
+    await expect(page.getByText('等待负责人核对指纹并批准')).toBeVisible();
+    expect(requests).toEqual([{ handle: pairingHandle, code: pairingCode }]);
+});
+
+test('shared tablet scanner sends table codes only to the existing table resolution route', async ({ page }) => {
+    const tableQr = `${origin}/menu?code=TEST&table=1`;
+    const received: unknown[] = [];
+    let started = false, pairs = 0;
+    await mockQrCamera(page, tableQr);
+    await harness(page, async route => {
+        switch (new URL(route.request().url()).pathname) {
+            case '/api/tablet/bootstrap':
+                return route.fulfill({ json: pairingEnvelope({ deviceId: pairingHandle, status: 'ACTIVE', storeName: 'TEST',
+                    sessionId: pairingHandle, seq: '1', sessionState: started ? 'IN_USE' : 'IDLE', preboundTableId: null,
+                    bindingVersion: '1', entryEnabled: true, csrfToken: 'synthetic', currentSubmission: null }) });
+            case '/api/tablet/session/start':
+                started = true;
+                return route.fulfill({ json: pairingEnvelope({ sessionId: pairingHandle, seq: '1' }) });
+            case '/api/tablet/menu':
+                return route.fulfill({ json: pairingEnvelope({ catalogRevision: 'test', categories: [{ id: 'cat', name: '菜单', products: [{
+                    id: 'dish', name: 'TEST DISH', description: '', spec: null, imageUrl: null, unitPrice: '12.35', state: 'AVAILABLE', quoteToken: 'synthetic',
+                }] }] }) });
+            case '/api/tablet/table-resolution':
+                received.push(route.request().postDataJSON());
+                return route.fulfill({ json: pairingEnvelope({ table: { id: 'table-test', name: '1', areaKind: 'HALL' },
+                    context: Buffer.from(JSON.stringify({ value: { observedMealId: null, endedCount: '0' } })).toString('base64url') + '.synthetic' }) });
+            case '/api/tablet/pair':
+                pairs++;
+                return route.abort();
+            default:
+                return route.abort();
+        }
+    });
+    await page.goto('/tablet?mode=app');
+    await page.getByRole('button', { name: '开始点餐', exact: true }).click();
+    await page.getByRole('button', { name: '+ TEST DISH', exact: true }).click();
+    await page.getByRole('button', { name: '核对订单', exact: true }).click();
+    await page.getByRole('button', { name: '扫描桌台二维码', exact: true }).click();
+    await expect(page.getByRole('button', { name: '提交到 1', exact: true })).toBeEnabled();
+    expect(received).toEqual([{ rawQr: tableQr }]);
+    expect(pairs).toBe(0);
+    await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
+});
+
+test('owner copies the same pairing URL as the QR and can select it when clipboard is denied', async ({ page }) => {
+    let creates = 0;
+    const messages: string[] = [];
+    page.on('console', message => messages.push(message.text()));
+    await page.addInitScript(() => {
+        const calls: string[] = [];
+        (window as any).fixtureClipboard = { calls, deny: false };
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+            writeText: async (text: string) => {
+                if ((window as any).fixtureClipboard.deny) throw new DOMException('Clipboard denied', 'NotAllowedError');
+                calls.push(text);
+            },
+        } });
+    });
+    await harness(page, async route => {
+        const request = route.request(), { pathname } = new URL(request.url());
+        if (pathname === '/api/tablet-staff/devices' && request.method() === 'POST') {
+            creates++;
+            return route.fulfill({ json: pairingEnvelope({ handle: pairingHandle, code: pairingCode, expiresInSeconds: 600 }, 'DEVICE_CREATED') });
+        }
+        if (pathname === '/api/tablet-staff/devices')
+            return route.fulfill({ json: pairingEnvelope({ devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'synthetic' }) });
+        if (pathname === '/api/tablet-staff/policy')
+            return route.fulfill({ json: pairingEnvelope({ entryEnabled: false, acceptanceEnabled: false, hasCode: false, codeVersion: 0, version: '1', productOverrides: {} }) });
+        return route.abort();
+    });
+    await page.goto('/?mode=devices');
+    await page.getByText('平板点餐设备', { exact: true }).click();
+    await page.getByRole('button', { name: '添加平板', exact: true }).click();
+    await page.getByLabel('平板名称').fill('Synthetic');
+    await page.getByRole('button', { name: '生成配对码', exact: true }).click();
+    const copy = page.getByRole('button', { name: '复制配对链接', exact: true });
+    await copy.click();
+    await expect(page.getByRole('status')).toHaveText('已复制配对链接');
+    const [copied] = await page.evaluate(() => (window as any).fixtureClipboard.calls);
+    expect(copied).toBe(pairingLink);
+    const expectedPaths = Array.from(qrSvg(copied).matchAll(/<path[^>]*\sd="([^"]+)"/g), match => match[1]);
+    expect(expectedPaths.length).toBeGreaterThan(0);
+    expect(await page.locator('svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(expectedPaths);
+    await page.evaluate(() => { (window as any).fixtureClipboard.deny = true; });
+    await copy.click();
+    await expect(page.getByRole('textbox', { name: '配对链接' })).toHaveValue(pairingLink);
+    expect(creates).toBe(1);
+    expect(messages.join('\n')).not.toContain(pairingHandle);
+    expect(messages.join('\n')).not.toContain(pairingCode);
+});
+
+test('new fragment links and existing query links prefill without a pairing POST', async ({ page }) => {
+    const requests: unknown[] = [];
+    await setupGuestPairing(page, requests);
+    for (const path of [`/tablet?${pairingQuery}`, `/tablet#${pairingQuery}`]) {
+        await page.goto(path);
+        await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
+        await expect(page.getByLabel('配对码', { exact: true })).toHaveValue(pairingCode);
+        await expect(page).toHaveURL(`${origin}/tablet`);
+    }
+    expect(requests).toEqual([]);
+});
+
 test('strict ledger CAS prevents stale second-tab DRAFT from replacing SEND_STARTED, including stale clear', async ({ page }) => {
     await harness(page);
     const other = await page.context().newPage();
@@ -119,7 +371,7 @@ test('same-store ACCOUNT identity change suppresses an old fresh-accept print ca
             accepted = true;
             operator = 'actor-B';
             const body = r.request().postDataJSON();
-            return r.fulfill({ json: envelope({ attemptId: body.attemptId, operatorContext: operator, receipt: { payloadHash: 'fixed-hash', mealId: 'meal' }, batch: { batchId: 'batch', seq: 1, replayed: false, meal: { mealId: 'meal' } } }, 'ACCEPTED') });
+            return r.fulfill({ json: envelope({ attemptId: body.attemptId, operatorContext: operator, receipt: { id: 'request', tableId: 'table', payloadHash: 'fixed-hash', mealId: 'meal', batchId: 'batch' }, batch: { batchId: 'batch', seq: 1, replayed: false, meal: { mealId: 'meal', table: { id: 'table' } } } }, 'ACCEPTED') });
         }
         if (p === '/api/tablet-staff/submissions/request')
             return r.fulfill({ json: envelope(row) });
@@ -129,7 +381,7 @@ test('same-store ACCOUNT identity change suppresses an old fresh-accept print ca
     });
     await page.goto('/?mode=panel');
     await page.getByRole('button', { name: /1 · 12.35 USD/ }).click();
-    await page.getByRole('checkbox').check();
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: '确认整单接单', exact: true }).click();
     await expect.poll(() => afterAcceptReads).toBeGreaterThan(0);
     expect(acceptPosts).toBe(1);
@@ -323,12 +575,253 @@ test('actual Next root and HTTP chain: pairing, one lost-response request, emplo
   // A second guest on the same reusable tablet adds a distinct batch. A fresh
   // employee confirmation invokes the inert bridge once; UNKNOWN never retries.
   await page.unroute('**/api/tablet/submissions');await page.getByRole('button',{name:'开始点餐',exact:true}).click();await page.getByRole('button',{name:'+ LIVE TEST DISH',exact:true}).first().click();await page.getByRole('button',{name:'核对订单',exact:true}).click();await page.getByRole('button',{name:'选择桌台 / 包厢',exact:true}).click();await page.getByRole('button',{name:'LIVE TABLE 1',exact:true}).click();await page.getByRole('button',{name:'提交到 LIVE TABLE 1',exact:true}).click();await expect(page.getByText('点餐已送达',{exact:true})).toBeVisible();
-  const fresh=await staff.newPage();await fresh.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async(intent:unknown)=>{(window as any).tabletBridgeCalls.push(intent);return{status:'CROSSING_UNKNOWN'}}};},{storeCode:f.storeCode});await fresh.route('**/*',async r=>{if(new URL(r.request().url()).origin!==runtime)return r.fulfill({status:200,contentType:'application/javascript',body:''});return r.fulfill({response:await forward(r)})});await fresh.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop&tablet=pending');await fresh.getByRole('button',{name:/LIVE TABLE 1 · 12.35 USD/}).click();const second=fresh.getByRole('dialog',{name:'核对平板请求'});await second.getByRole('checkbox').check();await second.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>fresh.evaluate(()=>(window as any).tabletBridgeCalls.length),{timeout:15000}).toBe(1);
+  const fresh=await staff.newPage();await fresh.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async(intent:unknown)=>{(window as any).tabletBridgeCalls.push(intent);return{status:'CROSSING_UNKNOWN'}}};},{storeCode:f.storeCode});await fresh.route('**/*',async r=>{if(new URL(r.request().url()).origin!==runtime)return r.fulfill({status:200,contentType:'application/javascript',body:''});return r.fulfill({response:await forward(r)})});await fresh.goto(runtime+'/desktop/dine-in?storeCode='+f.storeCode+'&from=desktop&tablet=pending');await fresh.getByRole('button',{name:/LIVE TABLE 1 · 12.35 USD/}).click();const second=fresh.getByRole('dialog',{name:'核对平板请求'});await second.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>fresh.evaluate(()=>(window as any).tabletBridgeCalls.length),{timeout:15000}).toBe(1);
   await expect.poll(async()=>{const {meal:bill}=await(await operatorApi.get('/api/dine-in/sessions/'+meal.mealId+'?storeCode='+f.storeCode)).json();return bill.batches.at(-1).notice.reportedOutcome}).toBe('CROSSING_UNKNOWN');const {meal:bill}=await(await operatorApi.get('/api/dine-in/sessions/'+meal.mealId+'?storeCode='+f.storeCode)).json();expect(bill.unpaidAmount).toBe('24.70');expect(bill.batches.filter((x:any)=>x.kind==='ORDER').map((x:any)=>x.seq)).toEqual([1,2]);expect(bill.batches[0].notice.reportedOutcome).toBe(null);expect(bill.batches[0].notice.status).toBe('UNKNOWN');await fresh.reload();await expect(fresh.getByRole('heading',{name:'平板待确认 / Tablet requests',exact:true})).toBeVisible();expect(await fresh.evaluate(()=>(window as any).tabletBridgeCalls.length)).toBe(0);await fresh.close();
   await page.screenshot({path:test.info().outputPath('actual-tablet-next-root.png')});expect(errors).toEqual([]);expect(outside).toEqual([]);
  }finally{await guest.close();await staff.close();await operatorApi.dispose()}
 });
 
+
+test('V2 store-code setup recovers a saved approval after response loss and serializes browser tabs', async ({ browser }) => {
+    const fixture = process.env.TABLET_RUNTIME_FIXTURE;
+    test.skip(!fixture, 'requires explicit local synthetic runtime fixture and loopback Next server');
+    const f = JSON.parse(readFileSync(fixture!, 'utf8'));
+    expect(f.tenantId).toMatch(/^browser-/);
+    const runtime = 'https://elifekh.com', transport = 'http://127.0.0.1:55474';
+    const guest = await browser.newContext({ extraHTTPHeaders: {} });
+    const operator = await playwrightRequest.newContext({ baseURL: transport, extraHTTPHeaders: {
+        host: 'elifekh.com', 'x-forwarded-proto': 'https', origin: runtime, 'sec-fetch-site': 'same-origin',
+        cookie: 'auth-session=' + f.ownerCookie, 'x-pos-operator-source': 'ACCOUNT',
+    } });
+    let release = () => {};
+    const pause = new Promise<void>(resolve => { release = resolve; });
+    const replies: { deviceId: string; fingerprint: string }[] = [];
+    try {
+        await guest.route('**/*', async route => {
+            const request = route.request(), url = new URL(request.url());
+            if (url.origin !== runtime) return route.abort();
+            const response = await route.fetch({ url: transport + url.pathname + url.search, headers: {
+                ...await request.allHeaders(), host: 'elifekh.com', 'x-forwarded-proto': 'https', 'sec-fetch-site': 'same-origin',
+            } });
+            if (url.pathname === '/api/tablet/pair' && request.method() === 'POST' && 'storeCode' in request.postDataJSON()) {
+                expect(response.status()).toBe(201);
+                replies.push((await response.json()).data);
+                if (replies.length === 1) { await pause; return route.abort(); }
+            }
+            await route.fulfill({ response });
+        });
+        const scoped = '?storeCode=' + encodeURIComponent(f.storeCode);
+        const deviceList = await (await operator.get('/api/tablet-staff/devices' + scoped)).json();
+        const invitation = await operator.post('/api/tablet-staff/devices' + scoped, {
+            headers: { 'x-tablet-csrf': deviceList.data.csrfToken }, data: { name: 'SYNTHETIC MIXED ENTRY' },
+        });
+        expect(invitation.status()).toBe(201);
+        const { handle, code } = (await invitation.json()).data;
+        const first = await guest.newPage(), second = await guest.newPage();
+        await Promise.all([first.goto(runtime + '/tablet'), second.goto(runtime + '/tablet#' + new URLSearchParams({ handle, code }))]);
+        await first.getByLabel('门店码').fill(f.storeCode);
+        await second.getByLabel('门店码').fill(f.storeCode);
+        await first.getByRole('button', { name: '申请绑定' }).click();
+        await expect.poll(() => replies.length).toBe(1);
+        await second.getByRole('button', { name: '设备配对', exact: true }).click();
+        await expect(second.getByRole('alert').filter({ hasText: '另一个标签页正在申请配对' })).toBeVisible();
+        expect(replies).toHaveLength(1);
+        release();
+        await expect(first.getByRole('alert').filter({ hasText: /无法|未知|核对/ })).toBeVisible();
+        const blockedInvite = second.waitForResponse(response => response.url().endsWith('/api/tablet/pair') && response.status() === 409);
+        await second.getByRole('button', { name: '设备配对', exact: true }).click();
+        expect((await (await blockedInvite).json()).data.code).toBe('PAIRING_ALREADY_BOUND');
+        await second.getByRole('button', { name: '申请绑定' }).click();
+        await expect(second.getByText(replies[0].fingerprint, { exact: true })).toBeVisible();
+        expect(replies).toEqual([replies[0], replies[0]]);
+
+        const path = '/api/tablet-staff/devices?storeCode=' + encodeURIComponent(f.storeCode);
+        const devices = await (await operator.get(path)).json();
+        const pending = devices.data.devices.filter((device: { id: string; claimFingerprint: string }) => device.claimFingerprint === replies[0].fingerprint);
+        expect(pending).toHaveLength(1);
+        expect(pending[0]).toMatchObject({ id: replies[0].deviceId, status: 'APPROVAL_PENDING' });
+        const approval = await operator.post('/api/tablet-staff/devices/' + pending[0].id + '/actions?storeCode=' + encodeURIComponent(f.storeCode), {
+            headers: { 'x-tablet-csrf': devices.data.csrfToken }, data: {
+                actionKey: crypto.randomUUID(), action: 'APPROVE', expectedVersion: pending[0].version, fingerprint: replies[0].fingerprint,
+            },
+        });
+        expect(approval.status()).toBe(200);
+        await first.close();
+        await second.reload();
+        await second.getByRole('button', { name: '开始点餐', exact: true }).click();
+        await expect(second.getByRole('button', { name: '+ LIVE TEST DISH', exact: true }).first()).toBeVisible();
+    } finally {
+        release();
+        await guest.close();
+        await operator.dispose();
+    }
+});
+
+test('V2 actual cashier defers the reminder during search and auto-opens the original vacant table', async ({ browser }) => {
+    const fixture = process.env.TABLET_V2_FEATURE_FIXTURE;
+    test.skip(!fixture, 'requires a separate synthetic FOOD store on the local Next/PG fixture');
+    const f = JSON.parse(readFileSync(fixture!, 'utf8'));
+    expect(f.tenantId).toMatch(/^browser-/);
+    const runtime = 'https://elifekh.com', transport = 'http://127.0.0.1:55474';
+    const staff = await browser.newContext({ extraHTTPHeaders: {} });
+    const guest = await browser.newContext({ extraHTTPHeaders: {} });
+    const operator = await playwrightRequest.newContext({ baseURL: transport, extraHTTPHeaders: {
+        host: 'elifekh.com', 'x-forwarded-proto': 'https', origin: runtime, 'sec-fetch-site': 'same-origin',
+        cookie: 'auth-session=' + f.ownerCookie, 'x-lightops-client': 'desktop-pos', 'x-pos-operator-source': 'ACCOUNT',
+    } });
+    const scoped = '?storeCode=' + encodeURIComponent(f.storeCode);
+    const forward = async (route: Route) => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.origin !== runtime) return route.abort();
+        await route.fulfill({ response: await route.fetch({ url: transport + url.pathname + url.search, headers: {
+            ...await request.allHeaders(), host: 'elifekh.com', 'x-forwarded-proto': 'https', 'sec-fetch-site': 'same-origin',
+        } }) });
+    };
+    try {
+        await staff.addCookies([{ name: 'auth-session', value: f.ownerCookie, url: runtime, httpOnly: true, sameSite: 'Strict' }]);
+        const cashier = await staff.newPage();
+        await cashier.addInitScript(storeCode => {
+            localStorage.setItem('lang', 'zh');
+            sessionStorage.setItem('cashier:desktopOperatorSelection:' + storeCode, 'ACCOUNT');
+            const bridge = window as any;
+            bridge.eshopDesktopRuntime = { isDesktop: true, windowRole: 'employee' };
+            bridge.tabletPrintCalls = [];
+            bridge.eshopV3Printing = { submit: async (intent: unknown) => {
+                bridge.tabletPrintCalls.push(intent);
+                return { status: 'CROSSING_UNKNOWN' };
+            } };
+        }, f.storeCode);
+        await cashier.route('**/*', forward);
+        await cashier.goto(runtime + '/products');
+        await cashier.getByRole('button', { name: /最近添加商品.*查看全部商品/ }).click();
+        await cashier.getByRole('button', { name: '本店平板点餐', exact: true }).click();
+        const productRule = cashier.getByRole('combobox', { name: 'LIVE TEST DISH平板点餐' });
+        await expect(productRule).toHaveValue('AVAILABLE');
+        await productRule.selectOption('SOLD_OUT');
+        await cashier.getByRole('button', { name: '保存平板点餐设置' }).click();
+        await expect(cashier.getByRole('status').filter({ hasText: '已保存本店平板点餐设置' })).toBeVisible();
+        const saved = await (await operator.get('/api/tablet-staff/policy' + scoped)).json();
+        expect(Object.values(saved.data.productOverrides)).toEqual(['SOLD_OUT']);
+        await productRule.selectOption('AVAILABLE');
+        const reset = cashier.waitForResponse(response => response.url().includes('/api/tablet-staff/policy') && response.request().method() === 'PATCH');
+        await cashier.getByRole('button', { name: '保存平板点餐设置' }).click();
+        expect((await reset).ok()).toBe(true);
+
+        await cashier.goto(runtime + '/desktop/pos?mode=pos&lang=zh&storeCode=' + encodeURIComponent(f.storeCode));
+        const search = cashier.getByPlaceholder(/按 \/ 快速聚焦/);
+        await search.fill('TEST');
+        const page = await guest.newPage();
+        await page.route('**/*', forward);
+        await page.goto(runtime + '/tablet#' + new URLSearchParams({ handle: f.pair.handle, code: f.pair.code }));
+        const claimed = page.waitForResponse(response => response.url().endsWith('/api/tablet/pair') && response.status() === 201);
+        await page.getByRole('button', { name: '设备配对', exact: true }).click();
+        const claim = (await (await claimed).json()).data;
+        const devices = await (await operator.get('/api/tablet-staff/devices' + scoped)).json();
+        const pending = devices.data.devices.find((device: { id: string }) => device.id === f.pair.deviceId);
+        expect(pending).toMatchObject({ status: 'APPROVAL_PENDING', claimFingerprint: claim.fingerprint });
+        const approval = await operator.post('/api/tablet-staff/devices/' + pending.id + '/actions' + scoped, {
+            headers: { 'x-tablet-csrf': devices.data.csrfToken }, data: {
+                actionKey: crypto.randomUUID(), action: 'APPROVE', expectedVersion: pending.version, fingerprint: pending.claimFingerprint,
+            },
+        });
+        expect(approval.ok()).toBe(true);
+        await page.getByRole('button', { name: '开始点餐', exact: true }).click();
+        await page.getByRole('button', { name: '+ LIVE TEST DISH', exact: true }).first().click();
+        await page.getByRole('button', { name: '核对订单', exact: true }).click();
+        await page.getByRole('button', { name: '选择桌台 / 包厢', exact: true }).click();
+        await page.getByRole('button', { name: 'LIVE TABLE 1', exact: true }).click();
+        const received = page.waitForResponse(response => response.url().endsWith('/api/tablet/submissions') && response.status() === 201);
+        await page.getByRole('button', { name: '提交到 LIVE TABLE 1', exact: true }).click();
+        const order = (await (await received).json()).data;
+
+        await cashier.bringToFront();
+        const card = cashier.getByRole('dialog', { name: '核对平板请求', exact: true });
+        const badge = cashier.locator('details[aria-label="平板点餐"]');
+        await expect(badge).toBeVisible();
+        await expect(search).toBeFocused();
+        await expect(card).toHaveCount(0);
+        await search.blur();
+        await cashier.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(card.getByRole('spinbutton', { name: '开台人数' })).toHaveValue('2');
+        await expect(cashier.locator('[inert] input[aria-label="Scanner input"]')).toHaveCount(1);
+        await cashier.keyboard.press('/');
+        await expect(search).not.toBeFocused();
+        const acceptedResponse = cashier.waitForResponse(response => response.url().includes('/accept?') && response.status() === 200);
+        await card.getByRole('button', { name: '确认整单接单', exact: true }).click();
+        const accepted = await (await acceptedResponse).json();
+        expect(accepted.outcome).toBe('ACCEPTED');
+        expect(accepted.data.receipt).toMatchObject({ id: order.id, tableId: f.tableId });
+        expect(accepted.data.batch.meal.guestCount).toBe(2);
+        await expect.poll(() => cashier.evaluate(() => (window as any).tabletPrintCalls.length)).toBe(1);
+        const persisted = await (await operator.get('/api/tablet-staff/submissions/' + order.id + scoped)).json();
+        expect(persisted.data).toMatchObject({ state: 'ACCEPTED', mealId: accepted.data.receipt.mealId, batchId: accepted.data.receipt.batchId });
+    } finally {
+        await staff.close();
+        await guest.close();
+        await operator.dispose();
+    }
+});
+
+test('V2 selects the oldest new order and opens a vacant table with one confirmation', async ({ page }) => {
+    const row = { id: 'first', tableId: 'table', tableName: '1', deviceId: 'device', deviceName: 'TABLET', deviceStatus: 'ACTIVE',
+        observedMealId: null, ownershipAckRequired: true, state: 'PENDING', payloadHash: 'fixed',
+        receivedAt: new Date().toISOString(), overdueAt: new Date(Date.now() + 900000).toISOString(),
+        quote: { total: '12.35', lines: [{ displayName: 'TEST DISH', quantity: 1, lineAmount: '12.35' }] } };
+    let sent: Record<string, unknown> | undefined;
+    await harness(page, async route => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.get('view') === 'summary') return route.fulfill({ json: pairingEnvelope({
+            pendingCount: 2, configured: true, tabletOrderingEnabled: true, operatorContext: 'owner',
+            csrfToken: 'test', serverNow: new Date().toISOString(), oldestReceivedAt: row.receivedAt,
+        }) });
+        if (url.pathname.endsWith('/accept')) {
+            sent = route.request().postDataJSON();
+            return route.fulfill({ json: pairingEnvelope({
+                attemptId: sent?.attemptId, operatorContext: 'owner',
+                receipt: { id: row.id, payloadHash: row.payloadHash, tableId: row.tableId, mealId: 'opened', batchId: 'batch' },
+                batch: { batchId: 'batch', replayed: false, meal: { mealId: 'opened', table: { id: 'table' } } },
+            }, 'ACCEPTED') });
+        }
+        if (url.pathname.endsWith('/first')) return route.fulfill({ json: pairingEnvelope(row) });
+        if (url.pathname.endsWith('/second')) return route.fulfill({ json: pairingEnvelope({ ...row, id: 'second', tableName: '2' }) });
+        return route.fulfill({ json: pairingEnvelope({ items: [row, { ...row, id: 'second', tableName: '2' }], nextCursor: null }) });
+    });
+    await page.goto('/?mode=panel&vacant=1&next=1');
+    const popup = page.getByRole('dialog', { name: '核对平板请求' });
+    await expect(popup.getByText('1 · TABLET', { exact: true })).toBeVisible();
+    await expect(popup.getByRole('spinbutton', { name: '开台人数' })).toHaveValue('2');
+    await expect(popup.getByRole('checkbox')).toHaveCount(0);
+    await popup.getByRole('button', { name: '确认整单接单' }).click();
+    await expect.poll(() => sent?.autoOpen).toEqual({ tableId: 'table', guestCount: 2 });
+    await expect.poll(() => page.evaluate(() => (window as any).tabletCallbacks)).toBe(1);
+});
+
+test('V2 automatic card recovers a failed detail read and advances when the first request leaves the queue', async ({ page }) => {
+    const receivedAt = new Date().toISOString();
+    const first = { id: 'first', tableId: 'table', tableName: 'First', state: 'PENDING', receivedAt, quote: { total: '2.00', lines: [] } };
+    const second = { ...first, id: 'second', tableName: 'Second' };
+    let rows = [first, second], reads = 0;
+    await harness(page, async route => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.get('view') === 'summary') return route.fulfill({ json: pairingEnvelope({
+            pendingCount: rows.length, revision: rows.map(row => row.id).join(','), configured: true,
+            tabletOrderingEnabled: true, operatorContext: 'owner', csrfToken: 'test', serverNow: receivedAt, oldestReceivedAt: receivedAt,
+        }) });
+        if (url.pathname.endsWith('/first')) {
+            if (++reads === 1) return route.fulfill({ status: 503, json: pairingEnvelope({ code: 'UNKNOWN' }, 'UNKNOWN') });
+            return route.fulfill({ json: pairingEnvelope(first) });
+        }
+        if (url.pathname.endsWith('/second')) return route.fulfill({ json: pairingEnvelope(second) });
+        return route.fulfill({ json: pairingEnvelope({ items: rows, nextCursor: null }) });
+    });
+    await page.goto('/?mode=panel&next=1');
+    const popup = page.getByRole('dialog', { name: '核对平板请求' });
+    await expect(page.getByRole('alert')).toBeVisible();
+    await page.getByRole('button', { name: '刷新', exact: true }).click();
+    await expect(popup.getByRole('heading')).toHaveText('First · 点餐平板');
+    rows = [second];
+    await expect(popup.getByRole('heading')).toHaveText('Second · 点餐平板', { timeout: 20000 });
+});
 
 test('staff strict ledger prevents a second window from resending an UNKNOWN acceptance',async({page})=>{
  let posts=0;const api=async(r:Route)=>{if(r.request().method()==='POST')posts++;await r.abort('failed')};await harness(page,api);const other=await page.context().newPage();await harness(other,api);
@@ -401,8 +894,8 @@ test('summary background interval, failure backoff and unmount cancellation foll
 test('print effect capability is rechecked after callback handoff and is denied after actor change or unmount',async({page})=>{
  let actor='A',accepted=false;const row={id:'effect-request',key:'effect-key',payloadHash:'effect-hash',state:'PENDING',tableId:'table',tableName:'1',deviceId:'device',deviceName:'SYNTHETIC',deviceStatus:'ACTIVE',ownershipAckRequired:false,observedMealId:'meal',receivedAt:new Date().toISOString(),overdueAt:new Date(Date.now()+900000).toISOString(),mealId:null,batchId:null,quote:{total:'12.35',lines:[{displayName:'TEST DISH',spec:null,quantity:1,unitPrice:'12.35',lineAmount:'12.35'}]}};
  const envelope=(data:unknown,outcome='OK')=>({protocol:1,outcome,data});
- await harness(page,async r=>{const u=new URL(r.request().url()),p=u.pathname;if(u.searchParams.get('view')==='summary')return r.fulfill({json:envelope({pendingCount:accepted?0:1,overdueCount:0,noticeUnsentCount:accepted?1:0,noticeAttentionCount:0,revision:'effect',configured:true,csrfToken:'synthetic',operatorContext:actor,serverNow:new Date().toISOString(),oldestReceivedAt:null})});if(p.endsWith('/accept')){accepted=true;const body=r.request().postDataJSON();return r.fulfill({json:envelope({attemptId:body.attemptId,operatorContext:actor,receipt:{payloadHash:'effect-hash',mealId:'meal'},batch:{batchId:'batch',seq:1,replayed:false,meal:{mealId:'meal'}}},'ACCEPTED')})}if(p.endsWith('/effect-request'))return r.fulfill({json:envelope(row)});return r.fulfill({json:envelope({items:accepted?[]:[row],nextCursor:null})})});
- await page.goto('/?mode=panel');await page.getByRole('button',{name:/1 · 12.35 USD/}).click();await page.getByRole('checkbox').check();await page.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).tabletCallbacks)).toBe(1);
+ await harness(page,async r=>{const u=new URL(r.request().url()),p=u.pathname;if(u.searchParams.get('view')==='summary')return r.fulfill({json:envelope({pendingCount:accepted?0:1,overdueCount:0,noticeUnsentCount:accepted?1:0,noticeAttentionCount:0,revision:'effect',configured:true,csrfToken:'synthetic',operatorContext:actor,serverNow:new Date().toISOString(),oldestReceivedAt:null})});if(p.endsWith('/accept')){accepted=true;const body=r.request().postDataJSON();return r.fulfill({json:envelope({attemptId:body.attemptId,operatorContext:actor,receipt:{id:'effect-request',tableId:'table',payloadHash:'effect-hash',mealId:'meal',batchId:'batch'},batch:{batchId:'batch',seq:1,replayed:false,meal:{mealId:'meal',table:{id:'table'}}}},'ACCEPTED')})}if(p.endsWith('/effect-request'))return r.fulfill({json:envelope(row)});return r.fulfill({json:envelope({items:accepted?[]:[row],nextCursor:null})})});
+ await page.goto('/?mode=panel');await page.getByRole('button',{name:/1 · 12.35 USD/}).click();await expect(page.getByRole('checkbox')).toHaveCount(0);await page.getByRole('button',{name:'确认整单接单',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).tabletCallbacks)).toBe(1);
  expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(true);
  await page.getByRole('button', { name: '厨房恢复', exact: true }).click();
  expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(true);
@@ -442,6 +935,7 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
  const staff=await browser.newContext({baseURL:runtime,extraHTTPHeaders:{}});await staff.addCookies([{name:'auth-session',value:f.ownerCookie,url:runtime,httpOnly:true,sameSite:'Strict'}]);
  const employee=await staff.newPage(),operatorApi=await playwrightRequest.newContext({baseURL:transport,extraHTTPHeaders:{host:'elifekh.com','x-forwarded-proto':'https',cookie:'auth-session='+f.ownerCookie,'x-lightops-client':'desktop-pos','x-pos-operator-source':'ACCOUNT',origin:runtime,'sec-fetch-site':'same-origin'}});
  const forward=(r:Route)=>r.fetch({url:transport+new URL(r.request().url()).pathname+new URL(r.request().url()).search,headers:{...r.request().headers(),host:'elifekh.com','x-forwarded-proto':'https','sec-fetch-site':'same-origin'}});
+ employee.on('pageerror', error => { throw error; });
  await employee.addInitScript(({storeCode})=>{localStorage.setItem('lang','zh');sessionStorage.setItem('cashier:desktopOperatorSelection:'+storeCode,'ACCOUNT');(window as any).tabletBridgeCalls=[];(window as any).eshopDesktopRuntime={isDesktop:true};(window as any).eshopV3Printing={submit:async()=>{(window as any).tabletBridgeCalls.push('unexpected');return{status:'CROSSING_UNKNOWN'}}}},{storeCode:f.storeCode});
  await employee.route('**/*',async r=>new URL(r.request().url()).origin===runtime?r.fulfill({response:await forward(r)}):r.fulfill({status:200,contentType:'application/javascript',body:''}));
  employee.on('dialog', async dialog => {
@@ -453,7 +947,7 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
  const dineLink = runtime + '/desktop/dine-in?storeCode=' + f.storeCode + '&from=desktop&tablet=pending';
  async function openManager() {
   await employee.goto(managerLink);
-  await manager.locator('summary').click();
+  await manager.locator(':scope > summary').click();
   await expect(manager.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
  }
  async function add(name: string) {
@@ -467,7 +961,12 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
   await expect(manager.getByText('一次性配对 · 10 分钟有效')).toBeVisible();
   return (await r.json()).data;
  }
- const row = (name: string) => employee.locator('article').filter({ has: employee.getByRole('heading', { name: new RegExp('^' + name + ' ·') }) });
+ const row = (name: string) => employee.locator('article').filter({ has: employee.getByRole('heading', { name: new RegExp('^' + name + ' (待配对|待审批|已绑定|已停用|已撤销)$') }) });
+ async function openAdvanced(scope: Locator) {
+  const summary = scope.getByText('高级管理', { exact: true });
+  const expanded = await summary.evaluate(element => element.parentElement instanceof HTMLDetailsElement && element.parentElement.open);
+  if (!expanded) await summary.click();
+ }
  async function approve(pair: any, fingerprint: string) {
   const x = await (await operatorApi.get('/api/tablet-staff/devices?storeCode=' + f.storeCode)).json();
   const device = x.data.devices.find((value: any) => value.id === pair.deviceId);
@@ -476,7 +975,7 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
   await row(name).getByRole('button', { name: '核对并批准', exact: true }).click();
   await manager.getByLabel('平板上显示的指纹').fill(fingerprint);
   await manager.getByRole('button', { name: '批准平板', exact: true }).click();
-  await expect(row(name).getByRole('heading', { name: name + ' · ACTIVE', exact: true })).toBeVisible();
+  await expect(row(name).getByRole('heading', { name: name + ' 已绑定', exact: true })).toBeVisible();
  }
  async function pairGuest(page:Page,pair:any){await page.goto(runtime+'/tablet?handle='+pair.handle+'&code='+pair.code);const reply=page.waitForResponse(r=>r.url().endsWith('/api/tablet/pair')&&r.request().method()==='POST');await page.getByRole('button',{name:'设备配对',exact:true}).click();const claim=await(await reply).json();await approve(pair,claim.data.fingerprint);await page.reload()}
  const readJournal=(page:Page)=>page.evaluate(async()=>new Promise<any>((resolve,reject)=>{const q=indexedDB.open('eshop-tablet-v1',1);q.onsuccess=()=>{const db=q.result,r=db.transaction('journal','readonly').objectStore('journal').get(localStorage.getItem('eshop-tablet-journal')!);r.onsuccess=()=>{resolve(r.result);db.close()};r.onerror=()=>reject(Error('journal read'))}}));
@@ -507,21 +1006,33 @@ test('B-1 actual UI/HTTP/PG: staff selects replaced sessions, sees original requ
      // The successful server END rotated updatedAt. Read the current employee
      // device snapshot before a new revocation; never retry a stale action.
      await manager.getByRole('button',{name:'刷新设备',exact:true}).click();
+     await row(name).getByText('高级选项',{exact:true}).click();
      await expect(row(name).getByLabel(name+'核定会话',{exact:true})).not.toHaveValue(original.sessionId+':'+original.seq);
     }
-    if(scenario.includes('REVOKE')){await row(name).getByRole('button',{name:'撤销',exact:true}).click();await expect(row(name).getByRole('heading',{name:name+' · REVOKED',exact:true})).toBeVisible()}
+    if(scenario.includes('REVOKE')){
+     if (!(await row(name).getByRole('button',{name:'撤销平板',exact:true}).isVisible())) await row(name).getByText('高级选项',{exact:true}).click();
+     await row(name).getByRole('button',{name:'撤销平板',exact:true}).click();
+     await openAdvanced(manager);
+     await expect(row(name).getByRole('heading',{name:name+' 已撤销',exact:true})).toBeVisible();
+    }
     let replacement:any;
     if(scenario.endsWith('REPAIRED')){replacement=await add(name+'-replacement');await pairGuest(page,replacement);await expect(page.getByText('暂时无法确认结果',{exact:true})).toBeVisible();expect((await readJournal(page)).sessionId).toBe(original.sessionId);
      const summary=await(await operatorApi.get('/api/tablet-staff/submissions?view=summary&storeCode='+f.storeCode)).json();const rejected=await operatorApi.post('/api/tablet-staff/submissions/'+saved.id+'/reject?storeCode='+f.storeCode,{headers:{'x-tablet-csrf':summary.data.csrfToken},data:{reason:'SYNTHETIC returned while old tablet session unresolved'}});expect(rejected.status()).toBe(200);expect((await rejected.json()).data.state).toBe('REJECTED');expect((await readJournal(page)).sessionId).toBe(original.sessionId)}
     await employee.goto(dineLink);
     const tabletWork = employee.getByRole('dialog', { name: '平板待确认', exact: true });
-    await tabletWork.getByRole('button', { name: '桌台预绑定与异常会话', exact: true }).click();
+    const operations = tabletWork.getByRole('button', { name: '桌台预绑定与异常会话', exact: true });
+    await operations.click();
+    await expect(tabletWork.getByRole('region', { name: '平板待确认', exact: true })).toHaveCount(1);
     await expect(employee.getByRole('button', { name: '添加平板', exact: true })).toHaveCount(0);
+    if (!(await row(name).getByLabel(name+'核定会话',{exact:true}).isVisible())) {
+     if (scenario.includes('REVOKE')) await openAdvanced(tabletWork);
+     else await row(name).getByText('高级选项',{exact:true}).click();
+    }
     await row(name).getByLabel(name+'核定会话',{exact:true}).selectOption(original.sessionId+':'+original.seq);
     const reply=employee.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/tablet-staff/devices/'+pair.deviceId+'/resolve-session');await row(name).getByRole('button',{name:'核对并解除异常会话',exact:true}).click();await employee.getByLabel('解除原因').fill('SYNTHETIC verified old session');await employee.getByRole('button',{name:'确认解除会话',exact:true}).click();const receipt=(await(await reply).json()).data;expect(receipt.outcome).toBe('ALREADY_FENCED');expect(receipt.oldSessionId).toBe(original.sessionId);expect(receipt.savedRequests.length).toBe(saved?1:0);
     const visible=employee.getByRole('status',{name:'会话核定回执'}).filter({hasText:original.sessionId.slice(0,8)});await expect(visible).toBeVisible();await expect(visible).toContainText('不要据此重新下同一份菜');if(saved)await expect(visible).toContainText(saved.key);else await expect(visible).toContainText('原会话无已存请求');
     if(scenario.includes('REVOKE')){
-     if(replacement){await page.getByRole('button',{name:'重新读取会话',exact:true}).click();await expect(page.getByRole('button',{name:'确认结束本次会话',exact:true})).toHaveCount(0);expect((await readJournal(page)).sessionId).toBe(original.sessionId);await openManager();await row(name+'-replacement').getByRole('button',{name:'撤销',exact:true}).click();await expect(row(name+'-replacement').getByRole('heading',{name:name+'-replacement · REVOKED',exact:true})).toBeVisible()}
+     if(replacement){await page.getByRole('button',{name:'重新读取会话',exact:true}).click();await expect(page.getByRole('button',{name:'确认结束本次会话',exact:true})).toHaveCount(0);expect((await readJournal(page)).sessionId).toBe(original.sessionId);await openManager();await row(name+'-replacement').getByText('高级选项',{exact:true}).click();await row(name+'-replacement').getByRole('button',{name:'撤销平板',exact:true}).click();await openAdvanced(manager);await expect(row(name+'-replacement').getByRole('heading',{name:name+'-replacement 已撤销',exact:true})).toBeVisible()}
      // Authorized staff physical browser cleanup occurs ONLY AFTER the exact
      // old-session receipt and preserved requests were inspected above. It is
      // not a product bypass, automatic clearing or a replay of the old order.
@@ -590,7 +1101,7 @@ test('actual pages keep retail and disabled restaurant workspaces free of tablet
             if (restaurant) {
                 await page.getByText('平板点餐设备', { exact: true }).click();
                 await expect(page.getByRole('button', { name: '添加平板', exact: true })).toBeEnabled();
-                await expect(page.getByRole('heading', { name: 'DORMANT TABLET · PAIRING', exact: true })).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'DORMANT TABLET 待配对', exact: true })).toBeVisible();
             } else {
                 await expect(page.getByText('平板点餐设备', { exact: true })).toHaveCount(0);
                 expect(tabletReads).toHaveLength(0);

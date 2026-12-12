@@ -25,6 +25,14 @@ const SIGNED = '203f4e5e8dffc718e7cc100643fcd01f75b575afcd6174ab41902429221e3792
 const HASH = /^[0-9a-f]{64}$/
 const COMMIT = /^[0-9a-f]{40}$/
 const BLOCKED = Object.freeze({ blocked: true })
+const TABLET_V2_TASK = 'ES-TABLET-ORDER-01-FIELD-UX-V2'
+const TABLET_V2_GRANT = `docs/change-gates/${TABLET_V2_TASK}-FNB-FROZEN-SUCCESSOR.json`
+const TABLET_V2_SCOPE = `docs/change-gates/exceptions/${TABLET_V2_TASK}.json`
+const TABLET_V2_BASE = 'e654bfa95038ab23679f2cd983eaa3fb2f86fe42'
+const TABLET_V2_PARENT = '444f591bd8a39696c3aa7dd32d8e89bf90e8b524'
+const TABLET_V2_TREE = 'd42dab1d66b840a34cdc60e77aad9d3b09733db6'
+const TABLET_V2_MANIFEST = '89938d84ed170b17d3e33f16eb05a976d19d77aeb020982bfba0f584bf76e470'
+const TABLET_V2_PROTECTED = [CASHIER, 'app/desktop/dine-in/page.tsx', 'lib/dine-in/commands.ts']
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const samePaths = (actual, expected) => actual.length === expected.length &&
   new Set(actual).size === actual.length && actual.every(path => expected.includes(path))
@@ -168,6 +176,68 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
+    function readTabletV2() {
+      const receiptBytes = blob(main, TABLET_V2_GRANT)
+      const receipt = JSON.parse(receiptBytes)
+      if (receipt.version !== 1 || receipt.taskId !== TABLET_V2_TASK || receipt.approvedBy !== 'Founder' ||
+          receipt.status !== 'APPROVED' || receipt.base !== TABLET_V2_BASE || receipt.productTree !== TABLET_V2_TREE ||
+          receipt.productManifestSha256 !== TABLET_V2_MANIFEST || !COMMIT.test(receipt.validationTree) ||
+          !HASH.test(receipt.scopeSha256) || !HASH.test(receipt.cashierSha256) || !HASH.test(receipt.readerSha256)) return null
+      const registration = text('log', '--first-parent', '--reverse', '--format=%H',
+        `${TABLET_V2_BASE}..${main}`, '--', TABLET_V2_GRANT).split('\n')[0]
+      if (!COMMIT.test(registration)) return null
+      const [base, administrativeSource, ...otherParents] = parents(registration).split(' ')
+      if (base !== TABLET_V2_BASE || !administrativeSource || otherParents.length ||
+          parents(administrativeSource) !== base || tree(registration) !== tree(administrativeSource) ||
+          !samePaths(changed(base, registration), [TABLET_V2_GRANT, TABLET_V2_SCOPE]) ||
+          !blob(registration, TABLET_V2_GRANT).equals(receiptBytes)) return null
+      const originalScopeBytes = blob(registration, TABLET_V2_SCOPE)
+      const scope = JSON.parse(originalScopeBytes)
+      if (sha(originalScopeBytes) !== receipt.scopeSha256 || scope.taskId !== TABLET_V2_TASK ||
+          scope.approvedBy !== 'Founder' || scope.status !== 'ACTIVE' || scope.trustedRef !== 'origin/main' ||
+          scope.baseOriginMainSha !== base || scope.closeAfter !== 'FEATURE_MERGE' ||
+          scope.authorizationType !== 'FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION' ||
+          scope.lineageMode !== 'PRE_COMMIT_CONTENT_SHA256' || scope.featureBranch !== 'codex/es-tablet-order-01-field-ux-v2' ||
+          !Array.isArray(scope.authorizedPaths) || !samePaths(Object.keys(scope.authorizedPathSha256 ?? {}), scope.authorizedPaths) ||
+          !TABLET_V2_PROTECTED.every(path => scope.authorizedPaths.includes(path)) ||
+          scope.authorizedPathSha256[CASHIER] !== receipt.cashierSha256 || scope.authorizedPathSha256[EXECUTOR] !== receipt.readerSha256) return null
+
+      function exactFeature(feature) {
+        const [validation, registrationParent, ...extra] = parents(feature).split(' ')
+        if (!validation || registrationParent !== registration || extra.length) return false
+        const product = parents(validation)
+        return COMMIT.test(product) && parents(product) === TABLET_V2_PARENT && parents(TABLET_V2_PARENT) === base &&
+          tree(product) === TABLET_V2_TREE && tree(validation) === receipt.validationTree &&
+          samePaths(changed(validation, feature), [TABLET_V2_GRANT, TABLET_V2_SCOPE]) &&
+          samePaths(changed(registration, feature), scope.authorizedPaths) &&
+          scope.authorizedPaths.every(path => /^100644 blob /m.test(text('ls-tree', feature, '--', path)) &&
+            sha(blob(feature, path)) === scope.authorizedPathSha256[path])
+      }
+      function exactMerge(merge) {
+        const [first, feature, ...extra] = parents(merge).split(' ')
+        return first === registration && !!feature && !extra.length && tree(merge) === tree(feature) && exactFeature(feature)
+      }
+      const currentScope = blob(main, TABLET_V2_SCOPE)
+      if (main === registration) {
+        if (!exactFeature(head) && !exactMerge(head)) return null
+      } else {
+        const admitted = text('log', '--first-parent', '--reverse', '--format=%H', `${registration}..${main}`, '--', CASHIER).split('\n')[0]
+        if (!COMMIT.test(admitted) || !exactMerge(admitted)) return null
+        git('merge-base', '--is-ancestor', admitted, head)
+        git('merge-base', '--is-ancestor', head, main)
+        if (!currentScope.equals(originalScopeBytes)) {
+          const { status, featureMergeCommitSha, closedAt, closeReason, ...retained } = JSON.parse(currentScope)
+          const { status: active, ...before } = scope
+          if (status !== 'CLOSED' || featureMergeCommitSha !== admitted || !Number.isFinite(Date.parse(closedAt)) ||
+              Date.parse(closedAt) < Date.parse(scope.approvedAt) || JSON.stringify(before) !== JSON.stringify(retained)) return null
+        }
+      }
+      if (!matches(TABLET_V2_GRANT, sha(receiptBytes)) || !matches(TABLET_V2_SCOPE, sha(currentScope))) return null
+      return receipt
+    }
+    const hasTabletV2 = !isRelease && !isOrderingRelease && !!text('ls-tree', head, '--', TABLET_V2_GRANT)
+    const tabletV2 = hasTabletV2 ? readTabletV2() : null
+    if (hasTabletV2 && !tabletV2) return BLOCKED
     let readerHash = variant[EXECUTOR]
     if (isOrderingRelease) {
       readerHash = ordering.readerSha256
@@ -177,14 +247,16 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       if (afterAdmission || sha(blob(head, EXECUTOR)) !== readerHash || text('ls-tree', head, '--', ORDERING_GRANT)) {
         git('merge-base', '--is-ancestor', admission, head)
         if (!matches(ORDERING_GRANT, sha(blob(main, ORDERING_GRANT))) ||
-            sha(blob(main, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
+            sha(blob(tabletV2?.base ?? main, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
         readerHash = ordering.readerSha256
       }
     }
+    if (tabletV2) readerHash = tabletV2.readerSha256
+    const cashierHash = tabletV2?.cashierSha256 ?? variant[CASHIER]
     const printBase = isRelease || isOrderingRelease ? PRODUCTION : MAIN_BASE
-    if (!checkoutPaths.every(path => matches(path, path === EXECUTOR ? readerHash : variant[path])) ||
+    if (!checkoutPaths.every(path => matches(path, path === CASHIER ? cashierHash : path === EXECUTOR ? readerHash : variant[path])) ||
         !matches(PRINT, sha(blob(printBase, PRINT)))) return BLOCKED
-    return { cashierHash: variant[CASHIER], recordsHash: variant[RECORDS] }
+    return { cashierHash, recordsHash: variant[RECORDS] }
   } catch {
     return registered ? BLOCKED : null
   }

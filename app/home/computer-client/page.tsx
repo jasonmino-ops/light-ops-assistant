@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 import { useLocale } from '@/app/components/LangProvider'
 import { useWorkMode } from '@/app/components/WorkModeProvider'
 import { useManagementReturnHref } from '@/app/components/useManagementReturnHref'
+import { deviceStyles } from './deviceStyles'
 import TabletDeviceManager from '@/app/desktop/tablet/TabletDeviceManager'
 
 type PendingRequest = {
@@ -736,6 +737,7 @@ export default function ComputerClientPage() {
 }
 
 const s: Record<string, CSSProperties> = {
+  ...deviceStyles,
   page: {
     minHeight: 'calc(100vh - 64px)',
     padding: '18px 16px calc(36px + env(safe-area-inset-bottom))',
@@ -791,14 +793,6 @@ const s: Record<string, CSSProperties> = {
     color: 'var(--muted)',
     fontSize: 14,
     lineHeight: 1.65,
-  },
-  pendingSection: {
-    marginTop: 14,
-    padding: '18px 16px 16px',
-    border: '1px solid #e2e8f0',
-    borderRadius: 20,
-    background: 'var(--card)',
-    boxShadow: '0 10px 28px rgba(15,23,42,0.05)',
   },
   activationSection: {
     marginTop: 14,
@@ -929,26 +923,6 @@ const s: Record<string, CSSProperties> = {
     fontWeight: 900,
     cursor: 'pointer',
   },
-  copyPinBtn: {
-    minHeight: 42,
-    border: 'none',
-    borderRadius: 12,
-    background: 'var(--blue)',
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: 900,
-    cursor: 'pointer',
-  },
-  regeneratePinBtn: {
-    minHeight: 42,
-    border: '1px solid #bfdbfe',
-    borderRadius: 12,
-    background: '#fff',
-    color: '#1d4ed8',
-    fontSize: 13,
-    fontWeight: 900,
-    cursor: 'pointer',
-  },
   requestStateRegion: {
     minHeight: 220,
   },
@@ -1033,18 +1007,6 @@ const s: Record<string, CSSProperties> = {
     flexDirection: 'column',
     gap: 12,
   },
-  card: {
-    padding: '14px 14px 13px',
-    border: '1px solid #e2e8f0',
-    borderRadius: 16,
-    background: '#f8fafc',
-  },
-  cardDisabled: {
-    padding: '14px 14px 13px',
-    border: '1px solid #fecaca',
-    borderRadius: 16,
-    background: '#fff7f7',
-  },
   cardHeader: {
     display: 'flex',
     alignItems: 'flex-start',
@@ -1093,34 +1055,6 @@ const s: Record<string, CSSProperties> = {
     display: 'flex',
     gap: 10,
     marginTop: 13,
-  },
-  compactEmpty: {
-    padding: '22px 16px',
-    border: '1px dashed #cbd5e1',
-    borderRadius: 14,
-    background: '#f8fafc',
-    color: 'var(--muted)',
-    fontSize: 13,
-    fontWeight: 700,
-    textAlign: 'center',
-  },
-  statusActive: {
-    flex: '0 0 auto',
-    padding: '4px 8px',
-    borderRadius: 999,
-    background: '#dcfce7',
-    color: '#15803d',
-    fontSize: 11,
-    fontWeight: 900,
-  },
-  statusDisabled: {
-    flex: '0 0 auto',
-    padding: '4px 8px',
-    borderRadius: 999,
-    background: '#fee2e2',
-    color: '#b91c1c',
-    fontSize: 11,
-    fontWeight: 900,
   },
   disableBtn: {
     width: '100%',

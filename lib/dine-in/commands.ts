@@ -259,12 +259,12 @@ async function lockMeal(tx: Tx, scope: DiningScope, mealId: string) {
   return tx.diningMeal.findUniqueOrThrow({ where: { id: mealId }, include: { table: true } })
 }
 
-async function lockTable(tx: Tx, scope: DiningScope, tableId: string) {
+async function lockTable(tx: Tx, scope: DiningScope, tableId: string, allowForeignKeys = false) {
   if (typeof tableId !== 'string' || !tableId) throw new DiningCommandError('TABLE_NOT_FOUND', 404)
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "DiningTable"
     WHERE "id" = ${tableId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
-    FOR UPDATE`
+    ${allowForeignKeys ? Prisma.sql`FOR NO KEY UPDATE` : Prisma.sql`FOR UPDATE`}`
   if (rows.length !== 1) throw new DiningCommandError('TABLE_NOT_FOUND', 404)
   return tx.diningTable.findUniqueOrThrow({ where: { id: tableId } })
 }
@@ -890,6 +890,23 @@ function requireNewBusiness(blockers: readonly string[] | undefined) {
   if (blockers && blockers.length > 0) throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 403, { reasons: blockers })
 }
 
+async function insertOpenMeal(
+  tx: Tx, scope: DiningScope, actor: DiningActor, table: { id: string; name: string },
+  input: { guestCount: number; note: string | null; requestKey: string; digest: string },
+) {
+  const meal = await tx.diningMeal.create({
+    data: {
+      ...scope, tableId: table.id, guestCount: input.guestCount, note: input.note,
+      openedByUserId: actor.userId, openRequestKey: input.requestKey, openRequestDigest: input.digest,
+    },
+  })
+  await audit(tx, scope, actor, {
+    actionType: 'DINE_IN_OPEN', targetType: 'DiningMeal', targetId: meal.id, requestId: input.requestKey,
+    payload: { tableId: table.id, tableName: table.name, guestCount: input.guestCount },
+  })
+  return meal
+}
+
 export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, input: {
   tableId: unknown
   guestCount: unknown
@@ -934,19 +951,7 @@ export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, i
       if (!table.isActive) throw new DiningCommandError('TABLE_INACTIVE', 409)
       const taken = await occupied(tx)
       if (taken) throw taken
-      const meal = await tx.diningMeal.create({
-        data: {
-          tenantId: scope.tenantId,
-          storeId: scope.storeId,
-          tableId: table.id,
-          guestCount,
-          note,
-          openedByUserId: actor.userId,
-          openRequestKey: requestKey,
-          openRequestDigest: digest,
-        },
-      })
-      await audit(tx, scope, actor, { actionType: 'DINE_IN_OPEN', targetType: 'DiningMeal', targetId: meal.id, requestId: requestKey, payload: { tableId: table.id, tableName: table.name, guestCount } })
+      const meal = await insertOpenMeal(tx, scope, actor, table, { guestCount, note, requestKey, digest })
       return { mealId: meal.id, tableId: meal.tableId, state: meal.state, version: meal.version, replayed: false }
     }, TX_OPTIONS)
   } catch (error) {
@@ -1023,6 +1028,7 @@ async function nextSeq(tx: Tx, mealId: string): Promise<number> {
 export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningActor, input: {
   store: { code: string; printKitchenTicket: boolean }
   mealId: string
+  tabletAutoOpen?: { tableId: string; guestCount: number; observedEndedCount: bigint }
   requestKey: unknown
   items: unknown
   newBusinessBlockers?: readonly string[]
@@ -1039,7 +1045,35 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
   const digest = requestDigest({ items })
 
   return transact(db, async (tx) => {
-    const meal = await lockMeal(tx, scope, input.mealId)
+    let mealId = input.mealId
+    if (input.tabletAutoOpen) {
+      const { tableId, observedEndedCount, guestCount } = input.tabletAutoOpen
+      if (!input.beforeCommit || !requestKey.startsWith('tablet.') || mealId) {
+        throw new DiningCommandError('REQUEST_KEY_REQUIRED', 400)
+      }
+      if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 999) {
+        throw new DiningCommandError('GUEST_COUNT_INVALID', 400)
+      }
+      requireNewBusiness(input.newBusinessBlockers)
+      // Keep prebinding and submission FK checks compatible with the table lock.
+      const table = await lockTable(tx, scope, tableId, true)
+      if (!table.isActive) throw new DiningCommandError('TABLE_INACTIVE', 409)
+      const active = await tx.diningMeal.findFirst({
+        where: { ...scope, tableId, state: { in: ['OPEN', 'PAID'] } },
+        select: { state: true },
+      })
+      if (active) throw new DiningCommandError(active.state === 'PAID' ? 'TABLE_AWAITING_CLEAR' : 'MEAL_CHANGED', 409)
+      const [history] = await tx.$queryRaw<{ endedCount: bigint }[]>`
+        SELECT count(*) AS "endedCount" FROM "DiningMeal"
+        WHERE "tenantId"=${scope.tenantId} AND "storeId"=${scope.storeId} AND "tableId"=${tableId}
+          AND state IN ('CLOSED','VOIDED')`
+      if (history.endedCount !== observedEndedCount) throw new DiningCommandError('MEAL_CHANGED', 409)
+      const openKey = `${requestKey}.open`
+      mealId = (await insertOpenMeal(tx, scope, actor, table, {
+        guestCount, note: null, requestKey: openKey, digest: requestDigest({ tableId, guestCount, note: null }),
+      })).id
+    }
+    const meal = await lockMeal(tx, scope, mealId)
     const earlier = await replayBatch(tx, meal, 'ORDER', requestKey, digest)
     if (earlier) return { batchId: earlier.id, seq: earlier.seq, replayed: true, meal: await buildView(tx, scope, meal) }
     requireNewBusiness(input.newBusinessBlockers)
