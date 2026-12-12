@@ -6,7 +6,7 @@
   "baseOriginMainSha": "2da482f2153877e45c34f7d60b20cfe2bb23f7ab",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/orders/[orderNo]/route.ts",
     "app/api/records/route.ts",
@@ -83,8 +83,8 @@
     "signedPayloadSha256": "203f4e5e8dffc718e7cc100643fcd01f75b575afcd6174ab41902429221e3792",
     "mainBase": "377067797c2413fc877d47fd4539eb587bd0e932",
     "productionBase": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
-    "projectionSource": "fcb8920b4722fe8bf649fc279224d5517d2d5946",
-    "projectionTree": "24216b35a006081a239b9aedac15d31f1399ff8a",
+    "projectionSource": "0e371fd6e941c8612156305fc6d461a51e3eb447",
+    "projectionTree": "3000615c35738c8e87e03ada86a4fbeb8e7d2b70",
     "projectionPathSha256": {
       "app/api/orders/[orderNo]/route.ts": "9928f724d14837cc79d282440b6963e6a54fb258ea8256923cea5bea5f86e848",
       "app/api/records/route.ts": "70f9951f61e0890f608b9ea5303d15b7e4ac3207f7e6c2f54e5d096f48d6ac0d",
@@ -105,9 +105,21 @@
       "tests/es-tray-desktop-pos-entry.test.ts": "bf06f68d585f731fdf96753ae1c4099ae9608072f785efa741ea598e0433d251",
       "tests/es-tray-device-print-contract.test.ts": "d24baae1a26c7b03ae45737b47b6e2dac6d5c1ea377acdecaa67c571f2e2e91d",
       "tests/support/fnb-sales-records-frozen-successor.cjs": "c3b586ff4b6742e89ee59e7f2d612950ac7eacd9af29f205a67cf1d6172ab325",
-      "tests/v3-reprint-recovery.test.ts": "dd9ead1107619afb57a4b034506488cf10ab01176061f34a301fe7da7d73a18c"
+      "tests/v3-reprint-recovery.test.ts": "dd9ead1107619afb57a4b034506488cf10ab01176061f34a301fe7da7d73a18c",
+      "tests/tablet-order-document.test.ts": "8c160a596ebd64468cbbf2460ceee340c7fbc9a98612b1a6d0780a6148c3406a"
     },
     "releaseAuthority": false,
-    "fieldVerified": false
-  }
+    "fieldVerified": false,
+    "tabletCoreManifestCompatibility": {
+      "previousProjection": "4b1ef52e08bc857ae1ef379c06cbeee5e0042f15",
+      "previousSource": "fcb8920b4722fe8bf649fc279224d5517d2d5946",
+      "path": "tests/tablet-order-document.test.ts",
+      "allowedCoreAddition": "tests/api-version.test.ts",
+      "reason": "Retain full historical manifest equality and exact approved addition without changing Tablet behavior or the separate historical cart-key failure.",
+      "authority": "Founder final engineering decision for ES-FNB-SALES-RECORD-OPTIMIZATION-01 and continued supplemental authorization for exact compatibility expectations."
+    }
+  },
+  "featureMergeCommitSha": "1a979ade512933af69ae359fef6479f5686339c5",
+  "closedAt": "2026-12-12T05:34:50Z",
+  "closureReason": "Authorized exact source merged in #183. Preserve immutable product scope and close development writes while recording the release-only test expectation successor."
 }
