@@ -28,5 +28,66 @@
     "statement": "同意以当前已完成独立审查的封存清单为授权依据，核验 cashier、dashboard、records、sale 四个受保护页面的实际文件及 SHA-256 后，按现有合法渠道完成精确 ACTIVE 登记、正式候选提交及验证。",
     "approvedAtMeaning": "Time recorded from the Founder instruction."
   },
-  "sealedPatchSha256": "61bbdd9386a561be0ca25bd7792816d491bf324b5252c6ddfc8684b4c77f814c"
+  "sealedPatchSha256": "61bbdd9386a561be0ca25bd7792816d491bf324b5252c6ddfc8684b4c77f814c",
+  "additionalAuthorizations": [
+    {
+      "authorizationId": "STORE-IANA-PERSISTENCE",
+      "featureBranch": "codex/es-store-timezone-01-persistence",
+      "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+      "baseOriginMainSha": "116a2b0da1d81f9806739ba47f826575a7be808d",
+      "status": "ACTIVE",
+      "approvedBy": "Founder",
+      "closeAfter": "FEATURE_MERGE",
+      "reason": "Null IANA Store setting, existing Ops onboarding and exact report-only read adapters. Isolation-only migration verification and exact frozen input successor.",
+      "approvedAt": "2026-12-12T07:30:28Z",
+      "createdAt": "2026-12-12T07:30:28Z",
+      "authorizedPaths": [
+        "app/api/cashier/access/route.ts",
+        "app/cashier/page.tsx",
+        "app/dashboard/page.tsx",
+        "app/records/page.tsx",
+        "app/sale/page.tsx",
+        "prisma/schema.prisma",
+        "prisma/migrations/20261212072000_add_store_reporting_time_zone/migration.sql"
+      ],
+      "authorizedPathSha256": {
+        "app/api/cashier/access/route.ts": "b7122eac7994e666528d7c2b0f6212c702ac1e729c327aa08dd97b8943f39614",
+        "app/cashier/page.tsx": "a33529711eba0cce67c9abe4264df26d192d4d54ff6720620ecfc2ef23621d7f",
+        "app/dashboard/page.tsx": "d296e870499b88204a4c27de5d5bdc34805fe581d06162ef543ae809f2a6a46f",
+        "app/records/page.tsx": "f03e02bb888c5580f67abc9429ef3aae03af981b38c2a9ef19bfae51ff1a48a7",
+        "app/sale/page.tsx": "bc6372bde8a2a54c4d3273c99f048e545ab840806baafa31e1a01f71adf9baf0",
+        "prisma/schema.prisma": "cd2542c0868f23e2c998263288fa4846bfa7b012bfaab3f212d7629a43ab01e5",
+        "prisma/migrations/20261212072000_add_store_reporting_time_zone/migration.sql": "f07db3c01888001655aa5af74405626a300d40f2b18cef7f70e0dbf73aadfd27"
+      },
+      "approvalSource": "Founder 授权完成必要的数据库结构增量、现有门店时区配置方案及相关代码适配。复用现有冻结后继机制，自主完成四个冻结套件的最小必要处理。生产迁移及配置写入保留。",
+      "sealedPatchSha256": "8f4112f56294dcf4da0d84e803a1df787e2d3f6dad459c20a40c0831cd3362c7"
+    }
+  ],
+  "frozenReportingRevision": {
+    "baseline": "116a2b0da1d81f9806739ba47f826575a7be808d",
+    "frozenPredecessorReaderSha256": "243e293824a40e5d54e53da5c1baeb643376bc5c0fc2594a12df6e0c09f13fd4",
+    "pathsSha256": {
+      "app/api/cashier/access/route.ts": "b7122eac7994e666528d7c2b0f6212c702ac1e729c327aa08dd97b8943f39614",
+      "app/api/me/route.ts": "de611da2aef2e42b72ae24891db622ad95eed66f382e32e8032321d4ce137021",
+      "app/api/ops/applications/[id]/approve/route.ts": "caca0d705ed55ec5140da0a18f5a2a6b6c32b30e6503bfec7fdaacdf78dc422c",
+      "app/api/ops/tenants/route.ts": "336b16a914659c9d1bc305a9724fc666b4ae55dc5fea41272e7ed0da796a59f3",
+      "app/api/records/route.ts": "89c6fd2ac1398b1c3d0a1edd7df34918658b963af5161527bbe522c74f08fcaf",
+      "app/api/stores/route.ts": "abf262fe18d75bce6d45be311fc231fc6bfbfbb97706fafa1ab8110fb66387e0",
+      "app/api/summary/route.ts": "cbdcc826cccb5bf99fd5106bae2385f5ccdd394a42321d3b970a0f5d4bd25439",
+      "app/cashier/page.tsx": "a33529711eba0cce67c9abe4264df26d192d4d54ff6720620ecfc2ef23621d7f",
+      "app/components/OrderDetailSheet.tsx": "0adee5cc3ceb2cd3e7c22cacb76dd372dd510687fb675886ce69834fb9946aed",
+      "app/components/WorkModeProvider.tsx": "07c87f623ba8b4d0c6f8270e3dc5bc014cbdc6371cd6a43f3a3c6935a8afcb73",
+      "app/dashboard/page.tsx": "d296e870499b88204a4c27de5d5bdc34805fe581d06162ef543ae809f2a6a46f",
+      "app/home/page.tsx": "ae76d99bee951e5e75b2f04b7b6c1192b1c5b8b6ed2c8b00148ea65ec1ac78d7",
+      "app/ops/page.tsx": "3613d23145b18a4a45c6f7d28bb03fbd8158304f04f27f77896b8d1d56116d35",
+      "app/records/page.tsx": "f03e02bb888c5580f67abc9429ef3aae03af981b38c2a9ef19bfae51ff1a48a7",
+      "app/sale/page.tsx": "bc6372bde8a2a54c4d3273c99f048e545ab840806baafa31e1a01f71adf9baf0",
+      "lib/store-report-calendar.ts": "49a72250b5727e47d0448d45a768917c71ed4b30a2ff2dc4040eb4959599e7ad",
+      "lib/store-report-scope.ts": "1ce08b399f2e081260c034153fc33a43392fc1a6cb58f8e455a180df876a815a",
+      "prisma/migrations/20261212072000_add_store_reporting_time_zone/migration.sql": "f07db3c01888001655aa5af74405626a300d40f2b18cef7f70e0dbf73aadfd27",
+      "prisma/schema.prisma": "cd2542c0868f23e2c998263288fa4846bfa7b012bfaab3f212d7629a43ab01e5",
+      "tests/store-report-calendar.test.ts": "c21cc5ac33cb145ce2dbfdf97dca4d7ea4e1204ec3a092ead3fbbb9c0758a284",
+      "tests/support/fnb-sales-records-frozen-successor.cjs": "6b9dab6f60df6e4ab092f770e569fdc69f9f4f21fa6929bb0315d1ac0c4e3ca2"
+    }
+  }
 }
