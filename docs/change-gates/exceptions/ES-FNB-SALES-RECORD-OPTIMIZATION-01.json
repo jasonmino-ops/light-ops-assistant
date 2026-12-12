@@ -28,7 +28,7 @@
     "app/api/records/route.ts": "70f9951f61e0890f608b9ea5303d15b7e4ac3207f7e6c2f54e5d096f48d6ac0d",
     "app/api/summary/route.ts": "247ae371c7d8c998ada7cd54d4fb04a8dcc4498f779ca7b5a747b430d48ce27d",
     "app/cashier/page.tsx": "679e435c28d7af1777b55325a6517c19ab08cf8b986cad9b10a7146c0e5675c6",
-    "app/components/OrderDetailSheet.tsx": "e36ae1fd816fcd290d621ab48a6d111279376e6a878af7733f0babea6986d994",
+    "app/components/OrderDetailSheet.tsx": "5d3ed5630410490000a5f2837bc5b57697c0d4500784e84f10619bbaceead4ca",
     "app/records/page.tsx": "07df76716f33473e5e616b8455dc688a1ad5aa50629ddc8238dd70a67e543a2f",
     "lib/dine-in/history.ts": "8b503be6fb1f8e9677c8779949d823dee0b4f0a322a046aa00ca51381caacc4c",
     "lib/es-tray-relay/device-order-detail.ts": "447300116313209ab644fe224b2d8b855ae7ed8ec6784640e92abf6b1ab7b3d2",
@@ -53,5 +53,17 @@
     "manifestSha256": "8192be681a04fac60a8471f6aeec73fc2a4b35700771dafa648be59a6a5af7e3",
     "patchSha256": "ffcdf8c6f6810ee86483cc7c807cdd6345529b154c4a25ee02c4203513a23855",
     "fileCount": 14
+  },
+  "frontReceiptRevision": {
+    "approvalSource": "Founder Signature — APPROVED in the current task conversation",
+    "recordedAt": "2026-12-12T01:27:38Z",
+    "previousRegistrationSha256": "72cba75dc41f00525928847aae92aa81face967c8c3417cfd13efcbb2678c309",
+    "signedPayloadSha256": "203f4e5e8dffc718e7cc100643fcd01f75b575afcd6174ab41902429221e3792",
+    "signedProductSha": "ca31e94c68e2c25a358196ab2b24ccf53c41e6b0",
+    "signedProductTree": "7107b89f84750b81c8c44524c9d5c52185b3fbb6",
+    "path": "app/components/OrderDetailSheet.tsx",
+    "previousPathSha256": "e36ae1fd816fcd290d621ab48a6d111279376e6a878af7733f0babea6986d994",
+    "revisedPathSha256": "5d3ed5630410490000a5f2837bc5b57697c0d4500784e84f10619bbaceead4ca",
+    "disposition": "docs/change-gates/ES-FNB-SALES-RECORD-OPTIMIZATION-01 CORE Admission Disposition.md"
   }
 }
