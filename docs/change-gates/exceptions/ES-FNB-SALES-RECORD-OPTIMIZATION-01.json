@@ -45,7 +45,7 @@
     "tests/dine-in-m1-db.test.ts": "f678cee6ae501eef3a2a979f97bca12aecd230251b9c7c82177b61e46cdab697",
     "tests/browser-print-readiness.test.ts": "8a65c0fc9f250312007b6cea268a6e5e389b3e32b8785b90ec287e984820208a",
     "tests/es-tray-device-print-contract.test.ts": "7e69f24bc99224f8e8ec06296ca6893187beea833169c48ee117b473ef7be1be",
-    "tests/support/fnb-sales-records-frozen-successor.cjs": "65008a47517cb0877c65be971d6436d0b471d47cded55246351a0e022a816bca",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "c3b586ff4b6742e89ee59e7f2d612950ac7eacd9af29f205a67cf1d6172ab325",
     "tests/v3-reprint-recovery.test.ts": "8e649b729cf57cbabf53bb5624a9df687fca9e680cb7c84d606c558024c8b388",
     "tests/es-tray-desktop-pos-entry.test.ts": "bf06f68d585f731fdf96753ae1c4099ae9608072f785efa741ea598e0433d251"
   },
@@ -83,8 +83,8 @@
     "signedPayloadSha256": "203f4e5e8dffc718e7cc100643fcd01f75b575afcd6174ab41902429221e3792",
     "mainBase": "377067797c2413fc877d47fd4539eb587bd0e932",
     "productionBase": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
-    "projectionSource": "7baa9e9b4a9e5eaf81de839b8658828e863af541",
-    "projectionTree": "6ebe60e53ae041a2a10ced9db5dc92ac80f78598",
+    "projectionSource": "fcb8920b4722fe8bf649fc279224d5517d2d5946",
+    "projectionTree": "24216b35a006081a239b9aedac15d31f1399ff8a",
     "projectionPathSha256": {
       "app/api/orders/[orderNo]/route.ts": "9928f724d14837cc79d282440b6963e6a54fb258ea8256923cea5bea5f86e848",
       "app/api/records/route.ts": "70f9951f61e0890f608b9ea5303d15b7e4ac3207f7e6c2f54e5d096f48d6ac0d",
@@ -104,7 +104,7 @@
       "tests/dine-in-m1-db.test.ts": "69f19472afd55442d7fc1092d2e5068184be4ceaba470db2f72ebc39eea6d0f6",
       "tests/es-tray-desktop-pos-entry.test.ts": "bf06f68d585f731fdf96753ae1c4099ae9608072f785efa741ea598e0433d251",
       "tests/es-tray-device-print-contract.test.ts": "d24baae1a26c7b03ae45737b47b6e2dac6d5c1ea377acdecaa67c571f2e2e91d",
-      "tests/support/fnb-sales-records-frozen-successor.cjs": "65008a47517cb0877c65be971d6436d0b471d47cded55246351a0e022a816bca",
+      "tests/support/fnb-sales-records-frozen-successor.cjs": "c3b586ff4b6742e89ee59e7f2d612950ac7eacd9af29f205a67cf1d6172ab325",
       "tests/v3-reprint-recovery.test.ts": "dd9ead1107619afb57a4b034506488cf10ab01176061f34a301fe7da7d73a18c"
     },
     "releaseAuthority": false,
