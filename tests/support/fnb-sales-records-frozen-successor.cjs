@@ -22,6 +22,16 @@ const CONSUMERS = ['tests/browser-print-readiness.test.ts', 'tests/es-tray-deskt
 const MAIN_BASE = '377067797c2413fc877d47fd4539eb587bd0e932'
 const PRODUCTION = '52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800'
 const SIGNED = '203f4e5e8dffc718e7cc100643fcd01f75b575afcd6174ab41902429221e3792'
+const TABLET_TASK = 'ES-TABLET-ORDER-01-FIELD-UX-V2'
+const TABLET_SCOPE = 'docs/change-gates/exceptions/' + TABLET_TASK + '.json'
+const TABLET_RELEASE_GRANT = 'docs/change-gates/' + TABLET_TASK + '-FNB-RELEASE-SUCCESSOR.json'
+const TABLET_RELEASE_BASE = 'bb339ea0817c3ebb9205ccc97ddb1fd867be38c1'
+const TABLET_PAIRING_SOURCE = '444f591bd8a39696c3aa7dd32d8e89bf90e8b524'
+const TABLET_RUNTIME = '9486cb94f206d6b4e68f596d93dfa2f076c8d364'
+const TABLET_PROJECTION = '559327d2f231aa012bc615859f9be2fe19683632'
+const TABLET_PAIRING_UI = 'tests/tablet-order-ui.spec.ts'
+const TABLET_COMPANIONS = ['tests/dine-in-m1-contract.test.ts', 'tests/tablet-order-document.test.ts',
+  'tests/tablet-order-security.test.ts']
 const HASH = /^[0-9a-f]{64}$/
 const COMMIT = /^[0-9a-f]{40}$/
 const BLOCKED = Object.freeze({ blocked: true })
@@ -134,6 +144,60 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
           sha(blob(readerSource, EXECUTOR)) !== ordering.readerSha256 ||
           sha(blob(releaseSha, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
     }
+    function readTabletRelease(receipt) {
+      if (ordering?.releaseSha !== TABLET_RELEASE_BASE ||
+          receipt.schemaVersion !== 1 || receipt.taskId !== TABLET_TASK ||
+          receipt.approvedBy !== 'Founder' || receipt.status !== 'APPROVED' ||
+          receipt.productionBase !== TABLET_RELEASE_BASE || receipt.projectionSha !== TABLET_PROJECTION ||
+          !['closureSha', 'productMergeSha', 'readerSource', 'releaseSha', 'releaseTree']
+            .every(key => COMMIT.test(receipt[key])) || !HASH.test(receipt.readerSha256)) return BLOCKED
+
+      const { closureSha, productMergeSha, readerSource, releaseSha, releaseTree } = receipt
+      git('merge-base', '--is-ancestor', closureSha, main)
+      git('merge-base', '--is-ancestor', productMergeSha, closureSha)
+      git('merge-base', '--is-ancestor', readerSource, main)
+      git('merge-base', '--is-ancestor', TABLET_RELEASE_BASE, TABLET_PROJECTION)
+      const scope = JSON.parse(blob(closureSha, TABLET_SCOPE))
+      const successorPaths = [EXECUTOR, ...TABLET_COMPANIONS]
+      const sourceBase = parents(readerSource)
+      if (!COMMIT.test(sourceBase) || parents(sourceBase) !== TABLET_PROJECTION + ' ' + TABLET_RUNTIME ||
+          tree(sourceBase) !== tree(TABLET_PROJECTION)) return BLOCKED
+      if (!blob(main, TABLET_SCOPE).equals(blob(closureSha, TABLET_SCOPE)) ||
+          scope.taskId !== TABLET_TASK || scope.approvedBy !== 'Founder' || scope.status !== 'CLOSED' ||
+          scope.featureMergeCommitSha !== productMergeSha || !Array.isArray(scope.authorizedPaths) ||
+          scope.authorizedPaths.length !== 29 || new Set(scope.authorizedPaths).size !== 29 ||
+          !TABLET_COMPANIONS.every(path => scope.authorizedPaths.includes(path)) ||
+          !samePaths(changed(sourceBase, readerSource), successorPaths) ||
+          parents(releaseSha) !== TABLET_PROJECTION || tree(releaseSha) !== releaseTree ||
+          !samePaths(changed(TABLET_PROJECTION, releaseSha), successorPaths) ||
+          !text('show', '-s', '--format=%B', releaseSha).endsWith('\n(cherry picked from commit ' + readerSource + ')') ||
+          sha(blob(readerSource, EXECUTOR)) !== receipt.readerSha256 ||
+          !matches(EXECUTOR, receipt.readerSha256) ||
+          !samePaths(Object.keys(receipt.companionSha256 ?? {}), TABLET_COMPANIONS) ||
+          !TABLET_COMPANIONS.every(path => {
+            const expected = receipt.companionSha256[path]
+            return sha(blob(readerSource, path)) === expected && matches(path, expected)
+          })) return BLOCKED
+
+      const runtimePaths = scope.authorizedPaths.filter(path => !path.startsWith('tests/'))
+      if (runtimePaths.length !== 22 ||
+          !samePaths(changed(TABLET_RELEASE_BASE, TABLET_PROJECTION), [...runtimePaths, TABLET_PAIRING_UI]) ||
+          !matches(TABLET_PAIRING_UI, sha(blob(TABLET_PAIRING_SOURCE, TABLET_PAIRING_UI))) ||
+          !runtimePaths.every(path => {
+            const expected = scope.authorizedPathSha256[path]
+            return sha(blob(productMergeSha, path)) === expected && matches(path, expected)
+          }) || ![RECORDS, PRINT, ...CONSUMERS].every(path =>
+            matches(path, sha(blob(TABLET_RELEASE_BASE, path))))) return BLOCKED
+
+      return { cashierHash: scope.authorizedPathSha256[CASHIER], recordsHash: sha(blob(TABLET_RELEASE_BASE, RECORDS)) }
+    }
+
+    const tabletReleaseReceipt = text('ls-tree', main, '--', TABLET_RELEASE_GRANT) ?
+      JSON.parse(blob(main, TABLET_RELEASE_GRANT)) : null
+    if (tabletReleaseReceipt && head === tabletReleaseReceipt.releaseSha) {
+      return readTabletRelease(tabletReleaseReceipt)
+    }
+
     if (isOrderingRelease) {
       if (!matches(ORDERING_PICKER, ordering.pickerSha256)) return BLOCKED
     } else if (isRelease) {
