@@ -63,7 +63,7 @@ function assertProductionCrossDevicePaymentInputs() {
     {
       cwd: root,
       timeout: 10_000,
-      env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
+      env: { NODE_ENV: 'test', PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
     },
   )
   git('merge-base', '--is-ancestor', fnbProduction, 'origin/main')
@@ -277,7 +277,7 @@ test('wording: three complete languages with matching placeholders', () => {
   const thrown = [...new Set([...server.matchAll(/DiningCommandError\('([A-Z0-9_]+)'/g)].map((match) => match[1]))]
   assert.ok(thrown.length > 40)
   assert.deepEqual(thrown.filter((code) => !DINING_ERROR_CODES.zh.includes(code)).sort(), [
-    'BATCH_TYPE_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'INVALID_JSON', 'MISSING_STORE_CODE', 'NOTICE_NOT_CLAIMED',
+    'BATCH_TYPE_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'INVALID_JSON', 'MEAL_CHANGED', 'MISSING_STORE_CODE', 'NOTICE_NOT_CLAIMED',
     'NOTICE_OUTCOME_INVALID', 'ORDER_ITEMS_REQUIRED', 'PAYMENT_METHOD_INVALID', 'REQUEST_KEY_REQUIRED', 'SESSION_ACTION_INVALID',
     'TABLE_ACTIVE_INVALID', 'TABLE_AREA_INVALID', 'TABLE_SORT_INVALID', 'VOID_LINES_REQUIRED', 'VOID_LINE_INVALID',
   ])
@@ -364,7 +364,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 11)
+  assert.equal(routes.length, 12)
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -374,7 +374,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -385,13 +385,18 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   }
   const openBody = commands.slice(commands.indexOf('export async function openMeal'), commands.indexOf('// ── Order batch'))
   assert.ok(openBody.indexOf('const earlier = await replay(tx)') < openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)'))
-  assert.ok(openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < openBody.indexOf('diningMeal.create('))
+  assert.ok(openBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < openBody.indexOf('insertOpenMeal(tx'))
+  assert.match(commands.slice(commands.indexOf('async function insertOpenMeal'), commands.indexOf('export async function openMeal')), /tx\.diningMeal\.create\(/)
   const orderBody = commands.slice(commands.indexOf('export async function addOrderBatch'), commands.indexOf('// ── Void lines'))
-  assert.ok(orderBody.indexOf("replayBatch(tx, meal, 'ORDER'") < orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)'))
-  assert.ok(orderBody.indexOf('requireNewBusiness(input.newBusinessBlockers)') < orderBody.indexOf('diningBatch.create('))
+  const manualOrder = orderBody.slice(orderBody.indexOf("replayBatch(tx, meal, 'ORDER'"))
+  assert.match(manualOrder, /replayBatch\(tx, meal, 'ORDER'/)
+  assert.ok(manualOrder.indexOf('requireNewBusiness(input.newBusinessBlockers)') > 0)
+  assert.ok(manualOrder.indexOf('requireNewBusiness(input.newBusinessBlockers)') < manualOrder.indexOf('diningBatch.create('))
+  const tabletOpen = orderBody.slice(orderBody.indexOf('if (input.tabletAutoOpen)'), orderBody.indexOf('insertOpenMeal(tx'))
+  assert.match(tabletOpen, /requireNewBusiness\(input.newBusinessBlockers\)/)
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
   // Everything else is recovery only.
-  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify']) {
+  for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify', 'void-notice-resolution']) {
     const source = moduleSource.get(`app/api/dine-in/sessions/[id]/${file}/route.ts`)!
     assert.doesNotMatch(source, /NewBusiness|newBusinessBlockers/, file)
   }
