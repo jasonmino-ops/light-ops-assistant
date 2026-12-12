@@ -6,7 +6,7 @@ import CloudDeferredSalesPanel from '@/app/components/CloudDeferredSalesPanel'
 import DiamondRecoveryAction from './components/DiamondRecoveryAction'
 import { isDiamondRecoveryHold } from '@/lib/diamond-recovery/case'
 
-import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useRef, type CSSProperties } from 'react'
+import { Component, Fragment, Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { NetworkMode, NetworkRole } from '@/e-shop-tray/src/networkContract'
 import QRCode from 'react-qr-code'
@@ -92,6 +92,7 @@ import { formatMoney, isKhqrSupportedCurrency } from '@/lib/currency'
 import CashTenderPanel, { cashHelperQuote, type CashInputCurrency } from '@/app/components/CashTenderPanel'
 import { browserPosCustomerDisplayPath } from '@/lib/browser-pos-customer-display'
 import { isDesktopCashierPathname } from '@/lib/cashier-environment'
+import { TabletNoticeContext } from '@/app/desktop/tablet/TabletNoticeContext'
 import TabletPendingReminder from '@/app/desktop/pos/TabletPendingReminder'
 import { diningText } from '@/lib/dine-in/i18n'
 import { dispatchCashierCartTotalChanged } from '@/lib/customer-display-cart-event'
@@ -1005,6 +1006,44 @@ function reconcileOtherDetails<T extends { orderNo: string; amount: number; sour
   return details
 }
 
+const DiningTabletNotice = lazy(() => import('@/app/desktop/dine-in/page'))
+
+const tabletNoticeCopy = {
+  zh: { loading: '正在加载平板待确认区', unavailable: '平板提醒暂时无法弹出。', open: '打开待确认区' },
+  en: { loading: 'Loading pending tablet orders', unavailable: 'Tablet orders could not open automatically.', open: 'Open pending orders' },
+  km: { loading: 'កំពុងផ្ទុកការកុម្ម៉ង់ពីថេប្លេតដែលរង់ចាំ', unavailable: 'មិនអាចបើកការកុម្ម៉ង់ពីថេប្លេតដោយស្វ័យប្រវត្តិបានទេ។', open: 'បើកការកុម្ម៉ង់រង់ចាំ' },
+}
+
+class TabletNoticeBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { this.props.onFailure() }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+function TabletNoticeLoading({ label, closeLabel, onCancel, onTimeout }: {
+  label: string
+  closeLabel: string
+  onCancel: () => void
+  onTimeout: () => void
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(onTimeout, 5000)
+    return () => window.clearTimeout(timer)
+  }, [onTimeout])
+
+  return (
+    <div style={s.overlay} role="dialog" aria-label={label} aria-modal="true" onKeyDown={event => {
+      if (event.key === 'Escape') onCancel()
+    }}>
+      <div style={s.modal}>
+        <p role="status">{label}</p>
+        <button type="button" autoFocus style={s.modalBtn} onClick={onCancel}>{closeLabel}</button>
+      </div>
+    </div>
+  )
+}
+
 function playAlertSound() {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1438,6 +1477,8 @@ export default function CashierPage() {
   const [dineInEntry,   setDineInEntry]   = useState<'NEW' | 'RECOVERY' | null>(null)
   const [tabletStore, setTabletStore] = useState<string | null>(null)
   const [tabletEligibleStore, setTabletEligibleStore] = useState<string | null>(null)
+  const [tabletNoticeStore, setTabletNoticeStore] = useState<string | null>(null)
+  const [tabletNoticeFailedStore, setTabletNoticeFailedStore] = useState<string | null>(null)
   const [desktopOperatorRevision, setDesktopOperatorRevision] = useState(0)
   const [currencyCode,  setCurrencyCode]  = useState('USD')
   const [storeId,       setStoreId]       = useState('')
@@ -1562,6 +1603,10 @@ export default function CashierPage() {
   const searchRef       = useRef<HTMLInputElement>(null)
   const scannerInputRef = useRef<HTMLInputElement>(null)
   const scannerInputDebounceRef = useRef<number | null>(null)
+  const scannerLookups = useRef(0)
+  const tabletNoticeVisible = useRef(false)
+  const tabletNoticeAutoPaused = useRef(false)
+  tabletNoticeVisible.current = tabletNoticeStore !== null
   const ordersRef       = useRef<HTMLDivElement>(null)
   const cashierDisplayActiveRef = useRef(false)
   const lastCashierDisplaySyncKey = useRef('')
@@ -1605,7 +1650,7 @@ export default function CashierPage() {
 
   const focusScannerInput = useCallback(() => {
     window.setTimeout(() => {
-      if (isUserInputElement(document.activeElement)) {
+      if (tabletNoticeVisible.current || isUserInputElement(document.activeElement)) {
         updateScannerDebugFocusState()
         return
       }
@@ -1644,7 +1689,7 @@ export default function CashierPage() {
   }, [isDesktopPos, loading, noCodeError, isRestoringCashierStore, focusScannerInput])
 
   useEffect(() => {
-    if (!isDesktopPos) return
+    if (!isDesktopPos || tabletNoticeStore) return
     const maintainScannerFocus = () => {
       const active = document.activeElement
       if (scannerInputRef.current && active !== scannerInputRef.current && !isUserInputElement(active)) {
@@ -1655,7 +1700,7 @@ export default function CashierPage() {
     maintainScannerFocus()
     const timer = window.setInterval(maintainScannerFocus, 300)
     return () => window.clearInterval(timer)
-  }, [isDesktopPos, isUserInputElement, updateScannerDebugFocusState])
+  }, [isDesktopPos, tabletNoticeStore, isUserInputElement, updateScannerDebugFocusState])
 
   useEffect(() => {
     return () => {
@@ -2040,6 +2085,7 @@ export default function CashierPage() {
     const onSelection = () => {
       setTabletStore(null)
       setTabletEligibleStore(null)
+      setTabletNoticeStore(null)
       setDesktopOperatorRevision(revision => revision + 1)
     }
     const onFocus = () => setDesktopOperatorRevision(revision => revision + 1)
@@ -2202,6 +2248,7 @@ export default function CashierPage() {
   // ── Keyboard shortcuts ─────────────────────────────────────────────────────
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (tabletNoticeVisible.current) return
       if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
         e.preventDefault(); focusSearchInput()
       }
@@ -4153,6 +4200,7 @@ export default function CashierPage() {
     if (!matches.length && isOnline && storeCode && catalogScanRequest.current) {
       const { signal } = catalogScanRequest.current
       const cartVersion = catalogScanCartVersion.current
+      scannerLookups.current += 1
       try {
         const params = new URLSearchParams({ storeCode, catalog: '1', lookup: rawCode })
         const res = await fetch(`/api/cashier/store?${params}`, {
@@ -4192,6 +4240,8 @@ export default function CashierPage() {
         setDebugResult({ matchCount: 0, addToCartCalled: false, lastError: '商品查询失败' })
         showToast('商品查询失败，请重试')
         return
+      } finally {
+        scannerLookups.current -= 1
       }
     }
     if (matches.length === 0) {
@@ -4244,6 +4294,39 @@ export default function CashierPage() {
       return
     }
     router.push('/desktop/inventory?' + new URLSearchParams({ storeCode, lang }))
+  }
+
+  const closeTabletNotice = useCallback(() => {
+    tabletNoticeVisible.current = false
+    setTabletNoticeStore(null)
+    focusScannerInput()
+  }, [focusScannerInput])
+  const cancelTabletNoticeLoading = useCallback(() => {
+    // A failed or dismissed automatic popup must not reopen on the next summary poll.
+    tabletNoticeAutoPaused.current = true
+    if (tabletNoticeStore) closeTabletNotice()
+  }, [tabletNoticeStore, closeTabletNotice])
+  const failTabletNotice = useCallback(() => {
+    setTabletNoticeFailedStore(storeCode)
+    cancelTabletNoticeLoading()
+  }, [storeCode, cancelTabletNoticeLoading])
+
+  useEffect(() => { setTabletNoticeStore(null); setTabletNoticeFailedStore(null) }, [storeCode])
+  const tabletNoticeActive = !!tabletNoticeStore && tabletNoticeStore === storeCode && cashierAuthorized && tabletStore === storeCode
+  useEffect(() => {
+    if (tabletNoticeStore && !tabletNoticeActive) closeTabletNotice()
+  }, [tabletNoticeStore, tabletNoticeActive, closeTabletNotice])
+  function openTabletNotice(): boolean {
+    if (tabletNoticeAutoPaused.current || !storeCode || !cashierAuthorized || !isOnline || !cashierPageVisible || document.hidden || tabletNoticeStore || cart.length > 0 ||
+        isUserInputElement(document.activeElement) || !!scannerInputRef.current?.value || scannerInputDebounceRef.current !== null ||
+        scannerLookups.current > 0 || submitting || checkoutStep !== 'SELECT_ITEMS' || saleResult || isReceiptPrintChainActive ||
+        h5Order || h5PaymentOpen || h5ActionInFlight.current || memberPayOpen || viewPendingOrder || sugarModal || holdNoteOpen ||
+        receiptPreviewOpen || shiftReportOpen || shiftCloseConfirmOpen || dayCloseOpen || desktopRecordsOpen ||
+        Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]')).some(node => node.getClientRects().length > 0)) return false
+    tabletNoticeVisible.current = true
+    scannerInputRef.current?.blur()
+    setTabletNoticeStore(storeCode)
+    return true
   }
 
   function openTabletOrders() {
@@ -4488,7 +4571,7 @@ export default function CashierPage() {
     if (!isDesktopPos) return
     function onDesktopPaymentKey(e: KeyboardEvent) {
       if (isEditableShortcutTarget(document.activeElement)) return
-      if (h5Order || saleResult || receiptPreviewOpen || sugarModal || holdNoteOpen || memberPayOpen || shiftReportOpen || shiftCloseConfirmOpen || dayCloseOpen || desktopRecordsOpen) return
+      if (tabletNoticeStore || h5Order || saleResult || receiptPreviewOpen || sugarModal || holdNoteOpen || memberPayOpen || shiftReportOpen || shiftCloseConfirmOpen || dayCloseOpen || desktopRecordsOpen) return
 
       if (checkoutStep === 'SELECT_PAYMENT') {
         if (e.key === 'ArrowLeft') {
@@ -4525,6 +4608,7 @@ export default function CashierPage() {
   }, [
     isDesktopPos,
     isEditableShortcutTarget,
+    tabletNoticeStore,
     h5Order,
     saleResult,
     receiptPreviewOpen,
@@ -4828,8 +4912,17 @@ export default function CashierPage() {
         </div>
       )}
 
+      {tabletNoticeActive &&
+        <TabletNoticeBoundary onFailure={failTabletNotice}>
+          <TabletNoticeContext.Provider value={{ storeCode: tabletNoticeStore, close: closeTabletNotice }}>
+            <Suspense fallback={<TabletNoticeLoading label={tabletNoticeCopy[lang].loading} closeLabel={d.close}
+              onCancel={cancelTabletNoticeLoading} onTimeout={failTabletNotice} />}>
+              <DiningTabletNotice />
+            </Suspense>
+          </TabletNoticeContext.Provider>
+        </TabletNoticeBoundary>}
       {/* ── Main 3-column layout ──────────────────────────────────────────── */}
-      <div style={{ ...s.root, ...(isDesktopPos ? s.desktopRoot : {}) }}>
+      <div inert={tabletNoticeActive} style={{ ...s.root, ...(isDesktopPos ? s.desktopRoot : {}) }}>
         {isDesktopPos && (
           <input
             ref={scannerInputRef}
@@ -5194,9 +5287,17 @@ export default function CashierPage() {
               </button>
             )}
             {isDesktopPos && cashierAuthorized && storeCode && tabletStore === storeCode && (
-              <TabletPendingReminder key={storeCode} storeCode={storeCode} lang={lang} newBusinessEligible={tabletEligibleStore === storeCode} onOpen={openTabletOrders} />
+              <TabletNoticeBoundary key={storeCode} onFailure={failTabletNotice}>
+                <TabletPendingReminder storeCode={storeCode} lang={lang} newBusinessEligible={tabletEligibleStore === storeCode} onOpen={openTabletOrders} onAutoOpen={openTabletNotice} />
+              </TabletNoticeBoundary>
             )}
           </div>
+          {tabletNoticeFailedStore && tabletNoticeFailedStore === tabletStore && tabletNoticeFailedStore === storeCode && (
+            <div style={{ padding: '4px 10px', fontSize: 12, color: '#92400e' }}>
+              <span role="status">{tabletNoticeCopy[lang].unavailable}</span>{' '}
+              <button type="button" style={s.topbarActionBtn} onClick={openTabletOrders}>{tabletNoticeCopy[lang].open}</button>
+            </div>
+          )}
           <div style={{ ...s.grid, ...(isDesktopPos ? (compactMode ? s.desktopGridCompact : s.desktopGrid) : {}) }}>
             {loading && (
               <div style={{ gridColumn: '1/-1', textAlign: 'center', color: '#9ca3af', padding: 40, fontSize: 14 }}>{d.loadProducts}</div>
