@@ -1,0 +1,19 @@
+{
+  "readerSource": "e936143be8dfdd0b9d84d184345d15db8854b3cf",
+  "projectionSha": "559327d2f231aa012bc615859f9be2fe19683632",
+  "releaseSha": "328591b71876d4dded0c372f7855926159315cc4",
+  "releaseTree": "f6e59cf38889e917f2f66d89fb753d8d7c03af52",
+  "readerSha256": "4cde30abe5bf226a1ccbb19ddf051813e5b4981c072c8096953ee2f3150e70c1",
+  "companionSha256": {
+    "tests/dine-in-m1-contract.test.ts": "a6bd761f260ac1571c4fb9e28a9a9b9f90247fb6963df4cffd4df678778df421",
+    "tests/tablet-order-document.test.ts": "70311d72351bf33f654dbb79e9a28bed03b7d94f3eebe9a466991bada5301614",
+    "tests/tablet-order-security.test.ts": "fddc0fb800f366a200c75306c674364901ede0b9b772f7444fed7eaa052c8f0d"
+  },
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-FIELD-UX-V2",
+  "approvedBy": "Founder",
+  "status": "APPROVED",
+  "productionBase": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+  "closureSha": "5adaed00572951f20f54376c67cd3ea0b67f188c",
+  "productMergeSha": "e3c564968501b74d198f15f43580d54b8f34f616"
+}
