@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-FIELD-IMAGES",
+  "approvedBy": "Founder",
+  "status": "APPROVED",
+  "sourceMain": "bfad50ad6058701f5d183339beab0da14bca0cff",
+  "productionBase": "eecd9670b89926889625dbda81953713c38363d6",
+  "projectionSha": "f67f13880f6a8188e9731367522d3ae7420dde20",
+  "productSource": "b63d6ef616cd25257bcbda0cec2468d52ac64ea1",
+  "readerSource": "6d74a71b60bd2e653231ca3a84e5b79aeced837b",
+  "releaseSha": "80ca0471453436ad197369f75df3ce55d8314381",
+  "releaseTree": "de7289db881643ac79b978f37bc273f733e2deef",
+  "readerSha256": "d941d063bf1863e5de41d89024486d2c143734abdbeefa279889f699be521d8f",
+  "productSha256": {
+    "lib/tablet/catalog.ts": "3aaa5e73e7ba8ead0c0f34a3e43f5e1fd199c813149af65b1610926494e85216",
+    "next.config.ts": "874bc795e423f863c550ce07cf09fe8723f75cbabdc1d213d07843ea69f14578",
+    "tests/electronic-menu-data.test.ts": "060d377c963b0969d8ee77c0767f6d0babb1adfde0b48e9d9d39932cf6172203"
+  },
+  "industryScope": [
+    "FOOD"
+  ],
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "releaseAuthority": false
+}
