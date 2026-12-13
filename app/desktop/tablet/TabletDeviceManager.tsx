@@ -25,6 +25,7 @@ type Policy = {
     acceptanceEnabled: boolean;
     hasCode: boolean;
     codeVersion: number;
+    handoffMode?: 'DEFAULT' | 'CUSTOM' | 'DISABLED';
     version: string;
 };
 type SessionTarget = Pick<RecoverySession, 'sessionId' | 'seq'>;
@@ -354,7 +355,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     </details>)}
  {history.filter(i => ['SEND_STARTED', 'UNKNOWN'].includes(i.phase)).map(i => <div key={i.id} role="status"><p>{i.kind} · {i.target} · 结果待核对</p><button style={b} disabled={busy} onClick={() => void query(i)}>查询原回执</button>{i.kind === 'SESSION_FENCE' ? <button style={b} disabled={busy} onClick={() => void replay(i)}>手动重发原负向收口</button> : null}</div>)}
     </>;
-    const settings = management && role === 'OWNER' && policy && <fieldset disabled={busy} style={managementStyles.form}><legend>门店点餐与安全设置</legend><label><input type="checkbox" checked={entry} onChange={e => setEntry(e.target.checked)}/>允许开始点餐</label><label><input type="checkbox" checked={acceptance} onChange={e => setAcceptance(e.target.checked)}/>允许员工接单</label><p>{policy.hasCode ? '已设置自定义交接码' : policy.codeVersion === 0 ? '默认交接确认码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p><input style={managementStyles.input} type="password" inputMode="numeric" autoComplete="new-password" aria-label="新门店交接码" value={code} minLength={8} maxLength={12} onChange={e => setCode(e.target.value)}/><p>自定义码为 8–12 位数字，留空保留当前设置。</p><button style={b} onClick={() => void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) }, 'PATCH'); setCode(''); if (r.outcome !== 'OK')
+    const settings = management && role === 'OWNER' && policy && <fieldset disabled={busy} style={managementStyles.form}><legend>门店点餐与安全设置</legend><label><input type="checkbox" checked={entry} onChange={e => setEntry(e.target.checked)}/>允许开始点餐</label><label><input type="checkbox" checked={acceptance} onChange={e => setAcceptance(e.target.checked)}/>允许员工接单</label><p>{policy.handoffMode === 'DEFAULT' ? '默认交接确认码 000' : policy.hasCode ? '已设置自定义交接码' : policy.codeVersion === 0 ? '默认交接确认码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p><input style={managementStyles.input} type="password" inputMode="numeric" autoComplete="new-password" aria-label="新门店交接码" value={code} minLength={8} maxLength={12} onChange={e => setCode(e.target.value)}/><p>自定义码为 8–12 位数字，留空保留当前设置。</p><button style={b} onClick={() => void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) }, 'PATCH'); setCode(''); if (r.outcome !== 'OK')
         throw Error('政策更新未确认，请读取当前版本后人工核对'); })}>保存设置</button><button style={b} onClick={() => { if (window.confirm('撤销门店交接码；普通平板交接将暂停，可由收银端核定。继续？'))
         void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, code: null }, 'PATCH'); if (r.outcome !== 'OK')
             throw Error('撤销结果未确认，请刷新核对'); }); }}>撤销交接码</button></fieldset>;

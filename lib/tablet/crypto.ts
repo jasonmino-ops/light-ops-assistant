@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { canonical, invariant, object } from './contracts';
+import { canonical, invariant, isHandoffCode, object } from './contracts';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const randomToken = () => randomBytes(32).toString('hex');
 export function secret() { const s = process.env.AUTH_SECRET; invariant(s && s.length >= 32 && s !== 'dev-secret-change-in-production', 'TABLET_SECRET_UNAVAILABLE', 503); return s; }
@@ -27,12 +27,12 @@ function derive(code: string, salt: string) {
     return new Promise<Buffer>((resolve, reject) => scrypt(peppered, salt, 32, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }, (err, key) => err ? reject(err) : resolve(key)));
 }
 export async function hashHandoff(code: string) {
-    invariant(/^\d{8,12}$/.test(code) && !/^(\d)\1+$/.test(code) && !'01234567890123456789'.includes(code) && !'98765432109876543210'.includes(code), 'WEAK_HANDOFF_CODE', 400);
+    invariant(isHandoffCode(code), 'INVALID_HANDOFF_CODE', 400);
     const salt = randomBytes(16).toString('hex');
     return `scrypt-v1:${salt}:${(await derive(code, salt)).toString('hex')}`;
 }
 export async function verifyHandoff(code: string, encoded: string | null) {
-    if (!encoded || !/^\d{8,12}$/.test(code))
+    if (!encoded || !isHandoffCode(code))
         return false;
     const [version, salt, digest, extra] = encoded.split(':');
     invariant(version === 'scrypt-v1' && /^[0-9a-f]{32}$/.test(salt) && /^[0-9a-f]{64}$/.test(digest) && !extra, 'HANDOFF_CONFIGURATION_INVALID', 503);
