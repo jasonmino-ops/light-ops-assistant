@@ -38,7 +38,7 @@
     "sha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
     "deploymentId": "dpl_56eFRMrqmgTAzJkbuLmvFBeahHgp"
   },
-  "previousControl": "be198d0f0c77acc332656854e4ba5e458d29b0a6",
+  "previousControl": "24deed7a8bf4ecd6c431d2d95317f6f33c4f61a6",
   "projection": "3ccb3414faa255e45625e3d619b5db01b7a224f2",
   "candidateCloudRun": 49058801297,
   "registrySha256": "d8e2892f783c9190944e0e145b01ccb8761a3eef32102575bdfba055e8f31cb5",

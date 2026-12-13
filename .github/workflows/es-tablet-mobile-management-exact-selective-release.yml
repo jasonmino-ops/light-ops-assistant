@@ -22,6 +22,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Use the canonical URL accepted by the frozen Git reader
+        run: |
+          canonical=https://github.com/jasonmino-ops/light-ops-assistant.git
+          current=$(git remote get-url origin)
+          case "$current" in
+            "$canonical") ;;
+            "${canonical%.git}") git remote set-url origin "$canonical" ;;
+            *) exit 1 ;;
+          esac
       - name: Validate the exact merged source and production projection
         id: preflight
         env:

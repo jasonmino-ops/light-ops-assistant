@@ -17,7 +17,7 @@ const stagingRef = 'refs/heads/codex/tablet-device-management-mobile-fnb-success
 const controlRef = 'refs/heads/codex/release-validator-control'
 const manifest = '.github/release-validator/es-tablet-mobile-management-exact-selective.json'
 const frozenFile = 'docs/change-gates/' + task + '-FNB-RELEASE-SUCCESSOR.json'
-const controlPaths = [manifest, manifest.replace('.json', '.mjs'), manifest.replace('.json', '.test.mjs'),
+const controlPaths = [manifest, manifest.replace('.json', '.mjs'),
   '.github/workflows/es-tablet-mobile-management-exact-selective-release.yml'].sort()
 export const binding = Object.freeze({
   "production": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
@@ -29,8 +29,8 @@ export const binding = Object.freeze({
     "d6192c92b837c76d9f09837cc2a0d4b5ec36b1b0"
   ],
   "main": "02f5475c7849b62abeeeb0d011b25e8000cc7405",
-  "controlBase": "be198d0f0c77acc332656854e4ba5e458d29b0a6",
-  "manifestSha256": "566d317d224a6cc6a92b76512aeadaa103890d7cd9f3a261b23d0e49bf08a5b1"
+  "controlBase": "24deed7a8bf4ecd6c431d2d95317f6f33c4f61a6",
+  "manifestSha256": "664ced518788958b33921f4ddfb59e24ca43d98773d24fe43923855c8b1bec02"
 })
 const { production, product, candidate, candidateTree, sources, main, controlBase, manifestSha256 } = binding
 const checkedPulls = [[199, "7ac0024dd2af473a43311428725a4cf3681d95e6", "901ebb7eb1a4d978afeffa609ce79b90c21198d0", 49020641659, 49020641614], [200, "b5b5e5a03e2d5cece9d12d732fab26d15fc1f739", "02f5475c7849b62abeeeb0d011b25e8000cc7405", 49058811895, 49058811966]]
