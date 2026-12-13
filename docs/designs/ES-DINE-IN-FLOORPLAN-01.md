@@ -83,6 +83,11 @@ Founder Gates Expected =
 | `cashier-retail-regression.spec.ts` + `tablet-order-ui.spec.ts` | 47 通过，0 失败，6 个需真实 PG/Next 环境按设计跳过 |
 | `dine-in-manual-void-ui.spec.ts` | origin/main 上即因 CSS 模块打包失败（既有问题）；临时修正打包方式后在本改动上 3/3 通过，修正未提交 |
 | 迁移 | 旧 schema 建库 → 执行本迁移 → 与新 schema 差异为空 |
+| `tests/tablet-order-document.test.ts`（清单逐条锁定断言） | 按 ES-RELEASE-MANAGEMENT-01 先例，在 CORE_ADDITIONS / INTEGRATION_ADDITIONS 追加本任务两项登记并将计数改为 117 / 33；4/4 通过。该文件哈希仅见于已 CLOSED 的 ES-TABLET-ORDER-01-FIELD-UX-V2 例外记录，Scope Guard 判定 ALLOWED |
+| `npm run test:core`（干净已提交工作树） | 见下方说明 |
+| `npm run build` | 通过 |
 | 独立审查（全新上下文，只读） | 无阻断；2 个重要问题与 6 个小问题已全部修复并补测试 |
 
 未运行项：`tests/dine-in-m1-db.test.ts`（需按生产角色配置重放全部历史迁移，本地未搭建）；真实 Desktop 打印链路（本任务不触及打印）；真机触屏（以 CDP 真实触摸事件在 1024×600 触屏仿真中验证）。
+
+`npm run test:core` 说明：`browser-print-readiness`、`es-tray-desktop-pos-entry`、`es-tray-device-print-contract`、`v3-reprint-recovery` 四项依赖 `tests/support/fnb-sales-records-frozen-successor.cjs`，该读取器要求 HEAD 已是 origin/main 的祖先；在干净的 origin/main 上追加一个空提交即同样返回 `{blocked:true}`，属于“未合并功能分支”的既有结构性结果，与本改动内容无关，合并进 main 后自然解除。
