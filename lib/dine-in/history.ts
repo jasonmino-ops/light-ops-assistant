@@ -9,6 +9,7 @@ export const diningHistoryMeal = {
   billNo: true,
   openRequestKey: true,
   state: true,
+  settlementControl: true,
   createdAt: true,
   store: { select: { businessType: true } },
   paymentIntent: {
@@ -76,7 +77,14 @@ export async function diningDetailProjection<R extends Parameters<typeof mealFro
 }, I extends { lineAmount: number }>(
   rows: R[],
   toItem: (row: R) => I,
-) {
+): Promise<{
+  tableName?: string | null
+  originalAmount?: number
+  discountAmount?: number
+  diningSettlement?: { items: I[]; totalAmount: number; createdAt?: string }
+  confirmedPaymentAmount?: number
+  settlementMismatch?: boolean
+}> {
   const meal = rows.length > 0 ? mealFromSaleRow(rows[0]) : null
   if (!meal || rows.some(row => mealFromSaleRow(row)?.id !== meal.id)) return {}
   const tableName = (await readMealTableLabels([meal])).get(meal.id) ?? null
@@ -87,9 +95,16 @@ export async function diningDetailProjection<R extends Parameters<typeof mealFro
   }
   const items = rows.filter(row => row.status === 'COMPLETED').map(toItem)
   const totalCents = items.reduce((sum, item) => sum + Math.round(item.lineAmount * 100), 0)
+  const control = meal.settlementControl
+  const paidQuote = control && typeof control === 'object' && !Array.isArray(control) ? control.paidQuote : null
+  const pricing = paidQuote && typeof paidQuote === 'object' && !Array.isArray(paidQuote)
+    && typeof paidQuote.grossCents === 'number' && typeof paidQuote.discountCents === 'number'
+    ? { originalAmount: paidQuote.grossCents / 100, discountAmount: paidQuote.discountCents / 100 } : {}
   return {
     tableName,
-    diningSettlement: { items, totalAmount: totalCents / 100 },
+    ...pricing,
+    diningSettlement: { items, totalAmount: totalCents / 100,
+      ...(paidQuote ? { createdAt: settlement.paidAt.toISOString() } : {}) },
     confirmedPaymentAmount: settlement.amount,
     settlementMismatch: totalCents !== Math.round(settlement.amount * 100),
   }

@@ -175,7 +175,7 @@ test('cloud DEFER real PostgreSQL settlement, concurrency, isolation and origina
     const dining = await make({ diningBatchId: batch.id })
     await rejects(settle(prisma, actor, dining.orderNo!, 'CASH'), 'DINING_CHECKOUT_REQUIRED')
     const order = await make()
-    await prisma.saleRecord.create({ data: { ...order, id: undefined, recordNo: randomUUID(), status: 'COMPLETED' } })
+    await prisma.saleRecord.create({ data: { ...order, diningLineOrigin: undefined, id: undefined, recordNo: randomUUID(), status: 'COMPLETED' } })
     await rejects(settle(prisma, actor, order.orderNo!, 'CASH'), 'DEFER_ORIGIN_UNPROVEN')
   })
   await t.test('print insertion failure rolls back PI, ledger transition and audit together', async () => {
