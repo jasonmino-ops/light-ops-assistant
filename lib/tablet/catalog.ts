@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { loadPublicMenuCatalog } from '@/lib/public-menu-data';
 import { projectElectronicMenuData, groupElectronicMenu, menuProductName, menuProductDescription } from '@/lib/electronic-menu';
+import { publicObjectUrl } from '@/lib/supabase-storage';
 import { hash, sign, verify } from './crypto';
 import { invariant, money, cents, type Device, type Policy, type QuoteLine, type SubmitBody, type Scope } from './contracts';
 import type { Tx } from './policy';
@@ -19,14 +20,16 @@ export function safeTabletImage(raw: string | null) {
         const u = new URL(raw);
         if (u.protocol !== 'https:' || u.username || u.password)
             return null;
-        const allowed = new Set(['https://elifekh.com']);
-        const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        if (configured) {
-            const storage = new URL(configured);
-            if (storage.protocol === 'https:')
-                allowed.add(storage.origin);
-        }
-        return allowed.has(u.origin) ? u.toString() : null;
+        if (u.origin === 'https://elifekh.com')
+            return u.toString();
+        const legacyOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        if (!process.env.SUPABASE_URL && !legacyOrigin)
+            return null;
+        const bucket = process.env.SUPABASE_URL
+            ? new URL(publicObjectUrl('product-images', ''))
+            : new URL('/storage/v1/object/public/product-images/', legacyOrigin);
+        return u.origin === bucket.origin && u.pathname.startsWith(bucket.pathname) &&
+            u.pathname.length > bucket.pathname.length ? u.toString() : null;
     }
     catch {
         return null;
