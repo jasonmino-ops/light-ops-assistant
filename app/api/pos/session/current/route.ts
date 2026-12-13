@@ -5,6 +5,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { diningDisplayFields, DINING_DISPLAY_TIMEOUT_MS } from '@/lib/dine-in/display-projection'
 
 type PosItem = {
   productId: string
@@ -89,13 +90,18 @@ export async function GET(req: NextRequest) {
       itemsJson: true, totalAmount: true, itemCount: true,
       khqrPayload: true, khqrImageUrl: true,
       orderNo: true, message: true,
-      completedAt: true, updatedAt: true,
+      completedAt: true, updatedAt: true, diningProjection: true,
     },
   })
 
-  const items = parseItems(row?.itemsJson)
-  const rowTotalAmount = row?.totalAmount.toNumber() ?? 0
+  const diningSource = diningDisplayFields(row?.diningProjection ?? null)
+  const now = new Date()
+  const diningExpired = Boolean(diningSource.diningBillNo && row?.status === 'AWAITING_PAYMENT'
+    && now.getTime() - row.updatedAt.getTime() >= DINING_DISPLAY_TIMEOUT_MS)
+  const items = diningExpired ? [] : parseItems(row?.itemsJson)
+  const rowTotalAmount = diningExpired ? 0 : row?.totalAmount.toNumber() ?? 0
   const hasActiveItems = Boolean(row
+    && !diningExpired
     && row.status !== 'CANCELLED'
     && (items.length > 0 || row.itemCount > 0 || rowTotalAmount > 0))
   let displayProducts: DisplayProduct[] = []
@@ -113,7 +119,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const now = new Date()
   const ageMs = row ? now.getTime() - row.updatedAt.getTime() : 0
   const displayStatus = row?.status === 'DRAFT' && hasActiveItems && ageMs > DRAFT_TIMEOUT_MS
     ? 'EXPIRED_DRAFT'
@@ -161,6 +166,7 @@ export async function GET(req: NextRequest) {
       displayProducts: [],
       serverNow: now.toISOString(),
       session: {
+        ...diningSource,
         status: row.status,
         displayStatus,
         paymentMethod: row.paymentMethod,
@@ -286,13 +292,14 @@ export async function GET(req: NextRequest) {
     displayProducts,
     serverNow: now.toISOString(),
     session: row ? {
-      status: row.status,
-      displayStatus,
-      paymentMethod: row.paymentMethod,
+      ...diningSource,
+      status: diningExpired ? 'CANCELLED' : row.status,
+      displayStatus: diningExpired ? 'EXPIRED_CHECKOUT' : displayStatus,
+      paymentMethod: diningExpired ? null : row.paymentMethod,
       paymentStatus: row.paymentStatus,
       items: displayItems,
-      totalAmount: row.totalAmount.toNumber(),
-      itemCount: row.itemCount,
+      totalAmount: rowTotalAmount,
+      itemCount: diningExpired ? 0 : row.itemCount,
       khqrPayload: row.khqrPayload,
       khqrImageUrl,
       orderNo: row.orderNo,

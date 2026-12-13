@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server'
+import { cappedRefundCents, centsText, moneyCents } from '@/lib/dine-in/settlement-math'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { inventoryDisplayedCurrency, recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'
@@ -485,9 +486,19 @@ async function handleRefund(
         (sum, child) => sum.add(child.lineAmount.abs()),
         new Prisma.Decimal(0),
       )
-      const lineAmount = requestedSellingQty.eq(availableSellingQty)
+      let lineAmount = requestedSellingQty.eq(availableSellingQty)
         ? original.lineAmount.abs().sub(refundedAmount).neg()
         : decimalToMoney(original.unitPrice.mul(requestedSellingQty)).neg()
+      const origin = original.diningLineOrigin
+      if (original.diningBatchId && origin && typeof origin === 'object' && !Array.isArray(origin) && origin.discounted === true) {
+        const exactCents = cappedRefundCents(moneyCents(original.lineAmount.toFixed(2))!, Number(originalSellingQty.mul(100)),
+          Number(refundedSellingQty.mul(100)), moneyCents(refundedAmount.toFixed(2))!, Number(requestedSellingQty.mul(100)))
+        if (exactCents === null || body.expectedRefundCents !== exactCents) {
+          throw new ProductUnitError('REFUND_CONFLICT', 409, '退款金额已变化，请刷新后重试')
+        }
+        lineAmount = new Prisma.Decimal(centsText(exactCents)).neg()
+        await tx.$queryRaw`SELECT set_config('eshop.dining_settlement_version', '1', true)`
+      }
       const recordNo = await generateRecordNo(tx, 'R', ctx.tenantId, ctx.storeId, store.code)
 
       await recordInventoryOrderCurrency(tx, {

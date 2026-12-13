@@ -7,6 +7,7 @@
  * 栅格比例与右侧强调程度；门店静态 KHQR 不随订单支付方式切换而重新请求或生成。
  */
 
+import { diningSettlementText } from '@/lib/dine-in/i18n'
 import { CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
 import {
@@ -48,6 +49,8 @@ type DisplayProduct = {
 }
 
 type SessionPayload = Omit<CustomerDisplayPanelSession, 'items'> & {
+  diningBillNo?: string
+  diningVersion?: number
   paymentStatus: 'PENDING' | 'PAID' | null
   items: PosItem[]
   khqrPayload: string | null
@@ -156,6 +159,27 @@ export default function DesktopCustomerDisplayPage() {
     }
   }, [storeCode, lang])
 
+  const diningBillNo = data?.session?.diningBillNo
+  const diningVersion = data?.session?.diningVersion
+  const diningUpdatedAt = data?.session?.updatedAt
+  const diningStatus = data?.session?.status
+  const lastServerNow = data?.serverNow
+  useEffect(() => {
+    if (!diningBillNo || diningStatus !== 'AWAITING_PAYMENT' || !diningUpdatedAt || !lastServerNow) return
+    const remaining = Date.parse(diningUpdatedAt) + 10 * 60 * 1000 - Date.parse(lastServerNow)
+    if (!Number.isFinite(remaining)) return
+    const alarm = window.setTimeout(() => {
+      setData(current => {
+        const session = current?.session
+        if (!current || !session || session.diningBillNo !== diningBillNo
+          || session.diningVersion !== diningVersion || session.status !== 'AWAITING_PAYMENT') return current
+        return { ...current, session: { ...session, status: 'CANCELLED', displayStatus: 'EXPIRED_CHECKOUT',
+          paymentMethod: null, paymentStatus: null, items: [], totalAmount: 0, itemCount: 0 } }
+      })
+    }, Math.max(0, remaining))
+    return () => window.clearTimeout(alarm)
+  }, [diningBillNo, diningVersion, diningUpdatedAt, diningStatus, lastServerNow])
+
   useEffect(() => {
     if (!storeCode) return
     const channel = createCustomerDisplayRealtimeChannel()
@@ -165,7 +189,8 @@ export default function DesktopCustomerDisplayPage() {
       if (!isCustomerDisplayRealtimeMessage(message)) return
       if (!shouldApplyCustomerDisplayRealtimeMessage(realtimeGuardRef.current, message, storeCode)) return
       realtimeGuardRef.current = buildCustomerDisplayRealtimeGuard(message)
-      setData((current) => applyRealtimeMessageToDisplayData(current, message))
+      setData((current) => current?.session?.diningBillNo && current.session.status === 'AWAITING_PAYMENT'
+        ? current : applyRealtimeMessageToDisplayData(current, message))
       setLoadError(null)
     }
     return () => {
@@ -212,6 +237,8 @@ export default function DesktopCustomerDisplayPage() {
   const customerEntryUrl = displayStoreCode ? publicCustomerEntryUrl(displayStoreCode) : ''
   const showOrder = panelState === 'ORDER' || panelState === 'CASH' || panelState === 'KHQR'
   const visibleOrder = showOrder ? session : null
+  const diningAwaitingVerification = Boolean(session?.diningBillNo
+    && (session.status === 'AWAITING_PAYMENT' || session.displayStatus === 'EXPIRED_CHECKOUT'))
   const khqrFocused = panelState === 'KHQR' && session?.message === KHQR_FOCUS_MESSAGE
 
   function changeLang(nextLang: DesktopLang) {
@@ -263,14 +290,16 @@ export default function DesktopCustomerDisplayPage() {
         </section>
 
         <section style={{ ...s.paymentPanel, ...(panelState === 'KHQR' ? s.paymentPanelKhqr : {}) }} aria-label={t.paymentPanel}>
-          <StaticKhqrPaymentPanel
+          {diningAwaitingVerification ? (
+            <div style={s.paymentLayout}><p style={s.paymentHint}>{diningSettlementText(lang).verifyWithCashier}</p></div>
+          ) : <StaticKhqrPaymentPanel
             storeName={data?.storeName ?? displayStoreCode}
             storeKhqrImageUrl={storeKhqrImageUrl}
             session={visibleOrder}
             state={panelState}
             khqrFocused={khqrFocused}
             t={t}
-          />
+          />}
         </section>
       </section>
 
@@ -511,6 +540,21 @@ function shouldIgnoreStaleDisplayResponse(
   next: SessionPayload | null,
   realtimeGuard: CustomerDisplayRealtimeGuard | null = null,
 ): boolean {
+  if (current?.diningBillNo || next?.diningBillNo) {
+    if (!current) return false
+    if (!next) return current.status === 'AWAITING_PAYMENT'
+    const currentTime = Date.parse(current.updatedAt)
+    const nextTime = Date.parse(next.updatedAt)
+    if (current.diningBillNo && current.diningBillNo === next.diningBillNo) {
+      const currentVersion = current.diningVersion ?? 0
+      const nextVersion = next.diningVersion ?? 0
+      return nextVersion < currentVersion
+        || (nextVersion === currentVersion && current.status === 'CANCELLED' && next.status === 'AWAITING_PAYMENT')
+    }
+    if (current.diningBillNo && currentTime > nextTime) return true
+    if (next.diningBillNo && !current.diningBillNo
+      && (!realtimeGuard || nextTime >= realtimeGuard.sentAtMs)) return false
+  }
   if (shouldIgnoreServerSessionAfterRealtime(current, next, realtimeGuard)) return true
   if (!current) return false
   const currentUpdatedAt = new Date(current.updatedAt).getTime()

@@ -648,6 +648,14 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     PARTIAL_VOID_NOT_SUPPORTED: '只能整行退菜。',
     KITCHEN_CONFIRMATION_REQUIRED: '需要先向厨房当面确认这道菜不做了。',
     OWNER_REQUIRED: '这个操作只有店主可以做。',
+    CHECKOUT_ACTION_INVALID: '结算操作无效。',
+    CHECKOUT_HANDLE_REQUIRED: '无法验证原结算，请核对原付款。',
+    CHECKOUT_LOCKED: '账单正在结算，请核实原付款。',
+    COLLECTION_STATUS_UNCONFIRMED: '收款情况未确认，账单仍锁定。',
+    COLLECTION_TIME_INVALID: '请核对实际收款时间。',
+    INVALID_BILL_OFFER: '请输入有效优惠。',
+    RETURN_QUANTITY_EXCEEDED: '退回数量超过可退数量。',
+    RETURN_STOCK_ALREADY_BOOKED: '已有库存扣减，请先核对原流水。',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: '本店当前不能开新桌或加菜。',
     STORE_NOT_ACTIVE: '门店已停用。',
     POS_DEVICE_UNAUTHORIZED: '本机未获得本店收银授权。',
@@ -699,6 +707,14 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     PARTIAL_VOID_NOT_SUPPORTED: 'Only whole lines can be voided.',
     KITCHEN_CONFIRMATION_REQUIRED: 'Confirm with the kitchen in person first.',
     OWNER_REQUIRED: 'Only the owner can do this.',
+    CHECKOUT_ACTION_INVALID: 'Invalid checkout action.',
+    CHECKOUT_HANDLE_REQUIRED: 'The original checkout could not be verified.',
+    CHECKOUT_LOCKED: 'Checkout is locked. Verify the original payment.',
+    COLLECTION_STATUS_UNCONFIRMED: 'The collection status has not been verified.',
+    COLLECTION_TIME_INVALID: 'Check the actual collection time.',
+    INVALID_BILL_OFFER: 'Enter a valid discount.',
+    RETURN_QUANTITY_EXCEEDED: 'The return exceeds the remaining quantity.',
+    RETURN_STOCK_ALREADY_BOOKED: 'Inventory has already been debited. Check the original entry.',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: 'This store cannot open tables or add dishes right now.',
     STORE_NOT_ACTIVE: 'This store is disabled.',
     POS_DEVICE_UNAUTHORIZED: 'This computer is not authorized for this store.',
@@ -750,6 +766,14 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     PARTIAL_VOID_NOT_SUPPORTED: 'លុបបានតែទាំងមូលប៉ុណ្ណោះ។',
     KITCHEN_CONFIRMATION_REQUIRED: 'សូមបញ្ជាក់ជាមួយផ្ទះបាយផ្ទាល់ជាមុនសិន។',
     OWNER_REQUIRED: 'មានតែម្ចាស់ហាងទេដែលអាចធ្វើបាន។',
+    CHECKOUT_ACTION_INVALID: 'សកម្មភាពទូទាត់មិនត្រឹមត្រូវ។',
+    CHECKOUT_HANDLE_REQUIRED: 'មិនអាចផ្ទៀងផ្ទាត់ការទូទាត់ដើម។',
+    CHECKOUT_LOCKED: 'វិក្កយបត្រត្រូវបានចាក់សោ។ សូមពិនិត្យការទូទាត់ដើម។',
+    COLLECTION_STATUS_UNCONFIRMED: 'មិនទាន់ផ្ទៀងផ្ទាត់ស្ថានភាពការទទួលប្រាក់។',
+    COLLECTION_TIME_INVALID: 'សូមពិនិត្យពេលទទួលប្រាក់ពិតប្រាកដ។',
+    INVALID_BILL_OFFER: 'សូមបញ្ចូលការបញ្ចុះតម្លៃត្រឹមត្រូវ។',
+    RETURN_QUANTITY_EXCEEDED: 'ចំនួនដកចេញលើសចំនួននៅសល់។',
+    RETURN_STOCK_ALREADY_BOOKED: 'ស្តុកត្រូវបានកាត់រួច។ សូមពិនិត្យកំណត់ត្រាដើម។',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: 'ហាងនេះមិនអាចបើកតុ ឬបន្ថែមម្ហូបបានទេឥឡូវនេះ។',
     STORE_NOT_ACTIVE: 'ហាងនេះត្រូវបានបិទ។',
     POS_DEVICE_UNAUTHORIZED: 'កុំព្យូទ័រនេះមិនមានសិទ្ធិសម្រាប់ហាងនេះទេ។',
@@ -787,4 +811,40 @@ export const DINING_ERROR_CODES: Record<DiningLang, readonly string[]> = { zh: O
 export function diningErrorText(lang: string | null | undefined, code: string): string {
   const table = ERRORS[lang === 'en' || lang === 'km' ? lang : 'zh']
   return table[code] ?? fill(diningText(lang).genericError, { code })
+}
+
+const settlementZh = {
+  enterReturn: '退回数量', returnPreview: '减少应收', returned: '已退', offer: '优惠', editOffer: '修改优惠',
+  cancelOffer: '取消优惠', rate: '按折扣', amount: '指定金额', rateInput: '折扣百分比（90 = 9折）',
+  amountInput: '优惠后应收', beforeOffer: '优惠前应收', discount: '优惠金额', applyOffer: '确认优惠',
+  offerCleared: '账单金额已变更，原优惠已清除，请重新设置。',
+  unpaidAnd: '确认未收款', returnUnpaid: '确认未收款，返回账单', notCollectedHint: '更改金额、切换收款方式或返回前，请确认顾客尚未付款。',
+  checkoutHeld: '这笔结算正在办理。无法确认是否已收款时，请先核对原付款。',
+  reviewCheckout: '核实原付款', confirmReview: '我已核对原付款，接手处理', receivedAt: '实际收款时间', confirmVerified: '核实已收款，记录原付款',
+  verifyWithCashier: '请向收银员核对账单。',
+  invalidOffer: '请输入大于零且不超过优惠前应收的金额。',
+}
+export function diningSettlementText(lang: DiningLang): typeof settlementZh {
+  if (lang === 'zh') return settlementZh
+  return lang === 'en' ? {
+    enterReturn: 'Return quantity', returnPreview: 'Amount removed', returned: 'Returned', offer: 'Discount', editOffer: 'Edit discount',
+    cancelOffer: 'Remove discount', rate: 'Percentage', amount: 'Set amount', rateInput: 'Payable percentage (90 = 10% off)',
+    amountInput: 'New amount due', beforeOffer: 'Before discount', discount: 'Discount amount', applyOffer: 'Apply discount',
+    offerCleared: 'The bill changed and the discount was removed. Apply it again if needed.',
+    unpaidAnd: 'Confirm unpaid', returnUnpaid: 'Confirm unpaid and return to bill', notCollectedHint: 'Before changing the amount or payment method, or going back, confirm the customer has not paid.',
+    checkoutHeld: 'Checkout is in progress. If payment is uncertain, verify the original payment first.',
+    reviewCheckout: 'Check original payment', confirmReview: 'I checked the original payment. Take over', receivedAt: 'Actual payment time', confirmVerified: 'Verify and record original payment',
+    verifyWithCashier: 'Check this bill with the cashier.',
+    invalidOffer: 'Enter a positive amount no higher than the amount before discount.',
+  } : {
+    enterReturn: 'ចំនួនដែលត្រូវដកចេញ', returnPreview: 'ចំនួនទឹកប្រាក់ដែលបានកាត់', returned: 'បានដកចេញ', offer: 'បញ្ចុះតម្លៃ', editOffer: 'កែការបញ្ចុះតម្លៃ',
+    cancelOffer: 'លុបការបញ្ចុះតម្លៃ', rate: 'តាមភាគរយ', amount: 'កំណត់ទឹកប្រាក់', rateInput: 'ភាគរយត្រូវបង់ (90 = បញ្ចុះ 10%)',
+    amountInput: 'ទឹកប្រាក់ត្រូវបង់ថ្មី', beforeOffer: 'មុនបញ្ចុះតម្លៃ', discount: 'ទឹកប្រាក់បញ្ចុះ', applyOffer: 'យល់ព្រមបញ្ចុះតម្លៃ',
+    offerCleared: 'វិក្កយបត្របានផ្លាស់ប្តូរ។ សូមកំណត់ការបញ្ចុះតម្លៃឡើងវិញប្រសិនបើត្រូវការ។',
+    unpaidAnd: 'បញ្ជាក់ថាមិនទាន់បង់', returnUnpaid: 'បញ្ជាក់ថាមិនទាន់បង់ ហើយត្រឡប់ទៅវិក្កយបត្រ', notCollectedHint: 'សូមបញ្ជាក់ថាភ្ញៀវមិនទាន់បង់ប្រាក់ មុនប្តូរទឹកប្រាក់ វិធីបង់ប្រាក់ ឬត្រឡប់ក្រោយ។',
+    checkoutHeld: 'កំពុងទូទាត់។ បើមិនច្បាស់ សូមពិនិត្យការទូទាត់ដើមជាមុន។',
+    reviewCheckout: 'ពិនិត្យការបង់ប្រាក់ដើម', confirmReview: 'ខ្ញុំបានពិនិត្យការបង់ប្រាក់ដើម ហើយទទួលបន្ត', receivedAt: 'ពេលទទួលប្រាក់ពិតប្រាកដ', confirmVerified: 'បញ្ជាក់ និងកត់ត្រាការបង់ដើម',
+    verifyWithCashier: 'សូមពិនិត្យវិក្កយបត្រជាមួយអ្នកគិតលុយ។',
+    invalidOffer: 'បញ្ចូលទឹកប្រាក់ធំជាងសូន្យ និងមិនលើសទឹកប្រាក់មុនបញ្ចុះ។',
+  }
 }

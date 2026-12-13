@@ -48,11 +48,15 @@ export async function querySales(selection: Selection, allowed: OwnerStoreAccess
     const lines = await db.saleRecord.findMany({
       where: { status: 'COMPLETED', AND: [{ OR: scope }, { OR: times.map((createdAt) => ({ createdAt })) }], ...(cursor ? { id: { gt: cursor } } : {}) },
       orderBy: { id: 'asc' }, take: PAGE_SIZE,
-      select: { id: true, tenantId: true, storeId: true, productId: true, saleType: true, quantity: true, lineAmount: true, originalSaleRecord: { select: { productId: true, tenantId: true } } },
+      select: { id: true, tenantId: true, storeId: true, productId: true, saleType: true, quantity: true, lineAmount: true, diningLineOrigin: true, originalSaleRecord: { select: { productId: true, tenantId: true } } },
     })
     count += lines.length
     if (count > MAX_SOURCE_ROWS) throw new ReportError('QUERY_TOO_LARGE', 422)
-    for (const line of lines) accumulator.sale(line)
+    for (const line of lines) {
+      const origin = line.diningLineOrigin
+      const gross = origin && typeof origin === 'object' && !Array.isArray(origin) ? origin.grossLineAmount : undefined
+      accumulator.sale(typeof gross === 'string' && line.saleType === 'SALE' ? { ...line, lineAmount: gross } : line)
+    }
     if (lines.length < PAGE_SIZE) break
     cursor = lines[lines.length - 1].id
   }

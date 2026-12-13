@@ -575,6 +575,7 @@ model SaleRecord {
   remark               String?
   diningDisplayName    String?
   diningPreparationNote String?
+  diningLineOrigin       Json?
 
   /// ES-DINE-IN-01: the ORDER batch that created this row. Null for every
   /// non-dine-in sale. Written once inside the order transaction, never rewritten.
@@ -596,7 +597,7 @@ model SaleRecord {
   offlineSyncMaps OfflineSaleSyncMap[]
 
   diningBatch    DiningBatch?    @relation(fields: [diningBatchId, tenantId, storeId], references: [id, tenantId, storeId], onDelete: Restrict)
-  diningVoidLine DiningVoidLine?
+  diningVoidLines DiningVoidLine[]
 
   @@index([diningBatchId])
   @@index([tenantId, createdAt])
@@ -1719,6 +1720,7 @@ model PosSession {
   orderNo        String? // 完成时回填，desktop 展示用
   message        String?   @db.Text // 给 desktop 的提示文案，可选
   completedAt    DateTime?
+  diningProjection Json?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -2242,6 +2244,7 @@ model DiningMeal {
   /// = recordNo of the first sale row of the first ORDER batch; shared as SaleRecord.orderNo.
   billNo     String?
   version    Int             @default(1)
+  settlementControl Json?
 
   openedByUserId    String
   openRequestKey    String @db.VarChar(128)
@@ -2334,7 +2337,7 @@ model DiningVoidLine {
   storeId         String
   mealId          String
   voidBatchId     String
-  saleRecordId    String  @unique
+  saleRecordId    String
   originalBatchId String
   quantity        Decimal @db.Decimal(12, 2)
   /// True when the row was a kitchen line and its order notice had already been
@@ -2348,6 +2351,8 @@ model DiningVoidLine {
   originalBatch DiningBatch @relation("DiningVoidLineOriginalBatch", fields: [originalBatchId, mealId], references: [id, mealId], onDelete: Restrict)
   saleRecord    SaleRecord  @relation(fields: [saleRecordId], references: [id], onDelete: Restrict)
 
+  @@unique([voidBatchId, saleRecordId])
+  @@index([saleRecordId])
   @@index([voidBatchId])
   @@index([originalBatchId])
   @@index([tenantId, storeId, mealId])

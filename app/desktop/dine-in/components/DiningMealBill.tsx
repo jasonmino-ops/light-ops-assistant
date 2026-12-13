@@ -91,6 +91,7 @@ export default function DiningMealBill(props: Props) {
   const handledVoids = new Set(meal.batches.filter((batch) => batch.manualVoidResolution).map((batch) => batch.seq))
   const pendingVoidSeqs = meal.noSendEvidence.voidSeqs.filter((seq) => !handledVoids.has(seq))
   const blocked = meal.externalPaymentStatus !== null
+  const checkoutLocked = meal.settlement?.locked === true
   const money = (value: string) => formatMoney(Number(value), currencyCode)
   const omittedOf = (batch: DiningBatchView) => batch.notice.status === 'SENT' && batch.notice.planOmitted?.ifSent ? batch.notice.planOmitted.ifSent : batch.notice.planOmitted
   const segmentAction = (batch: DiningBatchView, line: DiningLineView, copy: number, copies: number, ids: string[], single = false, planSeq = batch.seq) => {
@@ -181,10 +182,10 @@ export default function DiningMealBill(props: Props) {
                         return [...Array.from({ length: omitted?.missingCopies ?? 0 }, (_, index) => segmentAction(batch, line, offset + index + 1, totalCopies, ids, false, plan.seq)), ...(omitted?.missingLineIds.includes(line.saleRecordId) ? [segmentAction(batch, line, 1, 1, ids, true, plan.seq)] : [])]
                       })}
                     </div>
-                    <span style={{ ...s.qty, ...(struck ? s.gone : {}) }}>×{line.quantity}</span>
+                    <span style={{ ...s.qty, ...(struck ? s.gone : {}) }}>×{line.quantity}{Boolean(line.returnedQuantity) && <small> (−{line.returnedQuantity})</small>}</span>
                     <span style={{ ...s.amount, ...(struck ? s.gone : {}) }}>{money(line.lineAmount)}</span>
                     {batch.kind === 'ORDER' && open && line.status === 'PENDING_PAYMENT' ? (
-                      <span><button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(batch, line)}>{t.reprintItem}</button> <button type="button" style={{ ...s.small, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal} title={isOwner ? undefined : t.ownerOnly} onClick={() => props.onVoidLine(line)}>
+                      <span><button type="button" style={s.small} disabled={!online} onClick={() => props.onRenotify(batch, line)}>{t.reprintItem}</button> <button type="button" style={{ ...s.small, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal || checkoutLocked} title={isOwner ? undefined : t.ownerOnly} onClick={() => props.onVoidLine(line)}>
                         {t.voidLine}
                       </button></span>
                     ) : <span />}
@@ -254,11 +255,11 @@ export default function DiningMealBill(props: Props) {
             <div style={s.dueLabel}>{t.due}</div>
             <div style={s.due}>{money(meal.unpaidAmount)}</div>
             {blocked && <div style={s.blocked} role="alert">{liveExternal ? diningErrorText(lang, 'EXTERNAL_PAYMENT_EXISTS') : t.externalPaymentEnded}</div>}
-            <button type="button" style={{ ...s.secondary, opacity: props.canAdd && !blocked ? 1 : 0.5 }} disabled={!props.canAdd || blocked} onClick={props.onAdd}>{t.addDishes}</button>
+            <button type="button" style={{ ...s.secondary, opacity: props.canAdd && !blocked ? 1 : 0.5 }} disabled={!props.canAdd || blocked || checkoutLocked} onClick={props.onAdd}>{t.addDishes}</button>
             <button type="button" style={s.secondary} disabled={!online || meal.unpaidLineCount === 0} onClick={props.onPrintMenu}>{t.printMenu}</button>
             <button type="button" style={{ ...s.primary, opacity: meal.unpaidLineCount > 0 && online && !blocked ? 1 : 0.5 }} disabled={meal.unpaidLineCount === 0 || !online || blocked} onClick={props.onCheckout}>{t.checkout}</button>
             {meal.unpaidLineCount === 0 && (
-              <button type="button" style={{ ...s.danger, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal} title={isOwner ? undefined : t.ownerOnly} onClick={props.onVoidMeal}>{t.voidMeal}</button>
+              <button type="button" style={{ ...s.danger, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal || checkoutLocked} title={isOwner ? undefined : t.ownerOnly} onClick={props.onVoidMeal}>{t.voidMeal}</button>
             )}
           </>
         ) : (

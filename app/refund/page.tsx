@@ -1,5 +1,7 @@
 'use client'
 
+import { cappedRefundCents } from '@/lib/dine-in/settlement-math'
+
 import { useState, useEffect, useCallback, FormEvent } from 'react'
 import { apiFetch } from '@/lib/api'
 import { formatMoney } from '@/lib/currency'
@@ -45,6 +47,7 @@ type LookupItem = {
   refundedQty: number
   availableQty: number
   refundable: boolean
+  refundQuote?: { netCents: number; refundedCents: number }
   sellingUnitType: 'MAIN' | 'AUX'
   sellingUnitName: string | null
   sellingConversionFactor: number
@@ -173,7 +176,9 @@ export default function RefundPage() {
 
   const item = lookup?.items[0] ?? null
   const rQty = Math.max(1, parseInt(refundQtyStr, 10) || 1)
-  const refundPreview = formatMoney(item ? item.unitPrice * rQty : 0, currencyCode)
+  const netRefundCents = item?.refundQuote ? cappedRefundCents(item.refundQuote.netCents, Math.round(item.originalQty * 100),
+    Math.round(item.refundedQty * 100), item.refundQuote.refundedCents, rQty * 100) : null
+  const refundPreview = formatMoney(item?.refundQuote ? (netRefundCents ?? 0) / 100 : item ? item.unitPrice * rQty : 0, currencyCode)
 
   // ── Fetch sale list ────────────────────────────────────────────────────────
 
@@ -331,6 +336,7 @@ export default function RefundPage() {
           saleType: 'REFUND', displayedCurrency: currencyCode,
           originalSaleRecordId: item.saleRecordId,
           refundQty: rQty,
+          ...(item.refundQuote ? { expectedRefundCents: netRefundCents } : {}),
           refundReason: finalReason,
           remark: remark.trim() || null,
         }),
