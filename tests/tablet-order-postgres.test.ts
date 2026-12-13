@@ -17,7 +17,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '../lib/prisma';
 import { createDevice, claimDevice, deviceAction, requestDeviceByStoreCode, storePairingSetupExpired } from '../lib/tablet/pairing';
 import { authenticateDevice } from '../lib/tablet/auth';
-import { updatePolicy, loadPolicy } from '../lib/tablet/policy';
+import { updatePolicy, loadPolicy, handoffMode } from '../lib/tablet/policy';
 import { menu } from '../lib/tablet/catalog';
 import { startSession, resolveSession, handoffGrant, endSession } from '../lib/tablet/sessions';
 import { resolveTable } from '../lib/tablet/tables';
@@ -224,6 +224,33 @@ test('installed checkpoint: real PostgreSQL acceptance, locks, checkout and requ
   await startSession(await authenticateDevice(req), idle.currentSessionId, String(idle.sessionSeq));
   const active = await authenticateDevice(req);
   await assert.rejects(() => handoffGrant(active, idle.currentSessionId, String(idle.sessionSeq), '000'), /HANDOFF_UNAVAILABLE/);
+  const revoked = await loadPolicy(prisma, scope);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(revoked.version), entryEnabled: true });
+  const stillRevoked = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(stillRevoked), 'DISABLED');
+  assert.equal(stillRevoked.handoffCodeVersion, revoked.handoffCodeVersion);
+  await assert.rejects(() => updatePolicy(prisma, scope, s.actor, { expectedVersion: String(revoked.version), code: '000' }), /POLICY_CHANGED/);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(stillRevoked.version), code: '123' });
+  const custom = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(custom), 'CUSTOM');
+  const seq = String(idle.sessionSeq);
+  const oldGrant = await handoffGrant(active, idle.currentSessionId, seq, '123');
+  await assert.rejects(() => handoffGrant(active, idle.currentSessionId, seq, '000'), /HANDOFF_CODE_INVALID/);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(custom.version), code: '000' });
+  const restored = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(restored), 'DEFAULT');
+  assert.equal(restored.handoffCodeVersion, custom.handoffCodeVersion + 1);
+  const endBody = { sessionId: idle.currentSessionId, seq, resolutionKey: randomUUID(), discardDraftConfirmed: true };
+  await assert.rejects(() => endSession(active, endBody, oldGrant), /HANDOFF_GRANT_INVALID/);
+  // The wrong default code tried before the reset still counts on this device.
+  for (let attempt = 0; attempt < 4; attempt++)
+    await assert.rejects(async () => handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '123'), /HANDOFF_CODE_INVALID/);
+  await assert.rejects(async () => handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '000'), /HANDOFF_LOCKED/);
+  await pool.query('UPDATE "TabletDevice" SET "handoffLockedUntil"=clock_timestamp()-interval \'1 second\' WHERE id=$1', [active.device.id]);
+  const restoredGrant = await handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '000');
+  const restoredEnd = await endSession(active, endBody, restoredGrant);
+  assert.notEqual(restoredEnd.newSessionId, idle.currentSessionId);
+  await assert.rejects(() => endSession(active, endBody, restoredGrant), /SESSION_FENCED/);
  });
  const autoInput = (r: Awaited<ReturnType<typeof request>>, tableId: string) => ({
   ...input(r, ''), autoOpen: { tableId, guestCount: 2 },
@@ -446,6 +473,22 @@ test('live handler inventory: real account/device authorization and tenant isola
     assert.equal((await call(h,{...hdr('owner',staffCsrf(staff)),origin:'https://attacker.invalid'})).status,403,h.path+' origin');
     assert.ok([403,409].includes((await call(h,hdr('owner',staffCsrf(employeeStaff)))).status),h.path+' foreign csrf')
    }
+  });
+  await t.test('only an authenticated store owner can explicitly restore the default handoff code', async () => {
+   const patch = inventory.find(h => h.path === '/api/tablet-staff/policy' && h.method === 'PATCH')!;
+   const get = inventory.find(h => h.path === '/api/tablet-staff/policy' && h.method === 'GET')!;
+   const restore = { expectedVersion: '2', code: '000' };
+   assert.equal((await call(patch, hdr('employee', staffCsrf(employeeStaff)), restore)).status, 403);
+   const missingCsrf = await call(patch, hdr('owner'), restore);
+   assert.equal(missingCsrf.status, 409);
+   assert.equal((await missingCsrf.json()).data.code, 'INVALID_SIGNATURE');
+   assert.equal((await call(patch, hdr('owner', staffCsrf(staff)), restore, foreign.code)).status, 403);
+   assert.equal((await call(patch, hdr('owner', staffCsrf(staff)), restore)).status, 200);
+   const { data } = await (await call(get, hdr('owner'))).json();
+   assert.equal(data.handoffMode, 'DEFAULT');
+   assert.equal(data.codeVersion, 2);
+   assert.equal(data.version, '3');
+   assert.equal(data.handoffHash, undefined);
   });
   await t.test('every protected guest handler checks revocation and expiration on the server',async()=>{
    const boot=inventory.find(x=>x.path==='/api/tablet/bootstrap')!;assert.equal((await call(boot,{...hdr('guest'),cookie:deviceCookie})).status,200);

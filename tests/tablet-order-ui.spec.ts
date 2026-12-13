@@ -106,6 +106,7 @@ test.describe('Android Chrome landscape profile', () => {
         await page.getByRole('button', { name: '扫码配对', exact: true }).click();
         await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue(pairingHandle);
         await expect(page.getByLabel('配对码', { exact: true })).toHaveValue(pairingCode);
+        await expect(page.getByLabel('配对码', { exact: true })).toBeHidden();
         await expect(page.getByRole('dialog', { name: '扫码配对' })).toHaveCount(0);
         await expect.poll(() => page.evaluate(() => (window as any).fixtureCamera.tracks[0]?.readyState)).toBe('ended');
         expect(requests).toEqual([]);
@@ -159,8 +160,10 @@ test('closing the scanner releases late camera access and denial retains manual 
     await expect(page.getByLabel('配对标识', { exact: true })).toHaveValue('');
     await page.evaluate(() => { (window as any).fixtureCamera.deny = true; });
     await page.getByRole('button', { name: '扫码配对', exact: true }).click();
-    await expect(scan.getByRole('alert')).toHaveText('无法开启相机，可使用配对链接或手动输入。');
-    await scan.getByRole('button', { name: '手动输入配对信息' }).click();
+    await expect(scan.getByRole('alert')).toHaveText('无法开启相机，可输入门店码或打开老板分享的配对链接。');
+    await scan.getByRole('button', { name: '改用门店码' }).click();
+    await expect(page.getByLabel('门店码', { exact: true })).toBeFocused();
+    await page.getByText('手动输入配对信息', { exact: true }).click();
     await page.getByLabel('配对标识', { exact: true }).fill(pairingHandle);
     await page.getByLabel('配对码', { exact: true }).fill(pairingCode);
     await page.getByRole('button', { name: '设备配对', exact: true }).click();
@@ -226,7 +229,7 @@ test('owner copies the same pairing URL as the QR and can select it when clipboa
         const request = route.request(), { pathname } = new URL(request.url());
         if (pathname === '/api/tablet-staff/devices' && request.method() === 'POST') {
             creates++;
-            return route.fulfill({ json: pairingEnvelope({ handle: pairingHandle, code: pairingCode, expiresInSeconds: 600 }, 'DEVICE_CREATED') });
+            return route.fulfill({ json: pairingEnvelope({ deviceId: pairingHandle, handle: pairingHandle, code: pairingCode, expiresInSeconds: 600 }, 'DEVICE_CREATED') });
         }
         if (pathname === '/api/tablet-staff/devices')
             return route.fulfill({ json: pairingEnvelope({ devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'synthetic' }) });
@@ -767,6 +770,7 @@ test('V2 selects the oldest new order and opens a vacant table with one confirma
         receivedAt: new Date().toISOString(), overdueAt: new Date(Date.now() + 900000).toISOString(),
         quote: { total: '12.35', lines: [{ displayName: 'TEST DISH', quantity: 1, lineAmount: '12.35' }] } };
     let sent: Record<string, unknown> | undefined;
+    let returns = 0, returnReason = '';
     await harness(page, async route => {
         const url = new URL(route.request().url());
         if (url.searchParams.get('view') === 'summary') return route.fulfill({ json: pairingEnvelope({
@@ -781,6 +785,11 @@ test('V2 selects the oldest new order and opens a vacant table with one confirma
                 batch: { batchId: 'batch', replayed: false, meal: { mealId: 'opened', table: { id: 'table' } } },
             }, 'ACCEPTED') });
         }
+        if (url.pathname.endsWith('/second/reject')) {
+            returns++;
+            returnReason = route.request().postDataJSON().reason;
+            return route.fulfill({ json: pairingEnvelope({ id: 'second' }, 'REJECTED') });
+        }
         if (url.pathname.endsWith('/first')) return route.fulfill({ json: pairingEnvelope(row) });
         if (url.pathname.endsWith('/second')) return route.fulfill({ json: pairingEnvelope({ ...row, id: 'second', tableName: '2' }) });
         return route.fulfill({ json: pairingEnvelope({ items: [row, { ...row, id: 'second', tableName: '2' }], nextCursor: null }) });
@@ -788,11 +797,112 @@ test('V2 selects the oldest new order and opens a vacant table with one confirma
     await page.goto('/?mode=panel&vacant=1&next=1');
     const popup = page.getByRole('dialog', { name: '核对平板请求' });
     await expect(popup.getByText('1 · TABLET', { exact: true })).toBeVisible();
+    const bounds = (await popup.boundingBox())!;
+    expect(bounds.width).toBeLessThanOrEqual(540);
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
+    await popup.screenshot({ path: test.info().outputPath('tablet-order-card.png') });
+    await page.keyboard.press('Shift+Tab');
+    await expect(popup.getByRole('button', { name: '确认整单接单' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(popup.getByRole('spinbutton', { name: '开台人数' })).toBeFocused();
+    await expect(popup.getByText('TEST DISH')).toBeVisible();
+    await expect(popup.getByText('× 1')).toBeVisible();
+    await expect(popup.getByLabel('退回原因')).toHaveCount(0);
+    await popup.getByRole('button', { name: '退回', exact: true }).click();
+    await expect(popup.getByLabel('退回原因')).toBeFocused();
+    await expect(popup.getByRole('button', { name: '整单退回' })).toBeDisabled();
+    await popup.getByRole('button', { name: '返回', exact: true }).click();
+    await expect(popup.getByLabel('退回原因')).toHaveCount(0);
+    await popup.getByRole('button', { name: '稍后处理', exact: true }).click();
+    await expect(popup).toHaveCount(0);
+    expect(sent).toBeUndefined();
+    await page.getByRole('button', { name: /^1 · 12.35 USD/ }).click();
     await expect(popup.getByRole('spinbutton', { name: '开台人数' })).toHaveValue('2');
     await expect(popup.getByRole('checkbox')).toHaveCount(0);
     await popup.getByRole('button', { name: '确认整单接单' }).click();
     await expect.poll(() => sent?.autoOpen).toEqual({ tableId: 'table', guestCount: 2 });
     await expect.poll(() => page.evaluate(() => (window as any).tabletCallbacks)).toBe(1);
+    await page.getByRole('button', { name: /^2 · 12.35 USD/ }).click();
+    await popup.getByRole('button', { name: '退回', exact: true }).click();
+    const reason = popup.getByLabel('退回原因');
+    await reason.fill('菜品售罄\n和顾客确认');
+    const reasonText = await reason.inputValue();
+    expect(reasonText).not.toContain('\n');
+    await popup.getByRole('button', { name: '整单退回' }).click();
+    await expect(popup).toHaveCount(0);
+    expect(returns).toBe(1);
+    expect(returnReason).toBe(reasonText);
+    expect(await page.evaluate(() => (window as any).tabletCallbacks)).toBe(1);
+});
+
+test('owner only reconciles matching committed device receipts, never resends an action', async ({ page }) => {
+    const sources = [pairingHandle, '11234567-89ab-4def-8123-456789abcdef', '21234567-89ab-4def-8123-456789abcdef'];
+    const replies = new Map<string, object>();
+    const lookedUp = new Set<string>();
+    let releaseReceipts = () => {};
+    const receiptBarrier = new Promise<void>(resolve => { releaseReceipts = resolve; });
+    let writes = 0;
+    let deviceReads = 0;
+    await harness(page, async route => {
+        const uri = new URL(route.request().url());
+        if (route.request().method() !== 'GET') {
+            writes++;
+            return route.abort();
+        }
+        if (uri.pathname.endsWith('/devices')) {
+            deviceReads++;
+            return route.fulfill({ json: pairingEnvelope({
+            devices: sources.map((id, index) => ({ id, name: '平板 ' + index,
+                status: index === 0 && lookedUp.size === 0 ? 'APPROVAL_PENDING' : 'ACTIVE', pendingCount: 0,
+                currentSessionId: id, sessionSeq: '1', sessionState: 'IDLE', credentialExpiresAt: '2099-01-01',
+                version: lookedUp.size === 0 ? 'before' : 'after' })),
+            role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'test',
+        }) });
+        }
+        if (uri.pathname.endsWith('/policy')) return route.fulfill({ json: pairingEnvelope({
+            entryEnabled: true, acceptanceEnabled: true, codeVersion: 0, hasCode: false, version: '1',
+        }) });
+        const key = uri.searchParams.get('receiptKey') ?? '';
+        lookedUp.add(key);
+        await receiptBarrier;
+        const receipt = replies.get(key);
+        return route.fulfill({ json: pairingEnvelope(receipt ?? null, receipt ? 'RECEIPT' : 'MISSING') });
+    });
+    const pending = await page.evaluate(async ids => {
+        const ledger = (window as any).tabletStaffLedger;
+        return Promise.all(ids.map(async target => {
+            const body = { actionKey: crypto.randomUUID(), action: 'APPROVE', expectedVersion: 'fixture', fingerprint: 'ABC' };
+            const intent = { ...ledger.newIntent('TEST', target, `devices/${target}/actions`, 'DEVICE_ACTION', body), phase: 'UNKNOWN' };
+            await ledger.persistIntent(intent);
+            return { body, target };
+        }));
+    }, sources);
+    pending.slice(0, 2).forEach(({ body, target }, i) => replies.set(body.actionKey, {
+        kind: 'DEVICE_ACTION', deviceId: target, targetId: target, action: body.action, actionKey: body.actionKey,
+        resolutionRequestHash: createHash('sha256').update(canonical(i ? { ...body, fingerprint: 'MISMATCH' } : body)).digest('hex'),
+    }));
+    await page.goto('/?mode=devices');
+    await expect.poll(() => lookedUp.size).toBe(3);
+    await page.getByRole('button', { name: '核对并批准' }).click();
+    await page.getByLabel('平板上显示的指纹').fill('ABC');
+    releaseReceipts();
+    const phases = () => page.evaluate(async () => Object.fromEntries(
+        (await (window as any).tabletStaffLedger.intents('TEST')).map((intent: any) => [intent.target, intent.phase])));
+    await expect.poll(phases).toEqual({ [sources[0]]: 'DONE', [sources[1]]: 'UNKNOWN', [sources[2]]: 'UNKNOWN' });
+    expect(deviceReads).toBe(2);
+    await expect(page.getByRole('heading', { name: '平板 0 已绑定' })).toBeVisible();
+    await page.getByRole('button', { name: '批准平板', exact: true }).click();
+    await expect(page.getByText('设备状态已变化，请核对列表再操作。')).toHaveCount(1);
+    const todo = page.getByText('有平板操作需要核对 · 查看待办', { exact: true });
+    await expect(todo).toBeVisible();
+    await expect(page.getByText('平板 0 · 设备操作待核对')).toHaveCount(0);
+    await todo.click();
+    await expect(page.getByText('平板 1 · 设备操作待核对')).toBeVisible();
+    await expect(page.getByText('平板 2 · 设备操作待核对')).toBeVisible();
+    await expect(page.getByText(new RegExp('DEVICE_ACTION.*' + sources[1]))).toBeHidden();
+    await page.getByText('平板 1 · 设备操作待核对').locator('..').getByText('技术详情', { exact: true }).click();
+    await expect(page.getByText(new RegExp('DEVICE_ACTION.*' + sources[1]))).toBeVisible();
+    expect(writes).toBe(0);
 });
 
 test('V2 automatic card recovers a failed detail read and advances when the first request leaves the queue', async ({ page }) => {
@@ -841,7 +951,7 @@ test('late pairing response from a previous store is never displayed in the curr
             expect(request.postDataJSON()).toEqual({ name: 'SYNTHETIC' });
             created = true;
             await barrier;
-            return route.fulfill({ json: { protocol: 1, outcome: 'DEVICE_CREATED', data: { handle: 'SENSITIVE-OLD-STORE', code: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } } });
+            return route.fulfill({ json: { protocol: 1, outcome: 'DEVICE_CREATED', data: { deviceId: pairingHandle, handle: 'SENSITIVE-OLD-STORE', code: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } } });
         }
         if (url.pathname.endsWith('/devices'))
             return route.fulfill({ json: { protocol: 1, outcome: 'OK', data: { devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'synthetic', products: [] } } });
@@ -903,10 +1013,10 @@ test('print effect capability is rechecked after callback handoff and is denied 
  expect(await page.evaluate(()=>(window as any).tabletEffectGuard())).toBe(false);
 });
 
-async function longMenuApi() {
+async function longMenuApi(preboundTableId: string | null = null) {
  let started=false,session='01234567-89ab-4def-8123-456789abcdef',seq='1';const envelope=(data:unknown,outcome='OK')=>({protocol:1,outcome,data});
  return async(r:Route)=>{const p=new URL(r.request().url()).pathname;
-  if(p==='/api/tablet/bootstrap')return r.fulfill({json:envelope({deviceId:'11234567-89ab-4def-8123-456789abcdef',name:'SYNTHETIC',status:'ACTIVE',storeName:'TEST',sessionId:session,seq,sessionState:started?'IN_USE':'IDLE',preboundTableId:null,bindingVersion:'1',entryEnabled:true,csrfToken:'test',currentSubmission:null})});
+  if(p==='/api/tablet/bootstrap')return r.fulfill({json:envelope({deviceId:'11234567-89ab-4def-8123-456789abcdef',name:'SYNTHETIC',status:'ACTIVE',storeName:'TEST',sessionId:session,seq,sessionState:started?'IN_USE':'IDLE',preboundTableId,bindingVersion:'1',entryEnabled:true,csrfToken:'test',currentSubmission:null})});
   if(p==='/api/tablet/session/start'){started=true;return r.fulfill({json:envelope({sessionId:session,seq})})}
   if(p==='/api/tablet/menu')return r.fulfill({json:envelope({catalogRevision:'long-menu',categories:Array.from({length:16},(_,c)=>({id:'c'+c,name:'Category '+c,products:Array.from({length:8},(_,i)=>({id:'dish-'+c+'-'+i,name:'DISH '+c+'-'+i,description:'SYNTHETIC',spec:null,imageUrl:null,unitPrice:'12.35',state:'AVAILABLE',quoteToken:'synthetic'}))}))})});
   if(p==='/api/tablet/tables')return r.fulfill({json:envelope({tables:[{id:'hall',name:'HALL TABLE',areaKind:'HALL'},{id:'room',name:'ROOM TABLE',areaKind:'ROOM'}],locked:false})});
@@ -916,6 +1026,37 @@ async function longMenuApi() {
   return r.abort();
  }
 }
+
+test('disabled handoff shows owner instructions and preserves the guest draft without ending the session', async ({ page }) => {
+    const fallback = await longMenuApi('hall');
+    let verifications = 0, ends = 0;
+    await harness(page, async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/handoff/verify')) {
+            verifications++;
+            return route.fulfill({ status: 403, json: pairingEnvelope({ code: 'HANDOFF_UNAVAILABLE' }, 'UNKNOWN') });
+        }
+        if (path.endsWith('/session/end')) ends++;
+        return fallback(route);
+    });
+    await page.goto('/tablet');
+    await page.getByRole('button', { name: '开始点餐' }).click();
+    await page.getByRole('button', { name: '+ DISH 0-0', exact: true }).first().click();
+    await page.getByRole('button', { name: '服务员交接', exact: true }).click();
+    const handoff = page.getByRole('dialog', { name: '服务员交接', exact: true });
+    await expect(handoff.getByText('服务员已锁定桌台；请在收银端修改。')).toBeVisible();
+    const confirm = handoff.getByRole('button', { name: '确认结束本次会话' });
+    await handoff.getByLabel('门店交接码').fill('000');
+    await expect(confirm).toBeDisabled();
+    await handoff.getByRole('checkbox').check();
+    await confirm.click();
+    await expect(handoff.getByRole('alert')).toHaveText('交接已停用，请联系老板在平板设备管理中设置新交接码。');
+    await handoff.screenshot({ path: test.info().outputPath('tablet-handoff-disabled.png') });
+    expect(verifications).toBe(1);
+    expect(ends).toBe(0);
+    await handoff.getByRole('button', { name: '关闭' }).click();
+    await expect(page.getByRole('button', { name: '核对订单' })).toBeEnabled();
+});
 for(const viewport of [{width:1024,height:600},{width:1920,height:1200}])test(`V2.3 ${viewport.width}x${viewport.height}: 16 categories, picker reset, rotation and new-session scroll reset`,async({page})=>{
  await page.setViewportSize(viewport);await harness(page,await longMenuApi());await page.goto('/?mode=app');await page.getByRole('button',{name:'开始点餐',exact:true}).click();const nav=page.getByRole('navigation',{name:'菜单',exact:true});await nav.getByRole('button',{name:'Category 15',exact:true}).click();const catalog=page.locator('[class*="catalog"]').first();await expect.poll(()=>catalog.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);const footer=page.getByRole('button',{name:'核对订单',exact:true});const box=await footer.boundingBox();expect(box!.y+box!.height).toBeLessThanOrEqual(viewport.height);
  await nav.getByRole('button',{name:'Category 0',exact:true}).click();await page.getByRole('button',{name:'+ DISH 0-0',exact:true}).first().click();await footer.click();await page.getByRole('button',{name:'选择桌台 / 包厢',exact:true}).click();let dialog=page.getByRole('dialog',{name:'选择桌台 / 包厢',exact:true});await dialog.getByRole('button',{name:'包厢',exact:true}).click();await dialog.getByRole('button',{name:'关闭',exact:true}).click();await page.getByRole('button',{name:'选择桌台 / 包厢',exact:true}).click();dialog=page.getByRole('dialog',{name:'选择桌台 / 包厢',exact:true});await expect(dialog.getByRole('button',{name:'大厅',exact:true})).toHaveClass(/selected/);await dialog.getByRole('button',{name:'HALL TABLE',exact:true}).click();const submit=page.getByRole('button',{name:'提交到 HALL TABLE',exact:true});await expect(submit).toBeEnabled();const submitBox=await submit.boundingBox();expect(submitBox!.y+submitBox!.height).toBeLessThanOrEqual(viewport.height);
@@ -1112,6 +1253,41 @@ test('actual pages keep retail and disabled restaurant workspaces free of tablet
             await context.close();
         }
     }
+});
+
+test('owner confirmation is required to restore 000 and short custom handoff codes use the existing settings', async ({ page }) => {
+    let policy = { entryEnabled: true, acceptanceEnabled: true, handoffMode: 'DISABLED', codeVersion: 1, hasCode: false, version: '4' };
+    const writes: Record<string, unknown>[] = [];
+    await harness(page, async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/devices')) return route.fulfill({ json: pairingEnvelope({
+            devices: [], role: 'OWNER', operatorSource: 'ACCOUNT', csrfToken: 'test',
+        }) });
+        if (route.request().method() !== 'PATCH') return route.fulfill({ json: pairingEnvelope(policy) });
+        const body = route.request().postDataJSON();
+        writes.push(body);
+        const mode = body.code === '000' ? 'DEFAULT' : body.code === null ? 'DISABLED' : 'CUSTOM';
+        policy = { ...policy, handoffMode: mode, hasCode: mode !== 'DISABLED', codeVersion: policy.codeVersion + 1,
+            version: String(Number(policy.version) + 1) };
+        return route.fulfill({ json: pairingEnvelope({ updated: true }) });
+    });
+    await page.goto('/?mode=devices');
+    await page.getByText('高级管理', { exact: true }).click();
+    const restore = page.getByRole('button', { name: '恢复默认交接码 000' });
+    page.once('dialog', dialog => dialog.dismiss());
+    await restore.click();
+    expect(writes).toEqual([]);
+    page.once('dialog', dialog => dialog.accept());
+    await restore.click();
+    await expect(page.getByText('默认交接码 000。仅用于结束当前顾客会话。')).toBeVisible();
+    expect(writes).toEqual([{ expectedVersion: '4', code: '000' }]);
+    const code = page.getByLabel('新门店交接码');
+    await code.fill('12');
+    await expect(page.getByRole('button', { name: '保存设置' })).toBeDisabled();
+    await code.fill('123');
+    await page.getByRole('button', { name: '保存设置' }).click();
+    await expect(page.getByText('已设置自定义交接码。仅用于结束当前顾客会话。')).toBeVisible();
+    expect(writes[1]).toEqual({ expectedVersion: '5', entryEnabled: true, acceptanceEnabled: true, code: '123' });
 });
 
 test('device fence remains discoverable after UNKNOWN or unread confirmed receipt, including reload', async ({ page }) => {
