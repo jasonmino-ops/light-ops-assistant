@@ -432,7 +432,7 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 12)
+  assert.equal(routes.length, 13) // ES-DINE-IN-FLOORPLAN-01 added app/api/dine-in/floor-layout/route.ts
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -442,7 +442,7 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice|readFloorLayout|saveFloorLayout)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -463,6 +463,9 @@ test('boundary: every handler is gated; new-business conditions apply after the 
   const tabletOpen = orderBody.slice(orderBody.indexOf('if (input.tabletAutoOpen)'), orderBody.indexOf('insertOpenMeal(tx'))
   assert.match(tabletOpen, /requireNewBusiness\(input.newBusinessBlockers\)/)
   assert.match(moduleSource.get('app/api/dine-in/tables/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
+  // The floor plan is saved like table maintenance: OWNER behind the new-business gate; reading follows the table list.
+  assert.match(moduleSource.get('app/api/dine-in/floor-layout/route.ts')!, /await requireNewBusinessGate\(req, store\)\s+requireOwner\(authorization\)/)
+  assert.match(moduleSource.get('app/api/dine-in/floor-layout/route.ts')!, /export async function GET[\s\S]*await requireRecoveryGate\(req, store\)[\s\S]*export async function POST/)
   // Everything else is recovery only.
   for (const file of ['settle', 'close', 'kitchen/claim', 'kitchen/report', 'kitchen/menu', 'batches/[batchId]/renotify', 'void-notice-resolution']) {
     const source = moduleSource.get(`app/api/dine-in/sessions/[id]/${file}/route.ts`)!

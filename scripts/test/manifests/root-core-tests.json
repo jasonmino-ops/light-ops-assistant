@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "CORE",
-  "expectedCount": 116,
+  "expectedCount": 117,
   "tests": [
     {
       "file": "tests/inventory-profit-feed.test.ts",
@@ -814,6 +814,13 @@
       "reason": "GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.",
       "dependencyType": "NONE",
       "evidence": "tests/api-version.test.ts:1"
+    },
+    {
+      "file": "tests/dine-in-floor-layout.test.ts",
+      "lane": "CORE",
+      "reason": "Pure floor plan validation, default layout, wording completeness and read-only source boundaries of ES-DINE-IN-FLOORPLAN-01; no database, browser or external service.",
+      "dependencyType": "NONE",
+      "evidence": "tests/dine-in-floor-layout.test.ts:1-20"
     }
   ]
 }
