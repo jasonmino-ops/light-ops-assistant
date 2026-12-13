@@ -1,9 +1,11 @@
 'use client';
 import { posDeviceHeaders } from '@/lib/desktop-pos-client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { BatchResult, DiningTableView } from '@/lib/dine-in/commands';
 import { intents, newIntent, persistIntent, sendIntent, staffRequest, withStaffLock, sessionFenceReceipt, STAFF_INTENTS_CHANGED, type StaffIntent } from './staff-ledger';
 import { useTabletSummary, type TabletSummary } from './useTabletSummary';
+import { TabletNoticeContext } from './TabletNoticeContext';
+import styles from './tablet-order-card.module.css';
 type Row = {
     id: string;
     key: string;
@@ -62,6 +64,9 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
 }) {
     const { summary, stale, refresh, sound, enableSound } = useTabletSummary(storeCode), [view, setView] = useState('pending'), [rows, setRows] = useState<Row[]>([]), [notices, setNotices] = useState<Notice[]>([]), [cursor, setCursor] = useState<string | null>(null), [selected, setSelected] = useState<Row | null>(null), [history, setHistory] = useState<StaffIntent[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [reason, setReason] = useState(''), [ackFor, setAckFor] = useState<string | null>(null);
     const [guestCount, setGuestCount] = useState('2');
+    const [rejectOpen, setRejectOpen] = useState(false);
+    const cardRef = useRef<HTMLDivElement>(null);
+    const notice = useContext(TabletNoticeContext);
     const inspected = useRef(0);
     const autoSelected = useRef<string | null>(null);
     const [hasDeviceRecovery, setHasDeviceRecovery] = useState(false);
@@ -176,6 +181,8 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
         }
         setSelected(r.data);
         setReason('');
+        setRejectOpen(false);
+        setError('');
         setAckFor(null);
         setGuestCount('2');
     }, [storeCode, view]);
@@ -184,6 +191,23 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
         if (!open || !autoSelect || !enabled || view !== 'pending' || !first || selected || busy || first.id === autoSelected.current) return;
         void inspect(first, true).catch(e => setError(e.message));
     }, [open, autoSelect, enabled, view, rows, selected, busy, inspect]);
+    const selectedId = selected?.id;
+    useEffect(() => {
+        if (!selectedId || !open) return;
+        const card = cardRef.current;
+        const previous = document.activeElement;
+        card?.focus();
+        return () => {
+            if (previous instanceof HTMLElement && previous.isConnected &&
+                (document.activeElement === document.body || card?.contains(document.activeElement))) {
+                previous.focus();
+            }
+        };
+    }, [selectedId, open]);
+    useEffect(() => {
+        const card = cardRef.current;
+        if (busy && card && !card.contains(document.activeElement)) card.focus();
+    }, [busy]);
     const table = selected && tables.find(t => t.id === selected.tableId);
     const currentMeal = table?.meal;
     const autoOpen = !!(selected && table && selected.observedMealId === null && !currentMeal);
@@ -199,6 +223,27 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
         autoOpen ? /^\d{1,3}$/.test(guestCount) && Number(guestCount) > 0
             : !!currentMealId && (!selected.observedMealId || selected.observedMealId === currentMealId)
     );
+    const selectedUnresolved = unresolved.some(intent => intent.target === selectedId);
+    function dismissCard() {
+        if (busy) return;
+        inspected.current++;
+        setSelected(null);
+        if (autoSelect) notice?.close();
+    }
+    function handleCardKey(event: KeyboardEvent<HTMLDivElement>) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            dismissCard();
+        }
+        if (event.key !== 'Tab') return;
+        event.stopPropagation();
+        const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled)'));
+        const first = focusable[0], last = focusable.at(-1), active = document.activeElement;
+        if (!first || !last || active === event.currentTarget || (event.shiftKey ? active === first : active === last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+        }
+    }
     function effectGuard(actor: string, generation = lifecycle.current, identity = JSON.stringify(posDeviceHeaders(storeCode))) {
         const current = () => mounted.current && openRef.current && generation === lifecycle.current && active.current === storeCode && identity === JSON.stringify(posDeviceHeaders(storeCode));
         return async () => { if (!current()) return false; try { const r = await staffRequest<TabletSummary>(storeCode, 'submissions?view=summary'); return current() && r.outcome === 'OK' && r.data.operatorContext === actor; } catch { return false; } };
@@ -280,7 +325,7 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
         return; await run(async () => { const r = await sendIntent(i, summary.csrfToken, true); if (r.intent.phase !== 'DONE')
         throw Error('仍未知；请查询原回执'); }); }
     const buttons = { minHeight: 44, padding: '8px 12px' };
-    return <section aria-label="平板待确认" style={{ background: '#fff', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: 12, padding: 16, marginBottom: 16 }}><h2>平板待确认 / Tablet requests</h2><p role="status">待确认 {summary?.pendingCount ?? '—'} · 超时 {summary?.overdueCount ?? '—'} · 厨房未发送 {summary?.noticeUnsentCount ?? '—'} / 需核对 {summary?.noticeAttentionCount ?? '—'}{stale ? ' · 提醒连接中断，请人工刷新核对' : ''}</p><nav>{[['pending', '待确认'], ['overdue', '超时仍待处理'], ['processed', '已处理'], ['accepted-notice', '厨房恢复']].map(([v, n]) => <button style={buttons} key={v} aria-pressed={view === v} disabled={busy} onClick={() => setView(v)}>{n}</button>)}<button style={buttons} onClick={() => { refresh(); void load(); }}>刷新</button><button type="button" style={buttons} disabled={sound} onClick={() => void enableSound().catch(() => {})}>{sound ? '提示音已启用' : '启用提示音'}</button></nav>{error ? <p role="alert">{error}</p> : null}
+    return <section aria-label="平板待确认" style={{ background: '#fff', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: 12, padding: 16, marginBottom: 16 }}><div inert={open && !!selected}><h2>平板待确认 / Tablet requests</h2><p role="status">待确认 {summary?.pendingCount ?? '—'} · 超时 {summary?.overdueCount ?? '—'} · 厨房未发送 {summary?.noticeUnsentCount ?? '—'} / 需核对 {summary?.noticeAttentionCount ?? '—'}{stale ? ' · 提醒连接中断，请人工刷新核对' : ''}</p><nav>{[['pending', '待确认'], ['overdue', '超时仍待处理'], ['processed', '已处理'], ['accepted-notice', '厨房恢复']].map(([v, n]) => <button style={buttons} key={v} aria-pressed={view === v} disabled={busy} onClick={() => setView(v)}>{n}</button>)}<button style={buttons} onClick={() => { refresh(); void load(); }}>刷新</button><button type="button" style={buttons} disabled={sound} onClick={() => void enableSound().catch(() => {})}>{sound ? '提示音已启用' : '启用提示音'}</button></nav>{error ? <p role="alert">{error}</p> : null}
  {unresolved.map(i => <div key={i.id} style={{ padding: 12, background: '#fff7ed', margin: '10px 0' }}><b>结果待核定 · {i.kind}</b><p>请求 {i.target} · {i.createdAt}</p><button style={buttons} disabled={busy} onClick={() => void query(i)}>查询服务器</button>{i.kind === 'ACCEPTANCE_FENCE' ? <button style={buttons} disabled={busy} onClick={() => void replayFence(i)}>手动重发原负向收口</button> : <button style={buttons} disabled={busy || unresolved.some(f => f.kind === 'ACCEPTANCE_FENCE' && f.target === i.target)} onClick={() => setFenceDraft({ intent: i, reason: '' })}>员工核对并负向收口</button>}</div>)}
  {fenceDraft && <form onSubmit={event => { event.preventDefault(); void fence(fenceDraft.intent, fenceDraft.reason); }}>
     <p>请先核对请求 {fenceDraft.intent.target} 与整桌账单。若尚未接单，此操作将整单退回。</p>
@@ -292,8 +337,51 @@ export default function TabletPendingPanel({ storeCode, tables, onAccepted, onOp
     <button type="button" style={buttons} onClick={() => setFenceDraft(null)}>取消</button>
  </form>}
  {view === 'accepted-notice' ? notices.map(n => <div key={n.batchId}><p>{n.tableName} · {n.billNo} · {n.kind === 'UNSENT' ? '厨房未发送' : '厨房状态需人工核对'}{n.needsRenotify ? ' · 使用原堂食补打流程' : ''}</p><button style={buttons} onClick={() => onOpenMeal(n.mealId)}>打开账单</button>{n.kind === 'UNSENT' && !n.needsRenotify ? <button style={buttons} disabled={effectGuardProtocol !== 1 || !summary || stale} onClick={() => { if(summary && effectGuardProtocol === 1)onNotice(n.mealId, n.batchId, effectGuard(summary.operatorContext)); }}>领取并发送厨房通知</button> : null}</div>) : rows.map(r => <button style={{ ...buttons, display: 'block', width: '100%', textAlign: 'left', marginTop: 8 }} key={r.id} onClick={() => void inspect(r).catch(e => setError(e.message))}>{r.tableName} · {r.quote?.total ?? '—'} USD · {r.state === 'PENDING' ? '待接单' : r.state === 'ACCEPTED' ? '已接单' : '已退回'} · {new Date(r.receivedAt).toLocaleString()}</button>)}{cursor ? <button style={buttons} onClick={() => void load(true, cursor)}>更多</button> : null}
- {selected ? <div role="dialog" aria-modal="true" aria-label="核对平板请求" style={{ position: 'fixed', inset: 20, zIndex: 60, background: '#fff', border: '2px solid #94a3b8', padding: 24, overflow: 'auto' }}><h3>{selected.tableName} · {selected.deviceName ?? '点餐平板'}</h3>{selected.quote?.lines.map((l, i) => <p key={i}>{l.displayName} {l.spec} × {l.quantity} · ${l.lineAmount}</p>)}<strong>合计 ${selected.quote?.total}</strong><p>提交时间 {new Date(selected.receivedAt).toLocaleString()} · 超时后仍须员工明确处理</p>{selected.state === 'PENDING' ? <>{autoOpen ? <label>开台人数 <input type="number" min={1} max={999} inputMode="numeric" value={guestCount} disabled={busy} onChange={e => setGuestCount(e.target.value)} /></label> : null}
- {!targetAllowed && <p role="status">{currentMeal?.state === 'PAID' ? '已付款待清台。原订单已保留，请核对。' : '桌台或餐次有变化，请核对原订单。'}</p>}
- {requiresReview && targetAllowed ? <p><label><input type="checkbox" checked={ack} disabled={busy} onChange={e => setAckFor(e.target.checked ? targetKey : null)} />已核对{currentMeal?.billNo ? `账单 ${currentMeal.billNo}` : '当前桌台'}、顾客及设备来源</label></p> : null}
- <button style={buttons} disabled={busy || !targetAllowed || (requiresReview && !ack) || unresolved.some(i => i.target === selected.id)} onClick={() => void accept()}>确认整单接单</button><p><input aria-label="退回原因" value={reason} maxLength={200} disabled={busy} onChange={e => setReason(e.target.value)}/><button style={buttons} disabled={busy || !reason.trim() || unresolved.some(i => i.target === selected.id)} onClick={() => void reject()}>整单退回</button></p></> : <p>{selected.reason} · {selected.mealId ? <button style={buttons} onClick={() => onOpenMeal(selected.mealId!)}>打开原账单</button> : null}</p>}<button style={buttons} disabled={busy} onClick={() => { inspected.current++; setSelected(null); }}>关闭</button></div> : null}</section>;
+ </div>{open && selected && <div className={styles.overlay}>
+    <div ref={cardRef} className={styles.card} role="dialog" aria-modal="true" aria-label="核对平板请求"
+        tabIndex={-1} onKeyDown={handleCardKey}>
+        <header className={styles.header}>
+            <h3>{selected.tableName} <span>· {selected.deviceName ?? '点餐平板'}</span></h3>
+            <p>提交于 {new Date(selected.receivedAt).toLocaleString()}</p>
+        </header>
+        <div className={styles.body}>
+            {selected.quote && <ul className={styles.items}>{selected.quote.lines.map((line, i) => <li key={i}>
+                <div><strong>{line.displayName}</strong>{line.spec && <small>{line.spec}</small>}</div>
+                <span>× {line.quantity}</span>
+                <span>${line.lineAmount}</span>
+            </li>)}</ul>}
+            <div className={styles.total}><span>订单合计</span><strong>{selected.quote ? `$${selected.quote.total}` : '—'}</strong></div>
+            {selected.state === 'PENDING' ? <>
+                {autoOpen && <label className={styles.guests}>开台人数 <input type="number" min={1} max={999}
+                    inputMode="numeric" value={guestCount} disabled={busy} onChange={event => setGuestCount(event.target.value)} /></label>}
+                {!targetAllowed && <p className={styles.warning} role="status">{currentMeal?.state === 'PAID'
+                    ? '已付款待清台。原订单已保留，请核对。' : '桌台或餐次有变化，请核对原订单。'}</p>}
+                {requiresReview && targetAllowed && <label className={styles.warning}>
+                    <input type="checkbox" checked={ack} disabled={busy} onChange={event => setAckFor(event.target.checked ? targetKey : null)} />
+                    已核对{currentMeal?.billNo ? `账单 ${currentMeal.billNo}` : '当前桌台'}、顾客及设备来源
+                </label>}
+                {rejectOpen && <label className={styles.reason}>退回原因
+                    <input value={reason} maxLength={200} disabled={busy} autoFocus onChange={event => setReason(event.target.value)} />
+                </label>}
+            </> : selected.reason && <p>{selected.reason}</p>}
+            {error && <p className={styles.warning} role="alert">{error}</p>}
+        </div>
+        <footer className={styles.actions}>
+            {selected.state === 'PENDING' && (rejectOpen ? <>
+                <button type="button" disabled={busy} onClick={() => { cardRef.current?.focus(); setRejectOpen(false); setReason(''); }}>返回</button>
+                <button type="button" className={styles.danger} disabled={busy || !reason.trim() || selectedUnresolved} onClick={() => void reject()}>整单退回</button>
+            </> : <>
+                <button type="button" disabled={busy} onClick={dismissCard}>稍后处理</button>
+                <button type="button" disabled={busy || selectedUnresolved} onClick={() => setRejectOpen(true)}>退回</button>
+                <button type="button" className={styles.primary}
+                    disabled={busy || !targetAllowed || (requiresReview && !ack) || selectedUnresolved}
+                    onClick={() => void accept()}>确认整单接单</button>
+            </>)}
+            {selected.state !== 'PENDING' && <>
+                <button type="button" disabled={busy} onClick={dismissCard}>关闭</button>
+                {selected.mealId && <button type="button" className={styles.primary} onClick={() => onOpenMeal(selected.mealId!)}>打开原账单</button>}
+            </>}
+        </footer>
+    </div>
+ </div>}</section>;
 }

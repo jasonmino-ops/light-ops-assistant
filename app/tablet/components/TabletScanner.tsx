@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
-import { tabletText, type TabletLang } from '@/lib/tablet/i18n';
+import { tabletPairingScreenText, tabletText, type TabletLang } from '@/lib/tablet/i18n';
 import s from '../tablet.module.css';
 
 function stopTracks(stream: MediaStream) {
@@ -77,8 +77,8 @@ export default function TabletScanner({ lang, mode = 'table', onCode, onManual, 
             </div>
             <div className={s['dialog-body']}>
                 <video ref={video} muted playsInline style={{ width: '100%', maxHeight: 300 }}/>
-                {cameraUnavailable && <p role="alert">{pairing ? t.pairingCameraUnavailable : '无法开启相机，请使用手动选桌 / Camera unavailable'}</p>}
-                <button type="button" className={s.secondary} onClick={onManual}>{pairing ? t.manualPairing : t.select}</button>
+                {cameraUnavailable && <p role="alert">{pairing ? tabletPairingScreenText(lang).cameraFallback : '无法开启相机，请使用手动选桌 / Camera unavailable'}</p>}
+                <button type="button" className={s.secondary} onClick={onManual}>{pairing ? tabletPairingScreenText(lang).useStoreCode : t.select}</button>
             </div>
         </div>
     </div>;
