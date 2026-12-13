@@ -48,16 +48,21 @@ test('new signatures fail closed without configured secret, are purpose separate
             process.env.AUTH_SECRET = previous;
     }
 });
-test('handoff KDF rejects demonstration codes and never grants permission beyond equality', async () => {
+test('handoff KDF accepts 3–12 ASCII digits and never grants permission beyond equality', async () => {
     const previous = process.env.AUTH_SECRET;
     process.env.AUTH_SECRET = 'y'.repeat(48);
     try {
-        await assert.rejects(hashHandoff('1234'));
-        await assert.rejects(hashHandoff('11111111'));
+        for (const invalid of ['12', '1234567890123', '12a', '123\n'])
+            await assert.rejects(hashHandoff(invalid), /INVALID_HANDOFF_CODE/);
         const h = await hashHandoff('18376049');
         assert.ok(!h.includes('18376049'));
         assert.equal(await verifyHandoff('18376049', h), true);
         assert.equal(await verifyHandoff('18376048', h), false);
+        const short = await hashHandoff('123');
+        assert.equal(await verifyHandoff('123', short), true);
+        assert.equal(await verifyHandoff('023', short), false);
+        const long = await hashHandoff('123456789012');
+        assert.equal(await verifyHandoff('123456789012', long), true);
     }
     finally {
         if (previous === undefined)
