@@ -2,6 +2,13 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { canonical, invariant, type Scope, type Actor, type Policy, type Device } from './contracts';
 import { hash } from './crypto';
+const explicitDefaultHandoff = 'default-000-v1';
+
+export function handoffMode({ handoffHash, handoffCodeVersion }: Pick<Policy, 'handoffHash' | 'handoffCodeVersion'>) {
+    if (handoffHash === explicitDefaultHandoff || (handoffHash === null && handoffCodeVersion === 0)) return 'DEFAULT';
+    return handoffHash === null ? 'DISABLED' : 'CUSTOM';
+}
+
 export type Tx = Prisma.TransactionClient;
 export type Db = Pick<PrismaClient, '$transaction' | '$queryRaw' | '$executeRaw'>;
 export const transact = <T>(db: Db, fn: (tx: Tx) => Promise<T>) => db.$transaction(async (tx) => { await tx.$executeRaw `SET LOCAL TIME ZONE 'UTC'`; return fn(tx); }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 15000 });
@@ -38,10 +45,13 @@ export async function updatePolicy(db: Db, scope: Scope, actor: Actor, input: {
     entryEnabled?: boolean;
     acceptanceEnabled?: boolean;
     code?: string | null;
+    restoreDefaultHandoff?: true;
     productOverrides?: Record<string, 'SOLD_OUT' | 'STAFF_ONLY'>;
 }) {
     const { hashHandoff } = await import('./crypto');
-    const codeHash = input.code === undefined ? undefined : input.code === null ? null : await hashHandoff(input.code);
+    invariant(input.code !== '000' && (!input.restoreDefaultHandoff || input.code === undefined), 'DEFAULT_HANDOFF_CONFIRMATION_REQUIRED', 400);
+    const codeHash = input.restoreDefaultHandoff ? explicitDefaultHandoff :
+        input.code == null ? input.code : await hashHandoff(input.code);
     return transact(db, async (tx) => {
         const p = await loadPolicy(tx, scope, true);
         invariant(p.version.toString() === input.expectedVersion, 'POLICY_CHANGED');
@@ -54,7 +64,12 @@ export async function updatePolicy(db: Db, scope: Scope, actor: Actor, input: {
             }
         }
         await tx.$executeRaw `UPDATE "TabletStorePolicy" SET "entryEnabled"=${input.entryEnabled ?? p.entryEnabled},"acceptanceEnabled"=${input.acceptanceEnabled ?? p.acceptanceEnabled},"productOverrides"=${canonical(input.productOverrides ?? p.productOverrides)}::jsonb,"handoffHash"=${codeHash === undefined ? p.handoffHash : codeHash},"handoffCodeVersion"="handoffCodeVersion"+${codeHash === undefined ? 0 : 1},"handoffFailureCount"=CASE WHEN ${codeHash !== undefined} THEN 0 ELSE "handoffFailureCount" END,"handoffLockedUntil"=CASE WHEN ${codeHash !== undefined} THEN NULL ELSE "handoffLockedUntil" END,"version"="version"+1,"updatedAt"=clock_timestamp(),"updatedByActorId"=${actor.userId},"updatedBySource"=${actor.source} WHERE id=${p.id}::uuid`;
-        await audit(tx, scope, actor, 'POLICY_UPDATE', p.id, randomUUID(), { codeChanged: codeHash !== undefined, entryEnabled: input.entryEnabled, acceptanceEnabled: input.acceptanceEnabled });
+        await audit(tx, scope, actor, 'POLICY_UPDATE', p.id, randomUUID(), {
+            codeChanged: codeHash !== undefined,
+            ...(codeHash !== undefined && { handoffMode: handoffMode({ handoffHash: codeHash, handoffCodeVersion: p.handoffCodeVersion + 1 }) }),
+            entryEnabled: input.entryEnabled,
+            acceptanceEnabled: input.acceptanceEnabled,
+        });
         return { updated: true };
     });
 }
