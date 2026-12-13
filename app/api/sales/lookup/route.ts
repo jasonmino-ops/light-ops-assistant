@@ -1,3 +1,4 @@
+import { moneyCents } from '@/lib/dine-in/settlement-math'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getContext } from '@/lib/context'
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
       operatorUser: { select: { displayName: true } },
       refundChildren: {
         where: { saleType: 'REFUND', status: 'COMPLETED' },
-        select: { quantity: true, sellingQuantity: true },
+        select: { quantity: true, sellingQuantity: true, lineAmount: true },
       },
     },
   })
@@ -80,6 +81,12 @@ export async function GET(req: NextRequest) {
     )
   }
 
+  const origin = record.diningLineOrigin
+  const discounted = record.diningBatchId && origin && typeof origin === 'object' && !Array.isArray(origin) && origin.discounted === true
+  const refundQuote = discounted ? {
+    netCents: moneyCents(record.lineAmount.toFixed(2)),
+    refundedCents: record.refundChildren.reduce((sum, line) => sum + (moneyCents(line.lineAmount.abs().toFixed(2)) ?? 0), 0),
+  } : undefined
   return NextResponse.json({
     originalRecordNo: record.recordNo,
     createdAt: record.createdAt.toISOString(),
@@ -93,6 +100,7 @@ export async function GET(req: NextRequest) {
         specSnapshot: record.specSnapshot,
         unitPrice: record.unitPrice.toNumber(),
         originalQty,
+        ...(refundQuote ? { refundQuote } : {}),
         baseQuantity: record.quantity.toNumber(),
         refundedQty,
         availableQty,

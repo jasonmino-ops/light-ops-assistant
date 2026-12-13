@@ -6,6 +6,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { ordinaryDisplayWritable } from '@/lib/dine-in/display-projection'
 import { getContext } from '@/lib/context'
 
 export async function POST(req: NextRequest) {
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await prisma.posSession.updateMany({
-      where: { tenantId: ctx.tenantId, storeId: ctx.storeId },
+      where: { tenantId: ctx.tenantId, storeId: ctx.storeId, ...ordinaryDisplayWritable(new Date()) },
       data: {
         status: 'COMPLETED',
         paymentMethod: paymentMethod ?? undefined,
