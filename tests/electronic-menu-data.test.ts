@@ -19,6 +19,8 @@ import {
   type MenuLang,
 } from '../lib/electronic-menu'
 import { shouldShowRecommendationBadge } from '../lib/product-recommendation'
+import { safeTabletImage } from '../lib/tablet/catalog'
+import nextConfig from '../next.config'
 
 type StoreRow = NonNullable<Awaited<ReturnType<PublicMenuDatabase['store']['findUnique']>>>
 type ProductRow = Awaited<ReturnType<PublicMenuDatabase['product']['findMany']>>[number]
@@ -90,6 +92,57 @@ async function displayData(code: string, db?: PublicMenuDatabase) {
   const catalog = await loadPublicMenuCatalog(code, db)
   return catalog ? projectElectronicMenuData(catalog) : null
 }
+
+test('tablet preserves the H5 catalog image with the server Storage configuration', async (t) => {
+  const serverUrl = process.env.SUPABASE_URL
+  const legacyUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  t.after(() => {
+    if (serverUrl === undefined) delete process.env.SUPABASE_URL
+    else process.env.SUPABASE_URL = serverUrl
+    if (legacyUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = legacyUrl
+  })
+
+  const storage = 'https://storage.example'
+  const path = '/storage/v1/object/public/product-images/tenant-a/dish.webp?v=2'
+  process.env.SUPABASE_URL = `${storage}/`
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL
+  const f = fixture()
+  f.products[0].imageUrl = storage + path
+  const menu = await displayData('STORE-A', f.db)
+  const h5Image = menu?.products.find(p => p.id === 'z-last')?.imageUrl
+  assert.equal(h5Image, storage + path)
+  assert.equal(safeTabletImage(h5Image), h5Image)
+  async function tabletImageSources() {
+    const rules = await nextConfig.headers?.()
+    assert.ok(rules)
+    const csp = rules.find(rule => rule.source === '/tablet/:path*')?.headers
+      .find(header => header.key === 'Content-Security-Policy')?.value
+    assert.ok(csp)
+    return csp.split(';').find(directive => directive.trimStart().startsWith('img-src '))?.trim().split(/\s+/)
+  }
+  assert.deepEqual(await tabletImageSources(), ['img-src', "'self'", 'https://elifekh.com', storage])
+
+  for (const rejected of [
+    `${storage}/storage/v1/object/sign/private/dish.webp?token=example`,
+    `${storage}/storage/v1/object/public/another-bucket/dish.webp`,
+    `${storage}/storage/v1/object/public/product-images-other/dish.webp`,
+    `${storage}/storage/v1/object/public/product-images/`,
+    `https://outside.example${path}`,
+    `http://storage.example${path}`,
+    `https://username:password@storage.example${path}`,
+    'data:image/png;base64,example',
+    null,
+  ]) assert.equal(safeTabletImage(rejected), null)
+  assert.equal(safeTabletImage('https://elifekh.com/media/dish.webp'), 'https://elifekh.com/media/dish.webp')
+
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://legacy.example'
+  assert.equal(safeTabletImage(`https://legacy.example${path}`), null)
+  assert.deepEqual(await tabletImageSources(), ['img-src', "'self'", 'https://elifekh.com', storage])
+  delete process.env.SUPABASE_URL
+  assert.equal(safeTabletImage(`https://legacy.example${path}`), `https://legacy.example${path}`)
+  assert.deepEqual(await tabletImageSources(), ['img-src', "'self'", 'https://elifekh.com', 'https://legacy.example'])
+})
 
 type QueryCall = { model: string; args: unknown }
 
