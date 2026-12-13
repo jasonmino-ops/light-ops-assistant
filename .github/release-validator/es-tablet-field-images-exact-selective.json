@@ -1,0 +1,63 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-TABLET-ORDER-01-FIELD-IMAGES",
+    "taskIds": [
+      "ES-TABLET-ORDER-01-FIELD-IMAGES"
+    ],
+    "sourceMainSha": "c3f442db09ce9aad082c54d996a3a561bffb5b2b",
+    "baseProductionSha": "eecd9670b89926889625dbda81953713c38363d6",
+    "includedSourceCommits": [
+      "b63d6ef616cd25257bcbda0cec2468d52ac64ea1",
+      "6d74a71b60bd2e653231ca3a84e5b79aeced837b"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-TABLET-FIELD-IMAGES-FOUNDER-EXACT-PRODUCTION-20261213",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-13T14:43:25Z",
+      "approvedAtMeaning": "Actual independent approval of the exact admission PR following Founder production authorization",
+      "includedSourceCommits": [
+        "b63d6ef616cd25257bcbda0cec2468d52ac64ea1",
+        "6d74a71b60bd2e653231ca3a84e5b79aeced837b"
+      ],
+      "authorizedCandidateSha": "80ca0471453436ad197369f75df3ce55d8314381",
+      "authorizedProductionSha": "eecd9670b89926889625dbda81953713c38363d6",
+      "authorizationReceiptSha256": "01f27fa4939a332f294d06c4dd0ac18cafc6b814bbc95522897ca920f4a0b45d",
+      "authorizedManifestSha256": "3e8feeb3c83dad57b742eb3778a6d9e39a7a93e849278873a4eb75c608ffdc48"
+    },
+    "releaseSha": "80ca0471453436ad197369f75df3ce55d8314381",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "industryScope": [
+      "FOOD"
+    ]
+  },
+  "sourceMainTree": "ede765396ab25dd96553ee8f5ace55a9f633adf4",
+  "releaseTree": "de7289db881643ac79b978f37bc273f733e2deef",
+  "rollback": {
+    "sha": "eecd9670b89926889625dbda81953713c38363d6",
+    "deploymentId": "dpl_J6JyvWURV7jwQkxLqS8WLENf9Zxx"
+  },
+  "registrySha256": "88476b3377a3b888e48531a981928fb45998c476611d368ee552d7d92306d5cb",
+  "baselineDispositionSha256": "0238b119c1ae2944691f21b01c9b494f06f375ad918daba7d8728f56772fcda8",
+  "cleanFrozenGitRevalidation": {
+    "baseline": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "sha256": "36f94bec71e229109257dc14b4396faf8282b792cd4f384e03d1ab215f2c173f"
+    },
+    "candidate": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "sha256": "255471fda6bc0ef4cc2c6947a34f3939f960aafc7a7d9d6e5eb00001a56ebe50"
+    }
+  },
+  "approvedPathSha256": {
+    "lib/tablet/catalog.ts": "3aaa5e73e7ba8ead0c0f34a3e43f5e1fd199c813149af65b1610926494e85216",
+    "next.config.ts": "874bc795e423f863c550ce07cf09fe8723f75cbabdc1d213d07843ea69f14578",
+    "tests/electronic-menu-data.test.ts": "060d377c963b0969d8ee77c0767f6d0babb1adfde0b48e9d9d39932cf6172203",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "d941d063bf1863e5de41d89024486d2c143734abdbeefa279889f699be521d8f"
+  }
+}
