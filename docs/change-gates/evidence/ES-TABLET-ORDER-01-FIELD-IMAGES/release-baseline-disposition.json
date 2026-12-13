@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "task_id": "ES-TABLET-ORDER-01-FIELD-IMAGES",
+  "status": "FOUNDER_APPROVED_CANDIDATE_SCOPED_NON_REGRESSION_DISPOSITION",
+  "baseline": {
+    "sha": "eecd9670b89926889625dbda81953713c38363d6",
+    "tree": "83e5df7c928741eae3d6dc3d1b882820c1cb88dc"
+  },
+  "candidate": {
+    "sha": "80ca0471453436ad197369f75df3ce55d8314381",
+    "tree": "de7289db881643ac79b978f37bc273f733e2deef"
+  },
+  "governance_main_base": "e9c1d2a33b41e837a5621cf1177fb1e8251a4873",
+  "authorization_source": "Current Founder message approving FIELD IMAGE FIX exact candidate 80ca04714534",
+  "authorization_receipt": {
+    "path": "IMAGE-FOUNDER-RELEASE-AUTHORITY.md",
+    "sha256": "01f27fa4939a332f294d06c4dd0ac18cafc6b814bbc95522897ca920f4a0b45d"
+  },
+  "expires_at": "2026-12-13T17:00:00Z",
+  "raw_status": "BLOCKED",
+  "raw_counts": {
+    "core": {
+      "pass": 109,
+      "fail": 2,
+      "total": 111
+    },
+    "postgresql": {
+      "pass": 31,
+      "fail": 1,
+      "total": 32
+    }
+  },
+  "baseline_evidence": {
+    "cashier": {
+      "path": "IMAGE-NORMAL-GIT-REALTIME-baseline.log",
+      "sha256": "d89a6c2d5ccfcf885e16095494609b61c771720524dfe62f0c910a6930d883e5"
+    },
+    "tablet_pg": {
+      "path": "EXISTING-PRODUCTION-PG-HANDLER-INVENTORY.log",
+      "sha256": "64f86afce045ccf1a3703afe51f8d14d7dd58169bea3c66efbfd1f56802b82dc"
+    },
+    "historical_tablet_core": {
+      "path": "EXISTING-PRODUCTION-TABLET-SUCCESSOR.log",
+      "sha256": "778e7af699a059076bedf34d132210be31288c610acbe540e600af9df63fa5ac"
+    }
+  },
+  "candidate_evidence": {
+    "core": {
+      "path": "IMAGE-EXACT-PROJECTION-CORE.log",
+      "sha256": "c0b8e4436b47d35cada83ed9532e3d8e83aceb9e5c97f71f1457582464688f02"
+    },
+    "tablet_pg": {
+      "path": "IMAGE-EXACT-PG-REGRESSION.log",
+      "sha256": "67386b3faeb72d8644d1f4fc1c8ad0f3251e2886a7f69ef7c017474cbe166f1b"
+    },
+    "current_inventory": {
+      "path": "IMAGE-CURRENT-INVENTORY-SUPPLEMENT.log",
+      "sha256": "7c3e46f92365359e43954a281b3ea7878dd60baa8ad4c6aec6e74bd5a42d5544"
+    }
+  },
+  "environment": {
+    "node": "24.14.0",
+    "postgresql": "18.3",
+    "postgresql_session_timezone": "UTC",
+    "fixture": "Disposable local loopback PostgreSQL; frozen Git checks isolated without inherited GIT_CONFIG_*"
+  },
+  "environment_toolchain_config_sha256": "3bc064d8ec0c736889375d0cc0b1cabb33685859c8e41565800d4e7afb5b1615",
+  "failure_set_sha256": "e2dfb67e3f58b070984746c81e49631e1d591f6298ac36248322a53843d3df19",
+  "failures": [
+    {
+      "test_id": "tests/cashier-realtime-integration.test.ts",
+      "assertion": ":173 checkout route inline notify count",
+      "expected": "1",
+      "actual": "0",
+      "diagnostic_or_exit_code": "ERR_ASSERTION 0 !== 1; exit 1",
+      "fingerprint": "89860c1250651481a9062572f73b15c07b8a0fec70902a144c8b3fa89c9abd5f",
+      "attribution": "baseline_reproduced",
+      "raw_status": "FAIL",
+      "evidence": {
+        "path": "IMAGE-EXACT-PROJECTION-CORE.log",
+        "sha256": "c0b8e4436b47d35cada83ed9532e3d8e83aceb9e5c97f71f1457582464688f02"
+      },
+      "evidence_comparison": [
+        {
+          "path": "IMAGE-NORMAL-GIT-REALTIME-candidate.log",
+          "sha256": "2e82af0002b288bcd34be31bce3fa53a04a7250296fcdd19356d72eaf233efdd"
+        },
+        {
+          "path": "IMAGE-NORMAL-GIT-REALTIME-baseline.log",
+          "sha256": "d89a6c2d5ccfcf885e16095494609b61c771720524dfe62f0c910a6930d883e5"
+        },
+        {
+          "path": "IMAGE-CASHIER-RUNTIME-CONTRACT-DIRECT.log",
+          "sha256": "5a10458ce249b7f833a94376050e00ec3bbe5d5c8ef41a89ab14802ead5bb81f"
+        }
+      ],
+      "expires_at": "2026-12-13T17:00:00Z",
+      "assessment": "Assertion follows pre-adapter source location. Exact shared adapter proves one post-transition wake, no wake on rejected/unknown/replayed paths, and no gateway wait in business response on both trees.",
+      "release_disposition": "FOUNDER_APPROVED_EXACT_CANDIDATE_BASELINE_ONLY"
+    },
+    {
+      "test_id": "tests/tablet-order-postgres.test.ts",
+      "assertion": ":313 exported tablet handler count",
+      "expected": "24",
+      "actual": "25",
+      "diagnostic_or_exit_code": "ERR_ASSERTION 25 !== 24; exit 1",
+      "fingerprint": "1cb7e148b02f78c99bcf14a1d24421a94fabfeea03e6915257cd20b85bde75f5",
+      "attribution": "baseline_reproduced",
+      "raw_status": "FAIL",
+      "evidence": {
+        "path": "IMAGE-EXACT-PG-REGRESSION.log",
+        "sha256": "67386b3faeb72d8644d1f4fc1c8ad0f3251e2886a7f69ef7c017474cbe166f1b"
+      },
+      "evidence_comparison": [
+        {
+          "path": "EXISTING-PRODUCTION-PG-HANDLER-INVENTORY.log",
+          "sha256": "64f86afce045ccf1a3703afe51f8d14d7dd58169bea3c66efbfd1f56802b82dc"
+        },
+        {
+          "path": "IMAGE-CURRENT-INVENTORY-SUPPLEMENT.log",
+          "sha256": "7c3e46f92365359e43954a281b3ea7878dd60baa8ad4c6aec6e74bd5a42d5544"
+        }
+      ],
+      "expires_at": "2026-12-13T17:00:00Z",
+      "assessment": "Existing GET /api/tablet/pair accounts for the 25th handler. Current main's 25-handler diagnostic on exact release runtime passes all five checks for origin, staff scope, CSRF and revocation without modifying the signed test.",
+      "release_disposition": "FOUNDER_APPROVED_EXACT_CANDIDATE_BASELINE_ONLY"
+    },
+    {
+      "test_id": "tests/tablet-order-successor.test.cjs",
+      "assertion": "19 historical synthetic read assertions",
+      "expected": "historical fixture grants resolve",
+      "actual": "historical fixture grants rejected",
+      "diagnostic_or_exit_code": "exit 1; 19 matching fixture failures",
+      "fingerprint": "a18a3023ddac47eeac5c774641cd58c7106c8f2452a3c6283e68ecf8b01eb54b",
+      "attribution": "baseline_reproduced",
+      "raw_status": "FAIL",
+      "evidence": {
+        "path": "IMAGE-EXACT-PROJECTION-CORE.log",
+        "sha256": "c0b8e4436b47d35cada83ed9532e3d8e83aceb9e5c97f71f1457582464688f02"
+      },
+      "evidence_comparison": [
+        {
+          "path": "EXISTING-PRODUCTION-TABLET-SUCCESSOR.log",
+          "sha256": "778e7af699a059076bedf34d132210be31288c610acbe540e600af9df63fa5ac"
+        },
+        {
+          "path": "EXACT-PROJECTION-AFFECTED-TESTS.log",
+          "sha256": "df525c09824edd1eeab014e49ef8ef094d995b08b0ec40eea5ee7b9adc256513"
+        },
+        {
+          "path": "IMAGE-FINAL-SIMULATED-ADMISSION.log",
+          "sha256": "08bf5869c9a8e1ce98cf0dcc8c89a13a5ab3bd750862172932c688049f1f5e69"
+        }
+      ],
+      "expires_at": "2026-12-13T17:00:00Z",
+      "assessment": "Old root run carries external GIT_CONFIG_*; historical frozen readers fail closed before trusting those Git inputs. Binding bridge, known earlier deployment and current reader are separately validated in a clean isolated Git fixture.",
+      "matching_case_identifiers": [
+        "REGISTERED_BASE keeps unchanged 106-file manifest and excludes new product test",
+        "registration remains historical after expiry but an unmerged integration gets no new expired permission",
+        "REGISTERED_PRODUCT verifies complete tree and returns actual Scope comparison paths",
+        "local record and tag cannot replace trusted main registration",
+        "dirty bytes, staged blob, executable mode, symlink and ignored extra source fail",
+        "hidden index bit, attributes, foreign branch and foreign Git env fail",
+        "unapproved main drift and altered trusted review cannot pass",
+        "fixture survives the final receipt overlay and rejects committed signed-file executable mode",
+        "ADMITTED_MAIN requires exact normal product merge and explicit CLOSED Scope successor",
+        "admitted exact history stays valid after registration and admission authorization expiry",
+        "enumerated normal release registration, exact release branch, reconciliation and terminal remain fail closed",
+        "registration window is not an implicit product-main write grant or a later independent merge deadline",
+        "only exact trusted successor activates, currentruntime/31manifest unchanged",
+        "completed registration survivesexpiry without granting newwrites or physicaltruth",
+        "dirtysource, executablemode, hiddenindex, ignoredsource andforeignGit refuse",
+        "arbitrarynewmain/runtime/31to30 is refused, originalRC7bytes survive",
+        "exactJ/R and historical expiry read are accepted withoutreleaseauthority",
+        "unregisteredbranch/origin/config/ref/receipt andduplicate/outoforder transitions deny",
+        "new release-baseline reader verifies exact J/R/Q/terminal and rejects every altered transition"
+      ],
+      "release_disposition": "NOT_APPLIED_CLEAN_REVALIDATION_REQUIRED",
+      "required_release_evidence": {
+        "assertion": "unchanged full historical frozen reader suite passes in a minimal local fixture for candidate and production",
+        "reports": [
+          "IMAGE-NORMAL-GIT-SUCCESSOR-candidate.log",
+          "IMAGE-NORMAL-GIT-SUCCESSOR-baseline.log"
+        ]
+      }
+    }
+  ],
+  "invalidate_on": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry",
+    "production_base_change"
+  ],
+  "production_deployment_authority": false
+}
