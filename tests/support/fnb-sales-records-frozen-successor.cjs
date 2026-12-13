@@ -32,6 +32,14 @@ const TABLET_PROJECTION = '559327d2f231aa012bc615859f9be2fe19683632'
 const TABLET_PAIRING_UI = 'tests/tablet-order-ui.spec.ts'
 const TABLET_COMPANIONS = ['tests/dine-in-m1-contract.test.ts', 'tests/tablet-order-document.test.ts',
   'tests/tablet-order-security.test.ts']
+const MOBILE_TASK = 'ES-TABLET-ORDER-01-MOBILE-MANAGEMENT'
+const MOBILE_GRANT = 'docs/change-gates/' + MOBILE_TASK + '-FNB-RELEASE-SUCCESSOR.json'
+const MOBILE_MAIN = '901ebb7eb1a4d978afeffa609ce79b90c21198d0'
+const MOBILE_BASE = '6ae3e177fdb39412e2a66eacdcd9189f4c4312d1'
+const MOBILE_SOURCE = '5ddea8d44db81802c4e912ee44843bbd33154eb1'
+const MOBILE_PROJECTION = '3ccb3414faa255e45625e3d619b5db01b7a224f2'
+const MOBILE_UI = ['app/desktop/tablet/TabletDeviceManager.tsx', 'app/home/computer-client/page.tsx']
+const MOBILE_PREDECESSOR_GRANT = 'e25acb6e534a333b7e7954a4dd8cab68c6610d20ba40a456187eeb65b1abd00e'
 const HASH = /^[0-9a-f]{64}$/
 const COMMIT = /^[0-9a-f]{40}$/
 const BLOCKED = Object.freeze({ blocked: true })
@@ -144,7 +152,7 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
           sha(blob(readerSource, EXECUTOR)) !== ordering.readerSha256 ||
           sha(blob(releaseSha, EXECUTOR)) !== ordering.readerSha256) return BLOCKED
     }
-    function readTabletRelease(receipt) {
+    function readTabletRelease(receipt, matchesFrozen = matches) {
       if (ordering?.releaseSha !== TABLET_RELEASE_BASE ||
           receipt.schemaVersion !== 1 || receipt.taskId !== TABLET_TASK ||
           receipt.approvedBy !== 'Founder' || receipt.status !== 'APPROVED' ||
@@ -172,22 +180,22 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
           !samePaths(changed(TABLET_PROJECTION, releaseSha), successorPaths) ||
           !text('show', '-s', '--format=%B', releaseSha).endsWith('\n(cherry picked from commit ' + readerSource + ')') ||
           sha(blob(readerSource, EXECUTOR)) !== receipt.readerSha256 ||
-          !matches(EXECUTOR, receipt.readerSha256) ||
+          !matchesFrozen(EXECUTOR, receipt.readerSha256) ||
           !samePaths(Object.keys(receipt.companionSha256 ?? {}), TABLET_COMPANIONS) ||
           !TABLET_COMPANIONS.every(path => {
             const expected = receipt.companionSha256[path]
-            return sha(blob(readerSource, path)) === expected && matches(path, expected)
+            return sha(blob(readerSource, path)) === expected && matchesFrozen(path, expected)
           })) return BLOCKED
 
       const runtimePaths = scope.authorizedPaths.filter(path => !path.startsWith('tests/'))
       if (runtimePaths.length !== 22 ||
           !samePaths(changed(TABLET_RELEASE_BASE, TABLET_PROJECTION), [...runtimePaths, TABLET_PAIRING_UI]) ||
-          !matches(TABLET_PAIRING_UI, sha(blob(TABLET_PAIRING_SOURCE, TABLET_PAIRING_UI))) ||
+          !matchesFrozen(TABLET_PAIRING_UI, sha(blob(TABLET_PAIRING_SOURCE, TABLET_PAIRING_UI))) ||
           !runtimePaths.every(path => {
             const expected = scope.authorizedPathSha256[path]
-            return sha(blob(productMergeSha, path)) === expected && matches(path, expected)
+            return sha(blob(productMergeSha, path)) === expected && matchesFrozen(path, expected)
           }) || ![RECORDS, PRINT, ...CONSUMERS].every(path =>
-            matches(path, sha(blob(TABLET_RELEASE_BASE, path))))) return BLOCKED
+            matchesFrozen(path, sha(blob(TABLET_RELEASE_BASE, path))))) return BLOCKED
 
       return { cashierHash: scope.authorizedPathSha256[CASHIER], recordsHash: sha(blob(TABLET_RELEASE_BASE, RECORDS)) }
     }
@@ -196,6 +204,54 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       JSON.parse(blob(main, TABLET_RELEASE_GRANT)) : null
     if (tabletReleaseReceipt && head === tabletReleaseReceipt.releaseSha) {
       return readTabletRelease(tabletReleaseReceipt)
+    }
+
+    if (text('ls-tree', main, '--', MOBILE_GRANT)) {
+      const mobileBytes = blob(main, MOBILE_GRANT)
+      const mobile = JSON.parse(mobileBytes)
+      if (head === mobile.releaseSha) {
+        const { readerSource, releaseSha, releaseTree, readerSha256, uiSha256 } = mobile
+        if (mobile.schemaVersion !== 1 || mobile.taskId !== MOBILE_TASK ||
+            mobile.approvedBy !== 'Founder' || mobile.status !== 'APPROVED' ||
+            mobile.sourceMain !== MOBILE_MAIN || mobile.productionBase !== MOBILE_BASE ||
+            mobile.projectionSha !== MOBILE_PROJECTION || mobile.uiSource !== MOBILE_SOURCE ||
+            !COMMIT.test(readerSource) || !COMMIT.test(releaseTree) || !HASH.test(readerSha256) ||
+            !samePaths(Object.keys(uiSha256 ?? {}), MOBILE_UI) ||
+            tabletReleaseReceipt?.releaseSha !== MOBILE_BASE ||
+            sha(blob(main, TABLET_RELEASE_GRANT)) !== MOBILE_PREDECESSOR_GRANT) return BLOCKED
+
+        git('merge-base', '--is-ancestor', MOBILE_MAIN, main)
+        git('merge-base', '--is-ancestor', MOBILE_SOURCE, MOBILE_MAIN)
+        git('merge-base', '--is-ancestor', readerSource, main)
+        const registration = text('log', '--first-parent', '--reverse', '--format=%H',
+          MOBILE_MAIN + '..' + main, '--', MOBILE_GRANT).split('\n')[0]
+        if (!registration || !blob(registration, MOBILE_GRANT).equals(mobileBytes) ||
+            parents(MOBILE_PROJECTION) !== MOBILE_BASE ||
+            parents(readerSource) !== MOBILE_PROJECTION || parents(releaseSha) !== MOBILE_PROJECTION ||
+            tree(readerSource) !== releaseTree || tree(releaseSha) !== releaseTree ||
+            !samePaths(changed(MOBILE_BASE, MOBILE_PROJECTION), MOBILE_UI) ||
+            !samePaths(changed(parents(MOBILE_SOURCE), MOBILE_SOURCE), MOBILE_UI) ||
+            !samePaths(changed(MOBILE_PROJECTION, readerSource), [EXECUTOR]) ||
+            !samePaths(changed(MOBILE_BASE, releaseSha), [...MOBILE_UI, EXECUTOR]) ||
+            !text('show', '-s', '--format=%B', MOBILE_PROJECTION).endsWith(
+              '\n(cherry picked from commit ' + MOBILE_SOURCE + ')') ||
+            !text('show', '-s', '--format=%B', releaseSha).endsWith(
+              '\n(cherry picked from commit ' + readerSource + ')') ||
+            sha(blob(readerSource, EXECUTOR)) !== readerSha256 || !matches(EXECUTOR, readerSha256) ||
+            !MOBILE_UI.every(path => {
+              const approved = uiSha256[path]
+              return sha(blob(MOBILE_MAIN, path)) === approved &&
+                sha(blob(MOBILE_SOURCE, path)) === approved &&
+                sha(blob(parents(MOBILE_SOURCE), path)) === sha(blob(MOBILE_BASE, path)) &&
+                matches(path, approved)
+            })) return BLOCKED
+
+        // Revalidate every historical frozen input against its predecessor.
+        // Only these three byte-checked successors may differ in the current checkout.
+        return readTabletRelease(tabletReleaseReceipt, (path, digest) =>
+          sha(blob(MOBILE_BASE, path)) === digest &&
+          matches(path, path === EXECUTOR ? readerSha256 : (MOBILE_UI.includes(path) ? uiSha256[path] : digest)))
+      }
     }
 
     if (isOrderingRelease) {
