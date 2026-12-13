@@ -1,0 +1,67 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-TABLET-ORDER-01-MOBILE-MANAGEMENT",
+    "taskIds": [
+      "ES-TABLET-ORDER-01-MOBILE-MANAGEMENT"
+    ],
+    "sourceMainSha": "02f5475c7849b62abeeeb0d011b25e8000cc7405",
+    "baseProductionSha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+    "includedSourceCommits": [
+      "5ddea8d44db81802c4e912ee44843bbd33154eb1",
+      "d6192c92b837c76d9f09837cc2a0d4b5ec36b1b0"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-TABLET-MOBILE-FROZEN-AND-FNB-RELEASE-20261213",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-13T03:30:01Z",
+      "approvedAtMeaning": "Actual exact Code Owner approval time, following the Founder task authorization",
+      "includedSourceCommits": [
+        "5ddea8d44db81802c4e912ee44843bbd33154eb1",
+        "d6192c92b837c76d9f09837cc2a0d4b5ec36b1b0"
+      ],
+      "authorizedCandidateSha": "eecd9670b89926889625dbda81953713c38363d6",
+      "authorizedProductionSha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+      "authorizationReceiptSha256": "a81fc1d4dd2d00a4895600240043a6fe976ed14dbc9c8dcf6186d8f4af0696eb",
+      "authorizedManifestSha256": "56c8f528875c2c5988532393fe37c05fa3c5c68eb6c8e39d251304cfa3cac8d4"
+    },
+    "releaseSha": "eecd9670b89926889625dbda81953713c38363d6",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "industryScope": [
+      "FOOD"
+    ]
+  },
+  "sourceMainTree": "983da448277b9c1da325ac60479e2ba91e91f311",
+  "releaseTree": "83e5df7c928741eae3d6dc3d1b882820c1cb88dc",
+  "rollback": {
+    "sha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+    "deploymentId": "dpl_56eFRMrqmgTAzJkbuLmvFBeahHgp"
+  },
+  "previousControl": "be198d0f0c77acc332656854e4ba5e458d29b0a6",
+  "projection": "3ccb3414faa255e45625e3d619b5db01b7a224f2",
+  "candidateCloudRun": 49058801297,
+  "registrySha256": "d8e2892f783c9190944e0e145b01ccb8761a3eef32102575bdfba055e8f31cb5",
+  "ownerApprovalId": 6317321720,
+  "protectedPRs": [
+    [
+      199,
+      "7ac0024dd2af473a43311428725a4cf3681d95e6",
+      "901ebb7eb1a4d978afeffa609ce79b90c21198d0",
+      49020641659,
+      49020641614
+    ],
+    [
+      200,
+      "b5b5e5a03e2d5cece9d12d732fab26d15fc1f739",
+      "02f5475c7849b62abeeeb0d011b25e8000cc7405",
+      49058811895,
+      49058811966
+    ]
+  ],
+  "approvedPathSha256": {
+    "app/desktop/tablet/TabletDeviceManager.tsx": "f0e293c751fa92793e1613a68e602914e1648bea6d8f8062f3f5f9e921650e4d",
+    "app/home/computer-client/page.tsx": "f03dc98671f0325d1de7a3b14169be612840e5d66b6ef148d991efb4b638952f",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "63582ecfc6771d09cee7453836e8b404dc8e1014d1bbb17c2037ba973efcfdee"
+  }
+}
