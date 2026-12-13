@@ -10,6 +10,7 @@ import { assertCloudDeferredServiceExclusions } from './support/cross-device-pen
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -76,11 +77,38 @@ function usesAdmittedCloudDeferredCheckout() {
     return false
   }
 
+  // ES-FNB-SETTLEMENT-01 admitted one replacement sales route for FOOD refunds.
+  // All other payment inputs still have to match the original admitted contract.
+  const salesPath = 'app/api/sales/route.ts'
+  const salesMerge = '9bfce3b848145cc4e71bc81d46ed1ed7af65c311'
+  const settlementAdmission = 'bfad50ad6058701f5d183339beab0da14bca0cff'
+  const settlementRecord = 'docs/change-gates/ES-FNB-SETTLEMENT-01-FINAL-ADMISSION.json'
+  const salesBefore = git('show', `${admitted}:${salesPath}`)
+  let admittedSales = salesBefore
+  if (git('merge-base', salesMerge, main).toString().trim() === salesMerge) {
+    for (const ref of [main, 'HEAD']) git('merge-base', '--is-ancestor', salesMerge, ref)
+    git('merge-base', '--is-ancestor', admitted, salesMerge)
+    assert.equal(git('rev-parse', `${salesMerge}^1`).toString().trim(), settlementAdmission)
+    const record = git('show', `${settlementAdmission}:${settlementRecord}`)
+    assert.ok(git('show', `${main}:${settlementRecord}`).equals(record))
+    const approval = JSON.parse(record.toString())
+    assert.equal(approval.taskId, 'ES-FNB-SETTLEMENT-01')
+    assert.equal(approval.approvedBy, 'Founder')
+    assert.equal(approval.status, 'ENGINEERING_ADMISSION_APPROVED')
+    assert.equal(approval.sales.path, salesPath)
+    assert.equal(approval.sales.productionPreimageSha256, createHash('sha256').update(salesBefore).digest('hex'))
+    admittedSales = git('show', `${salesMerge}:${salesPath}`)
+    const salesAfterHash = createHash('sha256').update(admittedSales).digest('hex')
+    assert.equal(approval.sales.mainPostimageSha256, salesAfterHash)
+    assert.equal(approval.mainProductFiles[salesPath], salesAfterHash)
+  }
+
   for (const file of inputs) {
-    const expected = git('show', `${admitted}:${file}`)
+    const original = git('show', `${admitted}:${file}`)
+    const expected = file === salesPath ? admittedSales : original
     for (const ref of [admitted, main, 'HEAD']) {
       assert.match(git('ls-tree', ref, '--', file).toString(), /^100644 blob [a-f0-9]{40}\t/, file)
-      assert.ok(git('show', `${ref}:${file}`).equals(expected), `${file}: ${ref} must preserve the admitted payment bytes`)
+      assert.ok(git('show', `${ref}:${file}`).equals(ref === admitted ? original : expected), `${file}: ${ref} must preserve the admitted payment bytes`)
     }
     assert.match(git('ls-files', '--stage', '--', file).toString(), /^100644 [a-f0-9]{40} 0\t/, file)
     assert.match(git('ls-files', '-v', '--', file).toString(), /^H /, file)
