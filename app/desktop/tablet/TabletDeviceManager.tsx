@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { deviceStyles } from '@/app/home/computer-client/deviceStyles';
 import QRCode from 'react-qr-code';
 import type { DiningTableView } from '@/lib/dine-in/commands';
-import { intents, newIntent, persistIntent, sendIntent, staffRequest, withStaffLock, sessionFenceReceipt, type StaffIntent } from './staff-ledger';
+import { canonical, isHandoffCode } from '@/lib/tablet/contracts';
+import { intents, newIntent, persistIntent, sendIntent, staffRequest, withStaffLock, sessionFenceReceipt, type StaffEnvelope, type StaffIntent } from './staff-ledger';
 type RecoverySession = { sessionId: string; seq: string; action: string; barrierAt: string };
 type Device = {
     recoverableSessions?: RecoverySession[];
@@ -25,8 +26,10 @@ type Policy = {
     acceptanceEnabled: boolean;
     hasCode: boolean;
     codeVersion: number;
+    handoffMode?: 'DEFAULT' | 'CUSTOM' | 'DISABLED';
     version: string;
 };
+type DeviceList = { devices: Device[]; role: string; operatorSource: string; csrfToken: string };
 type SessionTarget = Pick<RecoverySession, 'sessionId' | 'seq'>;
 type Form =
     | { kind: 'create' }
@@ -56,6 +59,18 @@ const managementStyles = {
     input: { display: 'block', boxSizing: 'border-box', width: '100%', marginTop: 4, minHeight: 44, padding: '8px 10px', border: '1px solid #94a3b8', borderRadius: 8, fontSize: 16 },
 } satisfies Record<string, CSSProperties>;
 
+const unresolvedIntent = (intent: StaffIntent) => intent.phase === 'SEND_STARTED' || intent.phase === 'UNKNOWN';
+
+async function matchesDeviceReceipt(intent: StaffIntent, response: StaffEnvelope<Record<string, unknown> | null>) {
+    const receipt = response.data;
+    if (response.outcome !== 'RECEIPT' || !receipt || receipt.kind !== 'DEVICE_ACTION' ||
+        receipt.targetId !== intent.target || receipt.deviceId !== intent.target ||
+        receipt.actionKey !== intent.body.actionKey || receipt.action !== intent.body.action) return false;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(intent.body)));
+    const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    return receipt.resolutionRequestHash === digest;
+}
+
 export default function TabletDeviceManager({ storeCode, tables = [], surface, allowPrebind = false }: {
     storeCode: string;
     tables?: DiningTableView[];
@@ -71,31 +86,90 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     const [createUnconfirmed, setCreateUnconfirmed] = useState(false);
     const [createRefreshed, setCreateRefreshed] = useState(false);
     const [devices, setDevices] = useState<Device[]>([]), [role, setRole] = useState('STAFF'), [csrf, setCsrf] = useState(''), [policy, setPolicy] = useState<Policy | null>(null), [history, setHistory] = useState<StaffIntent[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [pair, setPair] = useState<{
+        deviceId: string;
         handle: string;
         code: string;
     } | null>(null), [code, setCode] = useState(''), [entry, setEntry] = useState(false), [acceptance, setAcceptance] = useState(false), [sessions, setSessions] = useState<Record<string,string>>({});
     const [pairCopy, setPairCopy] = useState<{ handle: string; copied: boolean } | null>(null);
     const advanced = useRef<HTMLDetailsElement>(null);
     const lifecycle = useRef(0), active = useRef(storeCode), running = useRef(false);
+    const deviceRead = useRef(0);
+    const deviceRows = useRef<Device[]>([]);
+    const recovering = useRef<number | null>(null);
+    const [pairReceiptRecovered, setPairReceiptRecovered] = useState(false);
     active.current = storeCode;
-    const load = useCallback(async () => { const scope = storeCode, generation = lifecycle.current, r = await request<{
-        devices: Device[];
-        role: string;
-        operatorSource: string;
-        csrfToken: string;
-    }>(scope, 'devices'); if (scope !== active.current || generation !== lifecycle.current)
+    const showDevices = useCallback((devices: Device[]) => {
+        deviceRows.current = devices;
+        setDevices(devices);
+        setSessions(old => Object.fromEntries(Object.entries(old).filter(([id, key]) => {
+            const device = devices.find(row => row.id === id);
+            return device && [{ sessionId: device.currentSessionId, seq: device.sessionSeq }, ...(device.recoverableSessions ?? [])]
+                .some(session => `${session.sessionId}:${session.seq}` === key);
+        })));
+    }, []);
+    const recoverActions = useCallback(async (scope: string, generation: number, history: StaffIntent[]) => {
+        const pending = history.filter(i => i.kind === 'DEVICE_ACTION' && unresolvedIntent(i)).slice(-6);
+        const current = () => scope === active.current && generation === lifecycle.current;
+        if (!current() || !pending.length || recovering.current === generation) return;
+        recovering.current = generation;
+        try {
+            // Only read existing receipts, using the owner's authenticated management transport.
+            const verified = await Promise.all(pending.map(async intent => {
+                try {
+                    const receipt = await staffRequest<Record<string, unknown> | null>(
+                        scope, `devices/${intent.target}/actions?receiptKey=${encodeURIComponent(String(intent.body.actionKey))}`,
+                        undefined, undefined, undefined, AbortSignal.timeout(5000), 'account');
+                    return await matchesDeviceReceipt(intent, receipt) ? { intent, receipt } : null;
+                } catch {
+                    return null;
+                }
+            }));
+            if (!current() || !verified.some(Boolean)) return;
+            // A snapshot from before the receipt was committed can still offer a stale action.
+            const read = ++deviceRead.current;
+            const refreshed = await staffRequest<DeviceList>(
+                scope, 'devices', undefined, undefined, undefined, AbortSignal.timeout(5000), 'account');
+            if (!current() || read !== deviceRead.current || refreshed.outcome !== 'OK' ||
+                refreshed.data.role !== 'OWNER' || refreshed.data.operatorSource !== 'ACCOUNT') return;
+            showDevices(refreshed.data.devices);
+            await withStaffLock(scope, async () => {
+                const latest = await intents(scope);
+                if (!current()) return;
+                for (const match of verified) {
+                    if (!match) continue;
+                    const old = latest.find(i => i.id === match.intent.id);
+                    if (!old || !unresolvedIntent(old) || old.target !== match.intent.target ||
+                        old.path !== match.intent.path || canonical(old.body) !== canonical(match.intent.body)) continue;
+                    if (!current()) return;
+                    await persistIntent({ ...old, phase: 'DONE', result: match.receipt });
+                    if (current() && old.body.action === 'ROTATE_PAIRING') {
+                        setPair(previous => previous?.deviceId === old.target ? null : previous);
+                        setPairReceiptRecovered(true);
+                    }
+                }
+            });
+            const latest = await intents(scope);
+            if (current()) setHistory(latest.filter(i => i.kind === 'DEVICE_ACTION' || i.kind === 'SESSION_FENCE'));
+        } catch {
+            // A busy tab or unreadable ledger leaves the original records available for manual review.
+        } finally {
+            if (recovering.current === generation) recovering.current = null;
+        }
+    }, [showDevices]);
+    const load = useCallback(async () => { const scope = storeCode, generation = lifecycle.current, read = ++deviceRead.current, r = await request<DeviceList>(scope, 'devices'); if (scope !== active.current || generation !== lifecycle.current || read !== deviceRead.current)
         return; if (r.outcome !== 'OK' || (management && (r.data.role !== 'OWNER' || r.data.operatorSource !== 'ACCOUNT'))) {
         setRole('STAFF');
         setCsrf('');
         setPolicy(null);
-        setDevices([]);
+        showDevices([]);
         setHistory([]);
         setPair(null);
         setForm(null);
         setValue('');
         throw Error('无法读取设备。请核对当前门店及账户权限。');
-    } setDevices(r.data.devices); setSessions(old => Object.fromEntries(Object.entries(old).filter(([id,key]) => { const d=r.data.devices.find(v=>v.id===id); return d && [{sessionId:d.currentSessionId,seq:d.sessionSeq},...(d.recoverableSessions??[])].some(v=>`${v.sessionId}:${v.seq}`===key); }))); setRole(r.data.role); setCsrf(r.data.csrfToken); const h = await intents(scope); if (scope !== active.current || generation !== lifecycle.current)
+    } showDevices(r.data.devices); setRole(r.data.role); setCsrf(r.data.csrfToken); const h = await intents(scope); if (scope !== active.current || generation !== lifecycle.current)
         return; setHistory(h.filter(i => ['DEVICE_ACTION', 'SESSION_FENCE'].includes(i.kind))); if (management) {
+        void recoverActions(scope, generation, h);
         const p = await request<Policy>(scope, 'policy');
         if (scope !== active.current || generation !== lifecycle.current)
             return;
@@ -106,9 +180,9 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         } else {
             setPolicy(null);
         }
-    } }, [management, request, storeCode]);
-    useEffect(() => { lifecycle.current++; active.current = storeCode; setBusy(false); setForm(null); setValue(''); setError(''); setCreateUnconfirmed(false); setCreateRefreshed(false); setDevices([]); setPolicy(null); setRole('STAFF'); setPair(null); setCode(''); setHistory([]); setSessions({}); if (advanced.current) advanced.current.open = false; void load().catch(e => setError(e.message)); return () => { lifecycle.current++; if (active.current === storeCode)
-        active.current = ''; }; }, [load]);
+    } }, [management, recoverActions, request, showDevices, storeCode]);
+    useEffect(() => { lifecycle.current++; active.current = storeCode; setBusy(false); setForm(null); setValue(''); setError(''); setCreateUnconfirmed(false); setCreateRefreshed(false); showDevices([]); setPolicy(null); setRole('STAFF'); setPair(null); setPairReceiptRecovered(false); setCode(''); setHistory([]); setSessions({}); if (advanced.current) advanced.current.open = false; void load().catch(e => setError(e.message)); return () => { lifecycle.current++; if (active.current === storeCode)
+        active.current = ''; }; }, [load, showDevices]);
     async function run(fn: () => Promise<void>) { if (running.current || !csrf)
         return; const generation = lifecycle.current; running.current = true; setBusy(true); setError(''); try {
         await withStaffLock(storeCode, async () => {
@@ -127,9 +201,35 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         }
         running.current = false;
     } }
-    async function action(d: Device, a: string, extra: Record<string, unknown> = {}) { const generation=lifecycle.current; await run(async () => { const i = newIntent(storeCode, d.id, `devices/${d.id}/actions`, 'DEVICE_ACTION', { actionKey: crypto.randomUUID(), action: a, expectedVersion: d.version, ...extra }), r = await sendIntent(i, csrf, false, transport); if (r.intent.phase !== 'DONE')
-        throw Error('设备操作结果未知，请查询原回执'); if (generation === lifecycle.current && active.current === storeCode && typeof r.response.data.handle === 'string' && typeof r.response.data.code === 'string')
-        setPair({ handle: r.response.data.handle, code: r.response.data.code }); }); }
+    async function action(d: Device, a: string, extra: Record<string, unknown> = {}) {
+        const generation = lifecycle.current;
+        await run(async () => {
+            const current = deviceRows.current.find(device => device.id === d.id);
+            if (!current || current.version !== d.version) throw Error('设备状态已变化，请核对列表再操作。');
+            if (a === 'ROTATE_PAIRING') {
+                setPair(previous => previous?.deviceId === d.id ? null : previous);
+                setPairReceiptRecovered(false);
+            }
+            const i = newIntent(storeCode, d.id, `devices/${d.id}/actions`, 'DEVICE_ACTION', {
+                actionKey: crypto.randomUUID(), action: a, expectedVersion: d.version, ...extra,
+            });
+            // sendIntent saves ambiguous results in the ledger. The management todo uses that record.
+            const r = await sendIntent(i, csrf, false, transport).catch(async error => {
+                if (management && (await intents(storeCode)).some(old => old.id === i.id && unresolvedIntent(old))) return;
+                throw error;
+            });
+            if (!r) return;
+            if (r.intent.phase !== 'DONE') {
+                if (!management) throw Error('设备操作结果未知，请查询原回执');
+                return;
+            }
+            if (generation === lifecycle.current && active.current === storeCode &&
+                typeof r.response.data.handle === 'string' && typeof r.response.data.code === 'string') {
+                setPairReceiptRecovered(false);
+                setPair({ deviceId: d.id, handle: r.response.data.handle, code: r.response.data.code });
+            }
+        });
+    }
     async function reconcileActions(target: string, fence: Record<string, unknown>) {
         if (typeof fence.deviceVersionAfter !== 'string')
             return;
@@ -137,7 +237,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
             if (typeof old.body.expectedVersion !== 'string' || old.body.expectedVersion >= fence.deviceVersionAfter)
                 continue;
             const r = await request<Record<string, unknown>>(storeCode, `${old.path}?receiptKey=${old.body.actionKey}`);
-            if (r.outcome === 'MISSING' || r.outcome === 'RECEIPT' && r.data.actionKey === old.body.actionKey)
+            if (r.outcome === 'MISSING' || await matchesDeviceReceipt(old, r))
                 await persistIntent({ ...old, phase: 'DONE', result: { fence, original: r, disposition: r.outcome === 'MISSING' ? 'NOT_APPLIED_FENCED' : 'ORIGINAL_RECEIPT' } });
         }
     }
@@ -190,10 +290,14 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         setPair(null);
         await run(async () => {
             try {
-                const r = await request<{ handle: string; code: string }>(storeCode, 'devices', csrf, { name: input });
-                if (r.outcome !== 'DEVICE_CREATED' || typeof r.data.handle !== 'string' || !/^[A-Z2-7]{26}$/.test(r.data.code))
+                const r = await request<{ deviceId: string; handle: string; code: string }>(storeCode, 'devices', csrf, { name: input });
+                if (r.outcome !== 'DEVICE_CREATED' || typeof r.data.deviceId !== 'string' ||
+                    typeof r.data.handle !== 'string' || !/^[A-Z2-7]{26}$/.test(r.data.code))
                     throw Error();
-                if (current()) setPair(r.data);
+                if (current()) {
+                    setPairReceiptRecovered(false);
+                    setPair(r.data);
+                }
             } catch {
                 if (current()) {
                     setCreateUnconfirmed(true);
@@ -204,10 +308,13 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         });
     }
     async function query(i: StaffIntent) { await run(async () => { const q = i.kind === 'SESSION_FENCE' ? `resolutionKey=${i.body.resolutionKey}&oldSessionId=${i.body.oldSessionId}` : `receiptKey=${i.body.actionKey}`, r = await request<Record<string, unknown>>(storeCode, `${i.path}?${q}`); if (r.outcome !== 'RECEIPT')
-        throw Error('尚无回执，继续保留锁定'); if (i.kind === 'SESSION_FENCE' ? r.data.oldSessionId !== i.body.oldSessionId || r.data.resolutionKey !== i.body.resolutionKey : r.data.deviceId !== i.target || r.data.actionKey !== i.body.actionKey)
+        throw Error('尚无回执，继续保留锁定'); if (i.kind === 'SESSION_FENCE' ? !r.data || r.data.oldSessionId !== i.body.oldSessionId || r.data.resolutionKey !== i.body.resolutionKey : !await matchesDeviceReceipt(i, r))
         throw Error('回执不匹配'); await persistIntent({ ...i, phase: 'DONE', result: r }); if (i.kind === 'SESSION_FENCE') {
         if (advanced.current) advanced.current.open = true;
         await reconcileActions(i.target, r.data);
+    } else if (i.body.action === 'ROTATE_PAIRING' && active.current === storeCode) {
+        setPair(previous => previous?.deviceId === i.target ? null : previous);
+        setPairReceiptRecovered(true);
     } }); }
     async function replay(i: StaffIntent) { if (!window.confirm('仅以同一键及原内容重发负向会话核定，不下单、不接单、不打印。继续？'))
         return; await run(async () => { const r = await sendIntent(i, csrf, true, transport); if (r.intent.phase !== 'DONE')
@@ -324,7 +431,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
         {form && (
             <form onSubmit={event => void submitForm(event)} style={management ? managementStyles.form : { padding: 12, border: '1px solid #cbd5e1' }}>
                 {form.kind === 'resolve' && <p>核定 {form.device.name} 会话 #{form.session.seq} · {form.session.sessionId.slice(0, 8)}。先核对本店全部待确认请求。已保存的请求保留，请勿据此重下同一份菜。</p>}
-                {form.kind === 'approve' && <p>请现场核对 {form.device.name} 屏幕上的指纹。</p>}
+                {form.kind === 'approve' && <p>确认是面前这台平板，再输入它屏幕上的核对号码。批准后平板会自动进入点餐页面。</p>}
                 <label>{prompt} <input style={management ? managementStyles.input : undefined} autoFocus value={value} onChange={event => setValue(event.target.value)}
                     required maxLength={form.kind === 'resolve' ? 200 : 80} autoComplete="off" /></label>
                 <div style={management ? managementStyles.actions : { display: 'contents' }}>
@@ -340,7 +447,7 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     <h3>一次性配对 · 10 分钟有效</h3>
     <QRCode value={pairLink} size={180}/>
     <p>在点餐平板扫码，或打开配对链接。核对平板显示的信息后批准。</p>
-    <details><summary>手动配对备用信息</summary><p>配对标识：{pair.handle}</p><p>配对码：{pair.code}</p></details>
+    <details><summary>旧版手动配对信息</summary><p>配对标识：{pair.handle}</p><p>配对码：{pair.code}</p></details>
     <button type="button" style={b} disabled={busy} onClick={() => void copyPairLink(pairLink, pair.handle)}>复制配对链接</button>
     {pairCopy?.handle === pair.handle && (pairCopy.copied ? <p role="status">已复制配对链接</p> :
         <label>无法自动复制，请手动复制配对链接
@@ -352,12 +459,42 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
     {devices.filter(d => d.status !== 'REVOKED' && d.recoverableSessions?.length).map(d => <details key={d.id}>
         <summary>{d.name} · 核对异常会话</summary>{technical(d)}
     </details>)}
- {history.filter(i => ['SEND_STARTED', 'UNKNOWN'].includes(i.phase)).map(i => <div key={i.id} role="status"><p>{i.kind} · {i.target} · 结果待核对</p><button style={b} disabled={busy} onClick={() => void query(i)}>查询原回执</button>{i.kind === 'SESSION_FENCE' ? <button style={b} disabled={busy} onClick={() => void replay(i)}>手动重发原负向收口</button> : null}</div>)}
+ {history.filter(unresolvedIntent).map(i => <div key={i.id}>
+    <p>{devices.find(device => device.id === i.target)?.name ?? '平板设备'} · {i.kind === 'SESSION_FENCE' ? '交接结果待核对' : '设备操作待核对'}</p>
+    <button type="button" style={b} disabled={busy} onClick={() => void query(i)}>查询原回执</button>
+    {i.kind === 'SESSION_FENCE' && <button type="button" style={b} disabled={busy} onClick={() => void replay(i)}>手动重发原负向收口</button>}
+    <details><summary>技术详情</summary><p>{i.kind} · {i.target}</p><p>请求编号 {String(i.body.actionKey ?? i.body.resolutionKey ?? '')}</p></details>
+ </div>)}
     </>;
-    const settings = management && role === 'OWNER' && policy && <fieldset disabled={busy} style={managementStyles.form}><legend>门店点餐与安全设置</legend><label><input type="checkbox" checked={entry} onChange={e => setEntry(e.target.checked)}/>允许开始点餐</label><label><input type="checkbox" checked={acceptance} onChange={e => setAcceptance(e.target.checked)}/>允许员工接单</label><p>{policy.hasCode ? '已设置自定义交接码' : policy.codeVersion === 0 ? '默认交接确认码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p><input style={managementStyles.input} type="password" inputMode="numeric" autoComplete="new-password" aria-label="新门店交接码" value={code} minLength={8} maxLength={12} onChange={e => setCode(e.target.value)}/><p>自定义码为 8–12 位数字，留空保留当前设置。</p><button style={b} onClick={() => void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) }, 'PATCH'); setCode(''); if (r.outcome !== 'OK')
-        throw Error('政策更新未确认，请读取当前版本后人工核对'); })}>保存设置</button><button style={b} onClick={() => { if (window.confirm('撤销门店交接码；普通平板交接将暂停，可由收银端核定。继续？'))
-        void run(async () => { const r = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, code: null }, 'PATCH'); if (r.outcome !== 'OK')
-            throw Error('撤销结果未确认，请刷新核对'); }); }}>撤销交接码</button></fieldset>;
+    function savePolicy(values: { entryEnabled?: boolean; acceptanceEnabled?: boolean; code?: string | null }) {
+        if (!policy) return;
+        void run(async () => {
+            const result = await request(storeCode, 'policy', csrf, { expectedVersion: policy.version, ...values }, 'PATCH');
+            if (result.outcome !== 'OK') throw Error('设置结果未确认，请刷新核对。');
+            setCode('');
+        });
+    }
+    const handoffMode = policy?.handoffMode ?? (policy?.hasCode ? 'CUSTOM' : policy?.codeVersion === 0 ? 'DEFAULT' : 'DISABLED');
+    const confirmDefault = () => window.confirm('恢复默认交接码 000，原自定义码将失效。继续？');
+    const settings = management && role === 'OWNER' && policy && <fieldset disabled={busy} style={managementStyles.form}>
+        <legend>门店点餐与安全设置</legend>
+        <label><input type="checkbox" checked={entry} onChange={event => setEntry(event.target.checked)}/>允许开始点餐</label>
+        <label><input type="checkbox" checked={acceptance} onChange={event => setAcceptance(event.target.checked)}/>允许员工接单</label>
+        <p>{handoffMode === 'CUSTOM' ? '已设置自定义交接码' : handoffMode === 'DEFAULT' ? '默认交接码 000' : '普通交接已停用'}。仅用于结束当前顾客会话。</p>
+        <input style={managementStyles.input} type="password" inputMode="numeric" autoComplete="new-password"
+            aria-label="新门店交接码" value={code} minLength={3} maxLength={12} onChange={event => setCode(event.target.value)}/>
+        <p>自定义码为 3–12 位数字，留空保留当前设置。</p>
+        <button type="button" style={b} disabled={!!code && !isHandoffCode(code)} onClick={() => {
+            if (code === '000' && !confirmDefault()) return;
+            savePolicy({ entryEnabled: entry, acceptanceEnabled: acceptance, ...(code ? { code } : {}) });
+        }}>保存设置</button>
+        {handoffMode !== 'DEFAULT' && <button type="button" style={b} onClick={() => {
+            if (confirmDefault()) savePolicy({ code: '000' });
+        }}>恢复默认交接码 000</button>}
+        {handoffMode !== 'DISABLED' && <button type="button" style={b} onClick={() => {
+            if (window.confirm('撤销门店交接码后，普通平板交接将暂停。继续？')) savePolicy({ code: null });
+        }}>撤销交接码</button>}
+    </fieldset>;
     const unreadReceipts = history.filter(i => !i.receiptReviewedAt).map(renderFenceReceipt);
     const reviewedReceipts = history.filter(i => i.receiptReviewedAt).map(renderFenceReceipt);
     const revoked = devices.filter(d => d.status === 'REVOKED');
@@ -398,12 +535,14 @@ export default function TabletDeviceManager({ storeCode, tables = [], surface, a
                 {refresh}
             </div>
         </header>
+        {owner && csrf && <p style={managementStyles.empty}>在新平板上打开点餐页，输入门店码 <strong>{storeCode}</strong> 并申请绑定，再在下方「待审批」中批准。也可以添加平板后扫码。</p>}
+        {pairReceiptRecovered && !pair && <p role="status" style={managementStyles.review}>已确认配对链接已更新。请用门店码申请绑定，或在设备选项中手动生成新链接。</p>}
         {error && <details style={managementStyles.disclosure}>
             <summary style={managementStyles.summary}><span role="alert">{createUnconfirmed ? '添加结果待确认，请先刷新并核对设备列表。' : '设备操作或读取未完成，查看提示'}</span></summary>
             <div style={managementStyles.detailBody}>{error}</div>
         </details>}
         <details ref={advanced} hidden={!outstanding} style={managementStyles.disclosure}>
-            <summary style={{ ...managementStyles.summary, background: '#fffbeb', color: '#854d0e' }}>异常会话或回执待核对</summary>
+            <summary style={{ ...managementStyles.summary, background: '#fffbeb', color: '#854d0e' }}>有平板操作需要核对 · 查看待办</summary>
             <div style={managementStyles.detailBody}>{pendingReview}{unreadReceipts}</div>
         </details>
         {devices.some(d => Number(d.pendingCount) > 0) && <p role="status" style={managementStyles.review}>
