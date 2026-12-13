@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { invariant, publicReceipt, type Device, type Submission } from './contracts';
 import { hash, randomToken, verifyHandoff } from './crypto';
-import { audit, transact, loadPolicy, lockDevice, databaseNow, originalReceipt, resolution, type Tx } from './policy';
+import { audit, transact, loadPolicy, lockDevice, databaseNow, originalReceipt, resolution, handoffMode, type Tx } from './policy';
 import { revalidateDevice, type DeviceAuth } from './auth';
 import type { Staff } from './staff-auth';
 export async function startSession(auth: DeviceAuth, sessionId: string, seq: string) {
@@ -19,10 +19,10 @@ export async function handoffGrant(auth: DeviceAuth, sessionId: string, seq: str
         handoffCodeVersion: number; handoffLockedUntil:Date|null; now:Date;
     }[]> `SELECT "handoffHash","handoffCodeVersion","handoffLockedUntil",clock_timestamp() AS now FROM "TabletStorePolicy" WHERE "tenantId"=${auth.device.tenantId} AND "storeId"=${auth.device.storeId}`;
     invariant(initial[0], 'HANDOFF_UNAVAILABLE', 403);
-    const defaultCode = initial[0].handoffHash === null && initial[0].handoffCodeVersion === 0;
-    invariant(defaultCode || initial[0].handoffHash, 'HANDOFF_UNAVAILABLE', 403);
+    const mode = handoffMode(initial[0]);
+    invariant(mode !== 'DISABLED', 'HANDOFF_UNAVAILABLE', 403);
     invariant(!(initial[0].handoffLockedUntil&&initial[0].handoffLockedUntil>initial[0].now)&&!(auth.device.handoffLockedUntil&&auth.device.handoffLockedUntil>initial[0].now),'HANDOFF_LOCKED',429);
-    const correct = defaultCode ? code === '000' : await verifyHandoff(code, initial[0].handoffHash);
+    const correct = mode === 'DEFAULT' ? code === '000' : await verifyHandoff(code, initial[0].handoffHash);
     const token = randomToken();
     const result = await transact(prisma, async (tx) => {
         const p = await loadPolicy(tx, auth.device, true), d = await lockDevice(tx, auth.device, auth.device.id), now = await databaseNow(tx);
