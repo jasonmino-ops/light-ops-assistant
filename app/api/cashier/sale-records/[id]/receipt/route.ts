@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { authorizeDesktopPosRequest, unauthorizedPosResponse } from '@/lib/desktop-pos-auth'
+import { diningDetailProjection, diningHistoryBatch, mealFromSaleRow } from '@/lib/dine-in/history'
 import { formatMoney } from '@/lib/currency'
 
 export async function GET(
@@ -45,7 +46,7 @@ export async function GET(
   })
   if (!anchor) return NextResponse.json({ error: 'SALE_RECORD_NOT_FOUND' }, { status: 404 })
 
-  const lines = await prisma.saleRecord.findMany({
+  const orderLines = await prisma.saleRecord.findMany({
     where: anchor.orderNo
       ? {
           tenantId: store.tenantId,
@@ -60,11 +61,19 @@ export async function GET(
           saleType: 'SALE',
         },
     include: {
+      diningBatch: diningHistoryBatch,
       operatorUser: { select: { displayName: true } },
       member: { select: { memberCode: true, name: true, phone: true } },
     },
     orderBy: { createdAt: 'asc' },
   })
+  const diningMeal = orderLines.map(mealFromSaleRow).find(Boolean)
+  const adjusted = Boolean(diningMeal?.settlementControl)
+  const projection = adjusted ? await diningDetailProjection(orderLines, row => ({ lineAmount: row.lineAmount.toNumber() })) : null
+  if (adjusted && (!projection?.diningSettlement || projection.settlementMismatch)) {
+    return NextResponse.json({ error: 'DINING_RECEIPT_UNVERIFIED' }, { status: 409 })
+  }
+  const lines = adjusted ? orderLines.filter(line => line.status === 'COMPLETED') : orderLines
   if (lines.length === 0) return NextResponse.json({ error: 'SALE_RECORD_NOT_FOUND' }, { status: 404 })
 
   const orderNo = anchor.orderNo ?? anchor.recordNo
@@ -82,6 +91,8 @@ export async function GET(
   const offlineDeviceId = lines.find((line) => line.offlineDeviceId)?.offlineDeviceId ?? null
 
   const extraLines = [
+    projection?.discountAmount ? { label: '优惠前应收', value: formatMoney(projection.originalAmount!, store.currencyCode) } : null,
+    projection?.discountAmount ? { label: '优惠金额', value: formatMoney(-projection.discountAmount, store.currencyCode) } : null,
     paymentIntent?.status ? { label: '支付状态', value: paymentIntent.status } : null,
     offlineDeviceId ? { label: '设备', value: offlineDeviceId } : null,
     member ? { label: '会员', value: [member.name, member.memberCode, member.phone].filter(Boolean).join(' / ') } : null,
@@ -92,7 +103,7 @@ export async function GET(
     receipt: {
       storeName: store.name,
       orderNo,
-      createdAt: first.createdAt.toISOString(),
+      createdAt: (adjusted ? paymentIntent?.paidAt ?? first.createdAt : first.createdAt).toISOString(),
       cashierName: first.operatorUser.displayName || 'Desktop POS',
       paymentMethod: paymentIntent?.paymentMethod ?? 'CASH',
       totalAmount,

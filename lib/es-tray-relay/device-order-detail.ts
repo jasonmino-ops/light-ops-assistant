@@ -37,7 +37,10 @@ export async function readDeviceRelayOrderDetail(
     const paymentIntent = await prisma.paymentIntent.findFirst({
       where: { orderNo, tenantId: scope.tenantId, storeId: scope.storeId },
     })
-    const first = records[0]
+    const itemRows = diningMeal?.settlementControl && paymentIntent?.status === 'PAID'
+      ? records.filter(record => record.status === 'COMPLETED') : records
+    if (!itemRows.length) return null
+    const first = itemRows[0]
     const toItem = (record: (typeof records)[number]) => ({
       id: record.id,
       recordNo: record.recordNo,
@@ -54,8 +57,8 @@ export async function readDeviceRelayOrderDetail(
       operatorDisplayName: first.operatorUser.displayName,
       createdAt: first.createdAt.toISOString(),
       saleStatus: first.status,
-      items: records.map(toItem),
-      totalAmount: records.reduce((sum, record) => sum + record.lineAmount.toNumber(), 0),
+      items: itemRows.map(toItem),
+      totalAmount: itemRows.reduce((sum, record) => sum + record.lineAmount.toNumber(), 0),
       paymentMethod: paymentIntent?.paymentMethod ?? null,
       paymentStatus: paymentIntent?.status ?? null,
       paidAt: paymentIntent?.paidAt?.toISOString() ?? null,
