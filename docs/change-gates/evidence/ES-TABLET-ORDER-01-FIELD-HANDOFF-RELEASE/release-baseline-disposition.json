@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "task_id": "ES-TABLET-ORDER-01-FIELD-HANDOFF-RELEASE",
+  "status": "FOUNDER_APPROVED_CANDIDATE_SCOPED_NON_REGRESSION_DISPOSITION",
+  "approved_manifest_sha256": "9b4c4868866c61da36951c78d6080da6f3c672ff8b64754e453d73db5696316f",
+  "production_base": "80ca0471453436ad197369f75df3ce55d8314381",
+  "candidates": [
+    {
+      "role": "PRIMARY",
+      "releaseSha": "e2dc505c5d49875fa42c3e9a5d025b2edf1d5a63",
+      "releaseTree": "51a61380b7179e270b8e0db5b58683a9966df3a7"
+    },
+    {
+      "role": "COMPATIBLE_STANDBY",
+      "releaseSha": "4277553c36ced8aeb185dfc933c9ad5664ed6876",
+      "releaseTree": "685e0fe94e3d869ff4bde2ebe9bb543ded4567fa"
+    }
+  ],
+  "raw_status": "BLOCKED",
+  "recorded_at": "2026-12-13T16:50:10+00:00",
+  "expires_at": "2026-12-14T16:50:10+00:00",
+  "failures": [
+    {
+      "test_id": "tests/cashier-realtime-integration.test.ts",
+      "assertion": ":173 checkout route inline notify count",
+      "expected": "1",
+      "actual": "0",
+      "diagnostic_or_exit_code": "ERR_ASSERTION 0 !== 1; exit 1",
+      "fingerprint": "89860c1250651481a9062572f73b15c07b8a0fec70902a144c8b3fa89c9abd5f",
+      "attribution": "baseline_reproduced",
+      "raw_status": "FAIL",
+      "release_disposition": "FOUNDER_APPROVED_EXACT_CANDIDATE_BASELINE_ONLY"
+    }
+  ],
+  "evidence": {
+    "execution-cashier-production-raw.log": "aa61ae04b418fd4132d4fd2b7870d160fc8319858f6465def5e119e2f15c1310",
+    "rebind-cashier-primary-raw.log": "8ef5bd5949627be9897fd58c69b763b04e8f8221f9c1f1be3faf314f5f2f8bef",
+    "rebind-cashier-standby-raw.log": "c030c919b82dfa0f994f7587ff4460b0c4b395fe841ff8f139b0da28771d2476",
+    "rebind-cashier-primary-actual.log": "008f871581621d34114304259ebf3eb612150f81b57c7cceed32b3183cb861d4",
+    "rebind-cashier-standby-actual.log": "6213f991541bc0f8a662418d13305b01dbd9c37f6cf7bc01b4418a4433555ebb",
+    "execution-extended-application-cutback.log": "eed41455596817455c02b9dc1930388c4987ac8366395c65b545af0d7ccc50e3"
+  },
+  "invalidate_on": [
+    "candidate_change",
+    "baseline_change",
+    "result_change",
+    "input_change",
+    "expiry"
+  ],
+  "production_deployment_authority": false
+}
