@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-MOBILE-MANAGEMENT",
+  "approvedBy": "Founder",
+  "status": "APPROVED",
+  "sourceMain": "901ebb7eb1a4d978afeffa609ce79b90c21198d0",
+  "productionBase": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+  "projectionSha": "3ccb3414faa255e45625e3d619b5db01b7a224f2",
+  "uiSource": "5ddea8d44db81802c4e912ee44843bbd33154eb1",
+  "readerSource": "d6192c92b837c76d9f09837cc2a0d4b5ec36b1b0",
+  "releaseSha": "eecd9670b89926889625dbda81953713c38363d6",
+  "releaseTree": "83e5df7c928741eae3d6dc3d1b882820c1cb88dc",
+  "readerSha256": "63582ecfc6771d09cee7453836e8b404dc8e1014d1bbb17c2037ba973efcfdee",
+  "uiSha256": {
+    "app/desktop/tablet/TabletDeviceManager.tsx": "f0e293c751fa92793e1613a68e602914e1648bea6d8f8062f3f5f9e921650e4d",
+    "app/home/computer-client/page.tsx": "f03dc98671f0325d1de7a3b14169be612840e5d66b6ef148d991efb4b638952f"
+  },
+  "industryScope": [
+    "FOOD"
+  ],
+  "migrationCount": 0,
+  "fieldVerified": false,
+  "releaseAuthority": false
+}
