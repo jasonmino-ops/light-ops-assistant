@@ -3,7 +3,7 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   async headers() {
     let imageOrigin = ''
-    try { const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''); if (u.protocol === 'https:') imageOrigin = u.origin } catch {}
+    try { const u = new URL(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || ''); if (u.protocol === 'https:') imageOrigin = u.origin } catch {}
     return [
       { source: '/tablet/:path*', headers: [
         { key: 'Cache-Control', value: 'private, no-store' },
