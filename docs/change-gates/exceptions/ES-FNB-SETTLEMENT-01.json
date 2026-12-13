@@ -4,7 +4,7 @@
   "featureBranch": "codex/es-fnb-settlement-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -46,7 +46,7 @@
       "featureBranch": "codex/es-fnb-settlement-01-final-source",
       "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
       "baseOriginMainSha": "36395301e5384253a8755e2f0195b5009589b77b",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "approvedBy": "Founder",
       "closeAfter": "FEATURE_MERGE",
       "reason": "Founder approved exact final engineering admission of the attached sealed manifests. No additional protected product paths and no Production release or migration authority.",
@@ -109,7 +109,12 @@
         "tests/dine-in-m1-contract.test.ts": "e875c34a24c5dd500bfa164fa63b6132aa8d9865d7ddfb618796832e7c77ec26",
         "tests/dine-in-m1-db.test.ts": "1a9051df32892000bf868a5af018d904ce1af3df3e08e8aa077e54c66241382a",
         "tests/dine-in-manual-void-ui.spec.ts": "1d27d78e86fc480aff7f3a7cdad508a69fb282d4a4daad13f5eb4600f4385a94"
-      }
+      },
+      "closedAt": "2026-12-13T14:13:19Z",
+      "featureMergeCommitSha": "9bfce3b848145cc4e71bc81d46ed1ed7af65c311"
     }
-  ]
+  ],
+  "closedAt": "2026-12-13T14:13:19Z",
+  "featureMergeCommitSha": "9bfce3b848145cc4e71bc81d46ed1ed7af65c311",
+  "closureReason": "PR #203 merged the exact ES-FNB-SETTLEMENT-01 source into trusted main. The original authorization is superseded and the final-source authorization consumed."
 }
