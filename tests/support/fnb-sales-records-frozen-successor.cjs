@@ -40,6 +40,13 @@ const MOBILE_SOURCE = '5ddea8d44db81802c4e912ee44843bbd33154eb1'
 const MOBILE_PROJECTION = '3ccb3414faa255e45625e3d619b5db01b7a224f2'
 const MOBILE_UI = ['app/desktop/tablet/TabletDeviceManager.tsx', 'app/home/computer-client/page.tsx']
 const MOBILE_PREDECESSOR_GRANT = 'e25acb6e534a333b7e7954a4dd8cab68c6610d20ba40a456187eeb65b1abd00e'
+const IMAGE_TASK = 'ES-TABLET-ORDER-01-FIELD-IMAGES'
+const IMAGE_GRANT = 'docs/change-gates/' + IMAGE_TASK + '-FNB-RELEASE-SUCCESSOR.json'
+const IMAGE_BASE = 'eecd9670b89926889625dbda81953713c38363d6'
+const IMAGE_MAIN = 'bfad50ad6058701f5d183339beab0da14bca0cff'
+const IMAGE_SOURCE = 'b63d6ef616cd25257bcbda0cec2468d52ac64ea1'
+const IMAGE_PATHS = ['lib/tablet/catalog.ts', 'next.config.ts', 'tests/electronic-menu-data.test.ts']
+const IMAGE_PREDECESSOR_GRANT = 'd8e2892f783c9190944e0e145b01ccb8761a3eef32102575bdfba055e8f31cb5'
 const HASH = /^[0-9a-f]{64}$/
 const COMMIT = /^[0-9a-f]{40}$/
 const BLOCKED = Object.freeze({ blocked: true })
@@ -209,7 +216,50 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     if (text('ls-tree', main, '--', MOBILE_GRANT)) {
       const mobileBytes = blob(main, MOBILE_GRANT)
       const mobile = JSON.parse(mobileBytes)
-      if (head === mobile.releaseSha) {
+      let imageSuccessor = false
+      let matchesMobile = matches
+      if (head !== mobile.releaseSha && text('ls-tree', main, '--', IMAGE_GRANT)) {
+        const receiptBytes = blob(main, IMAGE_GRANT)
+        const receipt = JSON.parse(receiptBytes)
+        if (head === receipt.releaseSha) {
+          const { projectionSha, readerSource, releaseTree, readerSha256, productSha256 } = receipt
+          if (receipt.schemaVersion !== 1 || receipt.taskId !== IMAGE_TASK ||
+              receipt.approvedBy !== 'Founder' || receipt.status !== 'APPROVED' ||
+              receipt.sourceMain !== IMAGE_MAIN || receipt.productionBase !== IMAGE_BASE ||
+              receipt.productSource !== IMAGE_SOURCE || receipt.migrationCount !== 0 ||
+              receipt.fieldVerified !== false || receipt.releaseAuthority !== false ||
+              !samePaths(receipt.industryScope ?? [], ['FOOD']) ||
+              ![projectionSha, readerSource, releaseTree].every(value => COMMIT.test(value ?? '')) ||
+              !HASH.test(readerSha256 ?? '') || !samePaths(Object.keys(productSha256 ?? {}), IMAGE_PATHS) ||
+              mobile.releaseSha !== IMAGE_BASE || sha(mobileBytes) !== IMAGE_PREDECESSOR_GRANT) return BLOCKED
+
+          for (const ref of [IMAGE_MAIN, IMAGE_SOURCE, readerSource]) git('merge-base', '--is-ancestor', ref, main)
+          const registration = text('log', '--first-parent', '--reverse', '--format=%H',
+            IMAGE_MAIN + '..' + main, '--', IMAGE_GRANT).split('\n')[0]
+          const mappedFrom = (projection, source) => text('show', '-s', '--format=%B', projection)
+            .endsWith('\n(cherry picked from commit ' + source + ')')
+          if (!registration || !blob(registration, IMAGE_GRANT).equals(receiptBytes) ||
+              parents(projectionSha) !== IMAGE_BASE || parents(readerSource) !== projectionSha ||
+              parents(head) !== projectionSha || tree(readerSource) !== releaseTree || tree(head) !== releaseTree ||
+              !mappedFrom(projectionSha, IMAGE_SOURCE) || !mappedFrom(head, readerSource) ||
+              !samePaths(changed(parents(IMAGE_SOURCE), IMAGE_SOURCE), IMAGE_PATHS) ||
+              !samePaths(changed(IMAGE_BASE, projectionSha), IMAGE_PATHS) ||
+              !samePaths(changed(projectionSha, readerSource), [EXECUTOR]) ||
+              !samePaths(changed(IMAGE_BASE, head), [...IMAGE_PATHS, EXECUTOR]) ||
+              sha(blob(readerSource, EXECUTOR)) !== readerSha256 || !matches(EXECUTOR, readerSha256) ||
+              !IMAGE_PATHS.every(path => {
+                const approved = productSha256[path]
+                return HASH.test(approved) && sha(blob(parents(IMAGE_SOURCE), path)) === sha(blob(IMAGE_BASE, path)) &&
+                  sha(blob(IMAGE_SOURCE, path)) === approved && matches(path, approved)
+              })) return BLOCKED
+
+          // Keep the previous release's complete proof on its exact historical inputs.
+          matchesMobile = (path, digest) => sha(blob(IMAGE_BASE, path)) === digest &&
+            matches(path, path === EXECUTOR ? readerSha256 : (productSha256[path] ?? digest))
+          imageSuccessor = true
+        }
+      }
+      if (head === mobile.releaseSha || imageSuccessor) {
         const { readerSource, releaseSha, releaseTree, readerSha256, uiSha256 } = mobile
         if (mobile.schemaVersion !== 1 || mobile.taskId !== MOBILE_TASK ||
             mobile.approvedBy !== 'Founder' || mobile.status !== 'APPROVED' ||
@@ -237,20 +287,20 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
               '\n(cherry picked from commit ' + MOBILE_SOURCE + ')') ||
             !text('show', '-s', '--format=%B', releaseSha).endsWith(
               '\n(cherry picked from commit ' + readerSource + ')') ||
-            sha(blob(readerSource, EXECUTOR)) !== readerSha256 || !matches(EXECUTOR, readerSha256) ||
+            sha(blob(readerSource, EXECUTOR)) !== readerSha256 || !matchesMobile(EXECUTOR, readerSha256) ||
             !MOBILE_UI.every(path => {
               const approved = uiSha256[path]
               return sha(blob(MOBILE_MAIN, path)) === approved &&
                 sha(blob(MOBILE_SOURCE, path)) === approved &&
                 sha(blob(parents(MOBILE_SOURCE), path)) === sha(blob(MOBILE_BASE, path)) &&
-                matches(path, approved)
+                matchesMobile(path, approved)
             })) return BLOCKED
 
         // Revalidate every historical frozen input against its predecessor.
         // Only these three byte-checked successors may differ in the current checkout.
         return readTabletRelease(tabletReleaseReceipt, (path, digest) =>
           sha(blob(MOBILE_BASE, path)) === digest &&
-          matches(path, path === EXECUTOR ? readerSha256 : (MOBILE_UI.includes(path) ? uiSha256[path] : digest)))
+          matchesMobile(path, path === EXECUTOR ? readerSha256 : (MOBILE_UI.includes(path) ? uiSha256[path] : digest)))
       }
     }
 
