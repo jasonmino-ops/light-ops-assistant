@@ -167,9 +167,15 @@ test('boundary: the floor plan never touches business records, polling or printi
   const model = read('lib/dine-in/floor-layout.ts')
   assert.ok(!/^import /m.test(model), 'the layout model is dependency-free so browser and server share it')
   const migration = read('prisma/migrations/20261214120000_es_dine_in_floorplan_01/migration.sql')
-  const statements = migration.replace(/--.*$/gm, '').split(';').map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean)
-  assert.equal(statements.length, 3)
+  const uncommented = migration.replace(/--.*$/gm, '')
+  const acl = uncommented.match(/DO \$acl\$[\s\S]*?END \$acl\$;/g) ?? []
+  assert.equal(acl.length, 1, 'one role hardening block')
+  assert.match(acl[0], /ARRAY\['anon','authenticated'\]/)
+  assert.match(acl[0], /REVOKE ALL ON public\."DiningFloorLayout" FROM %I/)
+  assert.doesNotMatch(acl[0], /GRANT|DROP|DELETE|UPDATE|INSERT/i)
+  const statements = uncommented.replace(acl[0], '').split(';').map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  assert.equal(statements.length, 5)
   for (const statement of statements) {
-    assert.ok(/^(CREATE TABLE "DiningFloorLayout" |CREATE UNIQUE INDEX "DiningFloorLayout_[A-Za-z_]+" ON "DiningFloorLayout"|ALTER TABLE "DiningFloorLayout" ADD CONSTRAINT )/.test(statement), `the migration only adds the new table: ${statement.slice(0, 60)}`)
+    assert.ok(/^(CREATE TABLE "DiningFloorLayout" |CREATE UNIQUE INDEX "DiningFloorLayout_[A-Za-z_]+" ON "DiningFloorLayout"|ALTER TABLE "DiningFloorLayout" ADD CONSTRAINT |REVOKE ALL ON public\."DiningFloorLayout" FROM PUBLIC$|ALTER TABLE public\."DiningFloorLayout" ENABLE ROW LEVEL SECURITY$)/.test(statement), `the migration only adds and hardens the new table: ${statement.slice(0, 60)}`)
   }
 })
