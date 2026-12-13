@@ -109,7 +109,38 @@ function fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) {
   // Working-tree or caller-provided records never create authorization.
   const trusted = git(repoRoot, ["show", `${trustedMain}:${FNB_RECORD}`], { encoding: null, allowFailure: true });
   if (trusted.status !== 0 || !Buffer.isBuffer(recordBytes) || !trusted.stdout.equals(recordBytes)) return null;
-  return { schema: FNB_SCHEMA, productFiles: declaration.productFiles };
+  return { schema: FNB_SCHEMA, productFiles: declaration.productFiles, productPaths: FNB_PRODUCT_PATHS };
+}
+
+const SETTLEMENT_TASK = "ES-FNB-SETTLEMENT-01";
+const SETTLEMENT_MIGRATION = "prisma/migrations/20261213090000_es_fnb_settlement_01/migration.sql";
+
+function settlementSchemaPolicy(repoRoot, record, trustedMain, recordBytes) {
+  if (record.releaseId !== SETTLEMENT_TASK || JSON.stringify(record.taskIds) !== JSON.stringify([SETTLEMENT_TASK])) return null;
+  const registered = git(repoRoot, ["show", `${trustedMain}:docs/change-gates/${SETTLEMENT_TASK}-FINAL-ADMISSION.json`],
+    { encoding: null, allowFailure: true });
+  const authorized = git(repoRoot, ["show", `${trustedMain}:docs/releases/${SETTLEMENT_TASK}.json`],
+    { encoding: null, allowFailure: true });
+  if (registered.status !== 0 || authorized.status !== 0 || !authorized.stdout.equals(recordBytes)) return null;
+  const admission = JSON.parse(registered.stdout.toString("utf8"));
+  const exact = admission.release;
+  if (admission.schemaVersion !== 1 || admission.taskId !== SETTLEMENT_TASK || admission.approvedBy !== "Founder" ||
+      admission.status !== "ENGINEERING_ADMISSION_APPROVED" || exact.base !== record.baseProductionSha ||
+      exact.commit !== record.releaseSha || record.includedSourceCommits.length !== 1 ||
+      exact.source !== record.includedSourceCommits[0] || exact.tree !== tree(repoRoot, record.releaseSha)) return null;
+
+  const productPaths = Object.keys(exact.productFiles).sort();
+  const schemaPaths = ["prisma/schema.prisma", SETTLEMENT_MIGRATION].sort();
+  if (productPaths.length !== 26 ||
+      JSON.stringify(productPaths.filter(isForbiddenPath)) !== JSON.stringify(schemaPaths) ||
+      JSON.stringify(Object.keys(exact.schema).sort()) !== JSON.stringify(schemaPaths) ||
+      exact.schema["prisma/schema.prisma"].status !== "M" || exact.schema[SETTLEMENT_MIGRATION].status !== "A" ||
+      Object.values(exact.productFiles).some(hash => !SHA256.test(hash))) return null;
+  for (const path of schemaPaths) {
+    const entry = exact.schema[path];
+    if (!SHA256.test(entry.old) || entry.next !== exact.productFiles[path]) return null;
+  }
+  return { schema: exact.schema, productFiles: exact.productFiles, productPaths, requireStrictRelease: true };
 }
 
 function splitNul(buffer) {
@@ -403,8 +434,11 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
   validateRecord(record);
   const authoritativeProduction = resolveCommit(repoRoot, productionRef);
   const trustedMain = resolveCommit(repoRoot, trustedRef);
-  const schemaPolicy = trustedRef === "origin/main" ? fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) : null;
-  if ((record.releaseId === FNB_TASK || record.taskIds.includes(FNB_TASK)) && !schemaPolicy) {
+  const schemaPolicy = trustedRef === "origin/main"
+    ? fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) ?? settlementSchemaPolicy(repoRoot, record, trustedMain, recordBytes)
+    : null;
+  const schemaTasks = [FNB_TASK, SETTLEMENT_TASK];
+  if (schemaTasks.some(task => record.releaseId === task || record.taskIds.includes(task)) && !schemaPolicy) {
     throw new ProvenanceError("AUTHORIZATION_SCOPE_MISMATCH", "FNB release requires the complete trusted exact authorization");
   }
   const releaseSha = resolveCommit(repoRoot, record.releaseSha);
@@ -453,6 +487,9 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
   // then never be admitted and later fail to close for a reason this validator could have seen.
   // The narrowly bound FNB schema exception is not expressible in validateContentSubset, so that
   // single historical record keeps the V1 behaviour and is not simulated.
+  if (schemaPolicy?.requireStrictRelease && !isAncestor(repoRoot, releaseSha, trustedMain)) {
+    throw new ProvenanceError("LINEAGE_AFTER_RELEASE_STRICT_REQUIRED", "the exact settlement release must be reconciled into trusted main before deployment");
+  }
   if (!schemaPolicy && !isAncestor(repoRoot, releaseSha, trustedMain)) {
     try {
       validateContentSubset(repoRoot, releaseSha, trustedMain);
@@ -461,8 +498,8 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
     }
   }
   const selectedPaths = new Set(mappings.flatMap((mapping) => fingerprintCommitWithPolicy(repoRoot, mapping.sourceCommit, schemaPolicy?.schema).entries.map((entry) => entry.path)));
-  if (schemaPolicy && (JSON.stringify([...selectedPaths].sort()) !== JSON.stringify(FNB_PRODUCT_PATHS) ||
-      fnbEntries.length !== FNB_PRODUCT_PATHS.length || fnbEntries.some((entry) => entry.status === "D" ||
+  if (schemaPolicy && (JSON.stringify([...selectedPaths].sort()) !== JSON.stringify(schemaPolicy.productPaths) ||
+      fnbEntries.length !== schemaPolicy.productPaths.length || fnbEntries.some((entry) => entry.status === "D" ||
         entry.newSha256 !== schemaPolicy.productFiles[entry.path]))) {
     throw new ProvenanceError("AUTHORIZATION_SCOPE_MISMATCH", "FNB release requires its exact authorized product paths and content");
   }
