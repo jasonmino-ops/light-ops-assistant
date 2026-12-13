@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-SETTLEMENT-01",
+  "featureBranch": "codex/es-fnb-settlement-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-13T04:27:16Z",
+  "approvedAt": "2026-12-13T04:27:16Z",
+  "reason": "Founder confirmed the exact 12 protected file postimages for sealed tree b7116f8263e5e02061e3323a503d0099249c524f and patch SHA-256 25c5659e133baf8abfcce6ba34cfee52d9d95c603b40ac560bdf07d3494d7f3c on 2026-12-13 Asia/Phnom_Penh. Branch and bytes remain exact. Registration only. The separate PR frozen exclusion for app/api/pos/session/update/route.ts continues to apply. No product merge, deployment or production migration authority.",
+  "authorizedPaths": [
+    "app/api/cashier/display-session/route.ts",
+    "app/api/cashier/sale-records/[id]/receipt/route.ts",
+    "app/api/pos/session/update/route.ts",
+    "app/api/sales/lookup/route.ts",
+    "app/api/sales/route.ts",
+    "app/desktop/dine-in/components/DiningMealBill.tsx",
+    "app/desktop/dine-in/page.tsx",
+    "app/desktop/display/page.tsx",
+    "lib/dine-in/commands.ts",
+    "lib/dine-in/i18n.ts",
+    "prisma/migrations/20261213090000_es_fnb_settlement_01/migration.sql",
+    "prisma/schema.prisma"
+  ],
+  "authorizedPathSha256": {
+    "app/api/cashier/display-session/route.ts": "548462c53a3599474ac3ed3eb106ca7028a2d952f60d05003e6c361ce75b9051",
+    "app/api/cashier/sale-records/[id]/receipt/route.ts": "30a8b1c999cb10518c7525c76d3aaf848ea367cd63dd43a9a4db0b7c3a394064",
+    "app/api/pos/session/update/route.ts": "0144fceaf39357a5d0731279b4dc1449149a1a5593e6949f609e53c184078d2b",
+    "app/api/sales/lookup/route.ts": "4ec9d3ea30ec0f0d4662a9105417fafc874703b814307c0ee83df5f1b00b2249",
+    "app/api/sales/route.ts": "076c42902a789fe90ec40a3db68dc8124809635f9424f5d35d2c7ce89c760b6f",
+    "app/desktop/dine-in/components/DiningMealBill.tsx": "a4d2ca2c1e7ac808bac6886cc6bc9b50e66efe004f4396327dec06f5251cd1e6",
+    "app/desktop/dine-in/page.tsx": "a3b2a81300b0d5711c6064ec3ea50169880fd7f7a6d364c74899d3a1c08c2838",
+    "app/desktop/display/page.tsx": "c2c17338052fb809de3fc675c515f368e32a8b8caeb8005721806bf0ddd74983",
+    "lib/dine-in/commands.ts": "4e437ca8b31d45478d3992b3cc801fa70b72023b206afd73de0f910d864cca7d",
+    "lib/dine-in/i18n.ts": "759e829f199c9c1d0a60b9f04ea128204743ee6cfee4f39ba03ad77f25ff61d8",
+    "prisma/migrations/20261213090000_es_fnb_settlement_01/migration.sql": "2554014758e1dd7183e9fcb5e934a5ba53b228a60ad66862437962bbdda7cf83",
+    "prisma/schema.prisma": "ae501ff7d94943cd2917cc1ed97bee9046f926a4b16f8d26dca70f9b8f81bd4a"
+  }
+}
