@@ -47,6 +47,48 @@ const IMAGE_MAIN = 'bfad50ad6058701f5d183339beab0da14bca0cff'
 const IMAGE_SOURCE = 'b63d6ef616cd25257bcbda0cec2468d52ac64ea1'
 const IMAGE_PATHS = ['lib/tablet/catalog.ts', 'next.config.ts', 'tests/electronic-menu-data.test.ts']
 const IMAGE_PREDECESSOR_GRANT = 'd8e2892f783c9190944e0e145b01ccb8761a3eef32102575bdfba055e8f31cb5'
+const HANDOFF_TASK = 'ES-TABLET-ORDER-01-FIELD-HANDOFF-RELEASE'
+const HANDOFF_GRANT = 'docs/change-gates/' + HANDOFF_TASK + '-FNB-RELEASE-SUCCESSOR.json'
+const HANDOFF_BASE = '80ca0471453436ad197369f75df3ce55d8314381'
+const HANDOFF_MAIN_BASE = 'c3f442db09ce9aad082c54d996a3a561bffb5b2b'
+const IMAGE_GRANT_SHA256 = '88476b3377a3b888e48531a981928fb45998c476611d368ee552d7d92306d5cb'
+const HANDOFF_PATHS = {
+  "PRIMARY": [
+    "app/api/tablet-staff/policy/route.ts",
+    "app/desktop/tablet/TabletDeviceManager.tsx",
+    "app/desktop/tablet/TabletPendingPanel.tsx",
+    "app/desktop/tablet/tablet-order-card.module.css",
+    "app/tablet/TabletApp.tsx",
+    "app/tablet/components/Handoff.tsx",
+    "app/tablet/components/TabletScanner.tsx",
+    "lib/tablet/contracts.ts",
+    "lib/tablet/crypto.ts",
+    "lib/tablet/i18n.ts",
+    "lib/tablet/policy.ts",
+    "lib/tablet/sessions.ts",
+    "tests/tablet-order-contract.test.ts"
+  ],
+  "COMPATIBLE_STANDBY": [
+    "app/api/tablet-staff/policy/route.ts",
+    "app/desktop/tablet/TabletDeviceManager.tsx",
+    "app/tablet/components/Handoff.tsx",
+    "lib/tablet/contracts.ts",
+    "lib/tablet/crypto.ts",
+    "lib/tablet/policy.ts",
+    "lib/tablet/sessions.ts",
+    "tests/tablet-order-contract.test.ts"
+  ]
+}
+const HANDOFF_INPUTS = {
+  "PRIMARY": {
+    "source": "b9af2af8855dc7d05152b1be9790fb8e7c4f40b5",
+    "projection": "2fbddfdc211d0b3516473204965fe356fd4c4fc2"
+  },
+  "COMPATIBLE_STANDBY": {
+    "source": "6ea937233ec7160b6ec9200cf605e75e7501b675",
+    "projection": "df590d02b81f5d83a53463cbf179f0cc9764dedf"
+  }
+}
 const HASH = /^[0-9a-f]{64}$/
 const COMMIT = /^[0-9a-f]{40}$/
 const BLOCKED = Object.freeze({ blocked: true })
@@ -77,7 +119,9 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     const parents = ref => text('show', '-s', '--format=%P', ref)
     const tree = ref => text('rev-parse', `${ref}^{tree}`)
     const main = text('rev-parse', '--verify', 'refs/remotes/origin/main')
-    const head = text('rev-parse', '--verify', 'HEAD')
+    const checkout = text('rev-parse', '--verify', 'HEAD')
+    let head = checkout
+    let handoffCandidate = null
     if (!text('ls-tree', main, '--', GRANT)) return null
     const grantBytes = blob(main, GRANT)
     registered = true
@@ -98,6 +142,65 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
           /^(filter\.|include(?:if)?\.|extensions\.partialclone$|remote\..+\.(?:promisor|partialclonefilter)$|diff\.|core\.attributesfile$)/i.test(key))) return BLOCKED
     for (const path of ['info/grafts', 'info/attributes', 'objects/info/alternates']) {
       if (existsSync(resolve(root, text('rev-parse', '--git-path', path)))) return BLOCKED
+    }
+    const projectedRole = Object.keys(HANDOFF_INPUTS).find(role => parents(checkout) === HANDOFF_INPUTS[role].projection)
+    if (projectedRole) {
+      if (!text('ls-tree', main, '--', HANDOFF_GRANT)) return BLOCKED
+      const recordBytes = blob(main, HANDOFF_GRANT)
+      const record = JSON.parse(recordBytes)
+      const candidates = Array.isArray(record.candidates) ? record.candidates : []
+      if (!samePaths(candidates.map(candidate => candidate?.role), Object.keys(HANDOFF_INPUTS)) ||
+          new Set(candidates.map(candidate => candidate?.releaseSha)).size !== 2 ||
+          !candidates.every(candidate => COMMIT.test(candidate.releaseSha ?? '') &&
+            candidate.source === HANDOFF_INPUTS[candidate.role].source &&
+            candidate.projection === HANDOFF_INPUTS[candidate.role].projection)) return BLOCKED
+      const selected = candidates.filter(candidate => candidate?.releaseSha === checkout && candidate.role === projectedRole)
+      if (selected.length !== 1) return BLOCKED
+      if (selected.length) {
+        const [candidate] = selected
+        const outPaths = HANDOFF_PATHS[candidate.role]
+        const { source, projection, releaseTree, readerSource, readerSha256, productSha256 } = candidate
+        const registration = text('log', '--first-parent', '--reverse', '--format=%H',
+          HANDOFF_MAIN_BASE + '..' + main, '--', HANDOFF_GRANT).split('\n')[0]
+        if (selected.length !== 1 || !Array.isArray(outPaths) ||
+            record.schemaVersion !== 1 || record.taskId !== HANDOFF_TASK ||
+            record.approvedBy !== 'Founder' || record.status !== 'APPROVED' ||
+            record.sourceMain !== HANDOFF_MAIN_BASE || record.productionBase !== HANDOFF_BASE ||
+            record.migrationCount !== 0 || record.fieldVerified !== false || record.releaseAuthority !== false ||
+            !samePaths(record.industryScope ?? [], ['FOOD']) ||
+            ![source, projection, releaseTree, readerSource, registration].every(value => COMMIT.test(value ?? '')) ||
+            !HASH.test(readerSha256 ?? '') || !samePaths(Object.keys(productSha256 ?? {}), outPaths) ||
+            !blob(registration, HANDOFF_GRANT).equals(recordBytes)) return BLOCKED
+        const imageRecord = blob(main, IMAGE_GRANT)
+        if (sha(imageRecord) !== IMAGE_GRANT_SHA256 || JSON.parse(imageRecord).releaseSha !== HANDOFF_BASE)
+          return BLOCKED
+        for (const ref of [HANDOFF_MAIN_BASE, source, readerSource])
+          git('merge-base', '--is-ancestor', ref, main)
+        git('merge-base', '--is-ancestor', source, registration)
+        git('merge-base', '--is-ancestor', readerSource, registration)
+        const sourceBase = parents(source)
+        const mappedFrom = (destination, original) => text('show', '-s', '--format=%B', destination)
+          .endsWith('\n(cherry picked from commit ' + original + ')')
+        if (!COMMIT.test(sourceBase) || parents(projection) !== HANDOFF_BASE ||
+            parents(readerSource) !== projection || parents(checkout) !== projection ||
+            tree(readerSource) !== releaseTree || tree(checkout) !== releaseTree ||
+            !mappedFrom(projection, source) || !mappedFrom(checkout, readerSource) ||
+            !samePaths(changed(sourceBase, source), outPaths) ||
+            !samePaths(changed(HANDOFF_BASE, projection), outPaths) ||
+            !samePaths(changed(projection, readerSource), [EXECUTOR]) ||
+            !samePaths(changed(HANDOFF_BASE, checkout), [...outPaths, EXECUTOR]) ||
+            sha(blob(readerSource, EXECUTOR)) !== readerSha256 ||
+            !matchesCheckout(EXECUTOR, readerSha256) ||
+            !outPaths.every(path => {
+              const expected = productSha256[path]
+              const predecessor = (ref) => text('ls-tree', ref, '--', path)
+                ? sha(blob(ref, path)) : null
+              return HASH.test(expected) && predecessor(sourceBase) === predecessor(HANDOFF_BASE) &&
+                sha(blob(source, path)) === expected && matchesCheckout(path, expected)
+            })) return BLOCKED
+        handoffCandidate = candidate
+        head = HANDOFF_BASE
+      }
     }
     git('merge-base', '--is-ancestor', MAIN_BASE, main)
     const orderingPresent = !!text('ls-tree', main, '--', ORDERING_GRANT)
@@ -328,14 +431,21 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     }
 
     function matches(path, hash) {
-      if (!HASH.test(hash) || !/^100644 blob [0-9a-f]{40}\t/.test(text('ls-tree', head, '--', path)) ||
+      if (!handoffCandidate) return matchesCheckout(path, hash)
+      if (sha(blob(HANDOFF_BASE, path)) !== hash) return false
+      const expected = path === EXECUTOR ? handoffCandidate.readerSha256 : (handoffCandidate.productSha256[path] ?? hash)
+      return matchesCheckout(path, expected)
+    }
+
+    function matchesCheckout(path, hash) {
+      if (!HASH.test(hash) || !/^100644 blob [0-9a-f]{40}\t/.test(text('ls-tree', checkout, '--', path)) ||
           !/^100644 [0-9a-f]{40} 0\t/.test(text('ls-files', '--stage', '--', path))) return false
       const file = resolve(root, path)
       for (let parent = dirname(file); parent !== root; parent = dirname(parent)) {
         if (!parent.startsWith(root + '/') || !lstatSync(parent).isDirectory()) return false
       }
       const stat = lstatSync(file)
-      return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
+      return stat.isFile() && !(stat.mode & 0o111) && sha(blob(checkout, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
     let readerHash = variant[EXECUTOR]
