@@ -1,0 +1,33 @@
+{
+  "releaseId": "ES-FNB-SETTLEMENT-01",
+  "taskIds": [
+    "ES-FNB-SETTLEMENT-01"
+  ],
+  "baseProductionSha": "e2dc505c5d49875fa42c3e9a5d025b2edf1d5a63",
+  "sourceMainSha": "52c387c7d5739362cce8b086ad849bd5c6386016",
+  "includedSourceCommits": [
+    "9be8a9252fc4b7707b9e784c4789239924b01f64"
+  ],
+  "founderAuthorization": {
+    "authorizationId": "ES-FNB-SETTLEMENT-01-PRODUCTION-20261214-9A575BC52B17",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-14T01:56:12Z",
+    "approvedAtMeaning": "Time the previously received conditional Founder approval was entered in the release record.",
+    "includedSourceCommits": [
+      "9be8a9252fc4b7707b9e784c4789239924b01f64"
+    ]
+  },
+  "releaseSha": "9a575bc52b173526ac18b1ce15736e8ac469e50c",
+  "releaseTree": "4fa5092e23e3b59ef8c949b551e55a4e8bc0ad93",
+  "standby": {
+    "sha": "4d21439cbd620a3fb92e14a0e8e6d6d686956b41",
+    "tree": "d599549231503de1421b6bbdc33337933846823b"
+  },
+  "migration": {
+    "path": "prisma/migrations/20261213090000_es_fnb_settlement_01/migration.sql",
+    "sha256": "2554014758e1dd7183e9fcb5e934a5ba53b228a60ad66862437962bbdda7cf83"
+  },
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING"
+}
