@@ -3,13 +3,13 @@
  *
  * Shape of each command: one database transaction that first locks the meal row
  * (the table row when opening), then looks up the request key, and only then looks
- * at the meal's state. Printing never happens here; the Desktop page prints after
- * the transaction has committed.
+ * at the meal's state. Physical printing happens outside these transactions.
  *
  * The sale rows supply the charge basis. A versioned quote may apply an offer;
  * only the existing settled PaymentIntent proves payment.
  */
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { createHash } from 'node:crypto'
+import { Prisma, type EshopTrayPrintJob, type PrismaClient } from '@prisma/client'
 import { allocateNet, centsText, moneyCents, quoteBill, type AppliedBillOffer, type BillOffer, type BillQuote } from './settlement-math'
 import { diningDisplayFields, DINING_DISPLAY_TIMEOUT_MS } from './display-projection'
 import { lockOrderSettlement } from '@/lib/order-settlement-lock'
@@ -19,6 +19,8 @@ import { isKhqrSupportedCurrency } from '@/lib/currency'
 import { requiresCashierManualPaymentConfirmation } from '@/lib/cashier-payment-confirmation'
 import { canonicalV3OriginalPrintJobId, classifyV3OperatorPrintJob } from '@/lib/v3-print-operator-status'
 import { V3_PRINT_INTENT_TTL_MS } from '@/lib/v3-print-identity'
+import { enqueueV3PrintIntent, type V3Intent } from '@/lib/v3-print-job-adapter'
+import { DINING_PRE_BILL_MAX_LINES, DINING_PRE_BILL_PURPOSE, DINING_PRE_BILL_WINDOW_MS, preBillOrderNo, readPreBillReference, type PreBillReference, type PreBillStatus, type PreBillTicket } from './pre-bill'
 import {
   DINING_NOTICE_TTL_MS,
   PRINT_ORDER_NO_PATTERN,
@@ -1687,6 +1689,221 @@ function requireCheckoutHandle(value: unknown): string {
     throw new DiningCommandError('CHECKOUT_HANDLE_REQUIRED', 400)
   }
   return requestDigest(value)
+}
+
+const PRE_BILL_AUDIT_ACTION = 'V3_PRINT_MANUAL_REPRINT_REQUESTED'
+
+async function readPreBillPrint(tx: Tx, scope: DiningScope, mealId: string, ref: PreBillReference, operatorUserId?: string) {
+  const job = await tx.eshopTrayPrintJob.findUnique({
+    where: { tenantId_storeId_idempotencyKey: { ...scope, idempotencyKey: ref.requestId } },
+  })
+  if (!job) return null
+  const entry = await tx.operationLog.findFirst({
+    where: {
+      ...scope, ...(operatorUserId ? { userId: operatorUserId } : {}), actionType: PRE_BILL_AUDIT_ACTION, targetType: 'SaleOrder',
+      targetId: preBillOrderNo(ref.requestId)!, status: 'SUCCESS', requestId: ref.requestId,
+      AND: [
+        { payloadSnapshot: { path: ['purpose'], equals: DINING_PRE_BILL_PURPOSE } },
+        { payloadSnapshot: { path: ['mealId'], equals: mealId } },
+        { payloadSnapshot: { path: ['mealVersion'], equals: ref.version } },
+        { payloadSnapshot: { path: ['capturedAt'], equals: ref.capturedAt } },
+      ],
+    },
+    select: { payloadSnapshot: true },
+  })
+  if (!entry || job.schemaVersion !== 3) throw new DiningCommandError('REQUEST_KEY_REUSED', 409)
+  return { job, facts: entry.payloadSnapshot as { digest?: string } }
+}
+
+function preBillPrintStatus(job: EshopTrayPrintJob, now: Date): PreBillStatus {
+  const evidence = classifyV3OperatorPrintJob(job, job.idempotencyKey).state
+  if (evidence === 'PRINTED') return 'SENT'
+  if (evidence === 'DEFINITELY_NOT_PRINTED') return 'NOT_SENT'
+  if (job.status !== 'PENDING' || job.completedAt || job.resultStatus || job.effectBoundary
+    || job.expiresAt <= now || (job.leaseExpiresAt && job.leaseExpiresAt <= now)) return 'UNKNOWN'
+  return 'QUEUED'
+}
+
+function preBillDeadline(ref: PreBillReference) {
+  return new Date(Date.parse(ref.capturedAt) + DINING_PRE_BILL_WINDOW_MS)
+}
+
+function neverClaimedPreBill(job: EshopTrayPrintJob) {
+  return job.status === 'PENDING' && !job.completedAt && !job.resultStatus && !job.resultCode && !job.resultMessage
+    && !job.effectBoundary && !job.physicalCompletionKnown && !job.claimTokenHash && job.claimAttempt === 0
+    && job.attemptCount === 0 && !job.claimedByComputerBindingId && !job.executingAt && !job.leaseExpiresAt
+}
+
+async function lockPreBillPrintPlane(tx: Tx, scope: DiningScope, skipLocked = false) {
+  const [plane] = await tx.$queryRaw<{ mode: string }[]>`
+    SELECT "mode" FROM "V3PrintControlPlane"
+    WHERE "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
+    FOR UPDATE ${skipLocked ? Prisma.sql`SKIP LOCKED` : Prisma.empty}
+  `
+  return plane
+}
+
+export async function getDiningPreBillStatus(db: Db, scope: DiningScope, mealId: string, ref: PreBillReference): Promise<PreBillStatus> {
+  const result = await transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, mealId)
+    const found = await readPreBillPrint(tx, scope, mealId, ref)
+    const now = await databaseNow(tx)
+    if (found) {
+      if (found.job.expiresAt <= now && neverClaimedPreBill(found.job)) return 'CHECK_EXPIRY'
+      return preBillPrintStatus(found.job, now)
+    }
+    // Under the same meal lock as enqueue, an expired request or superseded
+    // revision cannot be admitted by a late copy of the original POST.
+    return meal.state !== 'OPEN' || meal.version > ref.version || preBillDeadline(ref) <= now ? 'NOT_SENT' : 'UNKNOWN'
+  })
+  if (result !== 'CHECK_EXPIRY') return result
+
+  // Re-read after taking the same row lock as V3 delivery. A claim can start
+  // before expiry and commit after it. Waiting for that claim holds no meal lock.
+  return transact(db, async tx => {
+    if (!await lockPreBillPrintPlane(tx, scope)) return 'UNKNOWN'
+    const found = await readPreBillPrint(tx, scope, mealId, ref)
+    if (!found) return 'UNKNOWN'
+    const databaseTime = await databaseNow(tx)
+    const now = new Date(Math.min(databaseTime.getTime(), Date.now()))
+    if (found.job.expiresAt <= now && neverClaimedPreBill(found.job)) return 'NOT_SENT'
+    return preBillPrintStatus(found.job, now)
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
+}
+
+type PreBillInput = {
+  mealId: string; billNo: string; storeName: string; currencyCode: string; handle: unknown; reference: PreBillReference
+}
+
+async function refuseUncertainPreBill(tx: Tx, scope: DiningScope, mealId: string, now: Date) {
+  const [unresolved] = await tx.$queryRaw<{ requestId: string; version: unknown; capturedAt: unknown }[]>`
+    SELECT audit."requestId", audit."payloadSnapshot"->'mealVersion' AS version,
+      audit."payloadSnapshot"->>'capturedAt' AS "capturedAt"
+    FROM "OperationLog" audit
+    JOIN "EshopTrayPrintJob" job ON job."tenantId" = audit."tenantId" AND job."storeId" = audit."storeId"
+      AND job."idempotencyKey" = audit."requestId"
+    WHERE audit."tenantId" = ${scope.tenantId} AND audit."storeId" = ${scope.storeId}
+      AND audit."actionType" = ${PRE_BILL_AUDIT_ACTION} AND audit."targetType" = 'SaleOrder' AND audit."status" = 'SUCCESS'
+      AND audit."payloadSnapshot"->>'purpose' = ${DINING_PRE_BILL_PURPOSE} AND audit."payloadSnapshot"->>'mealId' = ${mealId}
+      AND job."schemaVersion" = 3
+      AND (job."resultStatus" = 'CROSSING_UNKNOWN' OR job."effectBoundary" = 'CROSSING_UNKNOWN' OR (
+        job."status" = 'PENDING' AND (job."expiresAt" <= ${now} OR job."leaseExpiresAt" <= ${now})
+        AND (job."claimTokenHash" IS NOT NULL OR job."claimAttempt" > 0 OR job."attemptCount" > 0 OR job."executingAt" IS NOT NULL)
+      ))
+    ORDER BY job."createdAt", job."id"
+    LIMIT 1
+  `
+  if (unresolved) throw new DiningCommandError('PRE_BILL_EFFECT_UNCERTAIN', 409, { reference: readPreBillReference(unresolved) })
+}
+
+async function readPreBillSnapshot(tx: Tx, scope: DiningScope, actor: DiningActor, meal: MealRow, input: PreBillInput, handleDigest: string) {
+  const ref = input.reference
+  const now = await databaseNow(tx)
+  if (meal.state !== 'OPEN' || meal.billNo !== input.billNo || meal.version !== ref.version
+    || preBillDeadline(ref) <= now || Date.parse(ref.capturedAt) > now.getTime() + 5_000) {
+    throw new DiningCommandError('BILL_CHANGED', 409)
+  }
+  const control = settlementControl(meal)
+  const attempt = control?.attempt
+  if (!control || !attempt || attempt.recoveryOnly || attempt.handleDigest !== handleDigest || attempt.operatorUserId !== actor.userId
+    || attempt.currencyCode !== input.currencyCode || attempt.version !== meal.version) {
+    throw new DiningCommandError('CHECKOUT_LOCKED', 409)
+  }
+  await lockOrderSettlement(tx, scope.tenantId, input.billNo)
+  if (meal.paymentIntentId || await externalPayment(tx, meal) || await tx.saleRecord.count({
+    where: { ...scope, orderNo: input.billNo, status: 'COMPLETED' },
+  })) throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409)
+  const rows = await tx.saleRecord.findMany({
+    where: { ...scope, orderNo: input.billNo, saleType: 'SALE', status: 'PENDING_PAYMENT' },
+    take: DINING_PRE_BILL_MAX_LINES + 1,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      diningDisplayName: true, productNameSnapshot: true, specSnapshot: true, quantity: true, unitPrice: true, lineAmount: true,
+      diningBatch: { select: { mealId: true, kind: true } },
+    },
+  })
+  if (rows.length > DINING_PRE_BILL_MAX_LINES) throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+  if (rows.some(row => row.diningBatch?.mealId !== meal.id || row.diningBatch.kind !== 'ORDER')) {
+    throw new DiningCommandError('BILL_CHANGED', 409)
+  }
+  const quote = currentQuote(sumGross(rows), control)
+  if (!rows.length || quote.dueCents !== attempt.dueCents) throw new DiningCommandError('BILL_CHANGED', 409)
+  const plane = await tx.v3PrintControlPlane.findUnique({ where: { storeId: scope.storeId }, select: { tenantId: true, mode: true } })
+  if (!plane || plane.tenantId !== scope.tenantId || plane.mode !== 'V3_ACTIVE') throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+  return {
+    billNo: meal.billNo, tableName: meal.table.name, storeName: input.storeName, currencyCode: input.currencyCode,
+    quote, offer: control.offer,
+    lines: rows.map(row => ({
+      name: row.diningDisplayName ?? row.productNameSnapshot, spec: row.specSnapshot,
+      quantity: row.quantity.toNumber(), unitPrice: money(row.unitPrice), lineAmount: money(row.lineAmount),
+    })),
+  }
+}
+
+export async function submitDiningPreBill(
+  db: Db, scope: DiningScope, actor: DiningActor, input: PreBillInput,
+  lang: 'zh' | 'en' | 'km', render: (ticket: PreBillTicket, lang: 'zh' | 'en' | 'km') => Promise<Uint8Array>,
+): Promise<PreBillStatus> {
+  const ref = input.reference
+  const orderNo = preBillOrderNo(ref.requestId)
+  if (!orderNo) throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
+  const handleDigest = requireCheckoutHandle(input.handle)
+  const digest = requestDigest({ handleDigest, billNo: input.billNo, ref, lang })
+  const replay = async (tx: Tx, mealId: string) => {
+    const found = await readPreBillPrint(tx, scope, mealId, ref, actor.userId)
+    if (!found) return null
+    if (found.facts.digest !== digest) throw new DiningCommandError('REQUEST_KEY_REUSED', 409)
+    return preBillPrintStatus(found.job, await databaseNow(tx))
+  }
+
+  const initial = await transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    const status = await replay(tx, meal.id)
+    if (status) return { kind: 'replay', status } as const
+    const snapshot = await readPreBillSnapshot(tx, scope, actor, meal, input, handleDigest)
+    return { kind: 'render', snapshot, capturedAt: (await databaseNow(tx)).toISOString() } as const
+  })
+  if (initial.kind === 'replay') return initial.status
+
+  // Font I/O and rasterization never hold the meal or payment lock.
+  const contentDigest = requestDigest(initial.snapshot)
+  let bytes: Uint8Array
+  try {
+    bytes = await render({ ...initial.snapshot, capturedAt: initial.capturedAt }, lang)
+  } catch {
+    throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 503)
+  }
+  const intent: V3Intent = {
+    schemaVersion: 3, printJobId: ref.requestId, source: 'CLOUD_REMOTE_REPRINT', role: 'FRONT',
+    payloadKind: 'RAW_BYTES', orderNo, rendererVersion: 'reprint-raw-v1',
+    payloadBase64: Buffer.from(bytes).toString('base64'), byteLength: bytes.length,
+    payloadHash: createHash('sha256').update(bytes).digest('hex'),
+  }
+  return transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    const status = await replay(tx, meal.id)
+    if (status) return status
+    const current = await readPreBillSnapshot(tx, scope, actor, meal, input, handleDigest)
+    // A V3 claim may commit after its deadline. Skip a busy lock so that
+    // checking the previous print cannot hold up cashier payment.
+    const plane = await lockPreBillPrintPlane(tx, scope, true)
+    if (!plane) throw new DiningCommandError('BUSY_RETRY_SAME_REQUEST', 409)
+    if (plane.mode !== 'V3_ACTIVE') throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+    const now = await databaseNow(tx)
+    const deadline = preBillDeadline(ref)
+    if (requestDigest(current) !== contentDigest || deadline <= now) {
+      throw new DiningCommandError('BILL_CHANGED', 409)
+    }
+    await refuseUncertainPreBill(tx, scope, meal.id, now)
+    // Use the existing V3 origin audit vocabulary for a print-only identity.
+    await enqueueV3PrintIntent(tx, scope, intent, deadline, { idempotencyConflict: 'THROW' })
+    await audit(tx, scope, actor, {
+      actionType: PRE_BILL_AUDIT_ACTION, targetType: 'SaleOrder', targetId: orderNo, requestId: ref.requestId,
+      payload: { schemaVersion: 3, purpose: DINING_PRE_BILL_PURPOSE, role: 'FRONT', digest, contentDigest, mealId: meal.id,
+        billNo: meal.billNo, mealVersion: ref.version, capturedAt: ref.capturedAt, ticketAt: initial.capturedAt, printJobId: ref.requestId },
+    })
+    return 'QUEUED'
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
 }
 
 function checkoutMethod(value: unknown, currencyCode: string): DiningPaymentMethod {

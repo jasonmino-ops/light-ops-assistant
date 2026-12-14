@@ -34,7 +34,7 @@ import type {
   OpenMealResult,
   SettleResult,
 } from '@/lib/dine-in/commands'
-import { diningErrorText, diningSettlementText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
+import { diningErrorText, diningPreBillText, diningSettlementText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
 import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/lib/dine-in/kitchen-notice'
 import { bytesToBase64, renderDiningKitchenNoticeHtml } from '@/lib/dine-in/ticket-renderer'
 import DiningMealBill from './components/DiningMealBill'
@@ -48,6 +48,7 @@ import { staffRequest } from '../tablet/staff-ledger'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
 import { DiningReadRequests } from './readRequests'
 import { quoteBill, type BillOffer } from '@/lib/dine-in/settlement-math'
+import { readPreBillReference, readPreBillStatus, type PreBillStatus } from '@/lib/dine-in/pre-bill'
 import { subscribeCashierCatalog } from '@/lib/cashier-catalog'
 
 type Gate = {
@@ -84,6 +85,10 @@ type Dialog =
   | { kind: 'findHistory'; billNo: string; phase: Phase }
   | { kind: 'discard' }
 
+function preBillStorageKey(storeCode: string, mealId: string) {
+  return `eshop:dining:pre-bill:${storeCode}:${mealId}`
+}
+
 function checkoutStorageKey(storeCode: string, mealId: string) {
   return `eshop:dining:checkout:${storeCode}:${mealId}`
 }
@@ -111,11 +116,12 @@ function newKey(): string {
   return `di-${id}`
 }
 
-async function api<T>(storeCode: string, path: string, body?: unknown, query = ''): Promise<ApiResult<T>> {
+async function api<T>(storeCode: string, path: string, body?: unknown, query = '', signal?: AbortSignal): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`/api/dine-in/${path}?storeCode=${encodeURIComponent(storeCode)}${query}`, {
       method: body === undefined ? 'GET' : 'POST',
       cache: 'no-store',
+      signal,
       headers: { ...posDeviceHeaders(storeCode), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
@@ -187,6 +193,8 @@ export default function DineInPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const menuPrintDraft = useRef<MenuPrintDraft | null>(null)
   const menuSubmitLock = useRef(false)
+  const preBillLock = useRef(false)
+  const [preBillFeedback, setPreBillFeedback] = useState<{ key: string; status: PreBillStatus | 'BUSY'; check: boolean } | null>(null)
   const menuSegmentMeal = useRef<string | null>(null)
   const [menuSegmented, setMenuSegmented] = useState(false)
   const [menuLineId, setMenuLineId] = useState('')
@@ -912,6 +920,82 @@ export default function DineInPage() {
     }
   }, [storeCode, view, refreshMeal, gate?.store.name, lang, say, sayRefusal, t, menuSegmented, menuLineId, refreshMenuHistory])
 
+  async function printPreBill(state?: PayDialog) {
+    if (!storeCode || view.kind !== 'bill' || !gate?.recoveryAvailable || gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD')
+      || (state && (!state.handle || !gate.eligible)) || preBillLock.current) return
+    const mealId = view.mealId
+    const path = `sessions/${encodeURIComponent(mealId)}/pre-bill`
+    const key = preBillStorageKey(storeCode, mealId)
+    const feedback = (status: PreBillStatus | 'BUSY', check = false) => setPreBillFeedback({ key, status, check })
+    const stillHere = () => storeCodeRef.current === storeCode && viewRef.current.kind === 'bill' && viewRef.current.mealId === mealId
+    preBillLock.current = true
+    feedback('BUSY')
+    let hasPending = false
+    const processPrint = async () => {
+      const stored = window.localStorage.getItem(key)
+      if (stored !== null) {
+        hasPending = true
+        const original = readPreBillReference(JSON.parse(stored))
+        if (!original) throw new Error('PRE_BILL_REFERENCE_INVALID')
+        const query = new URLSearchParams({
+          requestId: original.requestId, version: String(original.version), capturedAt: original.capturedAt,
+        })
+        const result = await api<unknown>(storeCode, path, undefined, `&${query}`, AbortSignal.timeout(20_000))
+        const status = result.kind === 'ok' ? readPreBillStatus(result.data) : 'UNKNOWN'
+        const pending = status === 'UNKNOWN' || status === 'QUEUED'
+        if (!pending) window.localStorage.removeItem(key)
+        feedback(status, pending)
+        return
+      }
+      if (!state) { setPreBillFeedback(null); return }
+      const result = await api<unknown>(storeCode, path, undefined, '', AbortSignal.timeout(8_000))
+      if (result.kind !== 'ok' || !result.data || typeof result.data !== 'object' || !('capturedAt' in result.data)) {
+        feedback('NOT_SENT')
+        return
+      }
+      const current = mealRef.current
+      if (!stillHere() || checkoutSubmitting.current || current?.state !== 'OPEN' || !current.billNo
+        || current.externalPaymentStatus !== null || current.version !== state.version
+        || !state.holderProof || current.settlement?.holderProof !== state.holderProof
+        || current.settlement.attemptRef !== state.key || current.unpaidAmount !== state.amount) {
+        feedback('NOT_SENT')
+        return
+      }
+      const reference = readPreBillReference({
+        requestId: `v3-reprint:front:${crypto.randomUUID()}`, version: current.version, capturedAt: result.data.capturedAt,
+      })
+      if (!reference) { feedback('NOT_SENT'); return }
+      window.localStorage.setItem(key, JSON.stringify(reference))
+      hasPending = true
+      const submitted = await api<unknown>(storeCode, path, {
+        checkoutHandle: state.handle, billNo: current.billNo, reference, lang,
+      }, '', AbortSignal.timeout(20_000))
+      if (submitted.kind === 'refused' && submitted.code === 'PRE_BILL_EFFECT_UNCERTAIN') {
+        const details = submitted.details
+        const original = details && typeof details === 'object' && 'reference' in details && readPreBillReference(details.reference)
+        if (original) window.localStorage.setItem(key, JSON.stringify(original))
+        feedback('UNKNOWN', true)
+        return
+      }
+      let status: PreBillStatus = 'UNKNOWN'
+      if (submitted.kind === 'ok') status = readPreBillStatus(submitted.data)
+      if (submitted.kind === 'refused' && submitted.code !== 'BUSY_RETRY_SAME_REQUEST') status = 'NOT_SENT'
+      if (status !== 'UNKNOWN') window.localStorage.removeItem(key)
+      feedback(status, status === 'UNKNOWN')
+    }
+    try {
+      if (!navigator.locks) { feedback('NOT_SENT'); return }
+      await navigator.locks.request(key, { ifAvailable: true }, async lock => {
+        if (!lock) { feedback('UNKNOWN', true); return }
+        await processPrint()
+      })
+    } catch {
+      feedback(hasPending ? 'UNKNOWN' : 'NOT_SENT', hasPending)
+    } finally {
+      preBillLock.current = false
+    }
+  }
+
   async function controlPay(state: PayDialog, mode: 'PREPARE' | 'METHOD' | 'OFFER' | 'RELEASE' | 'RECLAIM', payload: Record<string, unknown> = {}) {
     if (!storeCode || view.kind !== 'bill' || !state.handle || checkoutSubmitting.current) return
     const mealId = view.mealId
@@ -1086,6 +1170,22 @@ export default function DineInPage() {
   }, [storeCode, view, refreshMeal, submitPay, applyMeal, say, t.payAlreadySettled])
 
   const tender = dialog?.kind === 'pay' && dialog.handle ? dialog : null
+  const preBillLabels = diningPreBillText(lang)
+  const preBillKey = view.kind === 'bill' && storeCode ? preBillStorageKey(storeCode, view.mealId) : null
+  const currentPreBill = preBillFeedback?.key === preBillKey ? preBillFeedback : null
+  useEffect(() => {
+    if (!preBillKey) return
+    try {
+      if (window.localStorage.getItem(preBillKey) !== null) {
+        setPreBillFeedback(current => current?.key === preBillKey ? current : { key: preBillKey, status: 'UNKNOWN', check: true })
+      }
+    } catch { /* A browser without storage cannot safely submit a print. */ }
+  }, [preBillKey])
+  const preBillStatus = currentPreBill?.status
+  const preBillMessage = preBillStatus && {
+    BUSY: preBillLabels.submitting, QUEUED: preBillLabels.queued, SENT: preBillLabels.sent,
+    NOT_SENT: preBillLabels.failed, UNKNOWN: preBillLabels.unknown,
+  }[preBillStatus]
   const tenderIsCurrent = !tender || (online && meal?.state === 'OPEN' && meal.externalPaymentStatus === null && meal.version === tender.version
     && meal.settlement?.attemptRef === tender.key && Boolean(tender.holderProof)
     && meal.settlement.holderProof === tender.holderProof)
@@ -1379,6 +1479,13 @@ export default function DineInPage() {
             <button type="button" style={s.bannerBtn} onClick={() => setNotice(null)}>{t.close}</button>
           </div>
         )}
+        {!dialog && gate?.recoveryAvailable && !gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD') && preBillMessage && (
+          <div style={{ ...s.banner, ...s.info }}>
+            <span role="status" style={{ flex: 1 }}>{preBillMessage}</span>
+            {currentPreBill?.check && <button type="button" style={s.bannerBtn} disabled={!online || preBillStatus === 'BUSY'}
+              onClick={() => { void printPreBill() }}>{preBillLabels.check}</button>}
+          </div>
+        )}
         {tabletPanel}
         {body}
       </main>
@@ -1538,11 +1645,11 @@ export default function DineInPage() {
         <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.payTitle}>
           <div style={s.dialog}>
             <div style={s.dTitle}>{t.payTitle}{meal ? ` · ${meal.table.name}` : ''}</div>
-            <div style={s.label}>{t.due}</div>
-            <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
-            {dialog.handle && meal?.settlement && meal.settlement.quote.discountCents > 0 && <>
-              <div style={s.dText}>{st.beforeOffer} {formatMoney(meal.settlement.quote.grossCents / 100, currencyCode)}</div>
-              <div style={s.dText}>{st.discount} {formatMoney(meal.settlement.quote.discountCents / 100, currencyCode)}</div>
+            {dialog.handle && meal?.settlement && (dialog.phase === 'submitting' || (dialog.phase === 'idle' && tenderIsCurrent)) ? (
+              <div style={s.dText}>{preBillLabels.gross} <strong>{formatMoney(meal.settlement.quote.grossCents / 100, currencyCode)}</strong></div>
+            ) : <>
+              <div style={s.label}>{t.due}</div>
+              <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
             </>}
             {dialog.phase === 'idle' && !tenderIsCurrent ? (
               <div style={s.dWarn}>
@@ -1554,7 +1661,7 @@ export default function DineInPage() {
               return <>
                 <div style={s.seg}>
                   <button style={s.segBtn} type="button" onClick={() => setDialog({ ...dialog, editor: { mode: 'RATE', value: '90' } })}>{st.rate}</button>
-                  <button style={s.segBtn} type="button" onClick={() => setDialog({ ...dialog, editor: { mode: 'AMOUNT', value: dialog.amount } })}>{st.amount}</button>
+                  <button style={s.segBtn} type="button" onClick={() => setDialog({ ...dialog, editor: { mode: 'AMOUNT', value: dialog.amount } })}>{preBillLabels.amountOffer}</button>
                 </div>
                 <label style={s.label} htmlFor="dining-offer">{dialog.editor.mode === 'RATE' ? st.rateInput : st.amountInput}</label>
                 <input id="dining-offer" style={s.input} inputMode="decimal" value={dialog.editor.value}
@@ -1574,6 +1681,21 @@ export default function DineInPage() {
                   </button>
                   {meal?.settlement?.offer && <button style={s.ghost} type="button" onClick={() => { void controlPay(dialog, 'OFFER', { offer: null }) }}>{st.unpaidAnd} · {st.cancelOffer}</button>}
                 </div>}
+                {dialog.handle && meal?.settlement && <>
+                  {meal?.settlement?.offer && <div style={s.dText}>
+                    {meal.settlement.offer.mode === 'AMOUNT' ? preBillLabels.amountOffer : st.discount}
+                    {' '}{formatMoney(-meal.settlement.quote.discountCents / 100, currencyCode)}
+                  </div>}
+                  <div style={s.label}>{preBillLabels.due}</div>
+                  <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
+                  {gate?.eligible && <>
+                    <button type="button" style={s.ghost} disabled={dialog.phase !== 'idle' || preBillStatus === 'BUSY'}
+                      onClick={() => { void printPreBill(currentPreBill?.check ? undefined : dialog) }}>
+                      {currentPreBill?.check ? preBillLabels.check : preBillLabels.print}
+                    </button>
+                    {preBillMessage && <div role="status" style={preBillStatus === 'UNKNOWN' || preBillStatus === 'NOT_SENT' ? s.dWarn : s.dText}>{preBillMessage}</div>}
+                  </>}
+                </>}
                 <div style={s.seg}>
                   <button type="button" style={{ ...s.segBtn, ...(dialog.method === 'CASH' ? s.segOn : {}) }} disabled={dialog.phase !== 'idle'}
                     aria-label={dialog.handle && dialog.method !== 'CASH' ? `${st.unpaidAnd} · ${t.payCash}` : undefined} onClick={() => {
