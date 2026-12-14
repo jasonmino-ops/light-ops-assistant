@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-PRE-BILL-01",
+  "featureBranch": "codex/es-fnb-pre-bill-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "62bbdacf608ab2f2fed5d07a7209a438cee76b4f",
+  "trustedRef": "origin/main",
+  "closeAfter": "FEATURE_MERGE",
+  "authorizedPaths": [
+    "app/api/dine-in/sessions/[id]/pre-bill/route.ts",
+    "app/desktop/dine-in/page.tsx",
+    "lib/dine-in/commands.ts",
+    "lib/dine-in/i18n.ts",
+    "lib/dine-in/pre-bill-renderer.ts",
+    "lib/dine-in/pre-bill.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/dine-in-m1-db.test.ts",
+    "tests/dine-in-manual-void-ui.spec.ts",
+    "tests/fnb-dining-interaction.test.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/api/dine-in/sessions/[id]/pre-bill/route.ts": "f0f7a6c7e04b9801af54325c5b7b27cc9e460cb677833381fee96dafea2ddf90",
+    "app/desktop/dine-in/page.tsx": "d43dcbf6a54c5fa4d0233d28a1dd41308d278c620049f8918c420f4208375967",
+    "lib/dine-in/commands.ts": "e812fe471e11466941b481748b92a99cb50bead149f1a8b4bcc521efaa83caf8",
+    "lib/dine-in/i18n.ts": "eec4db05b233aacd3ad2427a9a6623fdd6c5c4c70e66cfffae614983f9bba9dc",
+    "lib/dine-in/pre-bill-renderer.ts": "f36939c2564580f5f4b2f7ce2f87cc227040e97ca335968c0e000f6d61b8dc95",
+    "lib/dine-in/pre-bill.ts": "4c80c8611f11e977aeb0898f39ec848a4417a1c896ddffce1b1e3ba8ae4cdcd8",
+    "tests/dine-in-m1-contract.test.ts": "829813f5389ac5cdc374b443f929d3486b1f71d693ae6912473e33d8f7a51549",
+    "tests/dine-in-m1-db.test.ts": "1da22e569b5cda635eeec61e09162ef2f7b9d3b9f9c0d8f3d21bf7c589d4620c",
+    "tests/dine-in-manual-void-ui.spec.ts": "4b39cc86217261be3b7b2c5c6e095a4eee5d94a39414990f0b1545263bc76df0",
+    "tests/fnb-dining-interaction.test.ts": "3365505fcb876a3c1e2169f52a740f7e2cb86ff2fae4368e374c5f7aced84600"
+  },
+  "reason": "FOOD checkout unpaid pre-bill through the authorized server renderer and existing V3 FRONT; exact source and test postimages only.",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-14T13:44:39Z",
+  "approvedAt": "2026-12-14T13:44:39Z",
+  "approvalSource": {
+    "recordedFrom": "ES-FNB-PRE-BILL-01 — Candidate Admission Authorization, Founder chat instruction, 2026-12-14 Asia/Phnom_Penh",
+    "statement": "Founder 批准登记当前已封存候选的精确路径及 SHA-256 清单。",
+    "workbenchProjectionTree": "cff9b938c2b6d69fefe7fb29a7589c62ab20d3fb",
+    "productTree": "65b03e28dba7d1807f6ead492e33fa978df11a83",
+    "sourceAndTestsTree": "365233b0996cccc089948260b0e7888122961b29",
+    "approvedScopeBundleSha256": "6486bdd01292ae0c10a81b20f01a7c1178d5e571f19a84bd4407700bd34d24e7"
+  }
+}
