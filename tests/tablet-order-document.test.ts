@@ -38,6 +38,13 @@ const CORE_ADDITIONS = [
     "reason": "GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.",
     "dependencyType": "NONE",
     "evidence": "tests/api-version.test.ts:1"
+  },
+  {
+    "file": "tests/dine-in-floor-layout.test.ts",
+    "lane": "CORE",
+    "reason": "Pure floor plan validation, default layout, wording completeness and read-only source boundaries of ES-DINE-IN-FLOORPLAN-01; no database, browser or external service.",
+    "dependencyType": "NONE",
+    "evidence": "tests/dine-in-floor-layout.test.ts:1-20"
   }
 ];
 const INTEGRATION_ADDITIONS = [
@@ -47,6 +54,13 @@ const INTEGRATION_ADDITIONS = [
     "reason": "Uses an isolated local Chromium instance to exercise dining bill and print recovery interactions with synthetic data.",
     "dependencyType": "LOCAL_RUNTIME_BROWSER",
     "evidence": "tests/fnb-dining-interaction.test.ts:1"
+  },
+  {
+    "file": "tests/dine-in-floor-layout-db.test.ts",
+    "lane": "INTEGRATION",
+    "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* carrying the ES-DINE-IN-FLOORPLAN-01 migration; exercises the floor layout store and route with concurrent connections.",
+    "dependencyType": "POSTGRESQL",
+    "evidence": "tests/dine-in-floor-layout-db.test.ts:1-40"
   }
 ];
 const base = 'ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e';
@@ -81,7 +95,7 @@ test('old test entries are preserved verbatim as objects and new tests are accur
     assert.deepEqual({ ...registered, expectedCount: preRegistration.expectedCount,
         tests: registered.tests.filter((entry: { file: string }) => entry.file !== opsFile) }, preRegistration);
 
-    for (const [p, count] of [[corePath, 116], ['scripts/test/manifests/root-integration-tests.json', 32]] as const) {
+    for (const [p, count] of [[corePath, 117], ['scripts/test/manifests/root-integration-tests.json', 33]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
         const isCore = p === corePath;
         const historicalOrder = isCore ? next.tests.filter((entry: { file: string }) => entry.file !== opsFile) : next.tests;

@@ -325,6 +325,7 @@ model Store {
   v3PrintExecutionBatches     V3PrintExecutionBatch[]
   diningTables                DiningTable[]
   diningMeals                 DiningMeal[]
+  diningFloorLayout           DiningFloorLayout?
   nativeInventory             NativeInventoryStore?
   sourceApplication           StoreApplication?            @relation("StoreApplicationCreatedStore")
 
@@ -2229,6 +2230,24 @@ model DiningTable {
   @@index([tenantId, storeId, isActive, sortOrder])
   TabletDevice     TabletDevice[]
   TabletSubmission TabletSubmission[]
+}
+
+/// ES-DINE-IN-FLOORPLAN-01: the visual floor plan of one store. Presentation
+/// configuration only: positions refer to DiningTable ids and never carry meal,
+/// bill or order state. `version` guards concurrent saves from several terminals.
+model DiningFloorLayout {
+  id              String   @id @default(cuid())
+  tenantId        String
+  storeId         String
+  version         Int      @default(1)
+  layout          Json
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  store Store @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([storeId, tenantId])
 }
 
 /// One sitting at one table. A partial unique index written in the migration
