@@ -82,6 +82,7 @@ function usesAdmittedCloudDeferredCheckout() {
   const salesPath = 'app/api/sales/route.ts'
   const salesMerge = '9bfce3b848145cc4e71bc81d46ed1ed7af65c311'
   const settlementAdmission = 'bfad50ad6058701f5d183339beab0da14bca0cff'
+  const settlementRebind = '76d3af6c67c28e419cc1b4ca451ee5988a18cf60'
   const settlementRecord = 'docs/change-gates/ES-FNB-SETTLEMENT-01-FINAL-ADMISSION.json'
   const salesBefore = git('show', `${admitted}:${salesPath}`)
   let admittedSales = salesBefore
@@ -90,7 +91,15 @@ function usesAdmittedCloudDeferredCheckout() {
     git('merge-base', '--is-ancestor', admitted, salesMerge)
     assert.equal(git('rev-parse', `${salesMerge}^1`).toString().trim(), settlementAdmission)
     const record = git('show', `${settlementAdmission}:${settlementRecord}`)
-    assert.ok(git('show', `${main}:${settlementRecord}`).equals(record))
+    // PR #210 changed the seven release identity fields. Keep comparing the
+    // entire record to its exact approved Git object.
+    const binding = git('merge-base', settlementRebind, main).toString().trim() === settlementRebind
+      ? settlementRebind
+      : settlementAdmission
+    git('merge-base', '--is-ancestor', binding, 'HEAD')
+    const approvedRecord = git('show', `${binding}:${settlementRecord}`)
+    assert.ok(git('show', `${main}:${settlementRecord}`).equals(approvedRecord),
+      'Settlement version binding must match the exact approved record')
     const approval = JSON.parse(record.toString())
     assert.equal(approval.taskId, 'ES-FNB-SETTLEMENT-01')
     assert.equal(approval.approvedBy, 'Founder')
