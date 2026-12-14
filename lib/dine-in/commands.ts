@@ -1804,6 +1804,10 @@ export async function controlCheckout(db: Db, scope: DiningScope, actor: DiningA
       if (input.confirmedNoCollection !== true
         || (active.recoveryOnly && input.mode !== 'RELEASE')) throw new DiningCommandError('COLLECTION_STATUS_UNCONFIRMED')
     }
+    // Compatibility standby preserves committed offers and replays while new offers are paused.
+    if (input.mode === 'OFFER' && input.offer !== null) {
+      throw new DiningCommandError('OFFER_RECOVERY_ONLY', 503)
+    }
     const graph = await loadGraph(tx, scope, meal)
     const unpaid = graph.sales.filter(row => row.status === 'PENDING_PAYMENT' && row.saleType === 'SALE')
     const gross = sumGross(unpaid)
