@@ -404,7 +404,7 @@ test('kitchen ticket: table, batch, void and re-send marks are on the paper; con
   assert.deepEqual(diningNoticeHeading({ kind: 'ORDER', subject: 'ORDER', seq: 1, refSeq: null }, 'en'), { title: 'Kitchen · Dine-in', resent: null })
 })
 
-test('boundary: the module reads print evidence but never produces, changes or re-submits print work', () => {
+test('boundary: only manual menu checks and unpaid bill checks enqueue V3 work', () => {
   const forbidden: [RegExp, string][] = [
     [/v3-print-job-adapter|v3-print-reprint|v3-print-control-plane|es-tray-relay|cashier-network-producer|networkContract|customer-order-/, 'imports a print producer, adapter or H5 fulfilment module'],
     [/enqueueV3PrintIntent|enqueueHeldV3PrintIntent|reportV3Execution|enqueueCashierNetworkJobs|cancelPendingV3PrintIntent/, 'calls a print queue function'],
@@ -424,7 +424,27 @@ test('boundary: the module reads print evidence but never produces, changes or r
       assert.doesNotMatch(source, /diningBatch\.(create|update)|saleRecord\.(create|update)|paymentIntent\.(create|update)/)
       continue
     }
-    for (const [pattern, why] of forbidden) assert.doesNotMatch(source, pattern, `${file} ${why}`)
+    if (file === 'app/api/dine-in/sessions/[id]/pre-bill/route.ts') {
+      assert.match(source, /await requireRecoveryGate\(req, store\)/)
+      assert.match(source, /store.businessType !== 'FOOD'/)
+      assert.match(source, /submitDiningPreBill\(prisma,[\s\S]*lang, renderDiningPreBill\)/)
+      assert.match(source, /'billNo,checkoutHandle,lang,reference'/)
+      assert.doesNotMatch(source, /body\.print|parseV3ReprintRequest|controlCheckout\(|settleMeal\(|enqueueV3PrintIntent\(/)
+      continue
+    }
+    let existingSource = source
+    if (file === 'lib/dine-in/commands.ts') {
+      const newCommands = source.slice(source.indexOf('const PRE_BILL_AUDIT_ACTION'), source.indexOf('function checkoutMethod('))
+      assert.match(newCommands, /await lockMeal\(tx, scope, input.mealId\)/)
+      assert.match(newCommands, /await render\(\{ \.\.\.initial.snapshot, capturedAt: initial.capturedAt \}, lang\)/)
+      assert.match(newCommands, /requestDigest\(current\) !== contentDigest/)
+      assert.match(newCommands, /await enqueueV3PrintIntent\(tx, scope, intent, deadline/)
+      assert.match(newCommands, /role: 'FRONT'/)
+      assert.match(newCommands, /purpose: DINING_PRE_BILL_PURPOSE/)
+      assert.doesNotMatch(newCommands, /tx\.\w+\.(create|update|delete|upsert)(?:Many)?\(|enableSettlementWriter\(/)
+      existingSource = source.replace(newCommands, '').replace(/^import .* from '@\/lib\/v3-print-job-adapter'\n/m, '')
+    }
+    for (const [pattern, why] of forbidden) assert.doesNotMatch(existingSource, pattern, `${file} ${why}`)
   }
   // The only reads of the print tables.
   const reads = [...moduleSource].filter(([, source]) => /eshopTrayPrintJob|v3PrintControlPlane/.test(source)).map(([file]) => file).sort()
@@ -437,7 +457,9 @@ test('boundary: the module reads print evidence but never produces, changes or r
   assert.deepEqual(bridgeCalls, ['app/desktop/dine-in/page.tsx', 'app/desktop/dine-in/page.tsx'])
   const page = moduleSource.get('app/desktop/dine-in/page.tsx')!
   assert.equal([...page.matchAll(/role: 'KITCHEN',/g)].length, 2) // One bridge submission and one menu-check queue request.
-  assert.equal([...page.matchAll(/role: 'FRONT',/g)].length, 1)
+  assert.equal([...page.matchAll(/role: 'FRONT',/g)].length, 1) // Paid receipt bridge. Pre-bill is server rendered and queued.
+  const preBillPage = page.slice(page.indexOf('async function printPreBill'), page.indexOf('async function controlPay'))
+  assert.doesNotMatch(preBillPage, /renderTicketHtmlToEscPosRaw|commandStream|payloadBase64/)
   // The kitchen submit sits after the claim and nowhere inside a loop or retry.
   const submitNotice = page.slice(page.indexOf('const submitNotice = useCallback'), page.indexOf('const submitNoticeIfPending'))
   assert.ok(submitNotice.indexOf('/claim') > 0 && submitNotice.indexOf('/claim') < submitNotice.indexOf('bridge.submit('))
@@ -459,17 +481,18 @@ test('boundary: the module reads print evidence but never produces, changes or r
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 12)
+  assert.equal(routes.length, 13)
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
     const handlers = source.split(/(?=export async function (?:GET|POST)\b)/).filter((part) => /^export async function (GET|POST)\b/.test(part))
     assert.ok(handlers.length >= 1, file)
     for (const handler of handlers) {
-      const gate = /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/.exec(handler)
+      const preBill = file === 'app/api/dine-in/sessions/[id]/pre-bill/route.ts'
+      const gate = (preBill ? /await scopeFor\(req\)/ : /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/).exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
-      assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
+      if (!preBill) assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice|submitDiningPreBill|getDiningPreBillStatus)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
@@ -552,7 +575,7 @@ test('boundary: the new tables store no money, the migration only adds, the lega
 
   // Dine-in rows are identified by diningBatchId alone; no new SaleRecord.source value, no pending payment rows.
   const commands = moduleSource.get('lib/dine-in/commands.ts')!
-  assert.doesNotMatch(commands, /source:\s*'/)
+  assert.doesNotMatch(commands.replace("source: 'CLOUD_REMOTE_REPRINT', role: 'FRONT'", ''), /source:\s*'/)
   assert.doesNotMatch(commands, /status: 'PENDING'[,\s]/)
   assert.equal([...commands.matchAll(/paymentIntent\.create\(/g)].length, 1)
   assert.match(commands, /paymentIntent\.create\(\{\s*data: \{[\s\S]*?status: 'PAID'/)
