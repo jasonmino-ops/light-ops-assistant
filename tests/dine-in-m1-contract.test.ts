@@ -479,11 +479,11 @@ test('payment and kitchen: no notice gates money; after the meal ends only a voi
   const commands = moduleSource.get('lib/dine-in/commands.ts')!
   const settle = commands.slice(commands.indexOf('export async function settleMeal('), commands.indexOf('// ── End of a meal'))
   const refusals = [...settle.matchAll(/new DiningCommandError\('(\w+)'/g)].map((match) => match[1])
-  assert.deepEqual([...new Set(refusals)].sort(), ['BILL_CHANGED', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'EXTERNAL_PAYMENT_EXISTS', 'KHQR_UNSUPPORTED_CURRENCY', 'MANUAL_PAYMENT_CONFIRMATION_REQUIRED', 'MEAL_NOT_OPEN', 'NOTHING_TO_SETTLE', 'PAYMENT_METHOD_INVALID', 'REQUEST_KEY_REUSED'])
+  assert.deepEqual([...new Set(refusals)].sort(), ['BILL_CHANGED', 'CHECKOUT_LOCKED', 'COLLECTION_TIME_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'EXTERNAL_PAYMENT_EXISTS', 'KHQR_UNSUPPORTED_CURRENCY', 'MANUAL_PAYMENT_CONFIRMATION_REQUIRED', 'MEAL_NOT_OPEN', 'NOTHING_TO_SETTLE', 'PAYMENT_METHOD_INVALID', 'REQUEST_KEY_REUSED'])
   assert.doesNotMatch(settle, /noticeLines|unsentNoticeSeqs|kitchenAwareness|graph\.status/)
   // The settle digest names every input the outcome depends on.
-  assert.match(settle, /requestDigest\(\{ paymentMethod, expectedAmount: money\(expectedAmount\), expectedVersion, manualPaymentConfirmed \}\)/)
-  assert.match(commands, /requestDigest\(\{ lines: targets, reason: why, kitchenConfirmed \}\)/)
+  assert.match(settle, /requestDigest\(\{ paymentMethod, expectedAmount: money\(expectedAmount\), expectedVersion,\s+manualPaymentConfirmed, handleDigest, verifiedReceivedAt: input\.verifiedReceivedAt \}\)/)
+  assert.match(commands, /requestDigest\(\{ lines: targets, reason: why, kitchenConfirmed, expectedVersion: input\.expectedVersion \}\)/)
   assert.match(commands, /requestDigest\(\{ refBatchId: input\.refBatchId, reason: why, duplicateRiskAccepted, \.\.\.selection \}\)/)
 
   // Voiding a meal looks at payment facts before it looks at anything else about the bill.
@@ -598,7 +598,7 @@ test('r4: line voids stop under a live external payment; "sent" has one source; 
   const overview = moduleSource.get('app/desktop/dine-in/components/DiningTableOverview.tsx')!
   assert.match(overview, /\{recoverableHasMore && \(/)
   const bill = moduleSource.get('app/desktop/dine-in/components/DiningMealBill.tsx')!
-  assert.match(bill, /disabled=\{!isOwner \|\| !online \|\| liveExternal\} title=\{isOwner \? undefined : t\.ownerOnly\} onClick=\{\(\) => props\.onVoidLine\(line\)\}/)
+  assert.match(bill, /disabled=\{!isOwner \|\| !online \|\| liveExternal \|\| checkoutLocked\} title=\{isOwner \? undefined : t\.ownerOnly\} onClick=\{\(\) => props\.onVoidLine\(line\)\}/)
 })
 
 test('cashier entry: one button, one read-only question, nothing else', () => {
@@ -817,4 +817,18 @@ test('dining read queue: rejection releases the key and a queued newer revision 
 test('exact cross-device successor rejects excluded orders before payment effects', async () => {
   if (!readCrossDevicePendingSaleSuccessor(root)) assertProductionCrossDevicePaymentInputs()
   await assertCloudDeferredServiceExclusions(root)
+})
+
+test('settlement cents: rate, exact amount, deterministic remainder and cumulative refunds', async () => {
+  const { quoteBill, allocateNet, cappedRefundCents } = await import('../lib/dine-in/settlement-math')
+  assert.deepEqual(quoteBill(1060, { mode: 'RATE', value: '90' }), { grossCents: 1060, discountCents: 106, dueCents: 954 })
+  const exact = quoteBill(1060, { mode: 'AMOUNT', value: '9.00' })!
+  assert.equal(exact.dueCents, 900)
+  assert.equal(quoteBill(1060, { mode: 'AMOUNT', value: '10.61' }), null)
+  assert.equal(quoteBill(1060, { mode: 'AMOUNT', value: '0' }), null)
+  assert.deepEqual([...allocateNet([{ id: 'b', grossCents: 100 }, { id: 'a', grossCents: 100 }],
+    { grossCents: 200, discountCents: 99, dueCents: 101 })], [['a', 51], ['b', 50]])
+  assert.equal(cappedRefundCents(1500, 300, 0, 0, 200), 1000)
+  assert.equal(cappedRefundCents(1500, 300, 200, 1000, 100), 500)
+  assert.equal(cappedRefundCents(1500, 300, 200, 1000, 200), null)
 })
