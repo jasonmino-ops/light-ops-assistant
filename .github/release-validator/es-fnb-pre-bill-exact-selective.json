@@ -1,0 +1,85 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-FNB-PRE-BILL-01",
+    "taskIds": [
+      "ES-FNB-PRE-BILL-01"
+    ],
+    "sourceMainSha": "a224ac6f855af1a7cb6aed39949c820b2a15194c",
+    "baseProductionSha": "9a575bc52b173526ac18b1ce15736e8ac469e50c",
+    "releaseSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+    "includedSourceCommits": [
+      "4cadf9fbab3eea408946238fafd33ecbec979558"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-FNB-PRE-BILL-01-PRODUCTION-20261214",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-14T16:12:22Z",
+      "approvedAtMeaning": "Agent recording time for the current Founder release instruction",
+      "includedSourceCommits": [
+        "4cadf9fbab3eea408946238fafd33ecbec979558"
+      ],
+      "authorizedCandidateSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+      "authorizedCandidateTree": "cff9b938c2b6d69fefe7fb29a7589c62ab20d3fb",
+      "authorizedProductionSha": "9a575bc52b173526ac18b1ce15736e8ac469e50c",
+      "authorizationReceiptSha256": "857c866ce9fb0b40a5d97b9f36fcfc59559ddec9fab1d41ea8c394fc02cb175c",
+      "productionCutoverConditions": [
+        "Da Dong Bei has closed",
+        "Store operational safety confirmed",
+        "Required release gates passed"
+      ],
+      "rollbackSha": "9a575bc52b173526ac18b1ce15736e8ac469e50c"
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "reviewedProjectionTree": "cff9b938c2b6d69fefe7fb29a7589c62ab20d3fb"
+  },
+  "controlBase": "60ef163610e757152d038b026fd21d9e1cdc91d8",
+  "stagingRef": "refs/heads/codex/es-fnb-pre-bill-01-web-release",
+  "requiredAppId": 5590705,
+  "requiredStatusContext": "eshop/selective-release-validator",
+  "sourceAdmission": {
+    "pullRequest": 214,
+    "head": "70fafa1839fa6d3e82ac32abb0b1053705cf5ed5",
+    "merge": "a224ac6f855af1a7cb6aed39949c820b2a15194c",
+    "scopeGuardRun": 49324475406,
+    "cloudRun": 49324475413
+  },
+  "rollback": {
+    "deployment": "dpl_EkoQWYKj2meZ6B9diV8zL5V8iZT7",
+    "webSha": "9a575bc52b173526ac18b1ce15736e8ac469e50c"
+  },
+  "candidateFingerprint": "688139d4895ea4b76632330de5c40643cf55cd22ff2cb00097fcd35c64138fba",
+  "approvedPathSha256": {
+    "app/api/dine-in/sessions/[id]/pre-bill/route.ts": "f0f7a6c7e04b9801af54325c5b7b27cc9e460cb677833381fee96dafea2ddf90",
+    "app/desktop/dine-in/page.tsx": "d43dcbf6a54c5fa4d0233d28a1dd41308d278c620049f8918c420f4208375967",
+    "lib/dine-in/commands.ts": "e812fe471e11466941b481748b92a99cb50bead149f1a8b4bcc521efaa83caf8",
+    "lib/dine-in/i18n.ts": "eec4db05b233aacd3ad2427a9a6623fdd6c5c4c70e66cfffae614983f9bba9dc",
+    "lib/dine-in/pre-bill-renderer.ts": "f36939c2564580f5f4b2f7ce2f87cc227040e97ca335968c0e000f6d61b8dc95",
+    "lib/dine-in/pre-bill.ts": "4c80c8611f11e977aeb0898f39ec848a4417a1c896ddffce1b1e3ba8ae4cdcd8"
+  },
+  "evidenceSha256": {
+    "founder-production-authorization.md": "857c866ce9fb0b40a5d97b9f36fcfc59559ddec9fab1d41ea8c394fc02cb175c",
+    "selective-release-authorized.json": "3226a3817b1337041c2a88b1cfa492e696de131862dfe0965264227e019b83a1",
+    "authorized-selective-validator.log": "b38ea05d1ddc382f7a36d14b487b3aa0ff67f4e55ef4fee2f47e853398c616ae",
+    "live-selective-content-subset.log": "09615ba977566d7bba53a9b3309d25dad86f5099ddcee5fcd0c2e6f186d4d7b2",
+    "sealed-validation/independent-review.md": "a683074c68848db02372d83aad6c1323427772059d6fbb953fba0c4a78ce2dfe",
+    "sealed-validation/validation.md": "7210fcdafb19ad96f4ff9ad2eb426788e1f6545d95ffb8822f9d6fec4eced294",
+    "sealed-validation/sealed-linux-build.log": "b330f37495d68b1b2e5025c0d8a2bf486ece97ea0bdf8ce1a96b61b1fa110357",
+    "sealed-validation/core-baseline-failures.txt": "7f1287212829d5cbffe631b1920b8c43d7b06183b3acdfcfdcaf1c4be9931147",
+    "sealed-validation/core-candidate-failures.txt": "7f1287212829d5cbffe631b1920b8c43d7b06183b3acdfcfdcaf1c4be9931147",
+    "sealed-validation/integration-baseline-failures.txt": "d34a0dba22a92b11b84c2fef45379b3ee88b8eb4e09fda4a327bffc37ff17b46",
+    "sealed-validation/integration-candidate-failures.txt": "fd305129fe4bf8e05b56c40dbd2c1baa08659b4bd91635e3e48471e8f0e08976"
+  },
+  "trustedMain": "2d7293ae9ad4fc144d3198d238ec947f0635b5cc",
+  "trustedMainTree": "0fc12d9a8f5caa93498a6c0f06525dda934272c7",
+  "scopeRetirement": {
+    "pullRequest": 215,
+    "head": "a1b0d8430aeb3f4c0bed61decd56f815436687f7",
+    "merge": "2d7293ae9ad4fc144d3198d238ec947f0635b5cc",
+    "scopeGuardRun": 49326279191,
+    "cloudRun": 49326279118,
+    "codeOwnerReviewId": 6334643339,
+    "sha256": "6c09a868b11212357b829f7a8c69c13786880608dda11448cc7554a5be66610e"
+  }
+}
