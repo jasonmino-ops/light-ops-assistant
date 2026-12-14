@@ -32,7 +32,7 @@
   },
   "reason": "FOOD checkout unpaid pre-bill through the authorized server renderer and existing V3 FRONT; exact source and test postimages only.",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "approvedBy": "Founder",
   "createdAt": "2026-12-14T13:44:39Z",
   "approvedAt": "2026-12-14T13:44:39Z",
@@ -43,5 +43,8 @@
     "productTree": "65b03e28dba7d1807f6ead492e33fa978df11a83",
     "sourceAndTestsTree": "365233b0996cccc089948260b0e7888122961b29",
     "approvedScopeBundleSha256": "6486bdd01292ae0c10a81b20f01a7c1178d5e571f19a84bd4407700bd34d24e7"
-  }
+  },
+  "closedAt": "2026-12-14T15:44:48.412Z",
+  "featureMergeCommitSha": "a224ac6f855af1a7cb6aed39949c820b2a15194c",
+  "closeReason": "The exact ES-FNB-PRE-BILL-01 product and test commits were admitted to main by PR #214. The grant is consumed. Preserve the historical Founder authorization and path hashes."
 }
