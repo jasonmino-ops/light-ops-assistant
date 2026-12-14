@@ -29,6 +29,7 @@ import {
   resolveManualVoidNotice,
   saveTable,
   settleMeal,
+  submitDiningPreBill,
   voidLines,
   voidMeal,
   type DiningMealView,
@@ -37,6 +38,9 @@ import { DiningCommandError, requestDigest, type DiningActor, type DiningScope }
 import { diningNoticePrintOrderNo } from '../lib/dine-in/kitchen-notice'
 import { signSession } from '../lib/session'
 import { canonicalV3OriginalPrintJobId, readV3OperatorPrintStatesWithDb } from '../lib/v3-print-operator-status'
+import { isPrintOriginAfterStart } from '../lib/v3-print-execution-start'
+import type { PreBillReference, PreBillTicket } from '../lib/dine-in/pre-bill'
+import { diningPreBillMarkup, renderDiningPreBill } from '../lib/dine-in/pre-bill-renderer'
 
 const databaseUrl = process.env.ES_DINE_IN_TEST_DATABASE_URL ?? ''
 function disposableUrlError(raw: string): string | null {
@@ -1623,6 +1627,7 @@ async function routes() {
     claim: await load('../app/api/dine-in/sessions/[id]/kitchen/claim/route'),
     report: await load('../app/api/dine-in/sessions/[id]/kitchen/report/route'),
     menu: await load('../app/api/dine-in/sessions/[id]/kitchen/menu/route'),
+    preBill: await load('../app/api/dine-in/sessions/[id]/pre-bill/route'),
     legacyCheckout: await load('../app/api/orders/[orderNo]/checkout/route'),
     legacyCancel: await load('../app/api/orders/[orderNo]/cancel/route'),
   }
@@ -2715,6 +2720,181 @@ test('settlement: offer replaces atomically, safe return preserves bill, and pay
   const mirror = await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })
   assert.deepEqual([mirror.totalAmount.toFixed(2), mirror.paymentStatus, mirror.khqrPayload], ['9.00', 'PAID', null])
   assert.equal(await db.paymentIntent.count({ where: { orderNo: billNo } }), 1)
+})
+
+test('pre-bill: server renders the current quote, deduplicates FRONT retries and leaves trading records intact', { skip, timeout: 60_000 }, async () => {
+  const f = await fixture(), db = admin(), r = await routes()
+  const meal = await open(f)
+  const ordered = await order(f, meal.mealId, [{ barcode: f.food.barcode, quantity: 2 }, { barcode: f.drink.barcode, quantity: 3 }])
+  const storeName = '大东北 <សាកល្បង>'
+  await db.store.update({ where: { id: f.a.id }, data: { printKitchenTicket: false, name: storeName } })
+  const handle = randomUUID()
+  const checkout = { mealId: meal.mealId, handle, currencyCode: 'USD', paymentMethod: 'CASH', confirmedNoCollection: true }
+  const prepare = (version: number) => controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'PREPARE', expectedVersion: version, requestKey: randomUUID() })
+  const prepared = await prepare(ordered.meal.version)
+  const rate = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'OFFER',
+    expectedVersion: prepared.meal.version, requestKey: randomUUID(), offer: { mode: 'RATE', value: '90' } })
+  const ticket = (view: DiningMealView, capturedAt: string): PreBillTicket => ({
+    storeName, billNo: view.billNo!, tableName: view.table.name, currencyCode: 'USD', capturedAt,
+    quote: view.settlement!.quote, offer: view.settlement!.offer,
+    lines: view.batches.filter(batch => batch.kind === 'ORDER').flatMap(batch => batch.lines)
+      .filter(line => line.status === 'PENDING_PAYMENT')
+      .sort((a, b) => a.saleRecordId < b.saleRecordId ? -1 : 1)
+      .map(({ name, spec, quantity, unitPrice, lineAmount }) => ({ name, spec, quantity, unitPrice, lineAmount })),
+  })
+  const capture = new Date().toISOString()
+  const rateMarkup = diningPreBillMarkup(ticket(rate.meal, capture), 'en')
+  assert.match(rateMarkup, /Discount amount · \$-1\.06/)
+  assert.match(rateMarkup, /Amount due · \$9\.54/)
+  const discounted = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'OFFER',
+    expectedVersion: rate.meal.version, requestKey: randomUUID(), offer: { mode: 'AMOUNT', value: '10.00' } })
+  const params = { id: meal.mealId }
+  const options = { params, storeCode: f.a.code, headers: r.device(f.tenantId, f.a) }
+  const clock = () => r.call(r.handlers.preBill.GET, { ...options, method: 'GET' })
+  const post = (body: unknown) => r.call(r.handlers.preBill.POST, { ...options, body })
+  const status = (reference: PreBillReference) =>
+    r.call(r.handlers.preBill.GET, { ...options, method: 'GET', query: { ...reference, version: String(reference.version) } })
+  const makePrint = (view: DiningMealView, capturedAt: string) => ({
+    checkoutHandle: handle, billNo: view.billNo!, lang: 'en' as const,
+    reference: { requestId: `v3-reprint:front:${randomUUID()}`, version: view.version, capturedAt },
+  })
+  const stamp = await clock()
+  assert.equal(stamp.status, 200, JSON.stringify(stamp.body))
+  assert.deepEqual(Object.keys(stamp.body), ['capturedAt'])
+  assert.deepEqual(discounted.meal.settlement?.quote, { grossCents: 1060, discountCents: 60, dueCents: 1000 })
+  const markup = diningPreBillMarkup(ticket(discounted.meal, stamp.body.capturedAt), 'en')
+  assert.match(markup, /UNPAID · FOR REVIEW ONLY · NOT PROOF OF PAYMENT/)
+  assert.match(markup, /Amount discount \/ rounding · \$-0\.60/)
+  assert.match(markup, /Amount due · \$10\.00/)
+  assert.match(markup, /&lt;<span font_family="Noto Sans Khmer" lang="km">សាកល្បង<\/span>&gt;/)
+  const before = await counts(f)
+  const displayBefore = await db.posSession.findUnique({ where: { tenantId_storeId: f.a.scope } })
+  const first = makePrint(discounted.meal, stamp.body.capturedAt)
+  const second = makePrint(discounted.meal, stamp.body.capturedAt)
+  const claimed = makePrint(discounted.meal, stamp.body.capturedAt)
+  const neverSubmitted = makePrint(discounted.meal, stamp.body.capturedAt)
+  const expired = makePrint(discounted.meal, new Date(Date.now() - 180_000).toISOString())
+  assert.equal((await post({ ...first, print: { payloadBase64: 'AAAA' } })).body.error, 'ORDER_ITEM_INVALID')
+  assert.equal((await post({ ...first, dueCents: 1 })).body.error, 'ORDER_ITEM_INVALID')
+  assert.equal((await status(neverSubmitted.reference)).body.status, 'UNKNOWN')
+  assert.equal((await status(expired.reference)).body.status, 'NOT_SENT')
+  assert.equal((await post(expired)).status, 409)
+  assert.equal((await post({ ...first, checkoutHandle: randomUUID() })).body.error, 'CHECKOUT_LOCKED')
+  assert.equal((await r.call(r.handlers.preBill.POST, { ...options, headers: r.device(f.tenantId, f.b), body: first })).status, 403)
+  const foreign = await db.paymentIntent.create({ data: {
+    ...f.a.scope, operatorUserId: f.owner.userId, orderNo: discounted.meal.billNo!,
+    paymentMethod: 'KHQR', status: 'PENDING', amount: '10.00',
+  } })
+  try {
+    assert.equal((await post(first)).body.error, 'EXTERNAL_PAYMENT_EXISTS')
+    assert.equal((await counts(f)).printJobs, before.printJobs)
+  } finally {
+    await db.paymentIntent.delete({ where: { id: foreign.id } })
+  }
+  const submissions = await Promise.all([post(first), post(first)])
+  for (const response of [...submissions, await post(second), await post(claimed)]) {
+    assert.deepEqual(response, { status: 200, body: { status: 'QUEUED' } })
+  }
+  assert.equal((await status(first.reference)).body.status, 'QUEUED')
+  assert.equal((await post({ ...first, checkoutHandle: randomUUID() })).body.error, 'REQUEST_KEY_REUSED')
+  assert.equal((await post({ ...first, lang: 'km' })).body.error, 'REQUEST_KEY_REUSED')
+  assert.deepEqual(await counts(f), { ...before, printJobs: before.printJobs + 3 })
+  assert.deepEqual(await getMealView(db, f.a.scope, meal.mealId), discounted.meal)
+  assert.deepEqual(await db.posSession.findUnique({ where: { tenantId_storeId: f.a.scope } }), displayBefore)
+  assert.equal(await db.nativeInventoryMovement.count({ where: f.a.scope }), 0)
+  const jobs = await db.eshopTrayPrintJob.findMany({ where: { ...f.a.scope, idempotencyKey: { in: [first.reference.requestId, second.reference.requestId] } } })
+  for (const job of jobs) {
+    const intent = job.payload as { orderNo: string; role: 'FRONT'; payloadBase64: string; payloadHash: string }
+    assert.equal(intent.role, 'FRONT')
+    assert.match(intent.orderNo, /^prebill\./)
+    assert.notEqual(job.idempotencyKey, canonicalV3OriginalPrintJobId(discounted.meal.billNo!, 'FRONT'))
+    const audit = await db.operationLog.findFirstOrThrow({ where: { ...f.a.scope, requestId: job.idempotencyKey } })
+    const ticketAt = (audit.payloadSnapshot as { ticketAt: string }).ticketAt
+    const expected = await renderDiningPreBill(ticket(discounted.meal, ticketAt), 'en')
+    assert.deepEqual(Buffer.from(intent.payloadBase64, 'base64'), Buffer.from(expected))
+    assert.equal(intent.payloadHash, createHash('sha256').update(expected).digest('hex'))
+    assert.equal(await isPrintOriginAfterStart(db, f.a.scope, { ownerEpoch: 2, deviceId: 'test-owner', startedAt: ordered.meal.openedAt },
+      { orderNo: intent.orderNo, role: intent.role, printJobId: job.idempotencyKey }), true)
+  }
+  await db.eshopTrayPrintJob.update({ where: { id: jobs.find(job => job.idempotencyKey === first.reference.requestId)!.id },
+    data: { status: 'SUCCEEDED', completedAt: new Date(), resultStatus: 'CROSSED', effectBoundary: 'CROSSED', resultCode: 'V3:pre-bill:1:1:CROSSED' } })
+  assert.equal((await status(first.reference)).body.status, 'SENT')
+  await db.eshopTrayPrintJob.updateMany({ where: { ...f.a.scope, idempotencyKey: { in: [second.reference.requestId, claimed.reference.requestId] } },
+    data: { expiresAt: new Date(Date.now() - 10_000) } })
+  assert.equal((await status(second.reference)).body.status, 'NOT_SENT')
+
+  let announceClaim!: () => void
+  let commitClaim!: () => void
+  const claimStarted = new Promise<void>(resolve => { announceClaim = resolve })
+  const commitGate = new Promise<void>(resolve => { commitClaim = resolve })
+  const inFlightClaim = worker(2).$transaction(async tx => {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "V3PrintControlPlane" WHERE "tenantId" = ${f.a.scope.tenantId} AND "storeId" = ${f.a.scope.storeId} FOR UPDATE
+    `
+    assert.equal(rows.length, 1)
+    announceClaim()
+    await commitGate
+    await tx.eshopTrayPrintJob.updateMany({ where: { ...f.a.scope, idempotencyKey: claimed.reference.requestId },
+      data: { claimTokenHash: createHash('sha256').update(claimed.reference.requestId).digest('hex'), claimAttempt: 1,
+        attemptCount: 1, leaseExpiresAt: new Date(Date.now() + 60_000) } })
+  })
+  let claimCheck: ReturnType<typeof status> | undefined
+  try {
+    await Promise.race([claimStarted, inFlightClaim])
+    claimCheck = status(claimed.reference)
+    assert.equal(await Promise.race([claimCheck.then(() => 'resolved'), new Promise(resolve => setTimeout(() => resolve('waiting'), 200))]), 'waiting')
+    const replacement = await post(neverSubmitted)
+    assert.equal(replacement.body.error, 'BUSY_RETRY_SAME_REQUEST')
+    assert.equal((await counts(f)).printJobs, before.printJobs + 3)
+  } finally {
+    commitClaim()
+    await inFlightClaim
+  }
+  assert.equal((await claimCheck!).body.status, 'UNKNOWN')
+  const blocked = await post(neverSubmitted)
+  assert.equal(blocked.body.error, 'PRE_BILL_EFFECT_UNCERTAIN')
+  assert.deepEqual(blocked.body.details?.reference, claimed.reference)
+  await db.eshopTrayPrintJob.updateMany({ where: { ...f.a.scope, idempotencyKey: claimed.reference.requestId },
+    data: { status: 'FAILED', completedAt: new Date(), resultStatus: 'FAILED_NOT_CROSSED', effectBoundary: 'NOT_CROSSED', resultCode: 'V3:pre-bill:1:1:NOT_CROSSED' } })
+  const released = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'RELEASE',
+    expectedVersion: discounted.meal.version, requestKey: randomUUID() })
+  const cola = ordered.meal.batches[0].lines.find(line => line.name === 'Cola')!
+  const returned = await voidLines(db, f.a.scope, f.owner, { mealId: meal.mealId, requestKey: key(), reason: undefined,
+    expectedVersion: released.meal.version, lines: [{ saleRecordId: cola.saleRecordId, quantity: 1 }] })
+  assert.equal((await post(neverSubmitted)).body.error, 'BILL_CHANGED')
+  assert.equal((await status(neverSubmitted.reference)).body.status, 'NOT_SENT')
+  const reopened = await prepare(returned.meal.version)
+  assert.equal(reopened.meal.settlement?.offer, null)
+  const revised = await clock()
+  const late = makePrint(reopened.meal, revised.body.capturedAt)
+  let announceRender!: (ticket: PreBillTicket) => void
+  let releaseRender!: () => void
+  const started = new Promise<PreBillTicket>(resolve => { announceRender = resolve })
+  const gate = new Promise<void>(resolve => { releaseRender = resolve })
+  const attempt = submitDiningPreBill(db, f.a.scope, f.owner, {
+    mealId: meal.mealId, billNo: late.billNo, storeName, currencyCode: 'USD', handle, reference: late.reference,
+  }, late.lang, async (input, lang) => {
+    announceRender(input)
+    await gate
+    return renderDiningPreBill(input, lang)
+  })
+  const refusedAfterPayment = refused(attempt, 'BILL_CHANGED', 409)
+  try {
+    const revisedMarkup = diningPreBillMarkup(await Promise.race([started, attempt.then(() => { throw new Error('Missing render') })]), 'en')
+    assert.match(revisedMarkup, /Cola[\s\S]*?Qty 2 · Unit price \$1\.20 · Line total \$2\.40/)
+    assert.match(revisedMarkup, /Amount due · \$9\.40/)
+    const paid = await settle(f, reopened.meal, { store: { ...f.a.store, businessType: 'FOOD' },
+      checkoutHandle: handle, requestKey: reopened.meal.settlement!.attemptRef }, worker(1))
+    assert.equal(paid.payment.amount, '9.40')
+  } finally {
+    releaseRender()
+    await refusedAfterPayment
+  }
+  assert.equal((await counts(f)).payments, 1)
+  assert.equal((await status(late.reference)).body.status, 'NOT_SENT')
+  assert.equal((await status(first.reference)).body.status, 'SENT')
+  assert.equal((await counts(f)).printJobs, before.printJobs + 3)
+  assert.deepEqual((await post(first)).body, { status: 'SENT' })
 })
 
 test('settlement: an expired display can be reused while recovered collection retains its original identity and time', { skip }, async () => {

@@ -657,6 +657,7 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     RETURN_QUANTITY_EXCEEDED: '退回数量超过可退数量。',
     RETURN_STOCK_ALREADY_BOOKED: '已有库存扣减，请先核对原流水。',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: '本店当前不能开新桌或加菜。',
+    PRE_BILL_EFFECT_UNCERTAIN: '上一次核对单的打印结果待确认。',
     STORE_NOT_ACTIVE: '门店已停用。',
     POS_DEVICE_UNAUTHORIZED: '本机未获得本店收银授权。',
     NOTICE_NOT_SUBMITTED_YET: '这张厨房通知还没有提交过，请直接提交。',
@@ -716,6 +717,7 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     RETURN_QUANTITY_EXCEEDED: 'The return exceeds the remaining quantity.',
     RETURN_STOCK_ALREADY_BOOKED: 'Inventory has already been debited. Check the original entry.',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: 'This store cannot open tables or add dishes right now.',
+    PRE_BILL_EFFECT_UNCERTAIN: 'The previous bill check print result is pending.',
     STORE_NOT_ACTIVE: 'This store is disabled.',
     POS_DEVICE_UNAUTHORIZED: 'This computer is not authorized for this store.',
     NOTICE_NOT_SUBMITTED_YET: 'This kitchen notice has not been submitted yet. Submit it directly.',
@@ -775,6 +777,7 @@ const ERRORS: Record<DiningLang, Record<string, string>> = {
     RETURN_QUANTITY_EXCEEDED: 'ចំនួនដកចេញលើសចំនួននៅសល់។',
     RETURN_STOCK_ALREADY_BOOKED: 'ស្តុកត្រូវបានកាត់រួច។ សូមពិនិត្យកំណត់ត្រាដើម។',
     DINE_IN_NEW_BUSINESS_UNAVAILABLE: 'ហាងនេះមិនអាចបើកតុ ឬបន្ថែមម្ហូបបានទេឥឡូវនេះ។',
+    PRE_BILL_EFFECT_UNCERTAIN: 'លទ្ធផលបោះពុម្ពប័ណ្ណផ្ទៀងផ្ទាត់មុននេះមិនទាន់ច្បាស់។',
     STORE_NOT_ACTIVE: 'ហាងនេះត្រូវបានបិទ។',
     POS_DEVICE_UNAUTHORIZED: 'កុំព្យូទ័រនេះមិនមានសិទ្ធិសម្រាប់ហាងនេះទេ។',
     NOTICE_NOT_SUBMITTED_YET: 'សំបុត្រផ្ទះបាយនេះមិនទាន់បានផ្ញើទេ។ សូមផ្ញើដោយផ្ទាល់។',
@@ -846,5 +849,39 @@ export function diningSettlementText(lang: DiningLang): typeof settlementZh {
     reviewCheckout: 'ពិនិត្យការបង់ប្រាក់ដើម', confirmReview: 'ខ្ញុំបានពិនិត្យការបង់ប្រាក់ដើម ហើយទទួលបន្ត', receivedAt: 'ពេលទទួលប្រាក់ពិតប្រាកដ', confirmVerified: 'បញ្ជាក់ និងកត់ត្រាការបង់ដើម',
     verifyWithCashier: 'សូមពិនិត្យវិក្កយបត្រជាមួយអ្នកគិតលុយ។',
     invalidOffer: 'បញ្ចូលទឹកប្រាក់ធំជាងសូន្យ និងមិនលើសទឹកប្រាក់មុនបញ្ចុះ។',
+  }
+}
+
+const preBillZh = {
+  gross: '消费合计', due: '最终应收', amountOffer: '金额优惠／抹零',
+  title: '账单核对单', print: '打印核对单', check: '查询核对单状态',
+  unpaid: '尚未付款 · 仅供核对 · 非付款凭证',
+  snapshot: '核对时间', unitPrice: '单价', lineAmount: '小计',
+  submitting: '正在处理核对单…', queued: '核对单已提交到前台打印队列。',
+  sent: '核对单已发送至前台打印机。',
+  failed: '核对单未发送。可继续结账。',
+  unknown: '核对单结果待确认。请查询原请求，可继续结账。',
+}
+
+export function diningPreBillText(lang: DiningLang): typeof preBillZh {
+  if (lang === 'zh') return preBillZh
+  return lang === 'en' ? {
+    gross: 'Subtotal', due: 'Amount due', amountOffer: 'Amount discount / rounding',
+    title: 'Bill check', print: 'Print bill check', check: 'Check print status',
+    unpaid: 'UNPAID · FOR REVIEW ONLY · NOT PROOF OF PAYMENT',
+    snapshot: 'As of', unitPrice: 'Unit price', lineAmount: 'Line total',
+    submitting: 'Processing bill check…', queued: 'Bill check queued at the front counter.',
+    sent: 'Bill check sent to the front printer.',
+    failed: 'Bill check was not sent. Checkout can continue.',
+    unknown: 'Bill check outcome is pending. Check the original request. Checkout can continue.',
+  } : {
+    gross: 'សរុបមុនបញ្ចុះតម្លៃ', due: 'ប្រាក់ត្រូវបង់', amountOffer: 'បញ្ចុះតម្លៃជាទឹកប្រាក់ / បង្គត់',
+    title: 'ប័ណ្ណផ្ទៀងផ្ទាត់វិក្កយបត្រ', print: 'បោះពុម្ពប័ណ្ណផ្ទៀងផ្ទាត់', check: 'ពិនិត្យស្ថានភាពបោះពុម្ព',
+    unpaid: 'មិនទាន់បង់ប្រាក់ · សម្រាប់ផ្ទៀងផ្ទាត់ប៉ុណ្ណោះ · មិនមែនជាបង្កាន់ដៃបង់ប្រាក់',
+    snapshot: 'ពេលផ្ទៀងផ្ទាត់', unitPrice: 'តម្លៃឯកតា', lineAmount: 'សរុបតាមមុខ',
+    submitting: 'កំពុងដំណើរការប័ណ្ណផ្ទៀងផ្ទាត់…', queued: 'បានដាក់ប័ណ្ណផ្ទៀងផ្ទាត់ក្នុងជួរបោះពុម្ពផ្នែកមុខ។',
+    sent: 'បានផ្ញើប័ណ្ណផ្ទៀងផ្ទាត់ទៅម៉ាស៊ីនបោះពុម្ពផ្នែកមុខ។',
+    failed: 'ប័ណ្ណផ្ទៀងផ្ទាត់មិនត្រូវបានផ្ញើទេ។ អាចបន្តទូទាត់បាន។',
+    unknown: 'លទ្ធផលបោះពុម្ពមិនទាន់ច្បាស់។ សូមពិនិត្យសំណើដើម។ អាចបន្តទូទាត់បាន។',
   }
 }

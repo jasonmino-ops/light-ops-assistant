@@ -18,11 +18,13 @@ test.beforeAll(async () => {
       builder.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'synthetic' }))
       builder.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: 'const router={push(){},replace(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);' }))
     } }],
-    platform: 'browser', jsx: 'automatic', bundle: true, write: false,
+    platform: 'browser', jsx: 'automatic', bundle: true, write: false, outdir: 'harness-output',
     define: { 'process.env.NEXT_PUBLIC_PUBLIC_SITE_URL': JSON.stringify(origin),
       'process.env.PUBLIC_SITE_URL': 'undefined', 'process.env.NEXT_PUBLIC_APP_URL': 'undefined' },
   })
-  bundle = result.outputFiles[0].text
+  const css = result.outputFiles.find(file => file.path.endsWith('.css'))?.text ?? ''
+  const js = result.outputFiles.find(file => file.path.endsWith('.js'))!.text
+  bundle = `document.head.append(Object.assign(document.createElement('style'), {textContent: ${JSON.stringify(css)}}));\n${js}`
 })
 
 test('an account confirms one historical void and can reopen the audit without print controls', async ({ page }) => {
@@ -109,12 +111,19 @@ test('FOOD checkout edits the offer and returns only after the operator confirms
   let holderProof: string | null = null
   let due = 1200
   let externalPaymentStatus: string | null = null
+  let paid = false
   let offer: { mode: 'AMOUNT'; value: string; grossCents: number; discountCents: number; dueCents: number } | null = null
   const actions: { mode: string; confirmedNoCollection?: boolean; offer?: { mode: 'AMOUNT'; value: string } | null }[] = []
+  const printRequests: { requestId: string }[] = []
+  let printStatusReads = 0
+  let printClockReads = 0
+  const payment = { billNo, amount: '11.50', paymentMethod: 'CASH', paidAt: openedAt }
   const meal = () => ({
-    mealId, billNo, table, state: 'OPEN', version, guestCount: 2, openedAt,
-    batches: [], pendingNoticeSeqs: [], unpaidAmount: (due / 100).toFixed(2), unpaidLineCount: 1,
-    noSendEvidence: { orderSeqs: [], voidSeqs: [] }, externalPaymentStatus, payment: null,
+    mealId, billNo, table, state: paid ? 'PAID' : 'OPEN', version, guestCount: 2, openedAt,
+    batches: [{ id: 'batch-current', seq: 1, kind: 'ORDER', createdAt: openedAt, notice: { status: 'NOT_REQUIRED', required: false },
+      lines: [{ saleRecordId: 'line-current', name: 'Cola', quantity: 3, unitPrice: '4.00', lineAmount: '12.00', status: 'PENDING_PAYMENT' }] }],
+    pendingNoticeSeqs: [], unpaidAmount: (due / 100).toFixed(2), unpaidLineCount: 1,
+    noSendEvidence: { orderSeqs: [], voidSeqs: [] }, externalPaymentStatus, payment: paid ? payment : null,
     settlement: { quote: { grossCents: 1200, dueCents: due, discountCents: 1200 - due }, offer, locked,
       method: locked ? method : null, attemptRef: locked ? 'original-checkout-ref' : null, holderProof },
   })
@@ -132,14 +141,46 @@ test('FOOD checkout edits the offer and returns only after the operator confirms
       recoverable: { items: [], hasMore: false, nextCursor: null },
     } })
     if (url.pathname === '/api/dine-in/sessions/' + mealId) return route.fulfill({ json: { meal: meal() } })
+    if (url.pathname === '/api/dine-in/sessions/' + mealId + '/pre-bill') {
+      if (route.request().method() === 'GET') {
+        const id = url.searchParams.get('requestId')
+        if (id) {
+          if (id === printRequests[3]?.requestId) return route.fulfill({ json: { status: 'SENT' } })
+          expect(id).toBe(printRequests[0].requestId)
+          return route.fulfill({ json: { status: ['OLD_RESPONSE', 'QUEUED', 'SENT'][printStatusReads++] } })
+        }
+        if (++printClockReads === 1) return route.fulfill({ json: { capturedAt: 'invalid' } })
+        return route.fulfill({ json: { capturedAt: new Date().toISOString() } })
+      }
+      const body = route.request().postDataJSON()
+      expect(body.reference.version).toBe(version)
+      expect(body.billNo).toBe(billNo)
+      expect(Object.keys(body).sort()).toEqual(['billNo', 'checkoutHandle', 'lang', 'reference'])
+      expect(body.lang).toBe('zh')
+      expect(body.reference.requestId).toMatch(/^v3-reprint:front:/)
+      printRequests.push(body.reference)
+      if (printRequests.length === 1) return route.fulfill({ json: { unexpected: 'response' } })
+      if (printRequests.length === 3) return route.fulfill({ status: 409, json: { error: 'BILL_CHANGED' } })
+      if (printRequests.length === 4) return route.fulfill({ status: 409, json: { error: 'BUSY_RETRY_SAME_REQUEST' } })
+      return route.fulfill({ json: { status: 'QUEUED' } })
+    }
     if (url.pathname === '/api/dine-in/sessions/' + mealId + '/settle') {
       const body = route.request().postDataJSON()
-      actions.push(body)
       expect(body.checkoutHandle).toMatch(/^[0-9a-f-]{36}$/)
       expect(body.expectedVersion).toBe(version)
       version += 1
+      if (!body.mode) {
+        expect(body.paymentMethod).toBe('CASH')
+        expect(body.expectedAmount).toBe('11.50')
+        expect(body.requestKey).toBe('original-checkout-ref')
+        paid = true
+        locked = false
+        return route.fulfill({ json: { meal: meal(), payment, kitchenWarnings: { orderSeqs: [], voidSeqs: [] } } })
+      }
+      actions.push(body)
       if (body.mode === 'PREPARE') {
         locked = true
+        method = body.paymentMethod
         holderProof = createHash('sha256').update(JSON.stringify(body.checkoutHandle)).digest('hex')
       }
       if (body.mode === 'OFFER') {
@@ -157,11 +198,57 @@ test('FOOD checkout edits the offer and returns only after the operator confirms
   await page.getByRole('button', { name: '结账', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '结账' })
   await dialog.getByRole('button', { name: '优惠', exact: true }).click()
-  await dialog.getByRole('button', { name: '指定金额', exact: true }).click()
+  await dialog.getByRole('button', { name: '金额优惠／抹零', exact: true }).click()
   await dialog.getByLabel('优惠后应收').fill('11.50')
   await dialog.getByRole('button', { name: '确认未收款 · 确认优惠', exact: true }).click()
   await expect(dialog.getByRole('button', { name: '修改优惠', exact: true })).toBeVisible()
   await expect(dialog).toContainText('11.50')
+  const order = await dialog.innerText()
+  const sectionNames = ['消费合计', '修改优惠', '最终应收', '打印核对单', '现金', '返回账单', '确认已收到']
+  expect(sectionNames.map(section => order.indexOf(section))).toEqual(sectionNames.map(section => order.indexOf(section)).sort((a, b) => a - b))
+  expect(sectionNames.every(section => order.includes(section))).toBe(true)
+  const print = dialog.getByRole('button', { name: '打印核对单', exact: true })
+  const checkPrint = dialog.getByRole('button', { name: '查询核对单状态', exact: true })
+  const confirmation = dialog.getByRole('button', { name: /确认已收到/ })
+  await page.evaluate(mealId => new Promise<void>(ready => {
+    void navigator.locks.request(`eshop:dining:pre-bill:FIXTURE:${mealId}`, () => new Promise<void>(release => {
+      window.addEventListener('pre-bill-other-window-done', () => release(), { once: true })
+      ready()
+    }))
+  }), mealId)
+  await print.click()
+  await expect(checkPrint).toBeEnabled()
+  expect(printRequests).toHaveLength(0)
+  await page.evaluate(async mealId => {
+    window.dispatchEvent(new Event('pre-bill-other-window-done'))
+    await navigator.locks.request(`eshop:dining:pre-bill:FIXTURE:${mealId}`, () => {})
+  }, mealId)
+  await checkPrint.click()
+  await expect(print).toBeEnabled()
+  expect(printClockReads).toBe(0)
+  expect(printRequests).toHaveLength(0)
+  await print.click()
+  await expect(dialog.getByRole('status')).toContainText('未发送')
+  expect(printRequests).toHaveLength(0)
+  await print.click()
+  await expect(dialog.getByRole('status')).toContainText('结果待确认')
+  await expect(confirmation).toBeEnabled()
+  await checkPrint.click()
+  await expect.poll(() => printStatusReads).toBe(1)
+  await expect(dialog.getByRole('status')).toContainText('结果待确认')
+  await checkPrint.click()
+  await expect(dialog.getByRole('status')).toContainText('已提交')
+  expect(printRequests).toHaveLength(1)
+  await checkPrint.click()
+  await expect(dialog.getByRole('status')).toContainText('已发送')
+  expect(printRequests).toHaveLength(1)
+  await print.click()
+  await expect(dialog.getByRole('status')).toContainText('已提交')
+  expect(printRequests).toHaveLength(2)
+  expect(printRequests[1].requestId).not.toBe(printRequests[0].requestId)
+  await print.click()
+  await expect(dialog.getByRole('status')).toContainText('未发送')
+  await expect(confirmation).toBeEnabled()
   const switchMethod = dialog.getByRole('button', { name: '确认未收款 · KHQR', exact: true })
   await expect(switchMethod).toHaveText('确认未收款 · KHQR')
   await switchMethod.click()
@@ -184,6 +271,17 @@ test('FOOD checkout edits the offer and returns only after the operator confirms
   expect(actions.map(action => action.mode)).toEqual(['PREPARE', 'OFFER', 'METHOD', 'RELEASE'])
   expect(actions.at(-1)?.confirmedNoCollection).toBe(true)
   await expect(page.getByText(/11\.50/)).toBeVisible()
+
+  await page.getByRole('button', { name: '结账', exact: true }).click()
+  await print.click()
+  await expect(dialog.getByRole('status')).toContainText('结果待确认')
+  await expect(confirmation).toBeEnabled()
+  await confirmation.click()
+  await expect(dialog).toHaveCount(0)
+  expect(paid).toBe(true)
+  await page.getByRole('button', { name: '查询核对单状态', exact: true }).click()
+  await expect(page.getByText(/核对单已发送/)).toBeVisible()
+  expect(printRequests).toHaveLength(4)
 })
 
 test('a dining display pairs the current amount with a neutral instruction and expires without a reachable server', async ({ page }) => {
