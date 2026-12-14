@@ -55,10 +55,10 @@
     "requiredSemantics": "Recognize only the exact marked FOOD discounted refund delta. Bind old/new source bytes and original Frozen contract, preserve the existing matcher for all other payment inputs and execute the existing behavioral exclusions. Keep raw current CORE failure until exact successor is independently approved and registered."
   },
   "release": {
-    "base": "eecd9670b89926889625dbda81953713c38363d6",
-    "source": "30868fe302da63eaf1fcc42feca6e07d976ceb90",
-    "commit": "e5c9210c5e297817196ac5fd2f4f4a21e1975b40",
-    "tree": "02c184e5458146af19065f2874b111ab8b25716f",
+    "base": "e2dc505c5d49875fa42c3e9a5d025b2edf1d5a63",
+    "source": "9be8a9252fc4b7707b9e784c4789239924b01f64",
+    "commit": "9a575bc52b173526ac18b1ce15736e8ac469e50c",
+    "tree": "4fa5092e23e3b59ef8c949b551e55a4e8bc0ad93",
     "productFiles": {
       "app/api/cashier/display-session/route.ts": "548462c53a3599474ac3ed3eb106ca7028a2d952f60d05003e6c361ce75b9051",
       "app/api/cashier/sale-records/[id]/receipt/route.ts": "30a8b1c999cb10518c7525c76d3aaf848ea367cd63dd43a9a4db0b7c3a394064",
@@ -101,9 +101,9 @@
     }
   },
   "standby": {
-    "commit": "7e362e18ff49a43032d3dc1f2b66d8ca99509f7f",
-    "parent": "e5c9210c5e297817196ac5fd2f4f4a21e1975b40",
-    "tree": "d7c91c28df74a7db6b687fd45b1e0d2cf61561f0",
+    "commit": "4d21439cbd620a3fb92e14a0e8e6d6d686956b41",
+    "parent": "9a575bc52b173526ac18b1ce15736e8ac469e50c",
+    "tree": "d599549231503de1421b6bbdc33337933846823b",
     "fileHashes": {
       "lib/dine-in/commands.ts": "194dd108316a154d0686c332cdfe8dfa6666869942776673b051282fcc574ef3",
       "lib/dine-in/i18n.ts": "b00e78c6e5dfdcbfbfd9dc655f64561eed875802b697e2fb00287f8802bc2dfa"
