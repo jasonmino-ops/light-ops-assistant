@@ -100,7 +100,25 @@ function usesAdmittedCloudDeferredCheckout() {
     const approvedRecord = git('show', `${binding}:${settlementRecord}`)
     assert.ok(git('show', `${main}:${settlementRecord}`).equals(approvedRecord),
       'Settlement version binding must match the exact approved record')
-    const approval = JSON.parse(record.toString())
+    const approval = JSON.parse(approvedRecord.toString())
+    if (binding === settlementRebind) {
+      const original = JSON.parse(record.toString())
+      const restored = { ...approval, release: { ...approval.release }, standby: { ...approval.standby } }
+      const identityFields = [
+        ['release', ['base', 'source', 'commit', 'tree']],
+        ['standby', ['commit', 'parent', 'tree']],
+      ] as const
+      assert.equal(JSON.stringify(approval, null, 2) + '\n', approvedRecord.toString())
+      for (const [section, keys] of identityFields) {
+        for (const key of keys) {
+          assert.match(restored[section][key], /^[a-f0-9]{40}$/)
+          assert.notEqual(restored[section][key], original[section][key])
+          restored[section][key] = original[section][key]
+        }
+      }
+      assert.equal(JSON.stringify(restored, null, 2) + '\n', record.toString(),
+        'PR #210 may change only the seven settlement version fields')
+    }
     assert.equal(approval.taskId, 'ES-FNB-SETTLEMENT-01')
     assert.equal(approval.approvedBy, 'Founder')
     assert.equal(approval.status, 'ENGINEERING_ADMISSION_APPROVED')
