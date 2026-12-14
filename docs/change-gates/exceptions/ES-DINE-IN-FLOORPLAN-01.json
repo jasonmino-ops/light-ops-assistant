@@ -4,7 +4,7 @@
   "featureBranch": "claude/es-dine-in-floorplan-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "2d7293ae9ad4fc144d3198d238ec947f0635b5cc",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -53,5 +53,8 @@
     "recordedFrom": "Founder chat instruction, 2026-12-14 Asia/Phnom_Penh",
     "candidateHead": "12a23cbdcdb65a40f32605f6cf42d59c230ad2c0",
     "rebaseNote": "Re-sealed after origin/main advanced to 2d7293ae9ad4fc144d3198d238ec947f0635b5cc (ES-FNB-PRE-BILL-01); the only content change is the merged m1 route-count contract (14 routes)."
-  }
+  },
+  "closedAt": "2026-12-14T19:40:03.275Z",
+  "featureMergeCommitSha": "499b784ad2e0aaf98516d05796dd409391e06cf3",
+  "closeReason": "The exact ES-DINE-IN-FLOORPLAN-01 product and test commits were admitted to main by PR #217. The grant is consumed. Preserve the historical Founder authorization and path hashes."
 }
