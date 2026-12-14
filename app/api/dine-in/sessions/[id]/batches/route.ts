@@ -30,9 +30,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (input.type === 'VOID') {
       const authorization = await requireRecoveryGate(req, store)
       requireOwner(authorization)
+      if (input.expectedVersion !== undefined && store.businessType !== 'FOOD') throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 403)
       context = { ...diningScope(store), userId: authorization.operatorUserId }
       const result = await voidLines(prisma, diningScope(store), diningActor(authorization), {
-        mealId: id, requestKey: input.requestKey, lines: input.lines, reason: input.reason, kitchenConfirmed: input.kitchenConfirmed,
+        mealId: id, requestKey: input.requestKey, lines: input.lines, reason: input.reason, expectedVersion: input.expectedVersion, kitchenConfirmed: input.kitchenConfirmed,
       })
       return json(result, result.replayed ? 200 : 201)
     }

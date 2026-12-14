@@ -9,6 +9,8 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { Prisma } from '@prisma/client'
+import { ordinaryDisplayWritable } from '@/lib/dine-in/display-projection'
 import { getContext } from '@/lib/context'
 
 type ClientItem = {
@@ -72,7 +74,7 @@ export async function POST(req: NextRequest) {
 
   const store = await prisma.store.findFirst({
     where: { id: ctx.storeId, tenantId: ctx.tenantId, status: 'ACTIVE' },
-    select: { id: true, code: true, tenantId: true },
+    select: { id: true, code: true, tenantId: true, businessType: true },
   })
   if (!store) return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 })
 
@@ -88,10 +90,8 @@ export async function POST(req: NextRequest) {
   const message = typeof body.message === 'string' && body.message ? body.message.slice(0, 200) : null
 
   try {
-    await prisma.posSession.upsert({
-      where: { tenantId_storeId: { tenantId: store.tenantId, storeId: store.id } },
-      create: {
-        tenantId: store.tenantId, storeId: store.id, storeCode: store.code,
+    const scope = { tenantId: store.tenantId, storeId: store.id }
+    const data = {
         operatorUserId: ctx.userId, status,
         paymentMethod, paymentStatus,
         itemsJson: JSON.stringify(items),
@@ -99,17 +99,23 @@ export async function POST(req: NextRequest) {
         itemCount: Math.round(itemCount),
         khqrPayload, khqrImageUrl,
         orderNo: null, message, completedAt: null,
-      },
-      update: {
-        operatorUserId: ctx.userId, status,
-        paymentMethod, paymentStatus,
-        itemsJson: JSON.stringify(items),
-        totalAmount: +totalAmount.toFixed(2),
-        itemCount: Math.round(itemCount),
-        khqrPayload, khqrImageUrl,
-        orderNo: null, message, completedAt: null,
-      },
+      }
+    if (store.businessType !== 'FOOD') {
+      await prisma.posSession.upsert({
+        where: { tenantId_storeId: scope },
+        create: { ...scope, storeCode: store.code, ...data },
+        update: data,
+      })
+      return NextResponse.json({ ok: true })
+    }
+    const update = () => prisma.posSession.updateMany({
+      where: { ...scope, ...ordinaryDisplayWritable(new Date()) },
+      data: { ...data, diningProjection: Prisma.DbNull },
     })
+    if (!(await update()).count) {
+      const created = await prisma.posSession.createMany({ data: { ...scope, storeCode: store.code, ...data }, skipDuplicates: true })
+      if (!created.count) await update()
+    }
     return NextResponse.json({ ok: true })
   } catch (e) {
     console.error('[pos/session/update] upsert failed', e)

@@ -18,6 +18,7 @@ import {
   addOrderBatch,
   claimNotice,
   clearMeal,
+  controlCheckout,
   getMealView,
   hasActiveMeals,
   listRecoverableMeals,
@@ -422,7 +423,7 @@ test('void: five checks each have a refusing counter-example; the sale row keeps
   assert.equal(done.meal.unpaidAmount, '1.20')
   const row = await db.saleRecord.findUniqueOrThrow({ where: { id: food.saleRecordId } })
   assert.deepEqual([row.status, row.diningBatchId], ['CANCELLED', batch.batchId])
-  const line = await db.diningVoidLine.findUniqueOrThrow({ where: { saleRecordId: food.saleRecordId } })
+  const line = await db.diningVoidLine.findFirstOrThrow({ where: { saleRecordId: food.saleRecordId } })
   assert.deepEqual([line.voidBatchId, line.originalBatchId, Number(line.quantity), line.originalNoticeClaimed], [done.batchId, batch.batchId, 2, false])
 
   // Replay returns the same batch; 3 status and 5 no-repeat: a voided row cannot be voided again.
@@ -564,7 +565,7 @@ test('void and kitchen: content is what is still valid at claim time; unknown ne
   assert.ok(bClaim.claimed)
   assert.deepEqual([bClaim.notice.content.kind, bClaim.notice.content.subject, bClaim.notice.content.lines.map((line) => line.name)], ['VOID', 'VOID', ['Noodle soup']])
   assert.equal(bClaim.notice.printOrderNo, `${meal ? bVoid.meal.billNo : ''}.${bVoid.seq}`)
-  assert.equal((await db.diningVoidLine.findUniqueOrThrow({ where: { saleRecordId: lineOf(b.meal, b.seq, 'Noodle soup').saleRecordId } })).originalNoticeClaimed, true)
+  assert.equal((await db.diningVoidLine.findFirstOrThrow({ where: { saleRecordId: lineOf(b.meal, b.seq, 'Noodle soup').saleRecordId } })).originalNoticeClaimed, true)
 
   // (c) Unknown: refused until the operator confirms having told the kitchen; the refusal writes nothing.
   const c = await twoDishes()
@@ -607,7 +608,7 @@ test('void and claim race: no notice content ever contains a voided dish', { ski
     assert.equal(claimResult.status, 'fulfilled')
     assert.equal(voidResult.status, 'fulfilled')
     const claim = (claimResult as PromiseFulfilledResult<Awaited<ReturnType<typeof claimNotice>>>).value
-    const line = await db.diningVoidLine.findUniqueOrThrow({ where: { saleRecordId } })
+    const line = await db.diningVoidLine.findFirstOrThrow({ where: { saleRecordId } })
     const original = await db.diningBatch.findUniqueOrThrow({ where: { id: batch.batchId } })
     if (claim.claimed) {
       // Claim first: the dish was valid when handed out, and the void knows the kitchen may have it.
@@ -1994,4 +1995,141 @@ test('dining sales history keeps the settled bill and the original room across d
   assert.ok(unverified && 'tableName' in unverified)
   assert.equal(unverified.tableName, null)
   await db.operationLog.update({ where: { id: audit.id }, data: { payloadSnapshot: payload } })
+})
+
+test('settlement: repeated partial returns keep separate quantities and fence concurrent mutations', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const meal = await openMeal(db, f.a.scope, f.owner, { tableId: f.tableId, guestCount: 2, requestKey: key() })
+  const order = await addOrderBatch(db, f.a.scope, f.owner, {
+    store: f.a.store, mealId: meal.mealId, requestKey: key(),
+    items: [{ barcode: f.food.barcode, quantity: 8 }, { barcode: f.drink.barcode, quantity: 10 }],
+  })
+  const orderLine = order.meal.batches[0].lines.find(line => line.name === 'Fried rice')!
+  const drink = order.meal.batches[0].lines.find(line => line.name === 'Cola')!
+  const original = await claimNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: order.batchId })
+  assert.ok(original.claimed)
+  assert.equal(original.notice.content.lines[0].quantity, 8)
+  const firstInput = { mealId: meal.mealId, requestKey: key(), reason: undefined, expectedVersion: order.meal.version,
+    kitchenConfirmed: true, lines: [{ saleRecordId: orderLine.saleRecordId, quantity: 2 }] }
+  const first = await voidLines(db, f.a.scope, f.owner, firstInput)
+  assert.equal(first.meal.unpaidAmount, '33.00')
+  assert.equal((await voidLines(db, f.a.scope, f.owner, firstInput)).batchId, first.batchId)
+  const notice = await claimNotice(db, f.a.scope, f.owner, { mealId: meal.mealId, batchId: first.batchId })
+  assert.ok(notice.claimed)
+  assert.equal(notice.notice.content.lines[0].quantity, 2)
+
+  const competitor = { ...firstInput, requestKey: key(), expectedVersion: first.meal.version,
+    lines: [{ saleRecordId: orderLine.saleRecordId, quantity: 3 }] }
+  const concurrent = await Promise.allSettled([
+    voidLines(db, f.a.scope, f.owner, competitor),
+    voidLines(db, f.a.scope, f.owner, { ...competitor, requestKey: key() }),
+  ])
+  assert.equal(concurrent.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal(concurrent.filter(result => result.status === 'rejected'
+    && result.reason instanceof DiningCommandError && result.reason.code === 'BILL_CHANGED').length, 1)
+  const latest = await getMealView(db, f.a.scope, meal.mealId)
+  await refused(voidLines(db, f.a.scope, f.owner, { ...competitor, requestKey: key(), expectedVersion: latest.version,
+    lines: [{ saleRecordId: orderLine.saleRecordId, quantity: 4 }] }), 'RETURN_QUANTITY_EXCEEDED', 409)
+  const finished = await voidLines(db, f.a.scope, f.owner, { ...competitor, requestKey: key(), expectedVersion: latest.version })
+  assert.equal(finished.meal.unpaidAmount, '12.00')
+  const persisted = await db.diningVoidLine.findMany({ where: { saleRecordId: orderLine.saleRecordId }, orderBy: { createdAt: 'asc' } })
+  assert.deepEqual(persisted.map(line => Number(line.quantity)), [2, 3, 3])
+  assert.equal(await db.nativeInventoryMovement.count({ where: { ...f.a.scope, sourceId: { in: [orderLine.saleRecordId, drink.saleRecordId] } } }), 0)
+})
+
+test('settlement: offer replaces atomically, safe return preserves bill, and payment matches display and sale rows', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const meal = await openMeal(db, f.a.scope, f.owner, { tableId: f.tableId, guestCount: 2, requestKey: key() })
+  const order = await addOrderBatch(db, f.a.scope, f.owner, {
+    store: f.a.store, mealId: meal.mealId, requestKey: key(),
+    items: [{ barcode: f.food.barcode, quantity: 2 }, { barcode: f.drink.barcode, quantity: 3 }],
+  })
+  const billNo = order.meal.billNo!
+  const handle = randomUUID()
+  const checkout = { mealId: meal.mealId, handle, currencyCode: 'USD', paymentMethod: 'CASH', confirmedNoCollection: true }
+  const prepared = await controlCheckout(db, f.a.scope, f.owner, { ...checkout,
+    mode: 'PREPARE', expectedVersion: order.meal.version, requestKey: randomUUID(),
+  })
+  assert.equal(await db.paymentIntent.count({ where: { orderNo: billNo } }), 0)
+  const rate = await controlCheckout(db, f.a.scope, f.owner, { ...checkout,
+    mode: 'OFFER', offer: { mode: 'RATE', value: '90' }, expectedVersion: prepared.meal.version, requestKey: randomUUID(),
+  })
+  assert.equal(rate.meal.unpaidAmount, '9.54')
+  const exact = await controlCheckout(db, f.a.scope, f.owner, { ...checkout,
+    mode: 'OFFER', offer: { mode: 'AMOUNT', value: '9.00' }, expectedVersion: rate.meal.version, requestKey: randomUUID(),
+  })
+  assert.equal(exact.meal.unpaidAmount, '9.00')
+  assert.equal((await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })).totalAmount.toFixed(2), '9.00')
+  const cola = order.meal.batches[0].lines.find(line => line.name === 'Cola')!
+  await refused(voidLines(db, f.a.scope, f.owner, { mealId: meal.mealId, requestKey: key(), reason: undefined,
+    lines: [{ saleRecordId: cola.saleRecordId, quantity: 1 }], expectedVersion: exact.meal.version }), 'CHECKOUT_LOCKED', 409)
+  await refused(controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'RELEASE', handle: randomUUID(),
+    expectedVersion: exact.meal.version, requestKey: randomUUID() }), 'CHECKOUT_LOCKED', 409)
+  await refused(controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'RELEASE', confirmedNoCollection: false,
+    expectedVersion: exact.meal.version, requestKey: randomUUID() }), 'COLLECTION_STATUS_UNCONFIRMED', 409)
+  const released = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'RELEASE',
+    expectedVersion: exact.meal.version, requestKey: randomUUID() })
+  assert.equal(released.meal.settlement?.locked, false)
+  assert.equal(released.meal.unpaidAmount, '9.00')
+  assert.equal(released.meal.billNo, billNo)
+  const returned = await voidLines(db, f.a.scope, f.owner, { mealId: meal.mealId, requestKey: key(), reason: undefined,
+    lines: [{ saleRecordId: cola.saleRecordId, quantity: 1 }], expectedVersion: released.meal.version })
+  assert.equal(returned.meal.unpaidAmount, '9.40')
+  assert.equal(returned.meal.settlement?.offer, null)
+  const final = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'PREPARE', paymentMethod: 'KHQR',
+    expectedVersion: returned.meal.version, requestKey: randomUUID() })
+  const priced = await controlCheckout(db, f.a.scope, f.owner, { ...checkout, mode: 'OFFER', offer: { mode: 'AMOUNT', value: '9.00' },
+    expectedVersion: final.meal.version, requestKey: randomUUID() })
+  const payInput = { mealId: meal.mealId, requestKey: priced.meal.settlement!.attemptRef!, checkoutHandle: handle,
+    expectedAmount: '9.00', expectedVersion: priced.meal.version, paymentMethod: 'KHQR', manualPaymentConfirmed: true,
+    store: { currencyCode: 'USD', businessType: 'FOOD' } }
+  const paid = await settleMeal(db, f.a.scope, f.owner, payInput)
+  assert.equal(paid.payment.amount, '9.00')
+  assert.equal((await settleMeal(db, f.a.scope, f.owner, payInput)).replayed, true)
+  const completed = await db.saleRecord.aggregate({ where: { orderNo: billNo, status: 'COMPLETED' }, _sum: { lineAmount: true, quantity: true } })
+  assert.equal(completed._sum.lineAmount?.toFixed(2), '9.00')
+  assert.equal(completed._sum.quantity?.toNumber(), 4)
+  const mirror = await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })
+  assert.deepEqual([mirror.totalAmount.toFixed(2), mirror.paymentStatus, mirror.khqrPayload], ['9.00', 'PAID', null])
+  assert.equal(await db.paymentIntent.count({ where: { orderNo: billNo } }), 1)
+})
+
+test('settlement: an expired display can be reused while recovered collection retains its original identity and time', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const meal = await openMeal(db, f.a.scope, f.owner, { tableId: f.tableId, guestCount: 1, requestKey: key() })
+  const order = await addOrderBatch(db, f.a.scope, f.owner, {
+    store: f.a.store, mealId: meal.mealId, requestKey: key(), items: [{ barcode: f.food.barcode, quantity: 1 }],
+  })
+  const handle = randomUUID()
+  const first = { mealId: meal.mealId, handle, currencyCode: 'USD', paymentMethod: 'CASH' }
+  const prepared = await controlCheckout(db, f.a.scope, f.owner, { ...first, mode: 'PREPARE',
+    expectedVersion: order.meal.version, requestKey: randomUUID() })
+  const oldCollection = new Date(Date.now() - 24 * 60 * 60 * 1000)
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT set_config('eshop.dining_settlement_version', '1', true)`
+    await tx.$executeRaw`UPDATE "DiningMeal"
+      SET "settlementControl"=jsonb_set("settlementControl", '{attempt,openedAt}', to_jsonb(${new Date(oldCollection.getTime() - 1000).toISOString()}::text))
+      WHERE id=${meal.mealId}`
+    await tx.posSession.update({ where: { tenantId_storeId: f.a.scope }, data: { updatedAt: oldCollection } })
+  })
+  await db.posSession.update({ where: { tenantId_storeId: f.a.scope }, data: { status: 'DRAFT', totalAmount: 7, orderNo: null } })
+  assert.equal((await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })).diningProjection, null)
+  assert.equal((await getMealView(db, f.a.scope, meal.mealId)).settlement?.locked, true)
+  const newHandle = randomUUID()
+  const recovered = await controlCheckout(db, f.a.scope, f.owner, { ...first, handle: newHandle, mode: 'RECLAIM',
+    reviewedOriginalPayment: true, expectedVersion: prepared.meal.version, requestKey: randomUUID() })
+  assert.equal(recovered.meal.settlement?.attemptRef, prepared.meal.settlement?.attemptRef)
+  const pay = { mealId: meal.mealId, requestKey: recovered.meal.settlement!.attemptRef!, checkoutHandle: newHandle,
+    paymentMethod: 'CASH', expectedAmount: '3.50', expectedVersion: recovered.meal.version,
+    store: { currencyCode: 'USD', businessType: 'FOOD' } }
+  await refused(settleMeal(db, f.a.scope, f.owner, { ...pay, checkoutHandle: handle }), 'CHECKOUT_LOCKED', 409)
+  await refused(settleMeal(db, f.a.scope, f.owner, pay), 'COLLECTION_TIME_INVALID', 400)
+  const [fixed, isolatedRead] = await Promise.all([
+    settleMeal(db, f.a.scope, f.owner, { ...pay, verifiedReceivedAt: oldCollection.toISOString() }),
+    listTables(db, f.a.scope),
+  ])
+  assert.ok(isolatedRead[0]?.meal)
+  assert.equal(fixed.payment.paidAt, oldCollection.toISOString())
+  assert.ok(Date.parse(fixed.payment.receiptPrint!.expiresAt) > Date.now())
+  assert.equal((await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })).totalAmount.toFixed(2), '7.00')
 })
