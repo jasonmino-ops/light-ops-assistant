@@ -1,0 +1,65 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-DINE-IN-FLOORPLAN-01",
+    "taskIds": [
+      "ES-DINE-IN-FLOORPLAN-01"
+    ],
+    "baseProductionSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+    "sourceMainSha": "ed91af1df2d22a75029b2902ae03f9df1f07c4b1",
+    "includedSourceCommits": [
+      "7632402531c0eb2fc395787c5e2fcb9363740952"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "FOUNDER-2026-12-16-ES-DINE-IN-FLOORPLAN-01-PRODUCTION",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-15T18:39:02Z",
+      "approvedAtMeaning": "Time the agent recorded the Founder production authorization, blank lines normalized",
+      "includedSourceCommits": [
+        "7632402531c0eb2fc395787c5e2fcb9363740952"
+      ],
+      "authorizedCandidateSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+      "authorizedCandidateTree": "1b58ee25bea29a2d0b40098d4dbbdac506cfda99",
+      "authorizedProductionSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+      "rollbackSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+      "authorizationReceiptSha256": "133840a6c3316f98bfa832d13a7bf30b611e11315ebb8b97fa3be5ed8b801995",
+      "authorizedMigration": "20261214120000_es_dine_in_floorplan_01",
+      "scope": "Only the eight approved files. Verify the App status before migration. Retain layout data on rollback. FIELD pending."
+    },
+    "releaseSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "reviewedProjectionTree": "1b58ee25bea29a2d0b40098d4dbbdac506cfda99"
+  },
+  "controlBase": "0dedd5fa25e1d7b62efbfe20ad7bbba349a5e943",
+  "stagingRef": "refs/heads/claude/es-dine-in-floorplan-01-release-candidate",
+  "requiredAppId": 5590705,
+  "requiredStatusContext": "eshop/selective-release-validator",
+  "trustedMain": "ce82913d35ad5894993b206c97b019bf881c9170",
+  "trustedMainTree": "fc6fc4eecc1db2c89f8d2ee2dd05be7f88b4c14b",
+  "rollback": {
+    "webSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+    "deployment": "dpl_49f8GNG8Qw4oqsEANa8FfEVS7SPa"
+  },
+  "approvedPathSha256": {
+    "app/api/dine-in/floor-layout/route.ts": "530fbea141e63026dc23e8bb84f575151a237d8cd29b0f85316d465311ea38c8",
+    "app/desktop/dine-in/components/DiningFloorPlan.tsx": "00c1aeafa17b5f089cbe7865d5d92b76be961af93cabf21f1189272744687180",
+    "app/desktop/dine-in/components/DiningTableOverview.tsx": "951e5f33658761c7228f8986bf6b7419e3e20d090bdb420bc1b7426079e4353e",
+    "lib/dine-in/floor-layout-store.ts": "5fec57b13ac93365cdced3f2a7f666ca8afbe845d14aa93382f83374ee802a6e",
+    "lib/dine-in/floor-layout.ts": "2ef5d5a1b36233ddde8fb9056b8703365fc9265f48db5116b9ab3622090a6b23",
+    "lib/dine-in/floor-plan-i18n.ts": "b2013103edca20f448f33d08625d6d082c019a41d526a2483764aa7e30bbf324",
+    "prisma/migrations/20261214120000_es_dine_in_floorplan_01/migration.sql": "473d5059835738a115a45f73da83c9f36fda6f6cdb9836a6735d1c90a3eab884",
+    "prisma/schema.prisma": "92afabe59f37f7e6e7acd547239cac00ca0abc0d9e2b627f53e688b69cce13fe"
+  },
+  "scopeRetirement": {
+    "sha256": "14cc7bb28bc6a2e358c154e9c7aea26d20bd172abb7493c65c527c0e26b406f8",
+    "featureMergeCommitSha": "499b784ad2e0aaf98516d05796dd409391e06cf3"
+  },
+  "trustedRecordSha256": "58c8b48893a39e0e613f47387775ad2872f7dcab16f5c88df33aeaeb7fb7281f",
+  "admissionSha256": "13d76aeba75e8985ae1498676467912aa572f42e4fcadedcf0450c783aa64080",
+  "evidenceSha256": {
+    "founder.txt": "133840a6c3316f98bfa832d13a7bf30b611e11315ebb8b97fa3be5ed8b801995",
+    "lineage.txt": "70f04fe60f118af1222acd98320c2a2a3aca611204028c68241d1e891adacbae",
+    "selective.txt": "a930aadb7ef34a5b36f0794691555563a6cf201ecb31690490a4cc25c537d558"
+  }
+}
