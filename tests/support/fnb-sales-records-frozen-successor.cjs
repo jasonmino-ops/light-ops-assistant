@@ -104,7 +104,6 @@ const samePaths = (actual, expected) => actual.length === expected.length &&
  *   {blocked?: never, cashierHash: string, recordsHash: string} | null}
  */
 function readFnbSalesRecordsFrozenSuccessor(root) {
-  let registered = false
   try {
     root = resolve(root)
     const git = (...args) => execFileSync('git', ['--no-replace-objects',
@@ -119,15 +118,13 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     const parents = ref => text('show', '-s', '--format=%P', ref)
     const tree = ref => text('rev-parse', `${ref}^{tree}`)
     const main = text('rev-parse', '--verify', 'refs/remotes/origin/main')
-    const checkout = text('rev-parse', '--verify', 'HEAD')
-    let head = checkout
+    const current = text('rev-parse', '--verify', 'HEAD')
     let handoffCandidate = null
-    if (!text('ls-tree', main, '--', GRANT)) return null
+    if (!text('ls-tree', main, '--', GRANT)) return BLOCKED
     const grantBytes = blob(main, GRANT)
-    registered = true
     const grant = JSON.parse(grantBytes)
     const revision = grant.freezeAndLineageRevision
-    if (!revision) return null
+    if (!revision) return BLOCKED
     if (grant.taskId !== TASK || grant.approvedBy !== 'Founder' || !['ACTIVE', 'CLOSED'].includes(grant.status) ||
         grant.frontReceiptRevision?.signedPayloadSha256 !== SIGNED || revision.signedPayloadSha256 !== SIGNED ||
         revision.mainBase !== MAIN_BASE || revision.productionBase !== PRODUCTION ||
@@ -143,6 +140,11 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     for (const path of ['info/grafts', 'info/attributes', 'objects/info/alternates']) {
       if (existsSync(resolve(root, text('rev-parse', '--git-path', path)))) return BLOCKED
     }
+    if (!matchesCurrent('tests/support/fnb-frozen-continuity.cjs', 'ade635252fff0b6b21fdc44624a6ace4ae58405fdc822dc2fc63d2c023cfcb60')) return BLOCKED
+    const { anchor: checkout, replacements } = require('./fnb-frozen-continuity.cjs').proof({
+      git, text, blob, parents, tree, changed, sha, main, current, matches: matchesCurrent,
+    }, true)
+    let head = checkout
     const projectedRole = Object.keys(HANDOFF_INPUTS).find(role => parents(checkout) === HANDOFF_INPUTS[role].projection)
     if (projectedRole) {
       if (!text('ls-tree', main, '--', HANDOFF_GRANT)) return BLOCKED
@@ -438,14 +440,20 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     }
 
     function matchesCheckout(path, hash) {
-      if (!HASH.test(hash) || !/^100644 blob [0-9a-f]{40}\t/.test(text('ls-tree', checkout, '--', path)) ||
+      // Original proofs must still hold on the exact historical release. Only
+      // registered later changes may alter the bytes required on the real checkout.
+      return HASH.test(hash) && sha(blob(checkout, path)) === hash &&
+        matchesCurrent(path, replacements.get(path) ?? hash)
+    }
+    function matchesCurrent(path, hash) {
+      if (!HASH.test(hash) || !/^100644 blob [0-9a-f]{40}\t/.test(text('ls-tree', current, '--', path)) ||
           !/^100644 [0-9a-f]{40} 0\t/.test(text('ls-files', '--stage', '--', path))) return false
       const file = resolve(root, path)
       for (let parent = dirname(file); parent !== root; parent = dirname(parent)) {
         if (!parent.startsWith(root + '/') || !lstatSync(parent).isDirectory()) return false
       }
       const stat = lstatSync(file)
-      return stat.isFile() && !(stat.mode & 0o111) && sha(blob(checkout, path)) === hash &&
+      return stat.isFile() && !(stat.mode & 0o111) && sha(blob(current, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
     let readerHash = variant[EXECUTOR]
@@ -466,7 +474,7 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
         !matches(PRINT, sha(blob(printBase, PRINT)))) return BLOCKED
     return { cashierHash: variant[CASHIER], recordsHash: variant[RECORDS] }
   } catch {
-    return registered ? BLOCKED : null
+    return BLOCKED
   }
 }
 
