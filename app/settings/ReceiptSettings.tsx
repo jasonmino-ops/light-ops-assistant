@@ -6,34 +6,34 @@ import { renderReceiptSample } from '@/app/components/DesktopReceipt'
 import { prepareReceiptLogo } from '@/lib/receipt-logo'
 import { receiptSample } from '@/lib/receipt-sample'
 import {
-  adjustmentLimit, loadReceiptProfile, receiptMargins, receiptRate, saveReceiptProfile, type ReceiptProfile, type ReceiptStore,
+  adjustmentLimit, loadReceiptProfile, receiptRate, saveReceiptProfile, type ReceiptProfile, type ReceiptStore,
 } from '@/lib/receipt-profile'
 
 const copy = {
   zh: {
-    title: '结账小票样式', on: '已启用', off: '默认', enable: '启用本机门店样式', note: '仅用于本机这家门店的新结账小票。关闭并保存可恢复默认并移除本机 Logo。',
+    title: '结账小票样式', on: '已启用', off: '默认', enable: '启用本机门店样式', note: '仅用于本机本店的 V3 前台结账票。旧版和 QZ 使用默认样式。关闭并保存可恢复默认并移除本机 Logo。',
     logo: '顶部 Logo', upload: '选择图片', change: '更换图片', remove: '移除', hint: 'PNG / JPG，最大 4 MB。自动转为黑白，建议使用白底或透明底的深色图案。',
-    margin: '末行到切口', trim: '本机微调', tip: '用收银机实打后测量。若目标 50 mm、实测 55 mm，微调减 5 mm。', large: '放大合计金额', khr: '加印参考柬币', preview: '80 mm 预览', sample: '测试商品', test: '测试票 · 非交易',
+    top: '顶部微调', bottom: '底部微调', tip: '上下留白目标各 35 mm。用前台票实测，哪端量得 38 mm，就将该端微调减 3 mm。', large: '放大合计金额', khr: '加印参考柬币', preview: '80 mm 预览', sample: '测试商品', test: '测试票 · 非交易',
     download: '下载试印样张', instructions: '浏览器打开后按 Ctrl+P，选择前台打印机、80 mm、100%。样张仅看版式，切口须用收银票校准。', save: '保存小票样式', cancel: '取消', previewFailed: '预览失败，请关闭后重新打开。',
     badImage: '图片无法使用，请检查格式、尺寸和对比度。', failed: '无法保存，请检查本机门店绑定和存储空间。', saved: '小票样式已保存',
   },
   en: {
-    title: 'Checkout receipt style', on: 'Enabled', off: 'Default', enable: 'Customize receipts on this device', note: 'Applies to new checkout receipts for this store on this device. Turn off and save to reset and remove the local logo.',
+    title: 'Checkout receipt style', on: 'Enabled', off: 'Default', enable: 'Customize receipts on this device', note: 'V3 front receipts for this store and device only. Legacy and QZ use the default style. Turn off and save to reset and remove the local logo.',
     logo: 'Header logo', upload: 'Choose image', change: 'Replace', remove: 'Remove', hint: 'PNG / JPG up to 4 MB. Use dark artwork on white or transparent for black and white printing.',
-    margin: 'Last line to cut', trim: 'Printer adjustment', tip: 'Measure a POS receipt. For a 50 mm target and a 55 mm gap, reduce the adjustment by 5 mm.', large: 'Enlarge total', khr: 'Show KHR reference', preview: '80 mm preview', sample: 'Sample item', test: 'TEST · NO SALE',
+    top: 'Top adjustment', bottom: 'Bottom adjustment', tip: 'Target 35 mm at each end. If one end measures 38 mm on the POS receipt, reduce that adjustment by 3 mm.', large: 'Enlarge total', khr: 'Show KHR reference', preview: '80 mm preview', sample: 'Sample item', test: 'TEST · NO SALE',
     download: 'Download test receipt', instructions: 'Open in a browser. Press Ctrl+P and select the front printer, 80 mm and 100%. Check layout here. Calibrate the cut on a POS receipt.', save: 'Save receipt style', cancel: 'Cancel', previewFailed: 'Preview failed. Close and reopen the editor.',
     badImage: 'Check the image format, dimensions and contrast.', failed: 'Could not save. Check the store binding and local storage.', saved: 'Receipt style saved',
   },
   km: {
-    title: 'រចនាប័ទ្មបង្កាន់ដៃ', on: 'បានបើក', off: 'លំនាំដើម', enable: 'កំណត់រចនាប័ទ្មលើឧបករណ៍នេះ', note: 'សម្រាប់បង្កាន់ដៃថ្មីរបស់ហាងនេះលើឧបករណ៍នេះ។ បិទហើយរក្សាទុកដើម្បីត្រឡប់ទៅលំនាំដើម និងលុបឡូហ្គោ។',
+    title: 'រចនាប័ទ្មបង្កាន់ដៃ', on: 'បានបើក', off: 'លំនាំដើម', enable: 'កំណត់រចនាប័ទ្មលើឧបករណ៍នេះ', note: 'សម្រាប់បង្កាន់ដៃ V3 នៅបញ្ជរហាងនេះលើឧបករណ៍នេះ។ កំណែចាស់ និង QZ ប្រើរចនាប័ទ្មលំនាំដើម។ បិទហើយរក្សាទុកដើម្បីត្រឡប់ទៅលំនាំដើម និងលុបឡូហ្គោ។',
     logo: 'ឡូហ្គោខាងលើ', upload: 'ជ្រើសរូបភាព', change: 'ប្តូររូបភាព', remove: 'លុប', hint: 'PNG / JPG មិនលើស 4 MB។ ប្រើរូបពណ៌ចាស់លើផ្ទៃស ឬថ្លាសម្រាប់បោះពុម្ពសខ្មៅ។',
-    margin: 'ពីបន្ទាត់ចុងក្រោយដល់កន្លែងកាត់', trim: 'កែតម្រូវម៉ាស៊ីន', tip: 'វាស់លើបង្កាន់ដៃ POS។ បើចង់បាន 50 mm តែវាស់បាន 55 mm សូមបន្ថយ 5 mm។', large: 'ពង្រីកចំនួនសរុប', khr: 'បង្ហាញប្រាក់រៀលយោង', preview: 'មើលជាមុន 80 mm', sample: 'ទំនិញគំរូ', test: 'សាកល្បង · មិនមែនការលក់',
+    top: 'កែចន្លោះខាងលើ', bottom: 'កែចន្លោះខាងក្រោម', tip: 'គោលដៅ 35 mm ទាំងខាងលើ និងខាងក្រោម។ បើវាស់បាន 38 mm លើបង្កាន់ដៃ POS សូមបន្ថយផ្នែកនោះ 3 mm។', large: 'ពង្រីកចំនួនសរុប', khr: 'បង្ហាញប្រាក់រៀលយោង', preview: 'មើលជាមុន 80 mm', sample: 'ទំនិញគំរូ', test: 'សាកល្បង · មិនមែនការលក់',
     download: 'ទាញយកគំរូបោះពុម្ព', instructions: 'បើកក្នុងកម្មវិធីរុករក។ ចុច Ctrl+P ជ្រើសម៉ាស៊ីនបោះពុម្ពខាងមុខ ក្រដាស 80 mm និង 100%។ កែចន្លោះកាត់តាមបង្កាន់ដៃ POS។', save: 'រក្សាទុករចនាប័ទ្ម', cancel: 'បោះបង់', previewFailed: 'មិនអាចមើលជាមុន។ សូមបិទហើយបើកឡើងវិញ។',
     badImage: 'សូមពិនិត្យប្រភេទ ទំហំ និងកម្រិតពណ៌រូបភាព។', failed: 'មិនអាចរក្សាទុក។ សូមពិនិត្យហាង និងទំហំផ្ទុក។', saved: 'បានរក្សាទុករចនាប័ទ្ម',
   },
 }
 
-const initial: ReceiptProfile = { gapMm: 50, adjustmentMm: 0, largeTotal: true, showKhr: true, logo: null }
+const initial: ReceiptProfile = { topAdjustmentMm: 0, adjustmentMm: 0, largeTotal: true, showKhr: true, logo: null }
 
 type Props = { store: ReceiptStore & { currencyCode: string }; lang: Lang }
 
@@ -127,20 +127,15 @@ function Editor({ store, lang, close, saved }: Props & { close: () => void; save
               {draft.logo && <button type="button" onClick={() => { setDraft({ ...draft, logo: null }); setError('') }}>{text.remove}</button>}
             </div>
             <p>{text.hint}</p>
-            <label>{text.margin}
-              <select value={draft.gapMm} onChange={e => setDraft({ ...draft, gapMm: Number(e.target.value) })}>
-                {receiptMargins.map(mm => <option key={mm} value={mm}>{mm ? mm + ' mm' : text.off}</option>)}
-              </select>
-            </label>
-            {draft.gapMm > 0 && <>
-              <label>{text.trim}
-                <select value={draft.adjustmentMm} onChange={e => setDraft({ ...draft, adjustmentMm: Number(e.target.value) })}>
+            {(['topAdjustmentMm', 'adjustmentMm'] as const).map(field => (
+              <label key={field}>{field === 'topAdjustmentMm' ? text.top : text.bottom}
+                <select value={draft[field]} onChange={e => setDraft({ ...draft, [field]: Number(e.target.value) })}>
                   {Array.from({ length: adjustmentLimit * 2 + 1 }, (_, i) => i - adjustmentLimit)
                     .map(mm => <option key={mm} value={mm}>{mm > 0 ? '+' : ''}{mm} mm</option>)}
                 </select>
               </label>
-              <p>{text.tip}</p>
-            </>}
+            ))}
+            <p>{text.tip}</p>
             <label><input type="checkbox" checked={draft.largeTotal} onChange={e => setDraft({ ...draft, largeTotal: e.target.checked })} />{text.large}</label>
             {store.currencyCode === 'USD' && <label><input type="checkbox" checked={draft.showKhr} onChange={e => setDraft({ ...draft, showKhr: e.target.checked })} />{text.khr} · $1 ≈ {rate} KHR</label>}
           </fieldset>

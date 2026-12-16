@@ -39,8 +39,9 @@ export async function receiptSample(html: string) {
   const png = canvas.toDataURL('image/png')
   // A single script-free 80 mm page at 8 dots/mm. The system dialog and
   // driver control physical margins and cutting on this manual test only.
+  // Allow sub-pixel page rounding without adding a second page.
   const paper = `<!doctype html><meta charset="utf-8"><title>TEST · NO SALE</title>
-<style>@page{size:80mm ${canvas.height / 8 + 4}mm;margin:0}body{width:80mm;margin:0;padding-top:2mm}img{display:block;width:72mm;margin:auto}</style>
+<style>@page{size:80mm ${canvas.height / 8 + 0.2}mm;margin:0}body{width:80mm;margin:0}img{display:block;width:72mm;margin:auto}</style>
 <img alt="TEST · NO SALE" src="${png}">`
   return { png, download: 'data:text/html;charset=utf-8,' + encodeURIComponent(paper) }
 }

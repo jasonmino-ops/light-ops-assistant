@@ -148,7 +148,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typ
     ? `<div class="row reference"><span>${referenceLabel}</span><span>KHR ${style.reference}</span></div>`
     : ''
   const profileCss = style ? `
-    .receipt { padding-bottom: ${style.paddingMm}mm; }
+    .receipt { padding: ${style.paddingTopMm}mm 0 ${style.paddingBottomMm}mm; }
     .item-line.long { display: flex; flex-wrap: wrap; gap: 0 2mm; padding-left: 0; justify-content: flex-end; }
     .long .item-calc, .long .item-amount { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
     .total, .reference { align-items: baseline; flex-wrap: wrap; gap: 0 2mm; }
@@ -158,7 +158,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typ
     .reference span:last-child { font-size: 17px; }
     @media screen {
       body { padding: 0; }
-      .receipt { padding: 0 0 ${style.paddingMm}mm; box-shadow: none; }
+      .receipt { box-shadow: none; }
     }` : ''
   const extraLinesHtml = (data.extraLines ?? []).map((line) => `
       <div class="row"><span>${escapeHtml(line.label)}</span><span>${escapeHtml(line.value)}</span></div>
@@ -456,6 +456,7 @@ export function DesktopReceiptPreview({
   onPrint: () => void
 }) {
   const labels = LABELS[lang]
+  const appearance = desktopReceiptAppearance(data)
   return (
     <div style={styles.mask} onClick={onClose}>
       <div style={styles.panel} onClick={(event) => event.stopPropagation()}>
@@ -463,10 +464,15 @@ export function DesktopReceiptPreview({
           <div style={styles.headTitle}>{labels.previewTitle}</div>
           <button type="button" style={styles.closeIcon} onClick={onClose}>×</button>
         </div>
+        {appearance && <small style={{ padding: '6px 18px', color: '#475569' }}>
+          {lang === 'en' ? 'V3 preview. Legacy printing uses the default style.'
+            : lang === 'km' ? 'មើលរចនាប័ទ្ម V3។ ការបោះពុម្ពកំណែចាស់ប្រើរចនាប័ទ្មលំនាំដើម។'
+            : 'V3 前台样式预览。回退到旧版打印时使用默认样式。'}
+        </small>}
         <div style={styles.paperWrap}>
           <iframe
             title={labels.previewTitle}
-            srcDoc={renderDesktopReceiptHtml(data, lang)}
+            srcDoc={receiptHtml(data, lang, appearance)}
             style={styles.frame}
           />
         </div>
