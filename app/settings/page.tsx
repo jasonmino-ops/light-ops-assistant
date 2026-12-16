@@ -1,6 +1,7 @@
 'use client'
 
 import { PrintReplacementConfirmation } from './PrintReplacementConfirmation'
+import { ReceiptSettings } from './ReceiptSettings'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
@@ -272,6 +273,9 @@ export default function SettingsPage() {
                       <span><strong>{t('settings.autoPrint')}</strong><small>{t('settings.autoPrintDesc')}</small></span>
                       <input type="checkbox" checked={autoPrint} onChange={(event) => handleAutoPrintChange(event.target.checked)} />
                     </label>
+                  )}
+                  {isDesktop && window.eshopV3Printing && settings.storeCode && settings.storeId && (
+                    <ReceiptSettings key={JSON.stringify([settings.storeId, settings.storeCode, settings.storeName])} store={settings} lang={lang} />
                   )}
                   {!isDesktop && settings && <PrintReplacementConfirmation key={settings.storeId} storeId={settings.storeId} />}
                   {!isDesktop && <p style={styles.note}>{t('settings.browserPrintNote')}</p>}
