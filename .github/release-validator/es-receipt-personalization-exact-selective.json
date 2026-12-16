@@ -1,0 +1,204 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-RECEIPT-PERSONALIZATION-01-WEB-35MM",
+    "taskIds": [
+      "ES-RECEIPT-PERSONALIZATION-01",
+      "TASK-FNB-FROZEN-CONTINUITY-01"
+    ],
+    "baseProductionSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+    "sourceMainSha": "c885b751506896c3b9ecd1931e03dcd83fadd9a9",
+    "includedSourceCommits": [
+      "395a39f3c488632b76270bbbb7e65f3b100b407d",
+      "ff497a44e5887857c1e6232e9797de3b3587ebfa",
+      "81d2c4754f36e8d1956922d4f73ffba12e66e550",
+      "cbfb6f80de7bddd8a347babc6a69956dab756174",
+      "53eaa4e7497c40675067637887dbb969f3313b93",
+      "8f3e29475cb5b9d0e1004d7df2decc9150f41a09"
+    ],
+    "founderAuthorization": {
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-16T17:51:51Z",
+      "authorizationId": "FOUNDER-ES-RECEIPT-PERSONALIZATION-01-WEB-7995FC6EE",
+      "timestampMeaning": "Recorded in this session after the current personal Founder authorization",
+      "includedSourceCommits": [
+        "395a39f3c488632b76270bbbb7e65f3b100b407d",
+        "ff497a44e5887857c1e6232e9797de3b3587ebfa",
+        "81d2c4754f36e8d1956922d4f73ffba12e66e550",
+        "cbfb6f80de7bddd8a347babc6a69956dab756174",
+        "53eaa4e7497c40675067637887dbb969f3313b93",
+        "8f3e29475cb5b9d0e1004d7df2decc9150f41a09"
+      ],
+      "authorizedCandidateSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+      "authorizedCandidateTree": "b20e825042be8fdfffd5d40425a684d259b60d94",
+      "authorizedProductionSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+      "authorizationReceiptSha256": "12b22182f972259a1f301e155f851ba443924c47ad2d12e9e6da1f7507cb8033",
+      "rollbackSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5"
+    },
+    "releaseSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING"
+  },
+  "trustedMain": "c885b751506896c3b9ecd1931e03dcd83fadd9a9",
+  "trustedMainTree": "7ef5002fed28b545c0e45f943d0a8c335bd016e0",
+  "scope": {
+    "app/components/DesktopReceipt.tsx": "c1a5d862a1246f734ac2c4f2f181405c51f59d7b12ecb7069c0def784f3866ea",
+    "app/settings/ReceiptSettings.tsx": "f9a156867d19531163ecf05b817310dd349499ddc6a4b55344d4f522d1202668",
+    "app/settings/page.tsx": "092acd5a51d0ad1787797f5505b3dd1e86d5fe39b07cc5887bef7934247bb660",
+    "docs/ops/RECEIPT_PERSONALIZATION.md": "571082e6b178a8c60311be0a058d4a0761dd75183b103154aa7fe9afb02fe986",
+    "lib/cashier-qz-config.ts": "b491fdfe4d1f4b7b3d22923af98c091e440c025744da655ca668f5a4eefb3e99",
+    "lib/receipt-logo.ts": "c9ce7d749c67d21513bbd4ddaa930ed2b0eae8c4402645ab8450aef4ecb0a40e",
+    "lib/receipt-profile.ts": "cebf207b207ced1b6cc9d5b350ae3620b3849c40d456536666e02652a3d3dd94",
+    "lib/receipt-sample.ts": "0c6a5684b1447b587ca1ecc6cc82e1320bee2ef902e2d9aac8b3a571617904b5",
+    "tests/receipt-personalization.spec.ts": "9308409d9c9597f44c0b1324063dd333ad67da92e1c1a8b7c557b95eb1e38a59",
+    "tests/support/fnb-frozen-continuity.cjs": "ade635252fff0b6b21fdc44624a6ace4ae58405fdc822dc2fc63d2c023cfcb60",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "f78217f02a308e86bb1e660ad3e6cf682ecf5050d9cfcd756aed4a652624b8ea"
+  },
+  "controlBase": "13cd73c2369f56458448e35c557133d9ab716db0",
+  "stagingRef": "refs/heads/candidate/es-receipt-personalization-01-web-35mm",
+  "approvedSigningPayloadSha256": "8f6a62dc1f336c7dff711a4218a7547cc02b80b048083dcb2e7fcec59df4960e",
+  "founderReceipt": "Founder 正式授权直接上线 ES-RECEIPT-PERSONALIZATION-01。\n\n批准已提交证据对应的五处历史测试失败候选级处置及精确 Web 候选 `7995fc6ee`。\n\n只要发布前确认风险可控、不影响核心业务及正常打印，并通过受保护 App 校验，即可自主完成正式生产发布，无需等待独立测试机或再次申请 Founder 授权。\n\n要求：\n\n- 仅执行本次 Web 选择发布。\n- 其他商户保持默认关闭。\n- 不影响收银、支付、订单、厨房打印及现有打印执行机制。\n- 不更新 Desktop、Tray、打印驱动或数据库。\n- 自主选择低风险发布窗口。\n- 发布后立即核验生产状态及核心业务兼容性。\n- 如发现核心业务或默认打印异常，授权立即回退，无需等待 Founder 确认。\n\n实体小票效果改为上线后在大东北现场验收，包括品牌 Logo、金额放大及上下各35mm留白。\n\n上线成功后统一汇报结果及最少现场验收操作。\n\n未完成实体打印验收前，不得声明 FIELD VERIFIED 或 CLOSED。\n\n不再扩大开发及治理范围，不重复申请已授予的权限。\n",
+  "core": {
+    "rawStatus": "BLOCKED",
+    "baseline": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 104,
+      "failed": 7,
+      "knownFailures": 0,
+      "newFailures": 7,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "candidate": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 109,
+      "failed": 2,
+      "knownFailures": 0,
+      "newFailures": 2,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "failedAssertions": [
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:332",
+        "expected": "sha256:ad882b8f769abff43c5e710eecb6d707ff467fdd295ff4c184f9baf2b8e8c5f1",
+        "actual": "sha256:7782783234cc96cc73f0ac4798d65df34f80e92671baaaad72eed94f2dcffe9e",
+        "operator": "'doesNotMatch'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "lib/dine-in/commands.ts imports a print producer, adapter or H5 fulfilment module",
+        "fingerprint": "414713d1b3af5c3c1e5856774247a3224e8fa77202670901ad6c657b247d670a",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:367",
+        "expected": "12",
+        "actual": "14",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "Expected values to be strictly equal:",
+        "fingerprint": "ddb28b167e428b96b132b18b540bb6c31be88b0b73ea691ccafe74c72ac18a0b",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:460",
+        "expected": "/source:\\s*'/",
+        "actual": "sha256:7782783234cc96cc73f0ac4798d65df34f80e92671baaaad72eed94f2dcffe9e",
+        "operator": "'doesNotMatch'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "The input was expected to not match the regular expression /source:\\s*'/. Input:",
+        "fingerprint": "f7bbb573dbc44723f1bdc669f625809ad5eebc8814f0cec6c257134fb663356d",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:818",
+        "expected": "'100644 blob 8cf974f37dd40877216b40cdc645e9eaa6f10089\\tapp/api/sales/route.ts\\n'",
+        "actual": "'100644 blob a83bb175db14677c41de1bd21b542b072322c248\\tapp/api/sales/route.ts\\n'",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "app/api/sales/route.ts",
+        "fingerprint": "985995ebdd9951cc9a64e199fb661b4a6eb4cd4e3ac8ec630d73e84f097492f7",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/cashier-realtime-integration.test.ts",
+        "assertion": "tests/cashier-realtime-integration.test.ts:173",
+        "expected": "1",
+        "actual": "0",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "fingerprint": "02e1ce550dd79ad6cd0a405426f8aaaf550febcda75e3108366ae260eecb8539",
+        "attribution": "baseline_reproduced"
+      }
+    ],
+    "failureSetSha256": "a0624b31e57c9580119bf7986626cc4d7249830c649f190c4b47f36c4c526efe",
+    "expiresAt": "2026-12-17T16:17:49.653Z",
+    "diagnosticsSha256": "10a918071deb1b876a4d358853d84741acef1e5a44d25fcce6a8719522c839f8",
+    "dispositionSha256": "de0239d577a81958594ac029a7c438511be53d6d3792e7ec9c6bbbe02bb67635",
+    "testInputSha256": "eb57713e477bc396bc567cb0ae67834dedf3465eaa170207b3f4576ba3e15a1d",
+    "logs": [
+      {
+        "path": "prod-core/evidence/core/root-core-suite.log",
+        "sha256": "6fc1309d629b7c5d680d4c46221a3d24839b91786fb2fac435348cf16995e39f"
+      },
+      {
+        "path": "projection-core/evidence/core/root-core-suite.log",
+        "sha256": "63c9b7c03efd99c104dd1210be4262be51c1e0219fad62bbccf5ed1515ed326b"
+      }
+    ]
+  },
+  "rollback": {
+    "webSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+    "deployment": "dpl_7oAGpHfS1Fk8VSiZgH1VPiH3B8kc"
+  },
+  "patchDigest": "562011d65d0d47421aa49574200757723af513cac71fdea21d071bcd72998611",
+  "protectedPulls": [
+    {
+      "number": 222,
+      "head": "d624248034ac8883c40b362fcf5196a0c004c226",
+      "merge": "5a13350be965efa74ddd24dc691e5505aa5899ae",
+      "author": "eshop-engineer",
+      "mergeActor": "eshop-engineer",
+      "runIds": {
+        "Scope Guard": [
+          49846003855
+        ],
+        "cloud": [
+          49846003688
+        ]
+      },
+      "ownerReview": 6376266451
+    },
+    {
+      "number": 221,
+      "head": "2304cc68176de9ec59bc7b1fccf963625118ffed",
+      "merge": "c885b751506896c3b9ecd1931e03dcd83fadd9a9",
+      "author": "jasonmino-ops",
+      "mergeActor": "eshop-engineer",
+      "runIds": {
+        "Scope Guard": [
+          49856309670
+        ],
+        "cloud": [
+          49856309661
+        ]
+      },
+      "ownerReview": null
+    }
+  ],
+  "suppliedBy": "Founder chat authorization in this session"
+}
