@@ -20,11 +20,28 @@ function qzPrinterKey(storeCode: string) {
   return `${QZ_PRINTER_PREFIX}${storeCode}`
 }
 
+// The POS updates its switch before attempting persistence. A failed write
+// or a second window can leave that switch different from localStorage.
+// Mirror it only for receipt styling. Routing still uses the POS switch.
+const enabledInWindow = new Set<string>()
+
+function rememberSwitch(storeCode: string, enabled: boolean) {
+  if (enabled) enabledInWindow.add(storeCode)
+  else enabledInWindow.delete(storeCode)
+}
+
+export function requiresDefaultQzReceipt(storeCode: string): boolean {
+  return enabledInWindow.has(storeCode) || localStorage.getItem(qzEnabledKey(storeCode)) === '1'
+}
+
 export function readQzPrintEnabled(storeCode: string): boolean {
-  return localStorage.getItem(qzEnabledKey(storeCode)) === '1'
+  const enabled = localStorage.getItem(qzEnabledKey(storeCode)) === '1'
+  rememberSwitch(storeCode, enabled)
+  return enabled
 }
 
 export function writeQzPrintEnabled(storeCode: string, enabled: boolean) {
+  rememberSwitch(storeCode, enabled)
   localStorage.setItem(qzEnabledKey(storeCode), enabled ? '1' : '0')
 }
 
