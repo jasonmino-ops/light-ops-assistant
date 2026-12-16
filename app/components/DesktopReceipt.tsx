@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react'
 import type { Lang } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
+import { desktopReceiptAppearance, receiptAppearance, type ReceiptProfile } from '@/lib/receipt-profile'
 
 export type DesktopReceiptItem = {
   name: string
@@ -134,20 +135,44 @@ function paymentLabel(method: string, lang: Lang) {
   return method
 }
 
-function receiptHtml(data: DesktopReceiptData, lang: Lang) {
+function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typeof receiptAppearance> | null) {
   const labels = LABELS[lang]
   const isKhmer = lang === 'km'
+  const total = money(data.totalAmount, data.currencyCode)
+  const totalSize = total.length <= 12 ? 26 : total.length <= 17 ? 22 : 18
+  const logo = style?.logo
+    ? `<img alt="" src="${style.logo.src}" style="display:block;width:${style.logo.width / 576 * 100}%;height:auto;margin:0 auto 2mm" />`
+    : ''
+  const referenceLabel = lang === 'zh' ? '参考' : lang === 'km' ? 'យោង' : 'Approx.'
+  const reference = style?.reference
+    ? `<div class="row reference"><span>${referenceLabel}</span><span>KHR ${style.reference}</span></div>`
+    : ''
+  const profileCss = style ? `
+    .receipt { padding-bottom: ${style.paddingMm}mm; }
+    .item-line.long { display: flex; flex-wrap: wrap; gap: 0 2mm; padding-left: 0; justify-content: flex-end; }
+    .long .item-calc, .long .item-amount { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    .total, .reference { align-items: baseline; flex-wrap: wrap; gap: 0 2mm; }
+    .total span:last-child, .reference span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .total span:last-child { font-size: ${style.largeTotal ? totalSize : 16}px; line-height: 1.22; }
+    .reference { font-size: 14px; font-weight: 800; }
+    .reference span:last-child { font-size: 17px; }
+    @media screen {
+      body { padding: 0; }
+      .receipt { padding: 0 0 ${style.paddingMm}mm; box-shadow: none; }
+    }` : ''
   const extraLinesHtml = (data.extraLines ?? []).map((line) => `
       <div class="row"><span>${escapeHtml(line.label)}</span><span>${escapeHtml(line.value)}</span></div>
   `).join('')
   const itemsHtml = data.items.map((item) => {
     const name = [item.name, item.spec ? `(${item.spec})` : ''].filter(Boolean).join(' ')
+    const calculation = `${item.qty} × ${money(item.price, data.currencyCode)}`
+    const amount = money(item.lineAmount, data.currencyCode)
     return `
       <div class="item">
         <div class="item-name">${escapeHtml(name)}</div>
-        <div class="item-line">
-          <span class="item-calc">${item.qty} × ${money(item.price, data.currencyCode)}</span>
-          <span class="item-amount">${money(item.lineAmount, data.currencyCode)}</span>
+        <div class="item-line${style && calculation.length + amount.length > 22 ? ' long' : ''}">
+          <span class="item-calc">${calculation}</span>
+          <span class="item-amount">${amount}</span>
         </div>
       </div>
     `
@@ -255,12 +280,12 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
     @media screen {
       body { background: #f3f4f6; padding: 18px; }
       .receipt { background: #fff; padding: 4mm; box-shadow: 0 10px 30px rgba(15, 23, 42, .16); }
-    }
+    }${profileCss}
   </style>
 </head>
 <body>
   <div class="receipt">
-    <div class="center store">${escapeHtml(data.storeName || 'Store')}</div>
+    ${logo}<div class="center store">${escapeHtml(data.storeName || 'Store')}</div>
     <div class="center title">${escapeHtml(labels.title)}</div>
     <div class="divider"></div>
     <div class="meta">
@@ -272,7 +297,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
     <div class="items">${itemsHtml}</div>
     <div class="divider"></div>
     <div class="row"><span>${escapeHtml(labels.payment)}</span><strong>${escapeHtml(paymentLabel(data.paymentMethod, lang))}</strong></div>
-    <div class="row total"><span>${escapeHtml(labels.total)}</span><span>${money(data.totalAmount, data.currencyCode)}</span></div>
+    <div class="row total"><span>${escapeHtml(labels.total)}</span><span>${total}</span></div>${reference}
     <div class="center thanks">${escapeHtml(labels.thanks)}</div>
   </div>
 </body>
@@ -285,7 +310,11 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
  * Tray adapter) instead of opening a browser print window.
  */
 export function renderDesktopReceiptHtml(data: DesktopReceiptData, lang: Lang): string {
-  return receiptHtml(data, lang)
+  return receiptHtml(data, lang, desktopReceiptAppearance(data))
+}
+
+export function renderReceiptSample(data: DesktopReceiptData, lang: Lang, profile: ReceiptProfile | null, rate: number) {
+  return receiptHtml(data, lang, profile && receiptAppearance(data, profile, rate))
 }
 
 export function printDesktopReceipt(
@@ -434,7 +463,7 @@ export function DesktopReceiptPreview({
         <div style={styles.paperWrap}>
           <iframe
             title={labels.previewTitle}
-            srcDoc={receiptHtml(data, lang)}
+            srcDoc={renderDesktopReceiptHtml(data, lang)}
             style={styles.frame}
           />
         </div>
