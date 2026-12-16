@@ -12,7 +12,7 @@ test.beforeAll(async () => {
       import React from 'react'
       import { createRoot } from 'react-dom/client'
       import { ReceiptSettings } from './app/settings/ReceiptSettings'
-      import { renderDesktopReceiptHtml as render, printDesktopReceipt as legacy } from './app/components/DesktopReceipt'
+      import { DesktopReceiptPreview, renderDesktopReceiptHtml as render, printDesktopReceipt as legacy } from './app/components/DesktopReceipt'
       import { getKitchenTicketHtmlForTest as kitchen } from './app/components/KitchenTicket'
       import { renderDiningKitchenNoticeHtml as notice } from './lib/dine-in/ticket-renderer'
       import { saveReceiptProfile as save } from './lib/receipt-profile'
@@ -22,9 +22,14 @@ test.beforeAll(async () => {
         contactPhone:'test-only',storeLat:1,businessType:'FOOD'}
       const data = {storeName:store.storeName,orderNo:'S-20261216-SHOP-1-0001',createdAt:'sample',
         paymentMethod:'CASH',currencyCode:'USD',totalAmount:36.5,items:[{name:'Item',qty:1,price:36.5,lineAmount:36.5}]}
-      const profile = {gapMm:50,adjustmentMm:0,largeTotal:true,showKhr:true,logo:null}
+      const profile = {topAdjustmentMm:0,adjustmentMm:0,largeTotal:true,showKhr:true,logo:null}
       localStorage.setItem('cashier:deviceId','desktop-example')
-      Object.assign(window,{store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
+      const preview = () => {
+        const host = document.createElement('div')
+        document.body.appendChild(host)
+        createRoot(host).render(<DesktopReceiptPreview data={data} lang="zh" onClose={() => {}} onPrint={() => {}}/>)
+      }
+      Object.assign(window,{preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
         eshopDesktopRuntime:{isDesktop:true,windowRole:'employee'},eshopV3Printing:{submit(){throw Error('unexpected print')}}})
       createRoot(document.getElementById('root')).render(<ReceiptSettings store={store} lang="en"/>)
     ` },
@@ -66,9 +71,11 @@ test('default HTML remains byte-identical and a saved draft is restricted to its
     save(store, null)
     const unchanged = render(data, 'zh')
     const reset = ticket()
+    save(store, { ...profile, topAdjustmentMm: 31 })
+    mismatches.push(ticket())
     save(store, { ...profile, adjustmentMm: -31 })
     mismatches.push(ticket())
-    save(store, { ...profile, gapMm: '0; background: url(https://invalid)' })
+    save(store, { ...profile, topAdjustmentMm: '0; background: url(https://invalid)' })
     const bad = ticket()
     save(store, { ...profile, logo: { width: 100, height: 100, bits: 'broken' } })
     const badLogo = ticket()
@@ -109,6 +116,26 @@ test('the same sale keeps the original document on legacy window and configured 
   expect(result).toEqual({ v3: true, windowOriginal: true, qzOriginal: true })
 })
 
+test('sale preview identifies V3 and the legacy exception, QZ shows the default document', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const { store, profile, save, preview } = window as any
+    const { topAdjustmentMm, ...previous } = profile
+    save(store, { ...previous, gapMm: 50 })
+    preview()
+  })
+  await expect(page.getByText(/V3 前台样式预览。回退到旧版打印时使用默认样式/)).toHaveCount(1)
+  await expect(page.locator('iframe').first()).toHaveAttribute('srcdoc', /KHR 149,650/)
+  await page.evaluate(() => {
+    localStorage.setItem('cashier:qzPrintEnabled:SHOP-1', '1')
+    const { preview } = window as any
+    preview()
+  })
+  await expect(page.locator('iframe')).toHaveCount(2)
+  await expect(page.locator('iframe').last()).not.toHaveAttribute('srcdoc', /KHR/)
+  await expect(page.getByText(/V3 前台样式预览/)).toHaveCount(1)
+})
+
 test('owner can preview, export a non-sale test receipt, save and reset without issuing a job', async ({ page }) => {
   await open(page)
   const entry = page.getByRole('button', { name: /Checkout receipt style/ })
@@ -135,12 +162,14 @@ test('owner can preview, export a non-sale test receipt, save and reset without 
   await expect(preview).toBeVisible()
   await expect(preview).toHaveJSProperty('naturalWidth', 576)
   const height = await preview.evaluate((image: HTMLImageElement) => image.naturalHeight)
-  const gap = page.getByRole('combobox', { name: 'Last line to cut' })
-  const adjustment = page.getByRole('combobox', { name: 'Printer adjustment' })
-  await expect(gap).toHaveValue('50')
+  const top = page.getByRole('combobox', { name: 'Top adjustment' })
+  const adjustment = page.getByRole('combobox', { name: 'Bottom adjustment' })
+  await expect(page.getByText(/Target 35 mm/)).toBeVisible()
+  await expect(top).toHaveValue('0')
+  await expect(adjustment).toHaveValue('0')
   await adjustment.selectOption('-5')
   await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeLessThan(height)
-  await gap.selectOption('60')
+  await top.selectOption('11')
   await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeGreaterThan(height)
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download test receipt' }).click()
@@ -155,10 +184,10 @@ test('owner can preview, export a non-sale test receipt, save and reset without 
   const keys = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('eshop:receipt:v1:desktop-example:SHOP-1')!)).sort())
   expect(keys).toEqual(['profile', 'storeCode', 'storeId', 'storeName'])
   const sale = () => page.evaluate(() => { const w = window as any; return w.render({ ...w.data }, 'zh') })
-  expect(await sale()).toContain(`padding-bottom: ${53 * 74 / 72}mm`)
+  expect(await sale()).toContain(`padding: ${45.75 * 74 / 72}mm 0 ${28 * 74 / 72}mm`)
   await entry.click()
   await expect(adjustment).toHaveValue('-5')
-  await expect(gap).toHaveValue('60')
+  await expect(top).toHaveValue('11')
   await expect(preview).toBeVisible()
   await enable.uncheck()
   await save.click()
@@ -178,35 +207,43 @@ test('real thermal stream keeps centered artwork, blank paper bands, original fe
     ctx.clearRect(50, 25, 240, 70)
     const blob = await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!)))
     const logo = await prepareReceiptLogo(new File([blob], 'test.png', { type: 'image/png' }))
-    const run = async (gapMm: number, lang = 'en', adjustmentMm = 0) => {
-      save(store, { ...profile, logo, gapMm, adjustmentMm })
+    const run = async (lang = 'en', topAdjustmentMm = 0, adjustmentMm = 0, artwork = logo) => {
+      save(store, { ...profile, logo: artwork, topAdjustmentMm, adjustmentMm })
       const bytes: Uint8Array = await raw(render({ ...data }, lang))
       const stride = 576 * 3 + 6
-      const dots = []
+      let firstInk = Infinity
       let lastInk = 0
       for (let i = 5; i < bytes.length - 8; i += stride) {
         if (bytes.slice(i, i + 5).join() !== '27,42,33,64,2' || bytes[i + stride - 1] !== 10) throw Error('unexpected band')
         for (let x = 0; x < 576; x++) for (let y = 0; y < 24; y++) {
-          if (bytes[i + 5 + x * 3 + (y >> 3)] & (128 >> (y & 7))) lastInk = Math.max(lastInk, (i - 5) / stride * 24 + y)
+          if (bytes[i + 5 + x * 3 + (y >> 3)] & (128 >> (y & 7))) {
+            const row = (i - 5) / stride * 24 + y
+            firstInk = Math.min(firstInk, row)
+            lastInk = Math.max(lastInk, row)
+          }
         }
-        dots.push(...bytes.slice(i + 5, i + stride - 1))
       }
-      const first = dots.slice(0, 576 * 3)
-      return { first: Math.floor(first.findIndex(v => v > 0) / 3), last: Math.floor(first.findLastIndex(v => v > 0) / 3),
-        trailer: bytes.slice(-8).join(), blank: dots.length * 8 / 576 - 1 - lastInk }
+      const start = 5 + Math.floor(firstInk / 24) * stride + 5
+      const first = bytes.slice(start, start + 576 * 3)
+      return { top: firstInk, first: Math.floor(first.findIndex(v => v > 0) / 3), last: Math.floor(first.findLastIndex(v => v > 0) / 3),
+        trailer: bytes.slice(-8).join(), blank: (bytes.length - 13) / stride * 24 - 1 - lastInk }
     }
-    return { normal: await run(0), extra: await run(50), zh: await run(50, 'zh'), km: await run(50, 'km'),
-      adjusted: await run(50, 'en', -6) }
+    return { normal: await run(), zh: await run('zh'), km: await run('km'), text: await run('zh', 0, 0, null),
+      topTrim: await run('en', 6), bottomTrim: await run('en', 0, -6) }
   })
-  expect(Math.abs(result.extra.first + result.extra.last - 575)).toBeLessThanOrEqual(3)
-  expect(result.extra.last - result.extra.first).toBeGreaterThan(410)
-  expect(result.extra.trailer).toBe('27,50,27,100,3,29,86,0')
-  for (const ticket of [result.extra, result.zh, result.km]) {
-    // 50 mm at 8 dots/mm, with one 24-dot band of rounding allowance.
-    expect(Math.abs(ticket.blank - 400)).toBeLessThanOrEqual(24)
+  const { normal, topTrim, bottomTrim } = result
+  expect(Math.abs(normal.first + normal.last - 575)).toBeLessThanOrEqual(3)
+  expect(normal.last - normal.first).toBeGreaterThan(410)
+  for (const ticket of Object.values(result)) expect(ticket.trailer).toBe('27,50,27,100,3,29,86,0')
+  for (const ticket of [normal, result.zh, result.km, result.text]) {
+    // 35 mm at 8 dots/mm, allowing one 24-dot band at the end.
+    expect(Math.abs(ticket.top - 280)).toBeLessThanOrEqual(8)
+    expect(Math.abs(ticket.blank - 280)).toBeLessThanOrEqual(24)
   }
-  expect(result.extra.blank - result.normal.blank).toBe(384)
-  expect(result.extra.blank - result.adjusted.blank).toBe(48)
+  expect(Math.abs(topTrim.top - normal.top - 48)).toBeLessThanOrEqual(2)
+  expect(Math.abs(topTrim.blank - normal.blank)).toBeLessThanOrEqual(2)
+  expect(bottomTrim.top).toBe(normal.top)
+  expect(normal.blank - bottomTrim.blank).toBe(48)
 })
 
 test('only the paid FRONT changes for the same bill, all kitchen and menu bytes stay identical', async ({ page }) => {

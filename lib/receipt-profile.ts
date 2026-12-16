@@ -13,13 +13,13 @@ declare const window: Window & {
 export type ReceiptProfile = {
   largeTotal: boolean
   showKhr: boolean
-  gapMm: number
+  topAdjustmentMm: number
   adjustmentMm: number
   logo: ReceiptLogo | null
 }
 export type ReceiptStore = { storeCode: string; storeId: string; storeName: string }
 
-export const receiptMargins = [0, 10, 20, 30, 40, 50, 60] as const
+const targetMm = 35
 export const adjustmentLimit = 30
 
 // Match the existing cashier preference. Only the cash helper computes KHR.
@@ -54,9 +54,13 @@ export function loadReceiptProfile(store: Pick<ReceiptStore, 'storeCode' | 'stor
     if (saved.storeCode !== store.storeCode || !saved.storeId || saved.storeName !== store.storeName ||
         (store.storeId && saved.storeId !== store.storeId)) return null
     const profile = saved.profile
+    // Keep the artwork and bottom trim from the first local preview.
+    if (profile.topAdjustmentMm === undefined && [0, 10, 20, 30, 40, 50, 60].includes(profile.gapMm)) {
+      profile.topAdjustmentMm = 0
+      delete profile.gapMm
+    }
     if (typeof profile.largeTotal !== 'boolean' || typeof profile.showKhr !== 'boolean' ||
-        !receiptMargins.some(mm => mm === profile.gapMm) || !Number.isInteger(profile.adjustmentMm) ||
-        Math.abs(profile.adjustmentMm) > adjustmentLimit) return null
+        ![profile.topAdjustmentMm, profile.adjustmentMm].every(mm => Number.isInteger(mm) && Math.abs(mm) <= adjustmentLimit)) return null
     return profile
   } catch {
     return null
@@ -69,10 +73,11 @@ export function receiptAppearance(data: DesktopReceiptData, profile: ReceiptProf
     ? cashHelperQuote(data.totalAmount, rate, 'USD', '')?.khrDue
     : null
   return {
-    // 74 mm of HTML maps to 576 dots (72 mm). Allow ~2 mm for the last
-    // line's descent and rounding to 24-dot bands. Calibrate the net effect
-    // of the unchanged three-line feed and cutter on the actual printer.
-    paddingMm: profile.gapMm ? Math.max(0, profile.gapMm + profile.adjustmentMm - 2) * 74 / 72 : 0,
+    // 74 mm of HTML maps to 576 dots (72 mm). Allow for the logo border
+    // or text ascent at the top and descent + 24-dot rounding at the end.
+    // Trim the remaining physical feed/cutter offsets on each printer.
+    paddingTopMm: (targetMm + profile.topAdjustmentMm - (logo ? 0.25 : 1)) * 74 / 72,
+    paddingBottomMm: (targetMm + profile.adjustmentMm - 2) * 74 / 72,
     largeTotal: profile.largeTotal,
     logo: logo && profile.logo ? { src: logo, width: profile.logo.width } : null,
     reference: reference ? reference.replace('៛', '') : null,
