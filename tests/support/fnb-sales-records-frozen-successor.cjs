@@ -45,7 +45,6 @@ const samePaths = (actual, expected) => actual.length === expected.length &&
  *   {blocked?: never, cashierHash: string, recordsHash: string} | null}
  */
 function readFnbSalesRecordsFrozenSuccessor(root) {
-  let registered = false
   try {
     root = resolve(root)
     const git = (...args) => execFileSync('git', ['--no-replace-objects',
@@ -61,12 +60,11 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     const tree = ref => text('rev-parse', `${ref}^{tree}`)
     const main = text('rev-parse', '--verify', 'refs/remotes/origin/main')
     const head = text('rev-parse', '--verify', 'HEAD')
-    if (!text('ls-tree', main, '--', GRANT)) return null
+    if (!text('ls-tree', main, '--', GRANT)) return BLOCKED
     const grantBytes = blob(main, GRANT)
-    registered = true
     const grant = JSON.parse(grantBytes)
     const revision = grant.freezeAndLineageRevision
-    if (!revision) return null
+    if (!revision) return BLOCKED
     if (grant.taskId !== TASK || grant.approvedBy !== 'Founder' || !['ACTIVE', 'CLOSED'].includes(grant.status) ||
         grant.frontReceiptRevision?.signedPayloadSha256 !== SIGNED || revision.signedPayloadSha256 !== SIGNED ||
         revision.mainBase !== MAIN_BASE || revision.productionBase !== PRODUCTION ||
@@ -176,6 +174,10 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
+    if (!matches('tests/support/fnb-frozen-continuity.cjs', 'ade635252fff0b6b21fdc44624a6ace4ae58405fdc822dc2fc63d2c023cfcb60')) return BLOCKED
+    const continuity = require('./fnb-frozen-continuity.cjs').proof({
+      git, text, blob, parents, tree, changed, sha, main, current: head, matches,
+    }, false)
     function readTabletV2() {
       const receiptBytes = blob(main, TABLET_V2_GRANT)
       const receipt = JSON.parse(receiptBytes)
@@ -224,7 +226,8 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
         const admitted = text('log', '--first-parent', '--reverse', '--format=%H', `${registration}..${main}`, '--', CASHIER).split('\n')[0]
         if (!COMMIT.test(admitted) || !exactMerge(admitted)) return null
         git('merge-base', '--is-ancestor', admitted, head)
-        git('merge-base', '--is-ancestor', head, main)
+        // The checkout is admitted history or a separately verified pre-merge delta.
+        if (receipt.readerSha256 !== continuity.previous || sha(blob(admitted, EXECUTOR)) !== receipt.readerSha256) return null
         if (!currentScope.equals(originalScopeBytes)) {
           const { status, featureMergeCommitSha, closedAt, closeReason, ...retained } = JSON.parse(currentScope)
           const { status: active, ...before } = scope
@@ -251,14 +254,15 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
         readerHash = ordering.readerSha256
       }
     }
-    if (tabletV2) readerHash = tabletV2.readerSha256
+    if (!tabletV2) return BLOCKED
+    readerHash = continuity.expectedReader
     const cashierHash = tabletV2?.cashierSha256 ?? variant[CASHIER]
     const printBase = isRelease || isOrderingRelease ? PRODUCTION : MAIN_BASE
     if (!checkoutPaths.every(path => matches(path, path === CASHIER ? cashierHash : path === EXECUTOR ? readerHash : variant[path])) ||
         !matches(PRINT, sha(blob(printBase, PRINT)))) return BLOCKED
     return { cashierHash, recordsHash: variant[RECORDS] }
   } catch {
-    return registered ? BLOCKED : null
+    return BLOCKED
   }
 }
 
