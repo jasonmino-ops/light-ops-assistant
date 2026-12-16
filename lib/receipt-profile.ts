@@ -3,6 +3,13 @@ import type { DesktopReceiptData } from '@/app/components/DesktopReceipt'
 import { readQzPrintEnabled } from './cashier-qz-config'
 import { receiptLogoUrl, type ReceiptLogo } from './receipt-logo'
 
+// The standalone network renderer builds this module without the cashier
+// page's global Window declarations. It has neither employee bridge.
+declare const window: Window & {
+  eshopDesktopRuntime?: { isDesktop?: boolean; windowRole?: string }
+  eshopV3Printing?: unknown
+}
+
 export type ReceiptProfile = {
   largeTotal: boolean
   showKhr: boolean
