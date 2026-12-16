@@ -1,5 +1,6 @@
 import { cashHelperQuote } from '@/app/components/CashTenderPanel'
 import type { DesktopReceiptData } from '@/app/components/DesktopReceipt'
+import { readQzPrintEnabled } from './cashier-qz-config'
 import { receiptLogoUrl, type ReceiptLogo } from './receipt-logo'
 
 export type ReceiptProfile = {
@@ -32,7 +33,8 @@ function deviceKey(code: string) {
 export function saveReceiptProfile(store: ReceiptStore, profile: ReceiptProfile | null) {
   const key = deviceKey(store.storeCode)
   if (!key || !store.storeId || !store.storeName) throw new Error('RECEIPT_STORE_UNAVAILABLE')
-  if (profile) localStorage.setItem(key, JSON.stringify({ ...store, profile }))
+  const { storeId, storeCode, storeName } = store
+  if (profile) localStorage.setItem(key, JSON.stringify({ storeId, storeCode, storeName, profile }))
   else localStorage.removeItem(key)
 }
 
@@ -88,6 +90,12 @@ export function desktopReceiptAppearance(data: DesktopReceiptData): Appearance |
     if (!code || route.length !== 1 || route[0] !== code) return null
     const key = deviceKey(code)
     if (!key) return null
+    // The employee bridge also exists in V2. A configured POS QZ queue
+    // or RAW preview must keep the original document, even after a V3
+    // admission attempt. The browser-launch canary uses a separate session
+    // from the managed Desktop device. Dining has no QZ handoff.
+    if (window.location.pathname === '/desktop/pos' &&
+        (readQzPrintEnabled(code) || process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL === 'QZ-PRINT-02D')) return null
     const snapshot = snapshots.get(data)
     if (snapshot) return snapshot.key === key ? snapshot.appearance : null
     const profile = loadReceiptProfile({ storeCode: code, storeName: data.storeName })

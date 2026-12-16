@@ -12,22 +12,24 @@ test.beforeAll(async () => {
       import React from 'react'
       import { createRoot } from 'react-dom/client'
       import { ReceiptSettings } from './app/settings/ReceiptSettings'
-      import { renderDesktopReceiptHtml as render } from './app/components/DesktopReceipt'
+      import { renderDesktopReceiptHtml as render, printDesktopReceipt as legacy } from './app/components/DesktopReceipt'
       import { getKitchenTicketHtmlForTest as kitchen } from './app/components/KitchenTicket'
       import { renderDiningKitchenNoticeHtml as notice } from './lib/dine-in/ticket-renderer'
       import { saveReceiptProfile as save } from './lib/receipt-profile'
       import { prepareReceiptLogo } from './lib/receipt-logo'
       import { renderTicketHtmlToEscPosRaw as raw } from './lib/qzHtmlBitmapRenderer'
-      const store = {storeId:'one',storeCode:'SHOP-1',storeName:'Store A',currencyCode:'USD'}
+      const store = {storeId:'one',storeCode:'SHOP-1',storeName:'Store A',currencyCode:'USD',
+        contactPhone:'test-only',storeLat:1,businessType:'FOOD'}
       const data = {storeName:store.storeName,orderNo:'S-20261216-SHOP-1-0001',createdAt:'sample',
         paymentMethod:'CASH',currencyCode:'USD',totalAmount:36.5,items:[{name:'Item',qty:1,price:36.5,lineAmount:36.5}]}
       const profile = {gapMm:50,adjustmentMm:0,largeTotal:true,showKhr:true,logo:null}
       localStorage.setItem('cashier:deviceId','desktop-example')
-      Object.assign(window,{store,data,profile,save,render,raw,prepareReceiptLogo,kitchen,notice,
+      Object.assign(window,{store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
         eshopDesktopRuntime:{isDesktop:true,windowRole:'employee'},eshopV3Printing:{submit(){throw Error('unexpected print')}}})
       createRoot(document.getElementById('root')).render(<ReceiptSettings store={store} lang="en"/>)
     ` },
-    bundle: true, write: false, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
+    bundle: true, write: false, platform: 'browser', jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL': 'undefined' },
   })
   script = output.outputFiles[0].text
 })
@@ -83,6 +85,30 @@ test('default HTML remains byte-identical and a saved draft is restricted to its
   expect(result.badLogo).toBe(result.enabled)
 })
 
+test('the same sale keeps the original document on legacy window and configured QZ fallback', async ({ page }) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const { store, data, profile, render, save, legacy, raw } = window as any
+    const original = render({ ...data }, 'zh')
+    save(store, profile)
+    const v3 = render(data, 'zh')
+    let written = ''
+    // Simulate the existing V2_FALLBACK_REQUIRED handoff. Never open or print a real window.
+    window.open = () => ({
+      document: { open() {}, write(html: string) { written = html }, close() {} },
+      focus() {}, addEventListener() {}, removeEventListener() {}, closed: true, print() {},
+    } as unknown as Window)
+    legacy(data, 'zh')
+    localStorage.setItem('cashier:qzPrintEnabled:SHOP-1', '1')
+    const qz = render(data, 'zh')
+    const expected = await raw(original)
+    const actual = await raw(qz)
+    return { v3: v3.includes('KHR'), windowOriginal: written === original, qzOriginal: qz === original &&
+      actual.length === expected.length && actual.every((byte: number, i: number) => byte === expected[i]) }
+  })
+  expect(result).toEqual({ v3: true, windowOriginal: true, qzOriginal: true })
+})
+
 test('owner can preview, export a non-sale test receipt, save and reset without issuing a job', async ({ page }) => {
   await open(page)
   const entry = page.getByRole('button', { name: /Checkout receipt style/ })
@@ -126,6 +152,8 @@ test('owner can preview, export a non-sale test receipt, save and reset without 
   const save = page.getByRole('button', { name: 'Save receipt style' })
   await save.click()
   await expect(entry).toContainText('Enabled')
+  const keys = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('eshop:receipt:v1:desktop-example:SHOP-1')!)).sort())
+  expect(keys).toEqual(['profile', 'storeCode', 'storeId', 'storeName'])
   const sale = () => page.evaluate(() => { const w = window as any; return w.render({ ...w.data }, 'zh') })
   expect(await sale()).toContain(`padding-bottom: ${53 * 74 / 72}mm`)
   await entry.click()

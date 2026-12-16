@@ -309,8 +309,8 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typ
  * callers that submit through a different print channel (e.g. the QZ
  * Tray adapter) instead of opening a browser print window.
  */
-export function renderDesktopReceiptHtml(data: DesktopReceiptData, lang: Lang): string {
-  return receiptHtml(data, lang, desktopReceiptAppearance(data))
+export function renderDesktopReceiptHtml(data: DesktopReceiptData & { legacyWindow?: boolean }, lang: Lang): string {
+  return receiptHtml(data, lang, data.legacyWindow ? null : desktopReceiptAppearance(data))
 }
 
 export function renderReceiptSample(data: DesktopReceiptData, lang: Lang, profile: ReceiptProfile | null, rate: number) {
@@ -318,7 +318,7 @@ export function renderReceiptSample(data: DesktopReceiptData, lang: Lang, profil
 }
 
 export function printDesktopReceipt(
-  data: DesktopReceiptData,
+  receipt: DesktopReceiptData,
   lang: Lang,
   options?: {
     onAfterPrint?: () => void
@@ -405,6 +405,9 @@ export function printDesktopReceipt(
     scheduleCompletion(120)
   }
 
+  // A failed V3 admission can hand the very same sale to the old window.
+  // Do not reuse or invalidate its Desktop bitmap appearance on this path.
+  const data = { ...receipt, legacyWindow: true }
   win.document.open()
   win.document.write(renderDesktopReceiptHtml(data, lang))
   win.document.close()
