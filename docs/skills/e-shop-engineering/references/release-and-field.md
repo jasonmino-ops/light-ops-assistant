@@ -21,6 +21,14 @@ Pointer: AGENTS §5. Independent of task level.
 - CONTENT_SUBSET is a bounded provenance proof after a STRICT divergence on a clean worktree. It is not a semantic-equivalence proof and not a release authorization.
 - Do not put the full release flow on an ordinary L1 implementation. Lineage at line-opening is required; release gates belong to the RELEASE stage.
 
+### Frozen FNB test inputs
+
+Use the [registration](../../../change-gates/FNB-FROZEN-CONTINUITY-V1.json) and the existing reader. Record the current protected base, production SHA and review identities separately. Verify the exact CODEOWNER approval and required checks on the sealed governance head before activating its registration by protected merge. A proposal cannot authorize its own merge. Reject changed inputs, withdrawn approval or ref drift.
+
+- Before a PR run, fetch both live GitHub refs for that PR into `refs/eshop/pull/<number>/{head,merge}`. Independently match both against the live repository, protected main, release and Production. Confirm the source repository, ordered parents, unchanged tree, mandatory checks and independent engineering author. Local refs and diagnostic results supply no approval. For registration require a current, unrevoked owner review bound to that exact head under the trusted base CODEOWNERS. Recheck immediately before admission and stop on any unknown or drift. Run the original tests on the clean trial checkout. Only linear topic commits or a single exact patch-preserving update from current main qualify. Recheck the landed merge. Never move main to simulate admission.
+- For independent release, use the registered production-side verification source once via `git cherry-pick -x` if the registered base still needs it. Verify the source on trusted main, exact preimages, mappings and scope. Never transplant the main reader onto another baseline. Later updates of a frozen input require their own scoped successor. Historical evidence does not grant release authority.
+- Run `node --test scripts/test/fnb-frozen-continuity.test.cjs` on the governance line. Unit graphs never prove platform state. Preserve the four consumer results, actual CORE failures, separate release validation and FIELD evidence.
+
 ## 2. Status words stay distinct
 
 Pointer: UI-FAST-PATH-01 §8; RISK-BASED-DELIVERY-01 "Acceptance States".
