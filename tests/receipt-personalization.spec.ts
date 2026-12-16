@@ -16,6 +16,8 @@ test.beforeAll(async () => {
       import { getKitchenTicketHtmlForTest as kitchen } from './app/components/KitchenTicket'
       import { renderDiningKitchenNoticeHtml as notice } from './lib/dine-in/ticket-renderer'
       import { saveReceiptProfile as save } from './lib/receipt-profile'
+      import { readQzPrintEnabled as readQz, writeQzPrintEnabled as writeQz } from './lib/cashier-qz-config'
+      import { shouldUseQzPrint, submitDesktopReceiptPrint } from './lib/qzPrinterAdapter'
       import { prepareReceiptLogo } from './lib/receipt-logo'
       import { renderTicketHtmlToEscPosRaw as raw } from './lib/qzHtmlBitmapRenderer'
       const store = {storeId:'one',storeCode:'SHOP-1',storeName:'Store A',currencyCode:'USD',
@@ -29,7 +31,7 @@ test.beforeAll(async () => {
         document.body.appendChild(host)
         createRoot(host).render(<DesktopReceiptPreview data={data} lang="zh" onClose={() => {}} onPrint={() => {}}/>)
       }
-      Object.assign(window,{preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
+      Object.assign(window,{readQz,writeQz,shouldUseQzPrint,submitDesktopReceiptPrint,preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
         eshopDesktopRuntime:{isDesktop:true,windowRole:'employee'},eshopV3Printing:{submit(){throw Error('unexpected print')}}})
       createRoot(document.getElementById('root')).render(<ReceiptSettings store={store} lang="en"/>)
     ` },
@@ -114,6 +116,49 @@ test('the same sale keeps the original document on legacy window and configured 
       actual.length === expected.length && actual.every((byte: number, i: number) => byte === expected[i]) }
   })
   expect(result).toEqual({ v3: true, windowOriginal: true, qzOriginal: true })
+})
+
+test('signed QZ keeps the default sale through failed writes, cross-window drift and delayed fallback', async ({ page }) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const { data, store, profile, save, render, readQz, writeQz, shouldUseQzPrint, submitDesktopReceiptPrint } = window as any
+    const original = render({ ...data }, 'zh')
+    save(store, profile)
+    const sale = () => render({ ...data }, 'zh')
+    const key = 'cashier:qzPrintEnabled:SHOP-1'
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k, value) {
+      if (k === key) throw new DOMException('full', 'QuotaExceededError')
+      return set.call(this, k, value)
+    }
+    const before = render(data, 'zh')
+    let error = ''
+    try { writeQz(store.storeCode, true) } catch (e) { error = (e as DOMException).name }
+    Storage.prototype.setItem = set
+    const sent: string[] = []
+    const useQz = shouldUseQzPrint({ qzPrintEnabled: true, hasKitchenTicket: false, qzStatus: 'online', selectedPrinter: 'mock' })
+    const client = {
+      websocket: { isActive: () => true }, configs: { create: () => ({}) },
+      print: async (_config: unknown, payload: { data: string }[]) => { sent.push(payload[0].data) },
+    }
+    const submit = (receipt: unknown) => submitDesktopReceiptPrint({
+      useQz, printerName: 'mock', html: render(receipt, 'zh'), client,
+      legacyPrint: () => { throw Error('unexpected legacy print') },
+    })
+    await submit(data)
+    localStorage.setItem(key, '1')
+    const loaded = readQz(store.storeCode)
+    localStorage.setItem(key, '0') // A second window cannot switch this POS off.
+    const pending = { ...data }
+    const preview = render(pending, 'zh')
+    writeQz(store.storeCode, false) // V3 admission is still pending for this receipt.
+    await submit(pending)
+    writeQz('SHOP-2', true)
+    return { error, loaded, originalPreview: preview === original, defaultJobs: sent.map(html => html === original),
+      customized: before.includes('KHR') && sale() === before }
+  })
+  expect(result).toEqual({ error: 'QuotaExceededError', loaded: true, originalPreview: true,
+    defaultJobs: [true, true], customized: true })
 })
 
 test('sale preview identifies V3 and the legacy exception, QZ shows the default document', async ({ page }) => {

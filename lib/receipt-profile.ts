@@ -1,6 +1,6 @@
 import { cashHelperQuote } from '@/app/components/CashTenderPanel'
 import type { DesktopReceiptData } from '@/app/components/DesktopReceipt'
-import { readQzPrintEnabled } from './cashier-qz-config'
+import { requiresDefaultQzReceipt } from './cashier-qz-config'
 import { receiptLogoUrl, type ReceiptLogo } from './receipt-logo'
 
 // The standalone network renderer builds this module without the cashier
@@ -107,7 +107,12 @@ export function desktopReceiptAppearance(data: DesktopReceiptData): Appearance |
     // admission attempt. The browser-launch canary uses a separate session
     // from the managed Desktop device. Dining has no QZ handoff.
     if (window.location.pathname === '/desktop/pos' &&
-        (readQzPrintEnabled(code) || process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL === 'QZ-PRINT-02D')) return null
+        (requiresDefaultQzReceipt(code) || process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL === 'QZ-PRINT-02D')) {
+      // Keep this sale on the same default document if the switch is
+      // turned off while awaiting V3 admission and a late V2 fallback.
+      snapshots.set(data, { key, appearance: null })
+      return null
+    }
     const snapshot = snapshots.get(data)
     if (snapshot) return snapshot.key === key ? snapshot.appearance : null
     const profile = loadReceiptProfile({ storeCode: code, storeName: data.storeName })
