@@ -1,0 +1,337 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-FNB-PRODUCT-SEARCH-FOCUS-01",
+    "taskIds": [
+      "ES-FNB-PRODUCT-SEARCH-FOCUS-01"
+    ],
+    "sourceMainSha": "d8f07698eeca3d500dffee4ae1400afc29e2f0e4",
+    "baseProductionSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+    "releaseSha": "e819d3da342e246391659013a7416f8e9fa7a55d",
+    "includedSourceCommits": [
+      "b4d073bbcd1bccf438b086b65dd5517f183bd2b8"
+    ],
+    "founderAuthorization": {
+      "authorizationId": "ES-FNB-PRODUCT-SEARCH-FOCUS-01-WEB-20261217",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-17T12:30:15Z",
+      "approvedAtMeaning": "Time the latest Founder decision was recorded. Only the exact historical failures on this candidate are accepted. Keep both original reports blocked.",
+      "includedSourceCommits": [
+        "b4d073bbcd1bccf438b086b65dd5517f183bd2b8"
+      ],
+      "authorizedCandidateSha": "e819d3da342e246391659013a7416f8e9fa7a55d",
+      "authorizedCandidateTree": "667f4240d8b310bf4231be5c2428969642e0f62d",
+      "authorizedProductionSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+      "authorizedPathSha256": {
+        "app/desktop/dine-in/components/DiningProductPicker.tsx": "2a39f4ea31d337772ab8ab5648fcfe8460352a3b7191f588d8c9621636d6f35d"
+      },
+      "authorizationReceiptSha256": "a585e40490c8212f9ff0f73a28b5f7fe4b9f25b38422f555f7b610125f22ac6a",
+      "productionCutoverConditions": [
+        "Required admission and release checks satisfied",
+        "No impact on cashier, payment or printing, including existing receipt preferences",
+        "No client, database, guard or unrelated main changes"
+      ],
+      "rollbackSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+      "originalAuthorizationReceiptSha256": "00bffd8b488225e1076c9dfe6ebd96453bc47862cd71bd454fe6f74371e2f05d",
+      "originalRecordedAt": "2026-12-17T11:38:50Z",
+      "candidateOnlyDisposition": {
+        "candidate": "e819d3da342e246391659013a7416f8e9fa7a55d",
+        "baseProductionSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+        "coreFailureSet": "a0624b31e57c9580119bf7986626cc4d7249830c649f190c4b47f36c4c526efe",
+        "browserFailureSet": "6e41265d30c1065f41e94085a7f6f8eca861333b4b8f6123c984b52c9352b074",
+        "rawStatus": "BLOCKED",
+        "permanentWaiver": false
+      }
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "reviewedProjectionTree": "667f4240d8b310bf4231be5c2428969642e0f62d"
+  },
+  "trustedMain": "edd43284ea4a325a9eace087c14a7b48c8beb8e8",
+  "trustedMainTree": "c6dd9d358bb8079f5abfae8ff70a2730797ac3f0",
+  "scope": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "2a39f4ea31d337772ab8ab5648fcfe8460352a3b7191f588d8c9621636d6f35d"
+  },
+  "scopeRetirement": {
+    "path": "docs/change-gates/exceptions/ES-FNB-PRODUCT-SEARCH-FOCUS-01.json",
+    "sha256": "3f6e72bae547f933f9d5232f7ebe976e4416ecd502d2883e5d965464b42ef9b9"
+  },
+  "controlBase": "35ac12fd8c96d820291ea1928316cd76b6e72780",
+  "stagingRef": "refs/heads/candidate/es-fnb-product-search-focus-01-web",
+  "founderReceipt": "批准 PR #225 授权退役。\n\n接纳候选 e819d3da3 与生产基线一致的5处 CORE 历史断言及9项浏览器历史失败，保留原始失败记录，仅限本次候选，不形成永久豁免。\n\n沿用已有正式发布授权。完成受保护 App 校验后，只要风险可控、不影响核心业务及正常打印，即可直接上线，无需再次申请 Founder 授权。\n",
+  "core": {
+    "rawStatus": "BLOCKED",
+    "baseline": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 109,
+      "failed": 2,
+      "knownFailures": 0,
+      "newFailures": 2,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "candidate": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 109,
+      "failed": 2,
+      "knownFailures": 0,
+      "newFailures": 2,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "failedAssertions": [
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:332",
+        "expected": "sha256:ad882b8f769abff43c5e710eecb6d707ff467fdd295ff4c184f9baf2b8e8c5f1",
+        "actual": "sha256:7782783234cc96cc73f0ac4798d65df34f80e92671baaaad72eed94f2dcffe9e",
+        "operator": "'doesNotMatch'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "lib/dine-in/commands.ts imports a print producer, adapter or H5 fulfilment module",
+        "fingerprint": "414713d1b3af5c3c1e5856774247a3224e8fa77202670901ad6c657b247d670a",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:367",
+        "expected": "12",
+        "actual": "14",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "Expected values to be strictly equal:",
+        "fingerprint": "ddb28b167e428b96b132b18b540bb6c31be88b0b73ea691ccafe74c72ac18a0b",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:460",
+        "expected": "/source:\\s*'/",
+        "actual": "sha256:7782783234cc96cc73f0ac4798d65df34f80e92671baaaad72eed94f2dcffe9e",
+        "operator": "'doesNotMatch'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "The input was expected to not match the regular expression /source:\\s*'/. Input:",
+        "fingerprint": "f7bbb573dbc44723f1bdc669f625809ad5eebc8814f0cec6c257134fb663356d",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/dine-in-m1-contract.test.ts",
+        "assertion": "tests/dine-in-m1-contract.test.ts:818",
+        "expected": "'100644 blob 8cf974f37dd40877216b40cdc645e9eaa6f10089\\tapp/api/sales/route.ts\\n'",
+        "actual": "'100644 blob a83bb175db14677c41de1bd21b542b072322c248\\tapp/api/sales/route.ts\\n'",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "app/api/sales/route.ts",
+        "fingerprint": "985995ebdd9951cc9a64e199fb661b4a6eb4cd4e3ac8ec630d73e84f097492f7",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tests/cashier-realtime-integration.test.ts",
+        "assertion": "tests/cashier-realtime-integration.test.ts:173",
+        "expected": "1",
+        "actual": "0",
+        "operator": "'strictEqual'",
+        "diagnostic_or_exit_code": "ERR_ASSERTION",
+        "message": "app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "fingerprint": "02e1ce550dd79ad6cd0a405426f8aaaf550febcda75e3108366ae260eecb8539",
+        "attribution": "baseline_reproduced"
+      }
+    ],
+    "failureSetSha256": "a0624b31e57c9580119bf7986626cc4d7249830c649f190c4b47f36c4c526efe",
+    "expiresAt": "2026-12-18T12:01:48.668Z",
+    "dispositionSha256": "9c0221c677baa897da0b85988be378c04fa28377b020bd7e74b19112c02c010b",
+    "testInputSha256": "2f417b4e24fd98b631aff4f3dc595c31b2d60d141a48e105fabb811f6cccbb74",
+    "logs": [
+      {
+        "path": "core-baseline/core/root-core-suite.log",
+        "sha256": "e41ae0afbb142c42db220d193b706962162b65d3f9f1b4e08af34adb81e7994e"
+      },
+      {
+        "path": "core-candidate/core/root-core-suite.log",
+        "sha256": "ce3b37ef51b81412450bc0fe33fee2dd90907d78e8f5f2195860170f8674b008"
+      }
+    ]
+  },
+  "browser": {
+    "rawStatus": "BLOCKED",
+    "baseline": {
+      "pass": 27,
+      "skipped": 4,
+      "failed": 9
+    },
+    "candidate": {
+      "pass": 27,
+      "skipped": 4,
+      "failed": 9
+    },
+    "failedAssertions": [
+      {
+        "test_id": "cashier-retail-regression.spec.ts >> 80 categories: shift visible, statistics and Desktop print handoff 1366x768",
+        "assertion": "tests/cashier-retail-regression.spec.ts:111:7",
+        "expected": "visible",
+        "actual": "element(s) not found",
+        "diagnostic_or_exit_code": "Error: expect(locator).toBeVisible() failed\nLocator: getByText('$38.00', { exact: true }).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n- waiting for getByText('$38.00', { exact: true }).first()",
+        "fingerprint": "cbebab099e0c70e34079098608eb0d7429a140965f67b75f414d67e700bb9d91",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "cashier-retail-regression.spec.ts >> 80 categories: shift visible, statistics and Desktop print handoff 1024x600",
+        "assertion": "tests/cashier-retail-regression.spec.ts:111:7",
+        "expected": "visible",
+        "actual": "element(s) not found",
+        "diagnostic_or_exit_code": "Error: expect(locator).toBeVisible() failed\nLocator: getByText('$38.00', { exact: true }).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n- waiting for getByText('$38.00', { exact: true }).first()",
+        "fingerprint": "8647b29910a86e149d3f4efff05f1a68338e781c4174fcff436b1df10f2fe541",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "cashier-retail-regression.spec.ts >> 80 categories: shift visible, statistics and Desktop print handoff 1920x1080",
+        "assertion": "tests/cashier-retail-regression.spec.ts:111:7",
+        "expected": "visible",
+        "actual": "element(s) not found",
+        "diagnostic_or_exit_code": "Error: expect(locator).toBeVisible() failed\nLocator: getByText('$38.00', { exact: true }).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n- waiting for getByText('$38.00', { exact: true }).first()",
+        "fingerprint": "1c8bae9c8c76b7dd7207b83b7cf928b3ae3f105f922c66632b40b8f1915d5cb4",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "cashier-retail-regression.spec.ts >> paginated records retain shift totals; UNKNOWN print never falls back or resets the shift",
+        "assertion": "tests/cashier-retail-regression.spec.ts:275:5",
+        "expected": "visible",
+        "actual": "element(s) not found",
+        "diagnostic_or_exit_code": "Error: expect(locator).toBeVisible() failed\nLocator: getByText('$38.00', { exact: true }).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n- waiting for getByText('$38.00', { exact: true }).first()",
+        "fingerprint": "8c4dde299f6e5e66d17d83e9f6bb58093cf8ce38d35ff7fa3a69c4c93991fb1c",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tablet-order-ui.spec.ts >> Android Chrome landscape profile >> pairing camera decodes the invitation, stops, and only submits after confirmation",
+        "assertion": "tests/tablet-order-ui.spec.ts:98:9",
+        "expected": "visible",
+        "actual": "element(s) not found",
+        "diagnostic_or_exit_code": "Error: expect(locator).toBeVisible() failed\nLocator: getByText('等待负责人核对指纹并批准')\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n- waiting for getByText('等待负责人核对指纹并批准')",
+        "fingerprint": "4913b04816ef1842fa74c0af7b4e92e691ae7e492e226d012de6c3ea89673c78",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tablet-order-ui.spec.ts >> closing the scanner releases late camera access and denial retains manual pairing",
+        "assertion": "tests/tablet-order-ui.spec.ts:147:5",
+        "expected": "\"无法开启相机，可使用配对链接或手动输入。\"",
+        "actual": "\"无法开启相机，可输入门店码或打开老板分享的配对链接。\"",
+        "diagnostic_or_exit_code": "Error: expect(locator).toHaveText(expected) failed\nLocator:  getByRole('dialog', { name: '扫码配对' }).getByRole('alert')\nExpected: \"无法开启相机，可使用配对链接或手动输入。\"\nReceived: \"无法开启相机，可输入门店码或打开老板分享的配对链接。\"\nTimeout:  10000ms\n- waiting for getByRole('dialog', { name: '扫码配对' }).getByRole('alert')",
+        "fingerprint": "d909bcfc1eaa83286c2602ffdce71fd08822959528736f203deac98f3d58ee76",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tablet-order-ui.spec.ts >> owner copies the same pairing URL as the QR and can select it when clipboard is denied",
+        "assertion": "tests/tablet-order-ui.spec.ts:210:5",
+        "expected": "- waiting for getByRole('button', { name: '复制配对链接', exact: true })",
+        "actual": "timeout",
+        "diagnostic_or_exit_code": "Test timeout of 45000ms exceeded.\nError: locator.click: Test timeout of 45000ms exceeded.\n- waiting for getByRole('button', { name: '复制配对链接', exact: true })",
+        "fingerprint": "137564322c2d1585af820e80ed18dd52a506c37542c4bb338ddc3e63e432386c",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tablet-order-ui.spec.ts >> print effect capability is rechecked after callback handoff and is denied after actor change or unmount",
+        "assertion": "tests/tablet-order-ui.spec.ts:652:5",
+        "expected": "- waiting for getByRole('checkbox')",
+        "actual": "timeout",
+        "diagnostic_or_exit_code": "Test timeout of 45000ms exceeded.\nError: locator.check: Test timeout of 45000ms exceeded.\n- waiting for getByRole('checkbox')",
+        "fingerprint": "850530dc73337e48dceb1c638267375958b40b8182ceaf3114d010f03f1a9391",
+        "attribution": "baseline_reproduced"
+      },
+      {
+        "test_id": "tablet-order-ui.spec.ts >> same-store ACCOUNT identity change suppresses an old fresh-accept print callback",
+        "assertion": "tests/tablet-order-ui.spec.ts:357:5",
+        "expected": "- waiting for getByRole('checkbox')",
+        "actual": "timeout",
+        "diagnostic_or_exit_code": "Test timeout of 45000ms exceeded.\nError: locator.check: Test timeout of 45000ms exceeded.\n- waiting for getByRole('checkbox')",
+        "fingerprint": "a265120793561885147ff25681fbd27115fa794a4d701bb9225adefd212cdea6",
+        "attribution": "baseline_reproduced"
+      }
+    ],
+    "failureSetSha256": "6e41265d30c1065f41e94085a7f6f8eca861333b4b8f6123c984b52c9352b074",
+    "expiresAt": "2026-12-18T12:01:48.668Z",
+    "dispositionSha256": "2c659f37b4609a58d7ec8af29edba2fe93e87d23b5a2aedde3e344380ed08634",
+    "testInputSha256": "0f5ad953a3e1dc994ec36e765d383e338fa784ec43f18b0c3fa913ee0c123843",
+    "logs": [
+      {
+        "path": "cross-baseline.log",
+        "sha256": "6bff8daa87d1933391babd610690bfaf87aee84c3bca3fdc4d2b3752d32bffa5"
+      },
+      {
+        "path": "cross-release.log",
+        "sha256": "7cf8305e0f1f388dcbd53da8e8dc2479edfe1e1501f2b0e45eae640243d15028"
+      }
+    ],
+    "currentContracts": {
+      "pass": 47,
+      "skipped": 6,
+      "failed": 0
+    }
+  },
+  "rollback": {
+    "webSha": "7995fc6ee4637e422d7997a9a21cfff7a042415e",
+    "deployment": "dpl_8s3Eg4e3iMa9cNkvmgHsYNtGcYV4"
+  },
+  "patchDigest": "30a371a29be756ec6f6fd45a87eaac84973854348d4aeb46ae6d3e180305e25f",
+  "protectedPulls": [
+    {
+      "number": 223,
+      "head": "430a0c06558ee9d8635f292cc40862a52b873c54",
+      "merge": "fe9a4773e6ab51b23bc96d01c2ae80052c8f6504",
+      "author": "eshop-engineer",
+      "mergeActor": "jasonmino-ops",
+      "runIds": {
+        "Scope Guard": [
+          50044272266
+        ],
+        "cloud": [
+          50044272143
+        ]
+      },
+      "ownerReview": 6390676490
+    },
+    {
+      "number": 224,
+      "head": "b4d073bbcd1bccf438b086b65dd5517f183bd2b8",
+      "merge": "d8f07698eeca3d500dffee4ae1400afc29e2f0e4",
+      "author": "jasonmino-ops",
+      "mergeActor": "jasonmino-ops",
+      "runIds": {
+        "Scope Guard": [
+          50047074533
+        ],
+        "cloud": [
+          50047074510
+        ]
+      },
+      "ownerReview": null
+    },
+    {
+      "number": 225,
+      "head": "2a479bbbac6dbb3ae27b3f0897f5d91b66648cc5",
+      "merge": "edd43284ea4a325a9eace087c14a7b48c8beb8e8",
+      "author": "eshop-engineer",
+      "mergeActor": "jasonmino-ops",
+      "runIds": {
+        "Scope Guard": [
+          50049514522
+        ],
+        "cloud": [
+          50049514942
+        ]
+      },
+      "ownerReview": 6391158684
+    }
+  ],
+  "suppliedBy": "Founder chat decision for this candidate",
+  "evidenceIndexSha256": "af05d556c7ab6b02f2bcf6fd286b02431ac4183fc882e7b0a3993ad226b9c36c",
+  "independentReviewSha256": "b2d52768399218710d5ec001a18e26342fd3a435abcc970640bc49f67fc9db62"
+}
