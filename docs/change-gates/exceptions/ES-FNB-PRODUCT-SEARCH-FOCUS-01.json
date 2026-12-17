@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-PRODUCT-SEARCH-FOCUS-01",
+  "featureBranch": "codex/es-fnb-product-search-focus-01",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "c885b751506896c3b9ecd1931e03dcd83fadd9a9",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Founder approved the sealed L2 dining search focus fix only. Preserve cashier, order, payment, scanner, receipt personalization, printing and runtime behavior.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "2a39f4ea31d337772ab8ab5648fcfe8460352a3b7191f588d8c9621636d6f35d"
+  },
+  "approvedBy": "Founder",
+  "createdAt": "2026-12-17T11:38:50Z",
+  "approvedAt": "2026-12-17T11:38:50Z",
+  "approvalSource": {
+    "statement": "批准 ES-FNB-PRODUCT-SEARCH-FOCUS-01 精确路径 ACTIVE 授权及正式生产发布。仅限已封存的 DiningProductPicker.tsx 修复。SHA-256：2a39f4ea31d337772ab8ab5648fcfe8460352a3b7191f588d8c9621636d6f35d。按已封存精确清单完成 ACTIVE 登记。",
+    "approvedAtMeaning": "Time recorded from the Founder instruction."
+  },
+  "sealedPatchSha256": "f76725535f2e802f5861ece2c730b49226c9adb28c15d2e6e7076c6ecda4a577",
+  "webPatchSha256": "105a2266bc85606450c1105a09b48e26b48f939c05fc4e7df25970d3739cc039"
+}
