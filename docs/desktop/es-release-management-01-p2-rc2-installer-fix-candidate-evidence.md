@@ -22,7 +22,7 @@ Governed by:
 | Starting `origin/main` | `27aedc3d0` |
 | Production (Vercel `release`) | `1ae27fb02c18065fb376854ebafac8d75497de78` — unchanged by this task |
 | Return→Goto commit | `f90f89884` |
-| Scheme A + docs commit | recorded in the PR (see Candidate Stop State) |
+| Scheme A + docs commits | `893576bf7`, `d04dca6fe`; PR #158 merged as `868ccafe3` |
 | Production change | `NO` |
 | Production migration (G3) | `NOT PERFORMED` |
 | Store update | `NOT PERFORMED` |
@@ -104,7 +104,10 @@ Reviewer confirmations: every `Return` outside `Function…FunctionEnd` is gone 
 
 ## Release Evidence (RC.2)
 
-Recorded below once the PR is merged and `desktop-release-pilot` has published `desktop-v0.4.0-rc.2`.
+- CI silent-install smoke `RESULT=PASS` on the reviewed-environment run 47638252976 (Founder-approved), the main push run 47646853931 and the `desktop-release-pilot` run 47646913153 build job.
+- `desktop-release-pilot` run 47646913153 (version `0.4.0-rc.2`, provider `7785be145`; `pilot-release` approved by the Founder) published pre-release `desktop-v0.4.0-rc.2` (target `868ccafe3`, 2026-12-06T15:32:40Z). Local `shasum -c SHA256SUMS.txt` all OK; `release-foundation.mjs verify` PASS. Installer SHA-256 `095987e0c686ad47d111a75e13b9dd889347e58aa46732d676f4bc55941d5f19` (82,285,675 B).
+- VM with the published asset: silent install exit 0 (10 s), registration `0.4.0-rc.2`, autostart, independent Add-on untouched, config preserved; app launch `app.ready 0.4.0-rc.2` with the Activation window visible; updater harness pilot.1 → rc.2 `DOWNLOADED`, downloaded SHA-256 equals the release asset. Raw record: `docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc2-vm-install-verification-2026-12-06.md`.
+- `0.4.0-rc.1` remains marked UNUSABLE; no Production migration, cloud release pointer update, store rollout or P3 action was performed.
 
 ## Candidate Stop State
 
