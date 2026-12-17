@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-TABLET-ORDER-01-PAIRING-UX",
+  "status": "DRAFT_PENDING_FOUNDER_EXACT_SIGNATURE",
+  "trustedMain": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+  "trustedMainTree": "b6f8ac575d2d40098f6dc0587bff18b5b831d6e3",
+  "production": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+  "product": "444f591bd8a39696c3aa7dd32d8e89bf90e8b524",
+  "productTree": "a0c047c1fb4bc4a02e4bd53e956e087f7027d325",
+  "sourceManifestSha256": "5672a3a2896f74df774c3ccf010a9c81679089ac5db89c46f33d87d13fe80ddf",
+  "productPaths": {
+    "app/desktop/tablet/TabletDeviceManager.tsx": {
+      "beforeSha256": "fe67491b03398dfaa509b7f61788ae85a7062c8e1293a6d6a02f3710634b187b",
+      "afterSha256": "4f4f89cc76357f2247d662acbee43b4012611ac4904bceb1e97c4c64f5b79c05"
+    },
+    "app/tablet/TabletApp.tsx": {
+      "beforeSha256": "b00c8a81005e8ff1ce48d7e37ceafb693b2e0cf1f4f3c3252559f3c19c97aa21",
+      "afterSha256": "8d72d5dc3e4e51469f374366b662e8299a820805d7d273c187a0800f267ce779"
+    },
+    "app/tablet/components/TabletScanner.tsx": {
+      "beforeSha256": "cc8ce61faeebe7fa75f0f1b57e838483318cc41038a008ead74e9d703031e5f3",
+      "afterSha256": "4d9b6bece821bde6707c909ca4cc79f883a1228cb9a286e0c778c1dfaed2e1f1"
+    },
+    "lib/tablet/i18n.ts": {
+      "beforeSha256": "8e574c9f99c920611f26d579216cea3677d65f4ca104ff3a2d0bf91257cec921",
+      "afterSha256": "d8e859975cdaf6ad19f3566dfdea7646ff8c67779faeb2269cb68771ae9af38c"
+    },
+    "tests/tablet-order-ui.spec.ts": {
+      "beforeSha256": "a04c05f3d919e7b3b2aa5d7632e7620ba811b2a9b6a9cc61b0d1a0151223d971",
+      "afterSha256": "4b2d29ae4f9b5b9d82cfdd3ef84e1bb73c162dabe672234680f6372655c7c7b1"
+    }
+  },
+  "historicalFrozenRecordsSha256": {
+    "docs/freezes/ES-TABLET-ORDER-01-EXACT-SUCCESSOR.json": "e12a4667f7047f04fd936c12964b4681032039898053f1af862e4ea6a1fb5f45",
+    "docs/freezes/ES-TABLET-ORDER-01-FIELD-UX-EXACT-SUCCESSOR.json": "2e353423bfe566054b2a3f91a3befa50b1f1aa1f7ec15b2c613c1b6fe7911250"
+  },
+  "failureDispositionPaths": [
+    "docs/change-gates/evidence/ES-TABLET-ORDER-01-PAIRING-UX/known-failures-core.json",
+    "docs/change-gates/evidence/ES-TABLET-ORDER-01-PAIRING-UX/known-failures-retail.json",
+    "docs/change-gates/ES-TABLET-ORDER-01-PAIRING-UX CORE Admission Disposition.md"
+  ],
+  "authorization": {
+    "approvedBy": null,
+    "status": "UNAPPROVED",
+    "source": null,
+    "registrationRequiresActualFounderReceipt": true
+  },
+  "migrationCount": 0,
+  "newScopeException": false,
+  "changesValidationCode": false,
+  "releaseAuthority": false,
+  "fieldVerified": false
+}

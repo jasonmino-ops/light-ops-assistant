@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "sha": "e654bfa95038ab23679f2cd983eaa3fb2f86fe42",
+    "tree": "b6f8ac575d2d40098f6dc0587bff18b5b831d6e3"
+  },
+  "candidate": {
+    "sha": "444f591bd8a39696c3aa7dd32d8e89bf90e8b524",
+    "tree": "a0c047c1fb4bc4a02e4bd53e956e087f7027d325"
+  },
+  "environment_toolchain_config_sha256": "cb9a71976bb098160ab3300342a6b30e3183d6889755ab59887ec14710ffde8a",
+  "baseline_evidence": {
+    "path": "evidence/retail-main.log",
+    "sha256": "30da39250ea42cdf2579b65ab16887b2c66a06465a52981a2fb76adeb7ff49d4"
+  },
+  "candidate_evidence": {
+    "path": "evidence/retail-product.log",
+    "sha256": "bd654ba752233b1be67130b9b1180e2cdf4bec974a1e0bf2cf36856a32cbb426"
+  },
+  "raw_status": "BLOCKED",
+  "failure_set_sha256": "1637bb191c51c048e6f5f9d02177cba2767563f51e2a3ae59112706306242be8",
+  "failures": [
+    {
+      "test_id": "tests/cashier-retail-regression.spec.ts › 80 categories: shift visible, statistics and Desktop print handoff 1024x600",
+      "assertion": "tests/cashier-retail-regression.spec.ts:127",
+      "expected": "$38.00 visible",
+      "actual": "$38.00 not found; current shift sales $0.00",
+      "diagnostic_or_exit_code": "EXPECT_VISIBLE_TIMEOUT_10000MS / exit 1",
+      "fingerprint": "119b4372097b7da035f29de7370b6ec7fd16f9e51c82877a32be3ab4be6e4c37",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/retail-product.log",
+        "sha256": "bd654ba752233b1be67130b9b1180e2cdf4bec974a1e0bf2cf36856a32cbb426"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    },
+    {
+      "test_id": "tests/cashier-retail-regression.spec.ts › 80 categories: shift visible, statistics and Desktop print handoff 1366x768",
+      "assertion": "tests/cashier-retail-regression.spec.ts:127",
+      "expected": "$38.00 visible",
+      "actual": "$38.00 not found; current shift sales $0.00",
+      "diagnostic_or_exit_code": "EXPECT_VISIBLE_TIMEOUT_10000MS / exit 1",
+      "fingerprint": "f9a2086702825787e9f45494183a30dd88efc3ff113feaff0dc23e2024c2c633",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/retail-product.log",
+        "sha256": "bd654ba752233b1be67130b9b1180e2cdf4bec974a1e0bf2cf36856a32cbb426"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    },
+    {
+      "test_id": "tests/cashier-retail-regression.spec.ts › 80 categories: shift visible, statistics and Desktop print handoff 1920x1080",
+      "assertion": "tests/cashier-retail-regression.spec.ts:127",
+      "expected": "$38.00 visible",
+      "actual": "$38.00 not found; current shift sales $0.00",
+      "diagnostic_or_exit_code": "EXPECT_VISIBLE_TIMEOUT_10000MS / exit 1",
+      "fingerprint": "7ed3a5324a25156cf9e729b98e0c9c0e75defa6558a1ad04a661d566d1e79f22",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/retail-product.log",
+        "sha256": "bd654ba752233b1be67130b9b1180e2cdf4bec974a1e0bf2cf36856a32cbb426"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    },
+    {
+      "test_id": "tests/cashier-retail-regression.spec.ts › paginated records retain shift totals; UNKNOWN print never falls back or resets the shift",
+      "assertion": "tests/cashier-retail-regression.spec.ts:291",
+      "expected": "$38.00 visible",
+      "actual": "$38.00 not found; current shift sales $0.00",
+      "diagnostic_or_exit_code": "EXPECT_VISIBLE_TIMEOUT_10000MS / exit 1",
+      "fingerprint": "f3925c9d2e1ebe6f7106c2e8ff344209bd6301cfa56cb06e7b853c34369edad1",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/retail-product.log",
+        "sha256": "bd654ba752233b1be67130b9b1180e2cdf4bec974a1e0bf2cf36856a32cbb426"
+      },
+      "expires_at": "2026-12-14T10:09:00.000Z"
+    }
+  ],
+  "invalidate_on": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry"
+  ]
+}
