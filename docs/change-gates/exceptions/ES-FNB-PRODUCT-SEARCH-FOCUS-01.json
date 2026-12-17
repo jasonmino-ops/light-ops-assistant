@@ -4,7 +4,7 @@
   "featureBranch": "codex/es-fnb-product-search-focus-01",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "c885b751506896c3b9ecd1931e03dcd83fadd9a9",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -23,5 +23,8 @@
     "approvedAtMeaning": "Time recorded from the Founder instruction."
   },
   "sealedPatchSha256": "f76725535f2e802f5861ece2c730b49226c9adb28c15d2e6e7076c6ecda4a577",
-  "webPatchSha256": "105a2266bc85606450c1105a09b48e26b48f939c05fc4e7df25970d3739cc039"
+  "webPatchSha256": "105a2266bc85606450c1105a09b48e26b48f939c05fc4e7df25970d3739cc039",
+  "closedAt": "2026-12-17T12:08:25.962Z",
+  "featureMergeCommitSha": "d8f07698eeca3d500dffee4ae1400afc29e2f0e4",
+  "closeReason": "PR #224 admitted the exact approved DiningProductPicker.tsx source b4d073bbcd1bccf438b086b65dd5517f183bd2b8 to main. Retire only the consumed implementation grant. Field verification remains pending."
 }
