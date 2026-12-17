@@ -80,10 +80,13 @@ const pickerStyles = `
   .dining-picker-category:hover { background: #1e293b; }
   .dining-picker-category[aria-pressed='true'] { background: #2563eb; color: white; }
   .dining-picker-products { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; }
-  .dining-picker-search { padding: 10px; border-bottom: 1px solid #e5e7eb; }
+  /* Repeated taps on the label should focus the field, not select its placeholder. */
+  .dining-picker-search { padding: 10px; border-bottom: 1px solid #e5e7eb; user-select: none; }
+  /* Keep the input's inherited weight despite the global Khmer label rule. */
+  html[data-lang="km"] label.dining-picker-search { font-weight: inherit !important; }
   .dining-picker-search input {
     box-sizing: border-box; width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #cbd5e1;
-    border-radius: 8px; color: #0f172a; background: #f9fafb; font: inherit; font-size: 14px;
+    border-radius: 8px; color: #0f172a; background: #f9fafb; font: inherit; font-size: 14px; user-select: text;
   }
   .dining-picker-grid {
     flex: 1; min-height: 0; overflow: auto; padding: 10px; display: grid; gap: 10px; align-content: start;
@@ -162,9 +165,9 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
         </nav>
 
         <div className="dining-picker-products">
-          <div className="dining-picker-search">
+          <label className="dining-picker-search">
             <input value={query} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} onChange={(event) => setQuery(event.target.value)} />
-          </div>
+          </label>
           <div className="dining-picker-grid">
             {shown.length === 0 && (query.trim() || categoryId) && <div role="status" className="dining-picker-empty">{translate('products.noProductMatch')}</div>}
             {shown.map((product) => {
