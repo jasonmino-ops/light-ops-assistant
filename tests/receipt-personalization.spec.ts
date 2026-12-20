@@ -12,10 +12,11 @@ test.beforeAll(async () => {
       import React from 'react'
       import { createRoot } from 'react-dom/client'
       import { ReceiptSettings } from './app/settings/ReceiptSettings'
+      import OrderDetailSheet from './app/components/OrderDetailSheet'
       import { DesktopReceiptPreview, renderDesktopReceiptHtml as render, printDesktopReceipt as legacy } from './app/components/DesktopReceipt'
       import { getKitchenTicketHtmlForTest as kitchen } from './app/components/KitchenTicket'
       import { renderDiningKitchenNoticeHtml as notice } from './lib/dine-in/ticket-renderer'
-      import { saveReceiptProfile as save } from './lib/receipt-profile'
+      import { frontReprintReceiptAppearance as reprintAppearance, saveReceiptProfile as save } from './lib/receipt-profile'
       import { readQzPrintEnabled as readQz, writeQzPrintEnabled as writeQz } from './lib/cashier-qz-config'
       import { shouldUseQzPrint, submitDesktopReceiptPrint } from './lib/qzPrinterAdapter'
       import { prepareReceiptLogo } from './lib/receipt-logo'
@@ -31,12 +32,42 @@ test.beforeAll(async () => {
         document.body.appendChild(host)
         createRoot(host).render(<DesktopReceiptPreview data={data} lang="zh" onClose={() => {}} onPrint={() => {}}/>)
       }
-      Object.assign(window,{readQz,writeQz,shouldUseQzPrint,submitDesktopReceiptPrint,preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
+      const showOrder = () => {
+        let host = document.querySelector('#order-fixture')
+        if (!host) {
+          host = document.createElement('div')
+          host.id = 'order-fixture'
+          document.body.appendChild(host)
+        }
+        createRoot(host).render(<OrderDetailSheet orderNo={data.orderNo} onClose={() => {}}/>)
+      }
+      Object.assign(window,{showOrder,reprintAppearance,readQz,writeQz,shouldUseQzPrint,submitDesktopReceiptPrint,preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
         eshopDesktopRuntime:{isDesktop:true,windowRole:'employee'},eshopV3Printing:{submit(){throw Error('unexpected print')}}})
       createRoot(document.getElementById('root')).render(<ReceiptSettings store={store} lang="en"/>)
     ` },
     bundle: true, write: false, platform: 'browser', jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL': 'undefined' },
+    plugins: [{
+      name: 'history-raster-fixture',
+      setup(builder) {
+        builder.onResolve({ filter: /qzHtmlBitmapRenderer$/ }, ({ importer }) => {
+          if (importer.endsWith('/OrderDetailSheet.tsx')) return { path: 'raster', namespace: 'history-fixture' }
+        })
+        builder.onLoad({ filter: /.*/, namespace: 'history-fixture' }, () => ({
+          resolveDir: process.cwd(), loader: 'ts', contents: `
+            import { renderTicketHtmlToEscPosRaw as raster } from './lib/qzHtmlBitmapRenderer'
+            import { ES_TRAY_MAX_COMMAND_BYTES } from './lib/es-tray-relay/config'
+            export async function renderTicketHtmlToEscPosRaw(html: string) {
+              if (html.includes('[data-receipt-root]{width:74mm')) {
+                const mode = (window as any).historyRasterFault
+                if (mode === 'failure') throw new Error('fixture raster failure')
+                if (mode === 'oversize') return new Uint8Array(ES_TRAY_MAX_COMMAND_BYTES + 1)
+              }
+              return raster(html)
+            }`,
+        }))
+      },
+    }],
   })
   script = output.outputFiles[0].text
 })
@@ -349,4 +380,211 @@ test('USD and XAF long totals fit all locales with KHR only for USD', async ({ p
     expect(layout.total).toBe(currency === 'XAF' ? '1,234,567,890,123.45 F' : '$1234567890123.45')
     expect(layout.ref).toBe(currency === 'XAF' ? undefined : 'KHR 4,938,271,560,493,800')
   }
+})
+
+test('V3 Records FRONT uses the same saved logo, adjustments and total scale on the matching device', async ({ page }) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const { data, profile, store, save, render, prepareReceiptLogo, reprintAppearance, writeQz } = window as any
+    const canvas = document.createElement('canvas')
+    canvas.width = 360
+    canvas.height = 120
+    const ctx = canvas.getContext('2d')!
+    ctx.fillRect(20, 10, 300, 100)
+    ctx.clearRect(55, 25, 180, 55)
+    const blob = await new Promise<Blob>(resolve => canvas.toBlob(value => resolve(value!)))
+    const logo = await prepareReceiptLogo(new File([blob], 'receipt-test.png', { type: 'image/png' }))
+    save(store, { ...profile, logo, topAdjustmentMm: 7, adjustmentMm: -5 })
+    const sale = render({ ...data }, 'en')
+    history.replaceState(null, '', '/records?from=desktop&storeCode=SHOP-1')
+    const appearance = reprintAppearance(data)
+    const rejected = [
+      reprintAppearance({ ...data, storeName: 'Other' }),
+      reprintAppearance({ ...data, orderNo: 'S-20261216-SHOP-2-0001' }),
+      reprintAppearance({ ...data, orderNo: 'H5-0001' }),
+    ]
+    for (const url of [
+      '/records?storeCode=SHOP-1',
+      '/records?from=desktop&storeCode=SHOP-1&storeCode=SHOP-1',
+      '/records?from=desktop&from=web&storeCode=SHOP-1',
+      '/desktop/pos?storeCode=SHOP-1',
+    ]) {
+      history.replaceState(null, '', url)
+      rejected.push(reprintAppearance(data))
+    }
+    history.replaceState(null, '', '/records?from=desktop&storeCode=SHOP-1')
+    localStorage.setItem('cashier:deviceId', 'desktop-other')
+    rejected.push(reprintAppearance(data))
+    localStorage.setItem('cashier:deviceId', 'desktop-example')
+    writeQz('SHOP-1', true)
+    rejected.push(reprintAppearance(data))
+    writeQz('SHOP-1', false)
+    const bridge = (window as any).eshopV3Printing
+    delete (window as any).eshopV3Printing
+    rejected.push(reprintAppearance(data))
+    ;(window as any).eshopV3Printing = bridge
+    save(store, null)
+    rejected.push(reprintAppearance(data))
+    return { appearance, sale, rejected }
+  })
+  const { sale, appearance, rejected } = result
+  expect(appearance.largeTotal).toBe(true)
+  expect(sale).toContain(appearance.logo.src)
+  expect(sale).toContain(`padding: ${appearance.paddingTopMm}mm 0 ${appearance.paddingBottomMm}mm`)
+  expect(appearance.paddingTopMm).toBe((35 + 7 - 0.25) * 74 / 72)
+  expect(appearance.paddingBottomMm).toBe((35 - 5 - 2) * 74 / 72)
+  expect(rejected.every(value => value === null)).toBe(true)
+})
+
+test('confirmed Records reprint preserves its historical data, task identity and UNKNOWN restriction', async ({ page }) => {
+  await open(page)
+  const orderNo = 'S-20261216-SHOP-1-0001'
+  const createdAt = '2026-12-16T03:58:00.000Z'
+  const receiptTime = await page.evaluate(time => new Date(time).toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }), createdAt)
+  const originalStatus = { state: 'PRINTED', originalJobId: `network:${'a'.repeat(64)}`, localProofEligible: false }
+  const posts: Array<{ requestId: string; role: string; orderNo: string; confirmation: string; rendererVersion: string;
+    commandStream: { data: string; sha256: string; byteLength: number } }> = []
+  let frontState = 'PRINTED'
+  let isDining = false
+  await page.route(/\/api\/es-tray-02\/device\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/orders/' + orderNo)) {
+      const settled = { id: 'a', saleType: 'SALE', productNameSnapshot: 'Original dish', specSnapshot: 'Original spec',
+        quantity: 2, unitPrice: 12345.67, lineAmount: 24691.34 }
+      const items = isDining ? [{ ...settled, id: 'cancelled', productNameSnapshot: 'Cancelled dish', lineAmount: 0 }] : [settled]
+      await route.fulfill({ json: { orderNo, storeName: 'Store A', createdAt, operatorDisplayName: 'Historical cashier',
+        items, totalAmount: isDining ? 0 : settled.lineAmount, saleStatus: 'COMPLETED', paymentMethod: 'CASH', paymentStatus: 'PAID',
+        ...(isDining ? { diningSettlement: { items: [settled], totalAmount: settled.lineAmount, createdAt } } : {}) } })
+    } else if (path.endsWith('/v3-reprints') && route.request().method() === 'GET') {
+      await route.fulfill({ json: { enabled: true, legacyAllowed: false, kitchenEnabled: true,
+        roles: { FRONT: { ...originalStatus, state: frontState }, KITCHEN: originalStatus } } })
+    } else if (path.endsWith('/v3-reprints')) {
+      const body = route.request().postDataJSON()
+      posts.push(body)
+      if (posts.length === 1) {
+        await route.fulfill({ status: 503, json: { error: 'fixture response interrupted' } })
+      } else {
+        await route.fulfill({ status: 202, json: { schemaVersion: 3, source: 'CLOUD_REMOTE_REPRINT',
+          status: 'PENDING_RECEIVE', audited: true, created: true, jobId: 'fixture-job',
+          requestId: body.requestId, role: body.role, orderNo: body.orderNo } })
+      }
+    } else {
+      await route.fulfill({ json: { enabled: true } })
+    }
+  })
+  await page.evaluate(() => {
+    const { profile, store, save, showOrder } = window as any
+    window.alert = () => {}
+    history.replaceState(null, '', '/records?from=desktop&storeCode=SHOP-1')
+    localStorage.setItem('cashier:posDeviceToken:SHOP-1', 'fixture-token')
+    const documents: string[] = []
+    ;(window as any).reprintDocuments = documents
+    new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLIFrameElement && node.srcdoc) documents.push(node.srcdoc)
+        }
+      }
+    }).observe(document.body, { childList: true })
+    const logoBits = new Uint8Array(720)
+    for (let row = 3; row < 33; row++) logoBits.fill(170, row * 20 + 1, row * 20 + 19)
+    save(store, { ...profile, logo: { width: 160, height: 36, bits: btoa(String.fromCharCode(...logoBits)) },
+      topAdjustmentMm: 7, adjustmentMm: -5 })
+    showOrder()
+  })
+  const openChoices = () => page.getByRole('button', { name: '补打小票', exact: true }).click()
+  const confirm = () => page.getByRole('button', { name: '确认补打', exact: true }).click()
+  await openChoices()
+  expect(posts).toHaveLength(0)
+  await confirm()
+  await expect.poll(() => posts.length).toBe(1)
+  const [first] = await page.evaluate(() => (window as any).reprintDocuments as string[])
+  expect(first).toContain('data:image/png;base64,')
+  expect(first).toContain(`padding:${(35 + 7 - 0.25) * 74 / 72}mm 0 ${(35 - 5 - 2) * 74 / 72}mm`)
+  expect(first).toContain('font-size:26px')
+  for (const value of [orderNo, receiptTime, 'Historical cashier', 'Original dish', 'Original spec', '$12345.67', '$24691.34']) {
+    expect(first).toContain(value)
+  }
+  const bytes = Buffer.from(posts[0].commandStream.data, 'base64')
+  expect(bytes.length).toBe(posts[0].commandStream.byteLength)
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(posts[0].commandStream.sha256)
+  expect([...bytes.subarray(-8)]).toEqual([27, 50, 27, 100, 3, 29, 86, 0])
+  const stride = 576 * 3 + 6
+  const bands = (bytes.length - 13) / stride
+  let firstInk = Infinity
+  let lastInk = -1
+  for (let band = 0; band < bands; band++) {
+    const columns = 10 + band * stride
+    for (let x = 0; x < 576; x++) {
+      for (let row = 0; row < 24; row++) {
+        if (!(bytes[columns + x * 3 + (row >> 3)] & (128 >> (row & 7)))) continue
+        firstInk = Math.min(firstInk, band * 24 + row)
+        lastInk = Math.max(lastInk, band * 24 + row)
+      }
+    }
+  }
+  expect(Math.abs(firstInk - 42 * 8)).toBeLessThanOrEqual(16)
+  expect(Math.abs(bands * 24 - 1 - lastInk - 30 * 8)).toBeLessThanOrEqual(24)
+  expect(posts[0]).toMatchObject({ role: 'FRONT', orderNo, confirmation: 'OPERATOR_CONFIRMED', rendererVersion: 'reprint-raw-v1' })
+  await expect(page.getByText(/补打请求尚未确认接收/)).toBeVisible()
+  await page.evaluate(() => { const { store, save } = window as any; save(store, null) })
+  await confirm()
+  await expect.poll(() => posts.length).toBe(2)
+  expect(posts[1]).toEqual(posts[0])
+  await expect(page.getByRole('button', { name: '确认补打' })).toHaveCount(0)
+
+  await openChoices()
+  await page.getByRole('button', { name: '厨房', exact: true }).click()
+  await confirm()
+  await expect.poll(() => posts.length).toBe(3)
+  expect(posts[2].role).toBe('KITCHEN')
+  await expect(page.getByRole('button', { name: '确认补打' })).toHaveCount(0)
+  const [, kitchen] = await page.evaluate(() => (window as any).reprintDocuments as string[])
+  expect(kitchen).not.toContain('data:image/png;base64,')
+  await openChoices()
+  await confirm()
+  await expect.poll(() => posts.length).toBe(4)
+  const [, , defaultReceipt] = await page.evaluate(() => (window as any).reprintDocuments as string[])
+  expect(defaultReceipt).not.toContain('data:image/png;base64,')
+  expect(defaultReceipt).toContain('$24691.34')
+  expect(posts[3].requestId).not.toBe(posts[0].requestId)
+  await expect(page.getByRole('button', { name: '确认补打' })).toHaveCount(0)
+
+  await page.evaluate(() => { const { store, profile, save } = window as any; save(store, profile) })
+  for (const [idx, mode] of ['oversize', 'failure'].entries()) {
+    await page.evaluate(value => { (window as any).historyRasterFault = value }, mode)
+    await openChoices()
+    await confirm()
+    const count = 5 + idx
+    await expect.poll(() => posts.length).toBe(count)
+    expect(posts[count - 1].commandStream).toEqual(posts[3].commandStream)
+    expect(posts[count - 1].requestId).not.toBe(posts[3].requestId)
+    await expect(page.getByRole('button', { name: '确认补打' })).toHaveCount(0)
+  }
+  await page.evaluate(() => { delete (window as any).historyRasterFault })
+  frontState = 'AMBIGUOUS'
+  await openChoices()
+  await expect(page.getByText('请先确认打印机是否已经出票', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '前台', exact: true })).toHaveCount(0)
+  expect(posts).toHaveLength(6)
+
+  isDining = true
+  frontState = 'PRINTED'
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await page.evaluate(() => {
+    const { store, profile, save } = window as any
+    save(store, profile)
+    document.querySelector('#order-fixture')?.remove()
+    ;(window as any).showOrder()
+  })
+  await openChoices()
+  await confirm()
+  await expect.poll(() => posts.length).toBe(7)
+  const dining = await page.evaluate(() => (window as any).reprintDocuments.at(-1) as string)
+  expect(dining).toContain('width:74mm')
+  expect(dining).toContain('Original dish')
+  expect(dining).not.toContain('Cancelled dish')
+  expect(dining).toContain('$24691.34')
 })

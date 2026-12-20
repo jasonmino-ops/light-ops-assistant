@@ -3,7 +3,15 @@
 import type { CSSProperties } from 'react'
 import type { Lang } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
-import { desktopReceiptAppearance, receiptAppearance, type ReceiptProfile } from '@/lib/receipt-profile'
+import {
+  desktopReceiptAppearance,
+  receiptAppearance,
+  receiptBodyWidthMm,
+  receiptLogoHtml,
+  receiptTotalSize,
+  type ReceiptAppearance,
+  type ReceiptProfile,
+} from '@/lib/receipt-profile'
 
 export type DesktopReceiptItem = {
   name: string
@@ -135,14 +143,12 @@ function paymentLabel(method: string, lang: Lang) {
   return method
 }
 
-function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typeof receiptAppearance> | null) {
+function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance | null) {
   const labels = LABELS[lang]
   const isKhmer = lang === 'km'
   const total = money(data.totalAmount, data.currencyCode)
-  const totalSize = total.length <= 12 ? 26 : total.length <= 17 ? 22 : 18
-  const logo = style?.logo
-    ? `<img alt="" src="${style.logo.src}" style="display:block;width:${style.logo.width / 576 * 100}%;height:auto;margin:0 auto 2mm" />`
-    : ''
+  const totalSize = receiptTotalSize(total)
+  const logo = receiptLogoHtml(style?.logo ?? null)
   const referenceLabel = lang === 'zh' ? '参考' : lang === 'km' ? 'យោង' : 'Approx.'
   const reference = style?.reference
     ? `<div class="row reference"><span>${referenceLabel}</span><span>KHR ${style.reference}</span></div>`
@@ -208,7 +214,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typ
       -webkit-print-color-adjust: exact;
     }
     .receipt {
-      width: 74mm;
+      width: ${receiptBodyWidthMm}mm;
       padding: 0;
       margin: 0 auto;
       transform: none;
@@ -275,7 +281,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReturnType<typ
         overflow: visible !important;
       }
       body { padding: 0; }
-      .receipt { width: 74mm; box-shadow: none; }
+      .receipt { width: ${receiptBodyWidthMm}mm; box-shadow: none; }
     }
     @media screen {
       body { background: #f3f4f6; padding: 18px; }
