@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocale } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
 import { menuProductName, type ProductNameFields } from '@/lib/electronic-menu'
@@ -70,6 +70,41 @@ const pickerStyles = `
     grid-template-columns: clamp(112px, 15%, 200px) minmax(0, 1fr) clamp(250px, 28%, 340px);
     height: max(340px, calc(100dvh - 156px));
   }
+  /* Only in the menu: keep search and cart anchored. Main's existing notices
+     flow below the products (offline, eligibility, bridge, operator, alert, retry). */
+  main:has(> .dining-picker) {
+    display: grid; flex: none !important; column-gap: 12px;
+    grid-template-columns: clamp(112px, 15%, 200px) minmax(0, 1fr) clamp(250px, 28%, 340px);
+    grid-template-rows: auto minmax(210px, 1fr) repeat(6, auto);
+    height: max(440px, calc(100dvh - 56px));
+  }
+  main:has(> .dining-picker) > div { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+  main:has(> .dining-picker) :is(.dining-picker, .dining-picker-body) { display: contents; }
+  main:has(> .dining-picker) .dining-picker-head { grid-row: 1; padding-bottom: 12px; }
+  main:has(> .dining-picker) .dining-picker-categories { grid-area: 2 / 1 / -1; }
+  main:has(> .dining-picker) .dining-picker-products { grid-area: 2 / 2; }
+  main:has(> .dining-picker) .dining-picker-cart { grid-area: 2 / 3 / -1; }
+  /* A tablet action can become unavailable offline. Keep the header rows stable. */
+  header:has(+ main > .dining-picker) { flex-wrap: nowrap !important; }
+  header:has(+ main > .dining-picker) > :is(span:first-child, button) { flex: none; }
+  header:has(+ main > .dining-picker) > span:nth-child(2) {
+    min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+  }
+  @media (max-width: 760px) {
+    header:has(+ main > .dining-picker) {
+      display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(44px, auto);
+    }
+    header:has(+ main > .dining-picker) > span:nth-child(2) { grid-column: 2 / -1; }
+    header:has(+ main > .dining-picker) > span:nth-child(3) { display: none; }
+    header:has(+ main > .dining-picker) > button { padding-inline: 6px !important; overflow-wrap: anywhere; }
+    header:has(+ main > .dining-picker) > button:nth-last-child(2) { grid-column: 2; }
+    main:has(> .dining-picker) {
+      grid-template-columns: minmax(90px, 24%) minmax(0, 1fr);
+      grid-template-rows: auto clamp(320px, 55dvh, 480px) repeat(6, auto) auto;
+      height: auto;
+    }
+    main:has(> .dining-picker) .dining-picker-cart { grid-area: -2 / 1 / -1 / -1; margin-top: 12px; }
+  }
   .dining-picker-categories, .dining-picker-products, .dining-picker-cart { min-width: 0; min-height: 0; border-radius: 12px; }
   .dining-picker-categories { background: #0f172a; overflow: auto; padding: 8px; }
   .dining-picker-category {
@@ -80,13 +115,19 @@ const pickerStyles = `
   .dining-picker-category:hover { background: #1e293b; }
   .dining-picker-category[aria-pressed='true'] { background: #2563eb; color: white; }
   .dining-picker-products { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; }
+  .dining-picker-search-row { position: relative; flex: none; }
   /* Repeated taps on the label should focus the field, not select its placeholder. */
-  .dining-picker-search { padding: 10px; border-bottom: 1px solid #e5e7eb; user-select: none; }
+  .dining-picker-search { display: block; padding: 10px; border-bottom: 1px solid #e5e7eb; user-select: none; }
   /* Keep the input's inherited weight despite the global Khmer label rule. */
   html[data-lang="km"] label.dining-picker-search { font-weight: inherit !important; }
   .dining-picker-search input {
     box-sizing: border-box; width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #cbd5e1;
     border-radius: 8px; color: #0f172a; background: #f9fafb; font: inherit; font-size: 14px; user-select: text;
+  }
+  .dining-picker-search input:not(:placeholder-shown) { padding-right: 46px; }
+  .dining-picker-clear {
+    position: absolute; right: 11px; top: 10px; width: 42px; height: calc(100% - 21px); border: 0; border-radius: 8px;
+    background: transparent; color: #475569; font-size: 22px; cursor: pointer;
   }
   .dining-picker-grid {
     flex: 1; min-height: 0; overflow: auto; padding: 10px; display: grid; gap: 10px; align-content: start;
@@ -127,6 +168,7 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
   const { lang, t: translate } = useLocale()
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<{ id: string; displayName: string; spice: string; otherNote: string; unitPrice: string; initialUnitPrice: string } | null>(null)
   const topCategories = useMemo(() => categories.filter((category) => !category.parentId), [categories])
   const shown = useMemo(() => {
@@ -150,7 +192,7 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
   return (
     <section className="dining-picker" aria-label={t.menuTitle}>
       <style>{pickerStyles}</style>
-      <div style={s.head}>
+      <div className="dining-picker-head" style={s.head}>
         <button type="button" style={s.back} onClick={onBack}>← {t.billTitle}</button>
         <span style={s.title}>{meal.table.name}</span>
         <span style={s.sub}>{meal.guestCount} {t.guests} · {t.orderedSoFar} {formatMoney(Number(meal.unpaidAmount), currencyCode)}</span>
@@ -165,9 +207,19 @@ export default function DiningProductPicker({ t, meal, products, categories, cur
         </nav>
 
         <div className="dining-picker-products">
-          <label className="dining-picker-search">
-            <input value={query} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} onChange={(event) => setQuery(event.target.value)} />
-          </label>
+          <div className="dining-picker-search-row">
+            <label className="dining-picker-search">
+              <input ref={searchRef} value={query} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            {query && (
+              <button type="button" className="dining-picker-clear" aria-label={translate('products.clearFilter')}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus({ preventScroll: true })
+                }}>×</button>
+            )}
+          </div>
           <div className="dining-picker-grid">
             {shown.length === 0 && (query.trim() || categoryId) && <div role="status" className="dining-picker-empty">{translate('products.noProductMatch')}</div>}
             {shown.map((product) => {
