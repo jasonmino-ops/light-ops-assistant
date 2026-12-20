@@ -3,7 +3,7 @@
   "taskId": "ES-FNB-PRODUCT-SEARCH-FOCUS-02",
   "featureBranch": "codex/es-fnb-product-search-focus-02",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "closeAfter": "FEATURE_MERGE",
   "baseOriginMainSha": "edd43284ea4a325a9eace087c14a7b48c8beb8e8",
   "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
@@ -32,5 +32,8 @@
   "mainOnlyTests": [
     "tests/dine-in-floor-plan-ui.spec.ts"
   ],
-  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION"
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "closedAt": "2026-12-20T08:21:48.924Z",
+  "featureMergeCommitSha": "064dc56a8139bee00ece949fc421f90cda500c6d",
+  "closeReason": "PR #227 merged the approved picker source 428eba59411c7ddc2ae292ac899849b51a744f5c and the main-only regression 0fae69f90b3ba7b7f505f66da3e5ba49038e3b79. Retire only this consumed implementation grant. Production and field verification are separate."
 }
