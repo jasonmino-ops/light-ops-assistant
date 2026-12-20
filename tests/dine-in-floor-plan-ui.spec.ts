@@ -303,3 +303,85 @@ test('editor: Delete from a toolbar button keeps the table, Delete on the canvas
   await expect(page.locator('[data-floor-canvas="business"]')).toBeVisible()
   await expect(page.locator('[data-floor-canvas="business"] [data-floor-table="1号桌"]')).toBeVisible()
 })
+
+test.describe('dining product search', () => {
+  test.use({ hasTouch: true })
+
+  for (const width of [1024, 390]) test(`catalog errors and offline recovery keep the click target at ${width}px`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 600 })
+    const server = await serve(page)
+    await page.addInitScript(() => {
+      Object.assign(window, { eshopDesktopRuntime: { isDesktop: true }, eshopV3Printing: {} })
+    })
+    await page.route('**/api/dine-in/sessions?*', route => route.fulfill({ json: { mealId: 'm1' } }))
+    await page.route('**/api/dine-in/sessions/m1?*', route => route.fulfill({ json: { meal: {
+      mealId: 'm1', table: TABLES[0], version: 1, state: 'OPEN', guestCount: 2, openedAt, unpaidAmount: '0.00',
+      unpaidLineCount: 0, batches: [], externalPaymentStatus: null, noSendEvidence: { orderSeqs: [], voidSeqs: [] },
+    } } }))
+    await page.route('**/api/tablet-staff/submissions?*', route => route.fulfill({ json: { protocol: 1, outcome: 'OK', data: {
+      tabletOrderingEnabled: true, configured: true, pendingCount: 0, overdueCount: 0, noticeUnsentCount: 0,
+      noticeAttentionCount: 0, revision: 'test', csrfToken: 'test', operatorContext: 'test', serverNow: openedAt, oldestReceivedAt: null,
+    } } }))
+    let failCatalog!: () => void
+    const delayed = new Promise<void>(resolve => { failCatalog = resolve })
+    await page.route('**/api/cashier/store?*', route => route.fulfill({ json: {
+      tenantId: 'tenant', storeId: 'store', storeCode: 'FIXTURE',
+      products: ['牛肉', '鱼肉', '果汁'].map((name, i) => ({
+        id: String(i), name, barcode: String(12345 + i), sellPrice: 3, status: 'ACTIVE', categoryId: ['food', 'child', 'bev'][i], updatedAt: openedAt,
+      })),
+      categories: [{ id: 'food', name: '热菜', parentId: null }, { id: 'child', name: '鱼类', parentId: 'food' }, { id: 'bev', name: '饮品', parentId: null }],
+    } }))
+    await page.route('**/api/cashier/store?*', async route => {
+      await delayed
+      await route.fulfill({ status: 503, json: {} })
+    }, { times: 1 })
+    await page.goto('/?storeCode=FIXTURE')
+    await page.getByRole('button', { name: /1号桌/ }).click()
+    await page.getByRole('button', { name: '确认开桌' }).click()
+    const search = page.getByRole('textbox', { name: '搜索菜名或条码' })
+    const clear = page.locator('.dining-picker-clear')
+    const cards = page.locator('.dining-picker-card')
+    const tablet = page.getByRole('button', { name: '平板待确认', exact: true })
+    await expect(tablet).toBeVisible()
+    await expect(clear).toHaveCount(0)
+    const box = (await search.boundingBox())!
+    // Use the original pointer coordinates. Locator clicks would retarget a displaced input.
+    const x = box.x + box.width / 2, y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    failCatalog()
+    await expect(page.getByRole('alert')).toContainText('菜单没有加载出来')
+    await page.mouse.click(x, y)
+    await expect(search).toBeFocused()
+    await page.keyboard.insertText('牛')
+    await context.setOffline(true)
+    await expect(page.getByText(/网络已断开/)).toBeVisible()
+    await expect(tablet).toBeHidden()
+    expect(await search.boundingBox()).toEqual(box)
+    await expect(search).toBeFocused()
+    await context.setOffline(false)
+    await expect(cards).toHaveCount(1)
+    await expect(search).toHaveValue('牛')
+    await expect(search).toBeFocused()
+    await page.getByRole('alert').getByRole('button').click()
+    expect(await search.boundingBox()).toEqual(box)
+    // Even with a query, the label padding beside the clear button still focuses the input.
+    for (const edge of [box.y - 1, box.y + box.height + 1]) {
+      await page.mouse.click(box.x + box.width - 20, edge)
+      await expect(search).toBeFocused()
+      await expect(search).toHaveValue('牛')
+    }
+    await page.getByRole('button', { name: '热菜' }).tap()
+    await clear.tap()
+    await expect(search).toBeFocused()
+    await expect(clear).toHaveCount(0)
+    await expect(cards).toHaveCount(2)
+    await page.keyboard.type('12346')
+    await expect(cards).toHaveText([/鱼肉/])
+    await clear.click()
+    await expect(search).toBeFocused()
+    await expect(search).toHaveValue('')
+    await expect(cards).toHaveCount(2)
+    await expect(page.getByRole('button', { name: '热菜' })).toHaveAttribute('aria-pressed', 'true')
+    expect(server.businessWrites).toEqual([])
+  })
+})
