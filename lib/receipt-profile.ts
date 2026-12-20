@@ -67,7 +67,13 @@ export function loadReceiptProfile(store: Pick<ReceiptStore, 'storeCode' | 'stor
   }
 }
 
-export function receiptAppearance(data: DesktopReceiptData, profile: ReceiptProfile, rate: number) {
+export const receiptBodyWidthMm = 74
+
+export function receiptAppearance(
+  data: Pick<DesktopReceiptData, 'totalAmount' | 'currencyCode'>,
+  profile: ReceiptProfile,
+  rate: number,
+) {
   const logo = profile.logo && receiptLogoUrl(profile.logo)
   const reference = profile.showKhr && data.currencyCode === 'USD'
     ? cashHelperQuote(data.totalAmount, rate, 'USD', '')?.khrDue
@@ -76,20 +82,58 @@ export function receiptAppearance(data: DesktopReceiptData, profile: ReceiptProf
     // 74 mm of HTML maps to 576 dots (72 mm). Allow for the logo border
     // or text ascent at the top and descent + 24-dot rounding at the end.
     // Trim the remaining physical feed/cutter offsets on each printer.
-    paddingTopMm: (targetMm + profile.topAdjustmentMm - (logo ? 0.25 : 1)) * 74 / 72,
-    paddingBottomMm: (targetMm + profile.adjustmentMm - 2) * 74 / 72,
+    paddingTopMm: (targetMm + profile.topAdjustmentMm - (logo ? 0.25 : 1)) * receiptBodyWidthMm / 72,
+    paddingBottomMm: (targetMm + profile.adjustmentMm - 2) * receiptBodyWidthMm / 72,
     largeTotal: profile.largeTotal,
     logo: logo && profile.logo ? { src: logo, width: profile.logo.width } : null,
     reference: reference ? reference.replace('៛', '') : null,
   }
 }
 
-type Appearance = ReturnType<typeof receiptAppearance>
+export type ReceiptAppearance = ReturnType<typeof receiptAppearance>
+
+export function receiptLogoHtml(logo: ReceiptAppearance['logo']): string {
+  return logo
+    ? `<img alt="" src="${logo.src}" style="display:block;width:${logo.width / 576 * 100}%;height:auto;margin:0 auto 2mm" />`
+    : ''
+}
+
+export function receiptTotalSize(total: string): number {
+  return total.length <= 12 ? 26 : total.length <= 17 ? 22 : 18
+}
+
+function receiptStoreCode(orderNo: string | null | undefined, query: URLSearchParams) {
+  const code = /^S-\d{8}-([A-Za-z0-9_-]{1,64})-\d{4,}$/.exec(orderNo ?? '')?.[1]
+  const stores = query.getAll('storeCode')
+  return code && stores.length === 1 && stores[0] === code ? code : null
+}
+
+/** For the already approved V3 FRONT action in Desktop sales records. */
+export function frontReprintReceiptAppearance(
+  data: Pick<DesktopReceiptData, 'orderNo' | 'storeName' | 'totalAmount'>,
+): ReceiptAppearance | null {
+  try {
+    if (typeof window === 'undefined' || window.location.pathname !== '/records' ||
+        !window.eshopDesktopRuntime?.isDesktop || window.eshopDesktopRuntime.windowRole !== 'employee' ||
+        !window.eshopV3Printing) return null
+    const query = new URLSearchParams(window.location.search)
+    const sources = query.getAll('from')
+    const code = receiptStoreCode(data.orderNo, query)
+    if (sources.length !== 1 || sources[0] !== 'desktop' || !code ||
+        requiresDefaultQzReceipt(code) || process.env.NEXT_PUBLIC_QZ_PRINT_PREVIEW_LABEL === 'QZ-PRINT-02D') return null
+    const profile = loadReceiptProfile({ storeCode: code, storeName: data.storeName })
+    // The historical receipt supplies its own money text. It does not carry
+    // an authoritative currency for a newly calculated reference amount.
+    return profile && receiptAppearance(data, profile, receiptRate())
+  } catch {
+    return null
+  }
+}
 // Preserve the same presentation on preview and in-memory admission retries.
 // Nothing is attached to the order, print intent or network contract.
-const snapshots = new WeakMap<DesktopReceiptData, { key: string; appearance: Appearance | null }>()
+const snapshots = new WeakMap<DesktopReceiptData, { key: string; appearance: ReceiptAppearance | null }>()
 
-export function desktopReceiptAppearance(data: DesktopReceiptData): Appearance | null {
+export function desktopReceiptAppearance(data: DesktopReceiptData): ReceiptAppearance | null {
   try {
     if (typeof window === 'undefined' || !window.eshopDesktopRuntime?.isDesktop ||
         window.eshopDesktopRuntime.windowRole !== 'employee' || !window.eshopV3Printing ||
@@ -97,9 +141,8 @@ export function desktopReceiptAppearance(data: DesktopReceiptData): Appearance |
 
     // Both paid flows use generateRecordNo(S, …, store.code). Refuse other
     // documents and ambiguous navigation, including two stores with equal names.
-    const code = /^S-\d{8}-([A-Za-z0-9_-]{1,64})-\d{4,}$/.exec(data.orderNo ?? '')?.[1]
-    const route = new URLSearchParams(window.location.search).getAll('storeCode')
-    if (!code || route.length !== 1 || route[0] !== code) return null
+    const code = receiptStoreCode(data.orderNo, new URLSearchParams(window.location.search))
+    if (!code) return null
     const key = deviceKey(code)
     if (!key) return null
     // The employee bridge also exists in V2. A configured POS QZ queue

@@ -7,6 +7,8 @@ import CheckoutSheet from '@/app/components/CheckoutSheet'
 import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import OrderShareCard, { buildPrintHTML, type ShareData, type ShareLabels } from '@/app/components/OrderShareCard'
 import { renderTicketHtmlToEscPosRaw } from '@/lib/qzHtmlBitmapRenderer'
+import { frontReprintReceiptAppearance } from '@/lib/receipt-profile'
+import { ES_TRAY_MAX_COMMAND_BYTES } from '@/lib/es-tray-relay/config'
 import {
   getOrCreateEshopTray02PrintIntent,
   getOrCreateV3ReprintIntent,
@@ -506,6 +508,19 @@ export default function OrderDetailSheet({
       }
       for (const role of roles) {
         const intent = v3ReprintIntentRef.current[role]!
+        // Seal personalized bytes only when they are usable before the first
+        // submission. Otherwise the existing default renderer still owns the ticket.
+        if (!intent.commandStream && role === 'FRONT' && guardedDetail &&
+            receipt?.saleStatus === 'COMPLETED' && receipt.paymentStatus === 'PAID') {
+          const appearance = frontReprintReceiptAppearance(receipt)
+          if (appearance) {
+            const brandedHtml = buildPrintHTML(receipt as ShareData, shareLabels, appearance)
+            const brandedBytes = await renderTicketHtmlToEscPosRaw(brandedHtml).catch(() => null)
+            if (brandedBytes?.byteLength && brandedBytes.byteLength <= ES_TRAY_MAX_COMMAND_BYTES) {
+              intent.commandStream = brandedBytes
+            }
+          }
+        }
         if (!intent.commandStream) {
           const html = role === 'FRONT'
             ? buildPrintHTML(receipt as ShareData, shareLabels)
