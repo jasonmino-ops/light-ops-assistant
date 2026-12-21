@@ -7,13 +7,16 @@ const moveOnWindows = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace EShop -Name DurableFile -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true, ExactSpelling=true)]
-public static extern bool MoveFileExW(string source, string target, uint flags);
+private static extern bool MoveFileExW(string source, string target, uint flags);
+public static int Move(string source, string target, uint flags) {
+    if (MoveFileExW(source, target, flags)) return 0;
+    int error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+    return error == 0 ? 31 : error;
+}
 '@
 # MOVEFILE_WRITE_THROUGH, optionally combined with MOVEFILE_REPLACE_EXISTING.
 $flags = if ($env:ESHOP_MOVE_REPLACE -eq '1') { 9 } else { 8 }
-if (![EShop.DurableFile]::MoveFileExW($env:ESHOP_MOVE_SOURCE, $env:ESHOP_MOVE_TARGET, $flags)) {
-  exit [Runtime.InteropServices.Marshal]::GetLastWin32Error()
-}
+exit ([EShop.DurableFile]::Move($env:ESHOP_MOVE_SOURCE, $env:ESHOP_MOVE_TARGET, $flags))
 `
 
 export async function syncDirectory(directory: string) {
