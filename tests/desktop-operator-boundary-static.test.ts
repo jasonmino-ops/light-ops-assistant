@@ -31,10 +31,11 @@ assert.match(boundaryRoute, /getContext\(req\)/)
 assert.match(boundaryRoute, /role: 'OWNER',\s*status: 'ACTIVE',\s*\},\s*select: \{ userId: true \},\s*take: 2,/)
 assert.match(boundaryRoute, /isSameDesktopOperator\(/)
 assert.match(boundaryRoute, /\} catch \{\s*return false\s*\}/)
-assert.match(boundaryRoute, /    sameAsDevice,\n  \}, \{ headers: \{ 'Cache-Control': 'no-store' \} \}\)/)
+assert.match(boundaryRoute, /const ctx = await getContext\(req\)\s*return \{ present: ctx !== null, ctx \}\s*\} catch \{\s*return \{ present: true, ctx: null \}/)
+assert.match(boundaryRoute, /    sameAsDevice,\n    accountPresent: accountContext\.present,\n  \}, \{ headers: \{ 'Cache-Control': 'no-store' \} \}\)/)
 const boundaryResponse = boundaryRoute.match(/return NextResponse\.json\(\{\n    enabled: true,[\s\S]*?\n  \}, \{ headers/)?.[0] ?? ''
 assert.ok(boundaryResponse.includes('sameAsDevice,'), 'response carries the boolean')
-assert.doesNotMatch(boundaryResponse, /userId|operatorUserId|sameAsDevice: /, 'response must not expose user ids')
+assert.doesNotMatch(boundaryResponse, /userId|operatorUserId|sameAsDevice: |ctx/, 'response must not expose user ids or the context')
 
 // Pure module: no I/O, no ACCOUNT auto-selection.
 assert.doesNotMatch(autoselectSource, /sessionStorage|localStorage|fetch\(|prisma|window\.|document\./)
@@ -55,11 +56,17 @@ assert.match(desktopPage, /runtime\?\.isDesktop === true && runtime\.windowRole 
 assert.match(desktopPage, /\}, \[handoff, online, retryNonce, storeCode\]\)/)
 assert.match(desktopPage, /if \(!online \|\| !storeCode\) return\n    const existing = getDesktopOperatorSelection\(storeCode\)/)
 assert.match(desktopPage, /sessionStorage\.removeItem\(`cashier:desktopOperatorSelection:\$\{storeCode\}`\)/)
+assert.match(desktopPage, /lastSeenFingerprint: readLastSeenFingerprint\(storeCode\)/)
+assert.match(desktopPage, /fingerprint: readCredentialFingerprint\(storeCode\)/)
+assert.match(desktopPage, /sessionStorage\.setItem\(key, JSON\.stringify\(result\.marker\)\)\s*\} catch \{[^}]*setHandoff\('timed_out'\)\s*return/)
+assert.match(desktopPage, /window\.addEventListener\('pagehide', onPageHide\)/)
+assert.match(desktopPage, /return fingerprintHandoffCredential\(deviceId, getPosDeviceToken\(storeCode\)\)/)
 assert.doesNotMatch(desktopPage, /lib\/desktop-pos-auth|getContext|prisma/)
 
 async function autoselectMatrix() {
   const {
     DESKTOP_SESSION_HANDOFF_WAIT_MS,
+    fingerprintHandoffCredential,
     fingerprintToken,
     isSameDesktopOperator,
     parseSessionHandoffMarker,
@@ -70,9 +77,14 @@ async function autoselectMatrix() {
   // resolveStartupAutoSelection
   const deviceActive = { source: 'DEVICE', role: 'OWNER' }
   const base = { enabled: true, selectedSource: 'DEVICE', deviceAvailable: true, active: deviceActive }
-  assert.equal(resolveStartupAutoSelection({ ...base, account: null }), 'DEVICE', '(a) device, no account')
-  assert.equal(resolveStartupAutoSelection({ ...base, account: { role: 'OWNER' }, sameAsDevice: true }), 'DEVICE', '(b) same OWNER')
+  assert.equal(resolveStartupAutoSelection({ ...base, account: null, accountPresent: false }), 'DEVICE', '(a) device, no identity')
+  assert.equal(resolveStartupAutoSelection({ ...base, account: { role: 'OWNER' }, sameAsDevice: true, accountPresent: true }), 'DEVICE', '(b) same OWNER')
   for (const [label, body] of [
+    ['identity present but unusable here', { ...base, account: null, accountPresent: true }],
+    ['identity presence unknown', { ...base, account: null }],
+    ['identity presence not a boolean', { ...base, account: null, accountPresent: 'false' }],
+    ['same OWNER but presence contradicts', { ...base, account: { role: 'OWNER' }, sameAsDevice: true, accountPresent: false }],
+    ['same OWNER without presence', { ...base, account: { role: 'OWNER' }, sameAsDevice: true }],
     ['STAFF account', { ...base, account: { role: 'STAFF' }, sameAsDevice: false }],
     ['STAFF account even if flagged', { ...base, account: { role: 'STAFF' }, sameAsDevice: true }],
     ['different OWNER', { ...base, account: { role: 'OWNER' }, sameAsDevice: false }],
@@ -99,14 +111,16 @@ async function autoselectMatrix() {
       for (const selectedSource of ['DEVICE', 'ACCOUNT', undefined])
         for (const active of [null, deviceActive, { source: 'ACCOUNT', role: 'STAFF' }, { source: 'ACCOUNT', role: 'OWNER' }])
           for (const account of [null, undefined, { role: 'OWNER' }, { role: 'STAFF' }])
-            for (const sameAsDevice of [true, false, undefined]) {
-              const result = resolveStartupAutoSelection({ enabled, deviceAvailable, selectedSource, active, account, sameAsDevice })
-              assert.ok(result === null || result === 'DEVICE')
-              if (result === 'DEVICE') {
-                assert.equal(enabled, true); assert.equal(deviceAvailable, true); assert.equal(active, deviceActive)
-                assert.ok(account === null || (account?.role === 'OWNER' && sameAsDevice === true))
+            for (const sameAsDevice of [true, false, undefined])
+              for (const accountPresent of [true, false, undefined]) {
+                const result = resolveStartupAutoSelection({ enabled, deviceAvailable, selectedSource, active, account, sameAsDevice, accountPresent })
+                assert.ok(result === null || result === 'DEVICE')
+                if (result === 'DEVICE') {
+                  assert.equal(enabled, true); assert.equal(deviceAvailable, true); assert.equal(active, deviceActive)
+                  assert.ok((account === null && accountPresent === false) ||
+                    (account?.role === 'OWNER' && sameAsDevice === true && accountPresent === true))
+                }
               }
-            }
 
   // isSameDesktopOperator: same person, same store, same role, single ACTIVE OWNER
   const same = {
@@ -138,43 +152,92 @@ async function autoselectMatrix() {
   // resolveSessionHandoff
   const wait = DESKTOP_SESSION_HANDOFF_WAIT_MS
   assert.equal(wait, 10_000)
-  const fpOld = fingerprintToken('old-token')
-  const fpNew = fingerprintToken('new-token')
+  const fpOld = fingerprintHandoffCredential('desktop-d1', 'old-token')
+  const fpNew = fingerprintHandoffCredential('desktop-d1', 'new-token')
   const at = 1_000_000
   const handoff = (overrides: Partial<Parameters<typeof resolveSessionHandoff>[0]>) => resolveSessionHandoff({
-    isDesktopEmployeeWindow: true, navigationType: 'navigate', marker: null, fingerprint: fpOld, now: at, ...overrides,
+    isDesktopEmployeeWindow: true, navigationType: 'navigate', marker: null, fingerprint: fpOld, lastSeenFingerprint: fpOld, now: at, ...overrides,
   })
   assert.deepEqual(handoff({ isDesktopEmployeeWindow: false }), { phase: 'settled', marker: null, remainingMs: 0 })
+
+  // Slow handoff: the first load still holds the credential this device saw last.
   const first = handoff({})
   assert.equal(first.phase, 'awaiting')
-  assert.deepEqual(first.marker, { v: 1, state: 'awaiting', fingerprint: fpOld, firstSeenAt: at })
+  assert.deepEqual(first.marker, { v: 2, state: 'awaiting', fingerprint: fpOld, fresh: false, firstSeenAt: at })
   assert.equal(first.remainingMs, wait)
-  const awaiting = first.marker!
-  assert.equal(handoff({ navigationType: 'reload' }).phase, 'settled', 'reload before the first load recorded anything')
-  assert.equal(handoff({ marker: awaiting, navigationType: 'reload', fingerprint: fpNew, now: at + 400 }).phase, 'settled')
-  assert.equal(handoff({ marker: awaiting, navigationType: 'reload', fingerprint: fpOld, now: at + 400 }).phase, 'settled')
-  assert.equal(handoff({ marker: awaiting, fingerprint: fpNew, now: at + 400 }).phase, 'settled', 'token changed in place')
-  assert.deepEqual(handoff({ marker: awaiting, now: at + 4_000 }), { phase: 'awaiting', marker: null, remainingMs: wait - 4_000 })
-  const timedOut = handoff({ marker: awaiting, now: at + wait })
+  const stale = first.marker!
+  assert.equal(handoff({ marker: stale, navigationType: 'reload', fingerprint: fpNew, now: at + 400 }).phase, 'settled', 'handoff reload with the new credential')
+  assert.equal(handoff({ marker: stale, fingerprint: fpNew, now: at + 400 }).phase, 'settled', 'credential changed in place')
+  // P1-1: a manual reload with the same credential proves nothing.
+  assert.deepEqual(handoff({ marker: stale, navigationType: 'reload', now: at + 3_000 }), { phase: 'awaiting', marker: null, remainingMs: wait - 3_000 })
+  assert.equal(handoff({ marker: stale, navigationType: 'reload', now: at + wait }).phase, 'timed_out')
+  // A reload before anything was recorded proves nothing either, unless the credential is provably new.
+  assert.equal(handoff({ navigationType: 'reload' }).phase, 'awaiting', 'reload, credential seen before')
+  assert.equal(handoff({ navigationType: 'reload', lastSeenFingerprint: null, fingerprint: fpNew }).phase, 'awaiting', 'reload, nothing seen before')
+  assert.equal(handoff({ navigationType: 'reload', fingerprint: '' }).phase, 'awaiting', 'reload, no credential')
+  const early = handoff({ navigationType: 'reload', fingerprint: fpNew })
+  assert.equal(early.phase, 'settled', 'handoff reload that landed before the first load mounted')
+  assert.deepEqual(early.marker, { v: 2, state: 'settled', fingerprint: fpNew, fresh: true, firstSeenAt: at })
+
+  // Fast handoff: the first load already holds this run's credential, then the preload reloads.
+  const fastFirst = handoff({ fingerprint: fpNew })
+  assert.equal(fastFirst.phase, 'awaiting')
+  assert.equal(fastFirst.marker?.fresh, true)
+  assert.equal(handoff({ marker: fastFirst.marker, fingerprint: fpNew, navigationType: 'reload', now: at + 300 }).phase, 'settled')
+  assert.equal(handoff({ marker: fastFirst.marker, fingerprint: fpNew, now: at + 300 }).phase, 'awaiting', 'no reload yet')
+  // Without an earlier observation on this device nothing is fresh (first run after install or upgrade).
+  const unknownFirst = handoff({ fingerprint: fpNew, lastSeenFingerprint: null })
+  assert.equal(unknownFirst.marker?.fresh, false)
+  assert.equal(handoff({ marker: unknownFirst.marker, fingerprint: fpNew, navigationType: 'reload', now: at + 300 }).phase, 'awaiting')
+  assert.equal(handoff({ fingerprint: '', lastSeenFingerprint: fpOld }).marker?.fresh, false, 'no credential is never fresh')
+  // First activation: no credential at first load, the handoff writes one.
+  const empty = handoff({ fingerprint: '', lastSeenFingerprint: null })
+  assert.equal(handoff({ marker: empty.marker, fingerprint: fpNew, navigationType: 'reload', now: at + 900 }).phase, 'settled')
+  // Same token with another device id is a different credential.
+  assert.equal(handoff({ marker: stale, fingerprint: fingerprintHandoffCredential('desktop-d2', 'old-token'), now: at + 400 }).phase, 'settled')
+
+  // Timeout, clock and token removal.
+  const timedOut = handoff({ marker: stale, now: at + wait })
   assert.equal(timedOut.phase, 'timed_out')
-  assert.equal(timedOut.marker?.state, 'timed_out')
-  assert.equal(handoff({ marker: awaiting, fingerprint: '', now: at + wait + 1 }).phase, 'timed_out', 'token removed is not a handoff')
-  // A timed-out window never auto-selects again with the same unconfirmed token, reload or not.
+  assert.deepEqual(timedOut.marker, { ...stale, state: 'timed_out' })
+  assert.equal(handoff({ marker: stale, fingerprint: '', now: at + wait + 1 }).phase, 'timed_out', 'token removed is not a handoff')
+  assert.equal(handoff({ marker: stale, fingerprint: '', now: at + 200 }).phase, 'awaiting')
   assert.equal(handoff({ marker: timedOut.marker, navigationType: 'reload', now: at + wait + 5_000 }).phase, 'timed_out')
   assert.equal(handoff({ marker: timedOut.marker, now: at + wait + 5_000 }).phase, 'timed_out')
+  assert.equal(handoff({ marker: { ...timedOut.marker!, fresh: true }, navigationType: 'reload', now: at + wait + 5_000 }).phase, 'timed_out',
+    'a timed-out wait is not revived by a reload')
   assert.equal(handoff({ marker: timedOut.marker, navigationType: 'reload', fingerprint: fpNew, now: at + wait + 5_000 }).phase, 'settled', 'late handoff')
-  const settledMarker = { v: 1 as const, state: 'settled' as const, fingerprint: fpNew, firstSeenAt: at }
+  const rolledBack = handoff({ marker: stale, now: at - 1 })
+  assert.equal(rolledBack.phase, 'timed_out', 'clock moved backwards ends the wait without auto-selection')
+  assert.equal(rolledBack.marker?.state, 'timed_out')
+  assert.equal(handoff({ marker: stale, now: Number.NaN }).phase, 'timed_out')
+  const settledMarker = { v: 2 as const, state: 'settled' as const, fingerprint: fpNew, fresh: true, firstSeenAt: at }
   assert.deepEqual(handoff({ marker: settledMarker, fingerprint: fpNew, now: at + 60_000 }), { phase: 'settled', marker: null, remainingMs: 0 })
-  assert.equal(handoff({ marker: { ...awaiting, firstSeenAt: at + 50_000 }, now: at }).phase, 'awaiting', 'clock skew never ends the wait early')
+  // Exhaustive: settling always has a reason.
+  for (const navigationType of ['navigate', 'reload', null])
+    for (const fingerprint of ['', fpOld, fpNew])
+      for (const lastSeenFingerprint of [null, fpOld, fpNew])
+        for (const marker of [null, stale, fastFirst.marker, timedOut.marker, unknownFirst.marker])
+          for (const now of [at - 1, at, at + 500, at + wait, Number.NaN]) {
+            const result = handoff({ navigationType, fingerprint, lastSeenFingerprint, marker, now })
+            if (result.phase !== 'settled') continue
+            const changed = marker !== null && fingerprint !== '' && fingerprint !== marker.fingerprint
+            const provenReload = navigationType === 'reload' && (marker === null
+              ? lastSeenFingerprint !== null && fingerprint !== '' && fingerprint !== lastSeenFingerprint
+              : marker.state === 'awaiting' && marker.fresh)
+            assert.ok(changed || provenReload, JSON.stringify({ navigationType, fingerprint, lastSeenFingerprint, marker, now }))
+          }
 
-  assert.deepEqual(parseSessionHandoffMarker(JSON.stringify(awaiting)), awaiting)
-  for (const raw of [null, '', 'x', '{}', JSON.stringify({ ...awaiting, v: 2 }), JSON.stringify({ ...awaiting, state: 'done' }), JSON.stringify({ ...awaiting, firstSeenAt: 'x' })])
+  assert.deepEqual(parseSessionHandoffMarker(JSON.stringify(stale)), stale)
+  for (const raw of [null, '', 'x', '{}', JSON.stringify({ ...stale, v: 1 }), JSON.stringify({ ...stale, state: 'done' }),
+    JSON.stringify({ ...stale, firstSeenAt: 'x' }), JSON.stringify({ ...stale, fresh: 'true' }), JSON.stringify({ v: 2, state: 'awaiting', fingerprint: fpOld, firstSeenAt: at })])
     assert.equal(parseSessionHandoffMarker(raw), null)
 
   assert.equal(fingerprintToken(''), '')
   assert.equal(fingerprintToken('abc.def'), fingerprintToken('abc.def'))
+  assert.equal(fingerprintHandoffCredential('desktop-d1', ''), '')
   assert.notEqual(fpOld, fpNew)
-  assert.ok(!fingerprintToken('secret-token-value').includes('secret'))
+  assert.ok(!fingerprintHandoffCredential('desktop-d1', 'secret-token-value').includes('secret'))
 }
 
 autoselectMatrix().then(() => {

@@ -19,7 +19,7 @@ import {
   type DesktopOperatorSelection,
 } from '@/lib/desktop-pos-client'
 import {
-  fingerprintToken,
+  fingerprintHandoffCredential,
   parseSessionHandoffMarker,
   resolveSessionHandoff,
   resolveStartupAutoSelection,
@@ -35,9 +35,13 @@ type OperatorBoundaryState = {
   active: { source: 'ACCOUNT' | 'DEVICE' | 'STORE_CODE'; role: 'OWNER' | 'STAFF' } | null
   selectedSource?: 'ACCOUNT' | 'DEVICE'
   sameAsDevice?: boolean
+  accountPresent?: boolean
 }
 
 const SESSION_HANDOFF_KEY_PREFIX = 'cashier:desktopOperatorHandoff:'
+// Device-wide (localStorage): fingerprint of the credential this page last
+// observed, so the next window can tell this run's credential from the last one.
+const HANDOFF_SEEN_KEY_PREFIX = 'cashier:desktopOperatorHandoffSeen:'
 // Set once this window has had any operator selection (chosen, kept or
 // auto-selected). Auto-selection is a startup-only step and never runs again.
 const AUTOSELECT_SPENT_KEY_PREFIX = 'cashier:desktopOperatorAutoselectSpent:'
@@ -54,6 +58,30 @@ function readNavigationType(): string | null {
   } catch {
     return null
   }
+}
+
+function readCredentialFingerprint(storeCode: string) {
+  let deviceId = ''
+  try {
+    deviceId = localStorage.getItem('cashier:deviceId')?.trim() ?? ''
+  } catch {}
+  return fingerprintHandoffCredential(deviceId, getPosDeviceToken(storeCode))
+}
+
+function readLastSeenFingerprint(storeCode: string): string | null {
+  try {
+    return localStorage.getItem(`${HANDOFF_SEEN_KEY_PREFIX}${storeCode}`) || null
+  } catch {
+    return null
+  }
+}
+
+function recordSeenFingerprint(storeCode: string) {
+  const fingerprint = readCredentialFingerprint(storeCode)
+  if (!fingerprint) return
+  try {
+    localStorage.setItem(`${HANDOFF_SEEN_KEY_PREFIX}${storeCode}`, fingerprint)
+  } catch {}
 }
 
 function isAutoselectSpent(storeCode: string) {
@@ -146,22 +174,32 @@ function OperatorBoundary() {
         isDesktopEmployeeWindow: desktopEmployee,
         navigationType,
         marker,
-        fingerprint: fingerprintToken(getPosDeviceToken(storeCode)),
+        fingerprint: readCredentialFingerprint(storeCode),
+        lastSeenFingerprint: readLastSeenFingerprint(storeCode),
         now: Date.now(),
       })
       if (result.marker) {
         try {
           sessionStorage.setItem(key, JSON.stringify(result.marker))
-        } catch {}
+        } catch {
+          // A window that cannot record the handoff cannot prove it.
+          setHandoff('timed_out')
+          return
+        }
       }
+      if (desktopEmployee && result.phase !== 'awaiting') recordSeenFingerprint(storeCode)
       setHandoff(result.phase)
       if (result.phase === 'awaiting') timer = window.setTimeout(evaluate, result.remainingMs)
     }
 
+    // Whatever this page held when it goes away has been seen on this device.
+    const onPageHide = () => recordSeenFingerprint(storeCode)
+    if (desktopEmployee) window.addEventListener('pagehide', onPageHide)
     evaluate()
     return () => {
       cancelled = true
       if (timer !== null) window.clearTimeout(timer)
+      if (desktopEmployee) window.removeEventListener('pagehide', onPageHide)
     }
   }, [storeCode])
 
@@ -195,7 +233,8 @@ function OperatorBoundary() {
         }
         if (autoSelectAllowed && !getDesktopOperatorSelection(storeCode) && !isAutoselectSpent(storeCode)) {
           // Only DEVICE can come back, and only for a clear identity: device
-          // authority with no account, or the same OWNER in the same store.
+          // authority with no signed-in identity at all, or the same OWNER in
+          // the same store.
           const autoSelection = resolveStartupAutoSelection(body)
           markAutoselectSpent(storeCode)
           if (autoSelection) {

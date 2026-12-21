@@ -21,6 +21,7 @@ export type OperatorBoundarySnapshot = {
   account?: unknown
   active?: unknown
   sameAsDevice?: unknown
+  accountPresent?: unknown
 }
 
 /** Server side: same person, same store, same role (OWNER). */
@@ -36,7 +37,7 @@ export type SameDesktopOperatorInput = {
     contextRole: string | null
   }
   device: { userId: string; role: 'OWNER' | 'STAFF' } | null
-  activeOwnerUserIds: string[]
+  activeOwnerUserIds: readonly string[]
 }
 
 function nonEmpty(value: unknown): value is string {
@@ -69,9 +70,13 @@ export function resolveStartupAutoSelection(body: OperatorBoundarySnapshot | nul
   if (body.selectedSource !== 'DEVICE') return null
   const active = body.active as { source?: unknown; role?: unknown } | null | undefined
   if (!active || active.source !== 'DEVICE' || active.role !== 'OWNER') return null
-  if (body.account === null) return 'DEVICE'
+  // (a) No signed-in identity at all in this browser session. A session that
+  // exists but cannot act in this store (another store, another tenant, no
+  // ACTIVE role, an Ops session) still has the dialog decide.
+  if (body.account === null) return body.accountPresent === false ? 'DEVICE' : null
   const account = body.account as { role?: unknown } | undefined
-  if (!account || typeof account !== 'object') return null
+  if (!account || typeof account !== 'object' || body.accountPresent !== true) return null
+  // (b) The signed-in account is the same OWNER as the device, in this store.
   if (account.role === 'OWNER' && body.sameAsDevice === true) return 'DEVICE'
   return null
 }
@@ -80,16 +85,24 @@ export function resolveStartupAutoSelection(body: OperatorBoundarySnapshot | nul
  * Startup session handoff. In the Desktop employee window the preload swaps in
  * this run's POS session token and reloads the page once. Until that has been
  * observed, the boundary neither asks nor selects; if it is not observed in
- * time, auto-selection stays off for the rest of this window.
+ * time, auto-selection stays off until a new credential appears.
+ *
+ * A reload alone never proves the handoff: a manual reload looks the same. It
+ * settles only when the credential differs from the one first seen in this
+ * window, or when the credential first seen in this window already differed
+ * from the last one this device's page observed (the preload wrote it before
+ * the page mounted). Without that earlier observation nothing is proven.
  */
 export const DESKTOP_SESSION_HANDOFF_WAIT_MS = 10_000
 
 export type SessionHandoffState = 'awaiting' | 'settled' | 'timed_out'
 
 export type SessionHandoffMarker = {
-  v: 1
+  v: 2
   state: SessionHandoffState
   fingerprint: string
+  /** The credential first seen in this window was newer than the last one observed on this device. */
+  fresh: boolean
   firstSeenAt: number
 }
 
@@ -98,6 +111,8 @@ export type SessionHandoffInput = {
   navigationType: string | null
   marker: SessionHandoffMarker | null
   fingerprint: string
+  /** Credential fingerprint this device's page last observed (earlier window or run); null when unknown. */
+  lastSeenFingerprint: string | null
   now: number
   waitMs?: number
 }
@@ -115,9 +130,10 @@ export function parseSessionHandoffMarker(raw: string | null): SessionHandoffMar
   try {
     const value = JSON.parse(raw) as Partial<SessionHandoffMarker>
     if (
-      value?.v === 1 &&
+      value?.v === 2 &&
       (value.state === 'awaiting' || value.state === 'settled' || value.state === 'timed_out') &&
       typeof value.fingerprint === 'string' &&
+      typeof value.fresh === 'boolean' &&
       typeof value.firstSeenAt === 'number' &&
       Number.isFinite(value.firstSeenAt)
     ) {
@@ -133,34 +149,40 @@ export function resolveSessionHandoff(input: SessionHandoffInput): SessionHandof
   if (!input.isDesktopEmployeeWindow) return { phase: 'settled', marker: null, remainingMs: 0 }
 
   const { marker, fingerprint, now } = input
-  const settled = (): SessionHandoffResult => ({
+  const reload = input.navigationType === 'reload'
+  const settled = (fresh: boolean): SessionHandoffResult => ({
     phase: 'settled',
-    marker: { v: 1, state: 'settled', fingerprint, firstSeenAt: marker?.firstSeenAt ?? now },
+    marker: { v: 2, state: 'settled', fingerprint, fresh, firstSeenAt: marker?.firstSeenAt ?? now },
+    remainingMs: 0,
+  })
+  const timedOut = (current: SessionHandoffMarker): SessionHandoffResult => ({
+    phase: 'timed_out',
+    marker: { ...current, state: 'timed_out' },
     remainingMs: 0,
   })
 
   if (!marker) {
-    // No earlier load of this window recorded anything: a reload here is the
-    // preload's one-time handoff reload that happened before the first load
-    // finished mounting.
-    if (input.navigationType === 'reload') return settled()
+    const fresh = input.lastSeenFingerprint !== null && fingerprint !== '' && fingerprint !== input.lastSeenFingerprint
+    // The preload's handoff reload landed before the first load mounted, and
+    // the credential is provably not the one this device saw last.
+    if (reload && fresh) return settled(true)
     return {
       phase: 'awaiting',
-      marker: { v: 1, state: 'awaiting', fingerprint, firstSeenAt: now },
+      marker: { v: 2, state: 'awaiting', fingerprint, fresh, firstSeenAt: now },
       remainingMs: waitMs,
     }
   }
   if (marker.state === 'settled') return { phase: 'settled', marker: null, remainingMs: 0 }
-  // A different token than the one first seen in this window: the handoff wrote it.
-  if (fingerprint !== '' && fingerprint !== marker.fingerprint) return settled()
-  // Timed out earlier in this window and still no new token: stay without auto-selection.
+  // A different credential than the one first seen in this window: the handoff wrote it.
+  if (fingerprint !== '' && fingerprint !== marker.fingerprint) return settled(true)
+  // Timed out earlier in this window and still no new credential: stay without auto-selection.
   if (marker.state === 'timed_out') return { phase: 'timed_out', marker: null, remainingMs: 0 }
-  // 'awaiting' recorded by the first load; this load is the handoff reload.
-  if (input.navigationType === 'reload') return settled()
-  const elapsed = Math.max(0, now - marker.firstSeenAt)
-  if (elapsed >= waitMs) {
-    return { phase: 'timed_out', marker: { ...marker, state: 'timed_out' }, remainingMs: 0 }
-  }
+  // The first load already held this run's credential; this is the handoff reload.
+  if (reload && marker.fresh) return settled(true)
+  // A clock that moved backwards can no longer measure the wait: end it without auto-selection.
+  if (!Number.isFinite(now) || now < marker.firstSeenAt) return timedOut(marker)
+  const elapsed = now - marker.firstSeenAt
+  if (elapsed >= waitMs) return timedOut(marker)
   return { phase: 'awaiting', marker: null, remainingMs: waitMs - elapsed }
 }
 
@@ -173,4 +195,13 @@ export function fingerprintToken(token: string): string {
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
   return `${token.length.toString(36)}:${hash.toString(16).padStart(8, '0')}`
+}
+
+/**
+ * Fingerprint of the Desktop credential pair the preload hands over (the same
+ * pair its change check compares). Empty when there is no token.
+ */
+export function fingerprintHandoffCredential(deviceId: string, token: string): string {
+  if (!token) return ''
+  return fingerprintToken(`${deviceId}\u0000${token}`)
 }

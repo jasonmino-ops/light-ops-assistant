@@ -13,6 +13,22 @@ import { getContext } from '@/lib/context'
 import { prisma } from '@/lib/prisma'
 import { isSameDesktopOperator } from '@/app/desktop/pos/operator-autoselect'
 
+type AccountContext = Awaited<ReturnType<typeof getContext>>
+
+/**
+ * ES-DESKTOP-OPERATOR-AUTOSELECT-01: whether this browser session carries any
+ * signed-in identity, even one that cannot act in this store. Read-only; a
+ * failure counts as present so the explicit dialog keeps deciding.
+ */
+async function readAccountContext(req: NextRequest): Promise<{ present: boolean; ctx: AccountContext }> {
+  try {
+    const ctx = await getContext(req)
+    return { present: ctx !== null, ctx }
+  } catch {
+    return { present: true, ctx: null }
+  }
+}
+
 /**
  * ES-DESKTOP-OPERATOR-AUTOSELECT-01: read-only "same person, same store, same
  * role" signal. True only when the account cookie, the managed device session
@@ -24,11 +40,11 @@ async function resolveSameAsDevice(
   expected: DesktopPosStoreScope,
   accountAuth: DesktopPosAuthorization | null,
   deviceVerified: boolean,
+  ctx: AccountContext,
 ): Promise<boolean> {
-  if (!accountAuth || accountAuth.role !== 'OWNER' || !deviceVerified) return false
+  if (!accountAuth || accountAuth.role !== 'OWNER' || !deviceVerified || !ctx) return false
   try {
-    const [ctx, device, activeOwners] = await Promise.all([
-      getContext(req),
+    const [device, activeOwners] = await Promise.all([
       authorizeDesktopPosDevice(req, expected),
       prisma.userStoreRole.findMany({
         where: {
@@ -47,10 +63,10 @@ async function resolveSameAsDevice(
       account: {
         userId: accountAuth.operatorUserId,
         role: accountAuth.role,
-        contextUserId: ctx?.userId ?? null,
-        contextTenantId: ctx?.tenantId ?? null,
-        contextStoreId: ctx?.storeId ?? null,
-        contextRole: ctx?.role ?? null,
+        contextUserId: ctx.userId,
+        contextTenantId: ctx.tenantId,
+        contextStoreId: ctx.storeId,
+        contextRole: ctx.role,
       },
       device: device.ok
         ? { userId: device.authorization.operatorUserId, role: device.authorization.role }
@@ -93,7 +109,8 @@ export async function GET(req: NextRequest) {
     authorizeDesktopPosRequest(req, expected, { allowStoreCodeFallback: false }),
   ])
 
-  const sameAsDevice = await resolveSameAsDevice(req, expected, accountAuth, Boolean(deviceAuth))
+  const accountContext = await readAccountContext(req)
+  const sameAsDevice = await resolveSameAsDevice(req, expected, accountAuth, Boolean(deviceAuth), accountContext.ctx)
 
   return NextResponse.json({
     enabled: true,
@@ -102,5 +119,6 @@ export async function GET(req: NextRequest) {
     account: accountAuth ? { role: accountAuth.role } : null,
     active: activeAuth ? { source: activeAuth.source, role: activeAuth.role } : null,
     sameAsDevice,
+    accountPresent: accountContext.present,
   }, { headers: { 'Cache-Control': 'no-store' } })
 }
