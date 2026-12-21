@@ -1,0 +1,15 @@
+Founder ruling for ES-RELEASE-MANAGEMENT-01 P2 after the P2-CLOUD Production release (received 2026-12-22, agent recording; verbatim paste from the conversation):
+
+认可本次 P2 云端 Production 发布结果。
+Founder 裁决：
+
+1. P2-CLOUD 发布阶段正式收口，整个 P2 保持待现场验收状态。
+2. 确认 RC5 及其合法后继为唯一 Desktop 交付线。原候选 `fd52d5b18` 仅保留为历史参考，不再独立开发或打包。
+3. 将 P2 版本上报能力、R1–R8 风险移交单、必要的兼容性要求及现场验收条件统一移交给当前 Desktop 主线 Owner，由其结合实际风险自主处理。
+4. 修正已经过时的 rc.3 建议，后续版本号由 Desktop Owner 根据实际发布记录确定，不得重复使用。
+5. P2 终端现场验收纳入下一次 Desktop 里程碑统一完成，不为本专项单独制作安装包或安排门店升级。
+6. 自动更新保持关闭，P3 继续后置。
+
+在现有授权范围内完成必要的状态登记、文档修正、证据归档和专项移交，确保接收方实际收到并理解剩余验收要求。
+不新增业务开发，不重复验证已有有效证据，不修改 Production，不发布 Desktop，不扩大治理范围。
+完成移交后，本会话暂停执行，等待 Desktop 里程碑现场验收结果，再完成 P2 最终收口。

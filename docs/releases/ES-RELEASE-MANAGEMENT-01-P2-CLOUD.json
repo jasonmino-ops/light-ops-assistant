@@ -76,5 +76,15 @@
     "lineage": "check-release-lineage.sh 8cedd77cd PASS; release is an ancestor of main via 021cc0c93",
     "notVerified": "authenticated /ops/device-center rendering; a real device-reported version row (requires a Desktop with P2 headers, not authorized); physical printing",
     "evidence": "evidence/release-execution.log, evidence/post-release-verification.log"
+  },
+  "releaseStageClosure": {
+    "closedAt": "2026-12-22",
+    "by": "Founder ruling (evidence/founder-handover-ruling.txt)",
+    "releaseStage": "CLOSED",
+    "p2Status": "FIELD_PENDING",
+    "fieldAcceptance": "merged into the next Desktop milestone on the RC5 line; conditions in docs/releases/ES-RELEASE-MANAGEMENT-01/11-P2-移交Desktop主线.md §4",
+    "desktopLine": "RC5 claude/es-m1-activation-rc5-01 and its lawful successors; fd52d5b18 historical reference only",
+    "autoUpdate": "off (components.desktop.rc null)",
+    "p3": "deferred"
   }
 }
