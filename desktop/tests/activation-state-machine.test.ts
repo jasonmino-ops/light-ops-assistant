@@ -102,6 +102,29 @@ describe('activation runtime state machine', () => {
     })
   })
 
+  it('restores missing metadata only from the verified device after a split write', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    store.readMetadata.mockResolvedValue(null)
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'NETWORK', errorCode: 'NETWORK_ERROR' })
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'NETWORK_ERROR', canResetLocal: false })
+    expect(store.updateVerifiedMetadata).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+    await expect(runtime.retryVerification()).resolves.toMatchObject({ kind: 'AUTHORIZED_RUNNING' })
+    expect(store.updateVerifiedMetadata).toHaveBeenCalledTimes(1)
+    expect(store.updateVerifiedMetadata).toHaveBeenCalledWith(device)
+    expect(api.activate).not.toHaveBeenCalled()
+    expect(store.writeCredential).not.toHaveBeenCalled()
+  })
+
+  it('honors revocation when the credential has no companion metadata', async () => {
+    const { runtime, store, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential(),
+      verifyResult: { ok: false, kind: 'HTTP', status: 403, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    store.readMetadata.mockResolvedValue(null)
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'DEVICE_REVOKED' })
+    expect(store.updateVerifiedMetadata).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+  })
+
   it('keeps token local and enters blocked state when subscription is blocked', async () => {
     const { runtime, startAuthorizedRuntime } = makeRuntime({
       storedCredential: credential(),

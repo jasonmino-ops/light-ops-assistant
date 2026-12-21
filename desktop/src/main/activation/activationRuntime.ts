@@ -337,11 +337,8 @@ export class ActivationRuntime {
         }
         return this.getPublicState()
       }
-      if (!metadata) {
-        // Do not move an otherwise readable credential when its companion is absent.
-        this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: 'missing-metadata' }))
-        return this.getPublicState()
-      }
+      // A committed credential can outlive its companion metadata after an interrupted write.
+      // Only successful server verification may supply replacement device metadata.
       return this.verifyCredential(result.credential.deviceToken, storeCodeHint)
     } catch (error) {
       return this.localStorageUnavailable(stageName, error)
