@@ -13,6 +13,7 @@
 | [07-发布机制优化输入.md](./07-发布机制优化输入.md) | P1 发布暴露的机制问题登记（selective 投影冲突、重跑成本、并行 selective lineage、current-release.json 同步）；§7 作为 P2 输入 |
 | [08-P2-开线与Preflight.md](./08-P2-开线与Preflight.md) | P2 开线 lineage STRICT PASS、ROUTE / INDUSTRY SCOPE / RELEASE IMPACT、受保护与冻结路径机械核对、云端 ①–④ 与终端 ⑤ 精确设计（migration 仅草案文本）、updater spike 只读调查初稿、Founder Gate 清单与授权文本 |
 | [09-P2-任务状态与证据.md](./09-P2-任务状态与证据.md) | P2 Founder Gate 实际状态（(a)(b)(c) 已批准）、①–⑩ 子项状态与 PR/commit 证据、本地验证与独立审查结论、updater spike 事实与选型、待办、§5 发布准入结论、§6 RELEASE Readiness（基线、Windows 实测、漂移来源、Windows Build 根因、Provider 依赖、三项 Gate 申请）、§6.7 Windows Build 阻断纠正、§6.8 dispatch 实证、§6.9 Founder 第四指令执行（ADMITTED、0.4.0-rc.1 发布、RC 安装验证 BLOCKED 与 G1/G2/G3 结论）、§6.10 Founder 第五/第六指令执行（RC.2 安装器纠正、方案 A、测试发布、VM 验证与 G2/G3 结论） |
+| [10-Desktop交付线收敛准备.md](./10-Desktop交付线收敛准备.md) | Desktop 三线起点事实、M1+激活修复试整合结果、冻结组漂移表、版本规则与 rc.3 建议、待 Founder 决定事项（2026-12-21） |
 | [p2-gate-c-windows-spike-2026-12-06.md](./p2-gate-c-windows-spike-2026-12-06.md) | Gate (c) Windows VM 实测原始结果：七个场景的更新器快照与 electron-updater 引擎日志（差量 525.65 KB / 79,891.58 KB、完整包回退、sha512 篡改检测、paused） |
 | [p2-rc2-vm-install-verification-2026-12-06.md](./p2-rc2-vm-install-verification-2026-12-06.md) | 0.4.0-rc.2 纠正后的 VM 验证原始记录：本地 Desktop-only / 统一包场景 A–D、已发布资产安装/启动/更新发现与下载、CI 冒烟实证 |
 | [p2-rc1-vm-install-verification-2026-12-06.md](./p2-rc1-vm-install-verification-2026-12-06.md) | 0.4.0-rc.1 真实 RC 资产在开发 Windows VM 上的验证原始记录：更新发现/下载 PASS；安装 FAIL 的四种复现、pilot.1 对照、根因（`eshopRequestManagedAddonExit` 宏在 install Section 内 `Return`）与影响 |
