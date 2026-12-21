@@ -1,0 +1,62 @@
+# post-release web verification 2026-12-21T17:45:56Z / 2026-12-22 00:45:56 +07
+## elifekh.com /api/version
+{"schemaVersion":1,"webSha":"8cedd77cd29b4ecffba6faaf0d549e15e13da4bd","webShaShort":"8cedd77cd","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P2-CLOUD","summary":"P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stable":null},"addon":{"stable":null},"tray":{"stable":"0.1.3"}},"min":{"desktop":null,"tray":"0.1.3","addon":null},"paused":[],"generatedAt":"2026-12-21T17:45:56.858Z"}
+## www.elifekh.com /api/version
+{"schemaVersion":1,"webSha":"8cedd77cd29b4ecffba6faaf0d549e15e13da4bd","webShaShort":"8cedd77cd","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P2-CLOUD","summary":"P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stable":null},"addon":{"stable":null},"tray":{"stable":"0.1.3"}},"min":{"desktop":null,"tray":"0.1.3","addon":null},"paused":[],"generatedAt":"2026-12-21T17:45:57.277Z"}
+## pages and APIs (unauthenticated)
+/                          HTTP 200 0.313s
+/menu                      HTTP 200 0.287s
+/cashier                   HTTP 200 0.271s
+/home                      HTTP 200 0.281s
+/ops                       HTTP 307 0.264s
+/ops/device-center         HTTP 307 0.214s
+/api/me                    HTTP 200 0.243s
+/api/products              HTTP 401 0.229s
+/api/ops/desktop-devices   HTTP 403 0.259s
+/api/desktop/devices       HTTP 401 0.253s
+## permission boundary: ops device API with spoofed dev headers (must not be honoured in production)
+x-role OWNER headers -> HTTP 403
+body: {"error":"FORBIDDEN"}
+## Desktop verify/status without credentials (expect auth rejection, not 5xx)
+/api/desktop/activation/status       GET HTTP 404  POST HTTP 404
+/api/desktop/activation/verify       GET HTTP 404  POST HTTP 404
+## real Desktop endpoints without credentials 2026-12-21T17:46:24Z (expect 401/400, never 5xx)
+/api/desktop/auth/verify         GET 405  POST 401
+/api/desktop/device/status       GET 401  POST 405
+/api/desktop/print-child         GET 405  POST 401
+/api/desktop/v3-print-jobs       GET 401  POST 401
+/api/pos-session/desktop         GET 405  POST 401
+## forged bearer + version headers (must be rejected; must not write)
+verify with bad bearer -> HTTP 401
+status with bad bearer -> HTTP 401
+
+## Database (read-only probe)
+READ-ONLY PROBE 6 post-release
+now=2026-12-21 17:47:29.781006+00
+devices=7 seen_3m=2 seen_after_release=2 max_lastSeen=2026-12-21 17:47:29.636
+version_rows=0 versionReportedAt_rows=0
+probe_value_rows=0
+sales_after_release=0 last_sale=2026-12-21 17:39:14.793 pay_after_release=0
+
+## Vercel runtime on dpl_86oagGV8 (17:32–17:47Z)
+error/fatal/warning logs: none. Error clusters last 30 min: only the pre-release pg DeprecationWarning (last seen 17:31:34Z on the previous deployment).
+
+## Lineage after release
+# post-release lineage 2026-12-21T17:47:54Z
+origin/release=8cedd77cd29b4ecffba6faaf0d549e15e13da4bd origin/main=3efc6f17a60d611f5ce8aa4234f81b9c10a74520
+## release is ancestor of main?
+yes (connect merge 021cc0c93)
+## lineage gate on new Production 8cedd77cd
+PASS
+REASON:
+NONE
+## selective validator replay (post-release, Production = old base)
+AUTHORIZED_SELECTIVE_RELEASE: PASS
+
+### Assessment
+- Production runs the authorized candidate on both hosts; releaseId ES-RELEASE-MANAGEMENT-01-P2-CLOUD; components.desktop.rc null, so no terminal update is offered.
+- Desktop verify/status (the full-column DesktopDevice read path) keeps working on the new code: 2 devices with lastSeenAt advancing after the deploy (17:47:29Z).
+- Version reporting is change-only and header-driven: no running Desktop sends the headers yet, so version_rows=0 as expected; a forged bearer with a version header is rejected 401 and wrote nothing (probe value absent).
+- Permission boundary: /api/ops/desktop-devices 403 FORBIDDEN without an Ops session and with spoofed dev x-role headers; /ops and /ops/device-center redirect (307) to login; Desktop endpoints 401/405 without credentials, no 5xx.
+- Cashier/menu/home pages 200. No sales between deploy and probe (00:45 local, last sale 00:39) — consistent with the hour, not a regression signal.
+- Not verified: authenticated rendering of /ops/device-center (needs an Ops login), a real device-reported version row (needs a Desktop with P2 headers, outside this authorization), physical printing.

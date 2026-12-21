@@ -15,6 +15,8 @@
 | production-migration-apply.log | The exact transactional apply (lock_timeout 5s / statement_timeout 60s) and migrate resolve --applied, 17:18:07–17:18:11Z |
 | production-migration-verify.log | Post-apply: migrate status up to date, diffs vs candidate and vs Production schema, columns, migration row, heartbeat/sales/payment probes |
 | production-web-health.log | Production endpoints 200 after apply; Vercel runtime errors unchanged |
+| release-execution.log | Founder release authorization, pre-release gates on real main, window, protected App status (run 50860688480), release fast-forward, Vercel deployment dpl_86oagGV8 |
+| post-release-verification.log | Version on both hosts, pages and auth boundaries, Desktop endpoints, heartbeat/version DB probe, runtime errors, lineage after release |
 | independent-review.md | Fresh-context read-only independent review (2026-12-21): ADMISSIBLE, 0 blocking, 9 non-blocking findings; items 2–6 fixed in this directory |
 
 Commits: Production-bound base `57cca5b23c7aa081264b142736a844053eab14c4` → exact source `4edf288ff201762a0fde12bc8d7a92ad85336319` → release projection `8cedd77cd29b4ecffba6faaf0d549e15e13da4bd` (tree 7fc3f7476); connect merge on main `021cc0c93cf3ffe0fafd55c9d9e65930371b86e3`.

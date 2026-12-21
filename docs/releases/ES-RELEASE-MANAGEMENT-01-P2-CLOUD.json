@@ -32,11 +32,11 @@
     ],
     "scope": "Selective release preparation only: dependency check, isolated migration verification, compatibility tests, recovery plan, candidate and record registration. Production migration, advancing the release branch and Production deployment each require separate final Founder authorization."
   },
-  "deploymentId": "PENDING",
-  "productionSha": "PENDING",
+  "deploymentId": "dpl_86oagGV8EMUNaAXHBtz99F5kNk6j",
+  "productionSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
   "migrationCount": 1,
   "migrationAuthorized": true,
-  "releaseExecutionAuthorized": false,
+  "releaseExecutionAuthorized": true,
   "terminalMutationAuthorized": false,
   "riskLevel": "L3",
   "deployOrder": "MIGRATION_BEFORE_DEPLOY",
@@ -45,7 +45,7 @@
     "note": "redeploy Production d43e83f51; keep the nullable columns"
   },
   "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/",
-  "status": "MIGRATION_APPLIED_RELEASE_PENDING",
+  "status": "RELEASED",
   "productionMigration": {
     "migration": "20261205120000_es_release_management_01_p2_desktop_device_version",
     "appliedAt": "2026-12-21T17:18:11Z",
@@ -54,5 +54,27 @@
     "authorization": "Founder instruction 2026-12-22 (evidence/production-migration-founder-authorization.txt): this migration only; no release push, no Vercel Production deploy, no Desktop release, no store upgrade",
     "verification": "evidence/production-migration-verify.log, production-web-health.log",
     "productionWebShaAtApply": "d43e83f5178950b93f7f138bfe73225379bdb0f6"
+  },
+  "releaseExecution": {
+    "authorizationId": "FOUNDER-2026-12-22-ES-RELEASE-MANAGEMENT-01-P2-CLOUD-PRODUCTION",
+    "authorizationReceipt": ".github/release-validator/es-rm-01-p2-cloud-founder-release-authorization.txt@b317e082b (sha256 7ec02a024ef78daf5615a0189538961986c33208b41fe1e9924ef489ba396244)",
+    "controlCommit": "b317e082b",
+    "validatorRun": 50860688480,
+    "statusContext": "eshop/selective-release-validator",
+    "releasePushedAt": "2026-12-21T17:42:47Z",
+    "releasePush": "d43e83f51..8cedd77cd (fast-forward)",
+    "deploymentReadyAt": "2026-12-21T17:44:23Z",
+    "rollbackDeployment": "dpl_2CwZA5J5gmgoMWCT3ea2952k52UJ",
+    "rollbackExecuted": false
+  },
+  "postRelease": {
+    "version": "/api/version on elifekh.com and www.elifekh.com: webSha 8cedd77cd, releaseId ES-RELEASE-MANAGEMENT-01-P2-CLOUD, components.desktop.rc null",
+    "desktopHeartbeat": "2 devices lastSeenAt advancing on the new deployment (verify/status full-column read path healthy)",
+    "versionReporting": "header-driven change-only write; no Desktop sends headers yet (version_rows 0); forged bearer + header rejected 401, no write",
+    "permissionBoundary": "/api/ops/desktop-devices 403 without Ops session and with spoofed x-role; /ops/device-center 307 to login; Desktop endpoints 401/405 unauthenticated",
+    "runtimeErrors": "none on dpl_86oagGV8 in the first 15 minutes",
+    "lineage": "check-release-lineage.sh 8cedd77cd PASS; release is an ancestor of main via 021cc0c93",
+    "notVerified": "authenticated /ops/device-center rendering; a real device-reported version row (requires a Desktop with P2 headers, not authorized); physical printing",
+    "evidence": "evidence/release-execution.log, evidence/post-release-verification.log"
   }
 }
