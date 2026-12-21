@@ -4,7 +4,7 @@
 
 **状态**：P2-CLOUD 发布阶段已收口（Production `8cedd77cd`，`dpl_86oagGV8EMUNaAXHBtz99F5kNk6j`，见 09 §7）。整个 P2 为**待现场验收**；终端现场验收并入下一次 Desktop 里程碑，本专项不单独出安装包、不安排门店升级。自动更新保持关闭，P3 后置。
 
-**接收方**：当前 Desktop 主线 Owner，即 RC5 线 `claude/es-m1-activation-rc5-01`（RC5 `513f22e4`，`desktop/package.json` = `0.4.0-rc.5`）及其合法后继的负责专项（ES-DESKTOP-ACTIVATION-RESILIENCE-01 / M1 RC 线）。原统一候选 `fd52d5b18` 只作历史参考，不再开发或打包。
+**接收方**：当前 Desktop 主线 Owner，即 RC5 线及其合法后继的负责专项（ES-DESKTOP-ACTIVATION-RESILIENCE-01 / M1 RC 线）。移交时引用的 RC5 为 `claude/es-m1-activation-rc5-01`（`513f22e4`）；据接收方 2026-12-22 回执，现行唯一后继已重切为 `claude/es-m1-activation-rc5-02`：产品 P5' `4a760ddbf`、治理 G5' `758016a93`，版本仍为 `0.4.0-rc.5`；`513f22e46` / `8d359cfb9` 已 SUPERSEDED。本专项已只读核对：P5' 是 G5' 的祖先，带 `desktopVersionHeaders.ts`，且 `/api/desktop/auth/verify` 请求上仍附带上报头。该分支未推送、未发布（`releaseAuthorized=false`）。原统一候选 `fd52d5b18` 只作历史参考，不再开发或打包。
 
 接收方结合实际风险自主处理以下四项。本专项不进入 RC5 工作树，也不指定修复方式。
 
@@ -64,4 +64,4 @@
 
 | 时间 | 接收方 | 回执要点 |
 |---|---|---|
-| 待回执 | — | — |
+| 2026-12-22 | ES-DESKTOP-ACTIVATION-RESILIENCE-01（RC5 Desktop 主线） | 确认接收。§4 六条验收条件复述一致。7 条兼容性要求无异议；补充：RC5 产品提交只改版本元数据和 5 项测试校准，无 Prisma migration；M1 迁移合入 main 时以届时 main 为基。取证时间：当前 V727 的 RC5 FIELD 是隔离 QA 签发方加测试台架，不是真实门店设备，不满足 §4；§4 计划在 M1 里程碑版本首次进入真实门店时取证，版本号与时间待 Founder 在 RC5 Gate 后决定。R1–R8 在 RC5 Gate 报告中逐项给出处置。其提出的"10 仍建议 rc.3"已由 PR #235（`89db79ade`）修正。 |
