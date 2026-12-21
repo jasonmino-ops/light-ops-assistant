@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+  "status": "ENGINEERING_ADMISSION_APPROVED",
+  "approvedBy": "Founder",
+  "recordedAt": "2026-12-21T17:05:00Z",
+  "approvalSource": "Founder 2026-12-21 instruction: continue the adjusted ES-RELEASE-MANAGEMENT-01 line; P2 cloud via a minimal selective release based on the current trusted release with dependency check, isolated migration verification, compatibility tests and a recovery plan; no Production migration, formal release or store upgrade without explicit Founder authorization",
+  "scopeBranch": "claude/es-release-management-01-p2-cloud-selective",
+  "productionBoundBase": "57cca5b23c7aa081264b142736a844053eab14c4",
+  "release": {
+    "base": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+    "source": "4edf288ff201762a0fde12bc8d7a92ad85336319",
+    "commit": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "tree": "7fc3f7476bcf72dd350eff5e0758da0a62fcd212",
+    "productFiles": {
+      "app/api/ops/desktop-devices/route.ts": "7bfefb09fdc26fc60445c61f2f70b56a79f06158d625a79e9a726712e9933f1f",
+      "app/ops/device-center/page.tsx": "05aef24d64f3d778068e7202e9e8f2de83733667d7055e813807079bd6a91b93",
+      "app/ops/page.tsx": "afb42d06cb6ac2b1bb033ab2b647f27a1d74540f34b6e07e2dc487e4aacaf4bb",
+      "lib/desktop-activation/auth.ts": "51475ba41e7ce4758d601f96c90060a3038fb71185358f48e230766279ee0209",
+      "lib/ops-desktop-devices.ts": "1d60f9d4e89b667c690d33b12453cbfdb7e494198e3c15482264bdee28496e0a",
+      "lib/release/current-release.json": "272def75809f6df46b23685be41914a793b33e746aaef1bd65672581c14d7d7a",
+      "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql": "7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100",
+      "prisma/schema.prisma": "509598d2fa09d66e83be6629e3115e421381faaf144d56d65638a1f7328f7eef"
+    },
+    "schema": {
+      "prisma/schema.prisma": {
+        "status": "M",
+        "old": "92afabe59f37f7e6e7acd547239cac00ca0abc0d9e2b627f53e688b69cce13fe",
+        "next": "509598d2fa09d66e83be6629e3115e421381faaf144d56d65638a1f7328f7eef"
+      },
+      "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql": {
+        "status": "A",
+        "old": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "next": "7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100"
+      }
+    }
+  },
+  "pendingMigrations": [
+    "20261205120000_es_release_management_01_p2_desktop_device_version"
+  ],
+  "migrationOrderNote": "The P2 migration timestamp (2026-12-05) precedes migrations already applied on Production (20261213 es_fnb_settlement_01, 20261214 es_dine_in_floorplan_01). prisma migrate deploy applies pending migrations regardless of timestamp order; verified on an isolated PostgreSQL 17 database built from the release-branch migration set (see docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/).",
+  "deployOrder": "MIGRATION_BEFORE_DEPLOY",
+  "deployOrderReason": "Prisma Client selects every scalar column of DesktopDevice; deploying the candidate before the four nullable columns exist would fail every DesktopDevice query (Desktop verify/status, ops, print child). The old code ignores the new columns, so migration first is safe in both directions.",
+  "excludedFromRelease": [
+    "tests/desktop-activation-runtime.test.ts",
+    "tests/ops-desktop-devices-auth.test.ts",
+    "scripts/test/manifests/root-core-tests.json",
+    "docs/architecture/ES-INDUSTRY-RELEASE-BASELINE-001 Industry Stable Baseline Register.md",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/09-P2-任务状态与证据.md",
+    "docs/releases/ES-RELEASE-MANAGEMENT-01/README.md"
+  ],
+  "rollback": {
+    "web": "redeploy Production d43e83f5178950b93f7f138bfe73225379bdb0f6 (Vercel instant rollback / promote previous deployment)",
+    "database": "keep the four nullable DesktopDevice columns; no DROP; old code never reads or writes them"
+  },
+  "releaseAuthority": false,
+  "productionMigrationAuthorized": false,
+  "fieldVerified": false
+}
