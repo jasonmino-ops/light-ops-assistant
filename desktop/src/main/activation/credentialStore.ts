@@ -1,8 +1,6 @@
 import { safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { constants } from 'node:fs'
 import {
-  access,
   chmod,
   mkdir,
   open,
@@ -11,7 +9,7 @@ import {
   rm,
   readdir,
 } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import type {
   ActivationCredentialV1,
   ActivationMetadataV1,
@@ -89,6 +87,7 @@ function parseCredentialFile(raw: string): EncryptedCredentialFileV1 | null {
     parsed.encryption === 'electron.safeStorage' &&
     typeof parsed.ciphertextBase64 === 'string' &&
     parsed.ciphertextBase64.length > 0 &&
+    Buffer.from(parsed.ciphertextBase64, 'base64').toString('base64') === parsed.ciphertextBase64 &&
     typeof parsed.updatedAt === 'string'
   ) {
     return {
@@ -113,12 +112,12 @@ function parseCredential(raw: string): ActivationCredentialV1 | null {
   return null
 }
 
-async function exists(path: string): Promise<boolean> {
+async function readIfPresent(path: string): Promise<string | null> {
   try {
-    await access(path, constants.F_OK)
-    return true
-  } catch {
-    return false
+    return await readFile(path, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
   }
 }
 
@@ -195,10 +194,15 @@ export class CredentialStore {
 
   async ensureInstallation(): Promise<InstallationRecordV1> {
     await this.ensureReady()
-    if (await exists(this.installationPath)) {
-      const existing = parseInstallation(await readFile(this.installationPath, 'utf8'))
+    const raw = await readIfPresent(this.installationPath)
+    if (raw !== null) {
+      const existing = parseInstallation(raw)
       if (existing) return existing
-      await this.quarantineFile(this.installationPath, 'corrupt-installation')
+      throw new Error('INSTALLATION_IDENTITY_UNREADABLE')
+    }
+    // An existing activation without its identity is not a fresh installation.
+    if (await readIfPresent(this.credentialPath) !== null || await readIfPresent(this.metadataPath) !== null) {
+      throw new Error('INSTALLATION_IDENTITY_MISSING')
     }
     const record: InstallationRecordV1 = {
       schemaVersion: 1,
@@ -211,23 +215,19 @@ export class CredentialStore {
 
   async readMetadata(): Promise<ActivationMetadataV1 | null> {
     await this.ensureReady()
-    if (!(await exists(this.metadataPath))) return null
-    const metadata = parseMetadata(await readFile(this.metadataPath, 'utf8'))
-    if (!metadata) {
-      await this.quarantineFile(this.metadataPath, 'corrupt-metadata')
-      return null
-    }
-    return metadata
+    const raw = await readIfPresent(this.metadataPath)
+    if (raw === null) return null
+    return parseMetadata(raw)
   }
 
   async readCredential(): Promise<CredentialReadResult> {
     await this.ensureReady()
-    if (!(await exists(this.credentialPath))) return { ok: false, reason: 'missing' }
+    const raw = await readIfPresent(this.credentialPath)
+    if (raw === null) return { ok: false, reason: 'missing' }
     if (!this.isEncryptionAvailable()) return { ok: false, reason: 'safe-storage-unavailable' }
 
-    const parsed = parseCredentialFile(await readFile(this.credentialPath, 'utf8'))
+    const parsed = parseCredentialFile(raw)
     if (!parsed) {
-      await this.quarantineFile(this.credentialPath, 'corrupt-credential-json')
       return { ok: false, reason: 'corrupt' }
     }
 
@@ -235,13 +235,11 @@ export class CredentialStore {
     try {
       decrypted = this.secretStorage.decryptString(Buffer.from(parsed.ciphertextBase64, 'base64'))
     } catch {
-      await this.quarantineFile(this.credentialPath, 'decrypt-failed')
       return { ok: false, reason: 'decrypt-failed' }
     }
 
     const credential = parseCredential(decrypted)
     if (!credential) {
-      await this.quarantineFile(this.credentialPath, 'credential-schema-mismatch')
       return { ok: false, reason: 'schema-mismatch' }
     }
     return { ok: true, credential }
@@ -268,14 +266,12 @@ export class CredentialStore {
       updatedAt: new Date().toISOString(),
     }
 
-    let credentialReplaced = false
     try {
       await atomicWriteJson(this.credentialPath, encryptedFile)
-      credentialReplaced = true
       await atomicWriteJson(this.metadataPath, metadata)
       return { ok: true }
     } catch {
-      if (credentialReplaced) await this.quarantineCredential('metadata-write-failed')
+      // The service may already have rotated the previous credential. Keep any committed bytes.
       return { ok: false, reason: 'write-failed' }
     }
   }
@@ -294,14 +290,22 @@ export class CredentialStore {
     await atomicWriteJson(this.metadataPath, metadata)
   }
 
+  async auditReset(requestId: string, phase: 'requested' | 'denied' | 'cancelled' | 'confirmed' | 'completed' | 'failed', state: string) {
+    await mkdir(this.dir, { recursive: true, mode: 0o700 })
+    const file = await open(join(this.dir, 'reset-audit.ndjson'), 'a', 0o600)
+    try {
+      await file.writeFile(JSON.stringify({ at: new Date().toISOString(), requestId, phase, state,
+        actor: 'local-activation-window', pid: process.pid }) + '\n')
+      await file.sync()
+    } finally {
+      await file.close()
+    }
+  }
+
   async resetLocalActivation() {
     await this.ensureReady()
     await rm(this.credentialPath, { force: true })
     await rm(this.metadataPath, { force: true })
-  }
-
-  async quarantineCredential(reason: string) {
-    await this.quarantineFile(this.credentialPath, reason)
   }
 
   async cleanupTempFiles(maxAgeMs = TEMP_MAX_AGE_MS) {
@@ -316,16 +320,5 @@ export class CredentialStore {
       if (!Number.isFinite(maybeTimestamp) || now - maybeTimestamp < maxAgeMs) return
       await rm(join(this.dir, entry.name), { force: true })
     }))
-  }
-
-  private async quarantineFile(path: string, reason: string) {
-    if (!(await exists(path))) return
-    const safeReason = reason.replace(/[^a-z0-9-]/gi, '-').slice(0, 48)
-    const target = join(this.dir, `${basename(path)}.quarantine-${safeReason}-${Date.now()}`)
-    try {
-      await renameWithRetry(path, target)
-    } catch {
-      await rm(path, { force: true })
-    }
   }
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
@@ -70,7 +70,7 @@ describe('activation credential store', () => {
     )).toEqual({ ok: false, reason: 'encrypt-failed' })
   })
 
-  it('quarantines corrupted JSON and decrypt failures', async () => {
+  it('detects corrupted JSON and preserves ciphertext on a transient decrypt failure', async () => {
     const { dir, store } = await tempStore()
     await store.ensureReady()
     await writeFile(join(dir, 'activation', 'credential.json'), '{bad json', 'utf8')
@@ -81,7 +81,11 @@ describe('activation credential store', () => {
       { schemaVersion: 1, deviceToken: 'test-device-token-value-555555555555' },
       { schemaVersion: 1 },
     )
+    const path = join(dir, 'activation', 'credential.json')
+    const before = await readFile(path)
     expect(await failing.readCredential()).toEqual({ ok: false, reason: 'decrypt-failed' })
+    expect(await readFile(path)).toEqual(before)
+    expect((await store.readCredential()).ok).toBe(true)
   })
 
   it('detects schema mismatch after decrypt', async () => {
@@ -113,6 +117,33 @@ describe('activation credential store', () => {
     })
     await store.resetLocalActivation()
     expect(await store.readCredential()).toEqual({ ok: false, reason: 'missing' })
+  })
+
+  it('keeps the committed credential when its companion file cannot be replaced', async () => {
+    const { dir, store } = await tempStore()
+    const identity = await store.ensureInstallation()
+    const metadata = join(dir, 'activation', 'metadata.json')
+    await mkdir(metadata)
+    const next = { schemaVersion: 1 as const, deviceToken: 'test-only-rotated-credential-000000' }
+    expect(await store.writeCredential(next, { schemaVersion: 1 })).toEqual({ ok: false, reason: 'write-failed' })
+    expect(await store.readCredential()).toEqual({ ok: true, credential: next })
+    expect(await store.ensureInstallation()).toEqual(identity)
+    expect((await readdir(store.dir)).some(name => name.includes('quarantine'))).toBe(false)
+  })
+
+  it('does not replace an unreadable installation identity or consume malformed ciphertext on read', async () => {
+    const { dir, store } = await tempStore()
+    await store.ensureReady()
+    const path = join(dir, 'activation', 'installation.json')
+    await writeFile(path, '{')
+    await expect(store.ensureInstallation()).rejects.toThrow('INSTALLATION_IDENTITY_UNREADABLE')
+    expect(await readFile(path, 'utf8')).toBe('{')
+    const invalid = JSON.stringify({ schemaVersion: 1, encryption: 'electron.safeStorage',
+      ciphertextBase64: '????', updatedAt: new Date().toISOString() })
+    const credential = join(dir, 'activation', 'credential.json')
+    await writeFile(credential, invalid)
+    expect(await store.readCredential()).toEqual({ok: false, reason: 'corrupt'})
+    expect(await readFile(credential, 'utf8')).toBe(invalid)
   })
 
   it('cleans stale temp files without deleting current credential', async () => {

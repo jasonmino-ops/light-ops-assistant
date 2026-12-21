@@ -41,10 +41,25 @@ if (!gotLock) {
   // 已有实例运行：本实例直接退出；日志由已有实例的 second-instance 事件记录
   app.quit()
 } else {
+  const startupId = randomUUID()
+  let focusPending = false
+  function focusForCurrentState() {
+    const state = activationRuntime?.getPublicState()
+    if (quitting || state?.kind === 'QUITTING') return
+    if (!state || state.isBusy) {
+      focusPending = true
+      return
+    }
+    focusPending = false
+    if (state.kind === 'AUTHORIZED_RUNNING') windowManager.focusEmployeeWindow()
+    else {
+      logger.info('activation.window-focus', { startupId, reason: 'second-instance', kind: state.kind })
+      activationWindowController?.focus()
+    }
+  }
   app.on('second-instance', () => {
-    logger.warn('single-instance.conflict', { note: 'second launch detected' })
-    if (activationRuntime?.isAuthorized()) windowManager.focusEmployeeWindow()
-    else activationWindowController?.focus()
+    logger.warn('single-instance.conflict', { startupId, pid: process.pid, state: activationRuntime?.getPublicState().kind ?? 'BOOTING' })
+    focusForCurrentState()
   })
 
   let quitting = false
@@ -258,6 +273,7 @@ if (!gotLock) {
     try { retailCashDesktop = RetailCashDesktop.fromPackagedPolicy(config.baseUrl, credentialStore) }
     catch { recordHealthError('retail-cash', 'isolated package policy was invalid') }
     activationRuntime = new ActivationRuntime({
+      startupId,
       credentialStore,
       apiClient: new ActivationApiClient({ baseUrl: config.baseUrl }),
       initialStoreCodeHint: config.storeCode || undefined,
@@ -271,12 +287,14 @@ if (!gotLock) {
     })
 
     activationRuntime.onStateChanged((state) => {
+      logger.info('activation.state', { startupId, pid: process.pid, kind: state.kind })
       activationWindowController?.sendState(state)
       if (state.kind === 'AUTHORIZED_RUNNING') activationWindowController?.closeAfterAuthorization()
+      if (focusPending && !state.isBusy) focusForCurrentState()
     })
 
     await activationRuntime.initialize()
-    if (!activationRuntime.isAuthorized()) {
+    if (!quitting && !activationRuntime.isAuthorized()) {
       let opened = false
       if (retailCashDesktop && activationRuntime.getPublicState().kind === 'NETWORK_ERROR') {
         try {
@@ -287,7 +305,10 @@ if (!gotLock) {
           })
         } catch { recordHealthError('retail-cash', 'isolated offline checkout could not prove readiness') }
       }
-      if (!opened) activationWindowController.show()
+      if (!opened) {
+        logger.info('activation.window-focus', { startupId, reason: 'startup-result', kind: activationRuntime.getPublicState().kind })
+        activationWindowController.show()
+      }
     }
   }
 
@@ -311,6 +332,7 @@ if (!gotLock) {
   })
 
   app.on('before-quit', () => {
+    quitting = true
     activationRuntime?.markQuitting()
     windowManager.setQuitting()
   })

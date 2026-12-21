@@ -1,4 +1,4 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { ActivationRuntime } from './activationRuntime'
 import type { ActivationInput, ActivationIpcResult } from './activationTypes'
 import type { ActivationWindowController } from './activationWindowController'
@@ -85,7 +85,20 @@ export function registerActivationIpcHandlers(options: RegisterActivationIpcOpti
 
   ipcMain.handle(ACTIVATION_IPC_CHANNELS.RESET_LOCAL, async (event): Promise<ActivationIpcResult> => {
     if (!authorize(windowController, event, ACTIVATION_IPC_CHANNELS.RESET_LOCAL)) return { ok: false, error: 'UNAUTHORIZED' }
-    return toResult(async () => ({ ok: true, state: await runtime.resetLocalActivation() }))
+    return toResult(async () => ({
+      ok: true,
+      state: await runtime.resetLocalActivation(async () => {
+        const parent = BrowserWindow.fromWebContents(event.sender)
+        if (!parent || parent.isDestroyed()) return false
+        const choice = await dialog.showMessageBox(parent, {
+          type: 'warning',
+          message: '确认清除本机激活？',
+          detail: '恢复收银需由门店负责人签发新的激活 PIN。订单、打印配置和云端设备绑定将保留。',
+          buttons: ['取消', '清除本机激活'], defaultId: 0, cancelId: 0,
+        })
+        return choice.response === 1 && !parent.isDestroyed() && windowController.isActivationSender(event)
+      }),
+    }))
   })
 
   ipcMain.handle(ACTIVATION_IPC_CHANNELS.QUIT, async (event): Promise<ActivationIpcResult> => {

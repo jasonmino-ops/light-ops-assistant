@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { ActivationApiClient } from './activationApiClient'
 import type { CredentialStore } from './credentialStore'
 import { logger } from '../logger'
@@ -134,6 +135,7 @@ export type ActivationRuntimeOptions = {
   apiClient: ActivationApiClient
   startAuthorizedRuntime: (context: AuthorizedDesktopContext) => Promise<void>
   initialStoreCodeHint?: string
+  startupId?: string
 }
 
 function normalizeStoreCode(value: string): string {
@@ -153,8 +155,8 @@ function state(
     kind,
     isBusy,
     canActivate: ['UNACTIVATED', 'INVALID_PIN', 'PIN_EXPIRED', 'PIN_ALREADY_USED', 'STORE_NOT_FOUND', 'REACTIVATION_REQUIRED', 'DEVICE_REVOKED', 'TOKEN_EXPIRED'].includes(kind),
-    canRetryVerify: kind === 'NETWORK_ERROR' || kind === 'SERVER_ERROR' || kind === 'SUBSCRIPTION_BLOCKED' || kind === 'TENANT_INACTIVE' || kind === 'STORE_INACTIVE',
-    canResetLocal: ['CREDENTIAL_CORRUPTED', 'SAFE_STORAGE_UNAVAILABLE', 'INSTALLATION_BOUND_TO_OTHER_STORE', 'REACTIVATION_REQUIRED', 'DEVICE_REVOKED', 'TOKEN_EXPIRED', 'SERVER_ERROR'].includes(kind),
+    canRetryVerify: kind === 'LOCAL_STORAGE_UNAVAILABLE' || kind === 'SAFE_STORAGE_UNAVAILABLE' || kind === 'NETWORK_ERROR' || kind === 'SERVER_ERROR' || kind === 'SUBSCRIPTION_BLOCKED' || kind === 'TENANT_INACTIVE' || kind === 'STORE_INACTIVE',
+    canResetLocal: ['CREDENTIAL_CORRUPTED', 'INSTALLATION_BOUND_TO_OTHER_STORE', 'REACTIVATION_REQUIRED', 'DEVICE_REVOKED', 'TOKEN_EXPIRED'].includes(kind),
     canQuit: true,
     ...extra,
   }
@@ -252,8 +254,7 @@ export class ActivationRuntime {
   private currentState: ActivationPublicState
   private readonly listeners = new Set<Listener>()
   private installationId: string | null = null
-  private activationPromise: Promise<ActivationPublicState> | null = null
-  private verifyPromise: Promise<ActivationPublicState> | null = null
+  private operation: Promise<ActivationPublicState> | null = null
   private startPromise: Promise<void> | null = null
   private authorizedContext: AuthorizedDesktopContext | null = null
   private quitting = false
@@ -283,82 +284,118 @@ export class ActivationRuntime {
     this.setState(state('QUITTING'))
   }
 
-  async initialize(): Promise<ActivationPublicState> {
-    this.setState(state('BOOTING', { storeCodeHint: this.options.initialStoreCodeHint || undefined }))
-    const installation = await this.options.credentialStore.ensureInstallation()
-    this.installationId = installation.installationId
-    const metadata = await this.options.credentialStore.readMetadata()
-    const storeCodeHint = metadata?.storeCodeHint ?? this.options.initialStoreCodeHint
-
-    if (!this.options.credentialStore.isEncryptionAvailable()) {
-      this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint, errorCode: 'SAFE_STORAGE_UNAVAILABLE' }))
-      return this.getPublicState()
-    }
-
-    const credential = await this.options.credentialStore.readCredential()
-    if (!credential.ok) {
-      if (credential.reason === 'missing') {
-        this.setState(state('UNACTIVATED', { storeCodeHint }))
-      } else {
-        this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: credential.reason }))
-      }
-      return this.getPublicState()
-    }
-    if (!metadata) {
-      await this.options.credentialStore.quarantineCredential('missing-metadata')
-      this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: 'missing-metadata' }))
-      return this.getPublicState()
-    }
-
-    return this.verifyCredential(credential.credential.deviceToken, storeCodeHint)
+  private runExclusive(action: () => Promise<ActivationPublicState>): Promise<ActivationPublicState> {
+    if (this.operation) return this.operation
+    this.operation = Promise.resolve().then(action).finally(() => { this.operation = null })
+    return this.operation
   }
 
-  async activate(input: ActivationInput): Promise<ActivationPublicState> {
-    if (this.activationPromise) return this.activationPromise
-    this.activationPromise = this.activateInternal(input).finally(() => {
-      this.activationPromise = null
-    })
-    return this.activationPromise
+  initialize(): Promise<ActivationPublicState> {
+    return this.runExclusive(() => this.restore('BOOTING'))
   }
 
-  async retryVerification(): Promise<ActivationPublicState> {
-    if (this.verifyPromise) return this.verifyPromise
-    const metadata = await this.options.credentialStore.readMetadata()
-    const storeCodeHint = metadata?.storeCodeHint ?? this.currentState.storeCodeHint
-    if (!this.options.credentialStore.isEncryptionAvailable()) {
-      this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint, errorCode: 'SAFE_STORAGE_UNAVAILABLE' }))
-      return this.getPublicState()
-    }
-    const credential = await this.options.credentialStore.readCredential()
-    if (!credential.ok) {
-      this.setState(state(credential.reason === 'missing' ? 'UNACTIVATED' : 'CREDENTIAL_CORRUPTED', {
-        storeCodeHint,
-        errorCode: credential.reason,
-      }))
-      return this.getPublicState()
-    }
-    if (!metadata) {
-      await this.options.credentialStore.quarantineCredential('missing-metadata')
-      this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: 'missing-metadata' }))
-      return this.getPublicState()
-    }
-    return this.verifyCredential(credential.credential.deviceToken, storeCodeHint)
+  retryVerification(): Promise<ActivationPublicState> {
+    return this.runExclusive(() => this.restore('VERIFYING'))
   }
 
-  async resetLocalActivation(): Promise<ActivationPublicState> {
-    await this.options.credentialStore.resetLocalActivation()
-    this.authorizedContext = null
-    this.setState(state('UNACTIVATED', {
-      storeCodeHint: this.currentState.storeCodeHint ?? this.options.initialStoreCodeHint,
+  private localStorageUnavailable(stage: string, error?: unknown) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code
+    const reason = ['EACCES', 'EPERM', 'EBUSY', 'EIO', 'ENOSPC', 'EROFS'].includes(code ?? '') ? code : 'UNAVAILABLE'
+    logger.warn('activation.local-storage-unavailable', { startupId: this.options.startupId, stage, reason })
+
+    this.setState(state('LOCAL_STORAGE_UNAVAILABLE', {
+      storeCodeHint: this.currentState.storeCodeHint,
+      errorCode: 'LOCAL_ACTIVATION_IO',
     }))
     return this.getPublicState()
+  }
+
+  private async restore(stage: 'BOOTING' | 'VERIFYING') {
+    if (this.quitting) return this.getPublicState()
+    const store = this.options.credentialStore
+    this.setState(state(stage, { storeCodeHint: this.currentState.storeCodeHint }))
+    let stageName = 'installation'
+    try {
+      this.installationId = (await store.ensureInstallation()).installationId
+      stageName = 'metadata'
+      const metadata = await store.readMetadata()
+      const storeCodeHint = metadata?.storeCodeHint ?? this.currentState.storeCodeHint
+      if (!store.isEncryptionAvailable()) {
+        this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint, errorCode: 'SAFE_STORAGE_UNAVAILABLE' }))
+        return this.getPublicState()
+      }
+      stageName = 'credential'
+      const result = await store.readCredential()
+      if (!result.ok) {
+        const reason = result.reason
+        if (reason === 'safe-storage-unavailable' || reason === 'decrypt-failed') {
+          this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint, errorCode: reason }))
+        } else if (reason === 'missing') {
+          this.setState(state('UNACTIVATED', { storeCodeHint }))
+        } else {
+          this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: reason }))
+        }
+        return this.getPublicState()
+      }
+      if (!metadata) {
+        // Do not move an otherwise readable credential when its companion is absent.
+        this.setState(state('CREDENTIAL_CORRUPTED', { storeCodeHint, errorCode: 'missing-metadata' }))
+        return this.getPublicState()
+      }
+      return this.verifyCredential(result.credential.deviceToken, storeCodeHint)
+    } catch (error) {
+      return this.localStorageUnavailable(stageName, error)
+    }
+  }
+
+  activate(input: ActivationInput): Promise<ActivationPublicState> {
+    return this.runExclusive(() => this.currentState.canActivate
+      ? this.activateInternal(input)
+      : Promise.resolve(this.getPublicState()))
+  }
+
+  resetLocalActivation(confirm: () => Promise<boolean>): Promise<ActivationPublicState> {
+    const store = this.options.credentialStore
+    const requestId = randomUUID()
+    const priorState = this.currentState.kind
+    const audit = (phase: Parameters<CredentialStore['auditReset']>[1]) =>
+      store.auditReset(requestId, phase, priorState)
+    if (this.operation) {
+      return audit('requested').then(() => audit('denied')).then(() => this.getPublicState())
+    }
+    return this.runExclusive(async () => {
+      await audit('requested')
+      if (this.quitting || !this.currentState.canResetLocal) {
+        await audit('denied')
+        return this.getPublicState()
+      }
+      try {
+        if (!await confirm() || this.quitting) {
+          await audit('cancelled')
+          return this.getPublicState()
+        }
+        // Persist consent before deleting either active file.
+        await audit('confirmed')
+        await store.resetLocalActivation()
+      } catch (error) {
+        await audit('failed')
+        throw error
+      }
+      this.authorizedContext = null
+      this.setState(state('UNACTIVATED', { storeCodeHint: this.currentState.storeCodeHint }))
+      await audit('completed')
+      return this.getPublicState()
+    })
   }
 
   private async activateInternal(input: ActivationInput): Promise<ActivationPublicState> {
     if (this.quitting) return this.getPublicState()
     if (!this.installationId) {
-      const installation = await this.options.credentialStore.ensureInstallation()
-      this.installationId = installation.installationId
+      try {
+        this.installationId = (await this.options.credentialStore.ensureInstallation()).installationId
+      } catch (error) {
+        return this.localStorageUnavailable('installation', error)
+      }
     }
     if (!this.options.credentialStore.isEncryptionAvailable()) {
       this.setState(state('SAFE_STORAGE_UNAVAILABLE', { errorCode: 'SAFE_STORAGE_UNAVAILABLE' }))
@@ -389,30 +426,22 @@ export class ActivationRuntime {
       credentialVersion: activated.device.credentialVersion,
       tokenExpiresAt: activated.tokenExpiresAt,
     }
-    const written = await this.options.credentialStore.writeCredential(
-      { schemaVersion: 1, deviceToken: activated.deviceToken },
-      metadata,
-    )
-    if (!written.ok) {
-      this.setState(state(
-        written.reason === 'safe-storage-unavailable' ? 'SAFE_STORAGE_UNAVAILABLE' : 'CREDENTIAL_CORRUPTED',
-        { storeCodeHint: activated.device.storeCode, errorCode: written.reason },
-      ))
-      return this.getPublicState()
+    try {
+      const written = await this.options.credentialStore.writeCredential(
+        { schemaVersion: 1, deviceToken: activated.deviceToken }, metadata,
+      )
+      if (!written.ok) {
+        if (written.reason === 'write-failed') return this.localStorageUnavailable('write-activation')
+        this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint: activated.device.storeCode, errorCode: written.reason }))
+        return this.getPublicState()
+      }
+    } catch (error) {
+      return this.localStorageUnavailable('write-activation', error)
     }
-
     return this.verifyCredential(activated.deviceToken, activated.device.storeCode)
   }
 
   private async verifyCredential(deviceToken: string, storeCodeHint?: string): Promise<ActivationPublicState> {
-    if (this.verifyPromise) return this.verifyPromise
-    this.verifyPromise = this.verifyCredentialInternal(deviceToken, storeCodeHint).finally(() => {
-      this.verifyPromise = null
-    })
-    return this.verifyPromise
-  }
-
-  private async verifyCredentialInternal(deviceToken: string, storeCodeHint?: string): Promise<ActivationPublicState> {
     if (this.quitting) return this.getPublicState()
     this.setState(state('VERIFYING', { storeCodeHint }))
     const verified = await this.options.apiClient.verify({ deviceToken })
@@ -420,7 +449,11 @@ export class ActivationRuntime {
       this.setState(verifyFailureToState(verified, storeCodeHint))
       return this.getPublicState()
     }
-    await this.options.credentialStore.updateVerifiedMetadata(verified.device)
+    try {
+      await this.options.credentialStore.updateVerifiedMetadata(verified.device)
+    } catch (error) {
+      return this.localStorageUnavailable('update-verified-metadata', error)
+    }
     await this.startAuthorized(verified.device, verified.subscription)
     return this.getPublicState()
   }
@@ -452,6 +485,7 @@ export class ActivationRuntime {
   }
 
   private setState(next: ActivationPublicState) {
+    if (this.quitting && next.kind !== 'QUITTING') return
     this.currentState = next
     for (const listener of this.listeners) {
       try {
