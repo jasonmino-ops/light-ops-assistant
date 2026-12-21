@@ -3,7 +3,7 @@
   "taskId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
   "status": "ENGINEERING_ADMISSION_APPROVED",
   "approvedBy": "Founder",
-  "recordedAt": "2026-12-21T17:05:00Z",
+  "recordedAt": "2026-12-21T16:30:00Z",
   "approvalSource": "Founder 2026-12-21 instruction: continue the adjusted ES-RELEASE-MANAGEMENT-01 line; P2 cloud via a minimal selective release based on the current trusted release with dependency check, isolated migration verification, compatibility tests and a recovery plan; no Production migration, formal release or store upgrade without explicit Founder authorization",
   "scopeBranch": "claude/es-release-management-01-p2-cloud-selective",
   "productionBoundBase": "57cca5b23c7aa081264b142736a844053eab14c4",
@@ -40,7 +40,7 @@
   ],
   "migrationOrderNote": "The P2 migration timestamp (2026-12-05) precedes migrations already applied on Production (20261213 es_fnb_settlement_01, 20261214 es_dine_in_floorplan_01). prisma migrate deploy applies pending migrations regardless of timestamp order; verified on an isolated PostgreSQL 17 database built from the release-branch migration set (see docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/).",
   "deployOrder": "MIGRATION_BEFORE_DEPLOY",
-  "deployOrderReason": "Prisma Client selects every scalar column of DesktopDevice; deploying the candidate before the four nullable columns exist would fail every DesktopDevice query (Desktop verify/status, ops, print child). The old code ignores the new columns, so migration first is safe in both directions.",
+  "deployOrderReason": "Prisma Client selects every scalar column of DesktopDevice. Deploying the candidate before the migration breaks every call site that reads DesktopDevice without an explicit select: lib/desktop-activation/auth.ts (all Desktop verify/status), lib/desktop-activation/service.ts (activation), app/api/pos-session/desktop, lib/es-tray-relay/device-auth.ts (print relay auth), lib/native-inventory/desktop-operator.ts, app/api/desktop/devices (+ revoke), v3-print-control-plane service, lib/diamond-recovery/controller.cjs - i.e. nearly all Desktop auth, activation, print-relay and POS-session paths would 5xx. Old code against the migrated schema is safe: generated explicit column lists ignore the new nullable columns.",
   "excludedFromRelease": [
     "tests/desktop-activation-runtime.test.ts",
     "tests/ops-desktop-devices-auth.test.ts",

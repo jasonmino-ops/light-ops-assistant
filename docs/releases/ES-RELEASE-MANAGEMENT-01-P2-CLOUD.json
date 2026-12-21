@@ -25,7 +25,7 @@
     "authorizationId": "FOUNDER-2026-12-21-ES-RELEASE-MANAGEMENT-01-P2-CLOUD-SELECTIVE-RELEASE-PREPARATION",
     "approvedBy": "Founder",
     "status": "APPROVED",
-    "approvedAt": "2026-12-21T17:05:00Z",
+    "approvedAt": "2026-12-21T16:30:00Z",
     "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
     "includedSourceCommits": [
       "4edf288ff201762a0fde12bc8d7a92ad85336319"

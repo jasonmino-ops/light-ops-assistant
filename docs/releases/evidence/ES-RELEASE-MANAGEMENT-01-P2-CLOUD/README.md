@@ -10,6 +10,6 @@
 | candidate-build.log | `npm run build` on the candidate tree: exit 0, `/api/ops/desktop-devices` and `/ops/device-center` emitted |
 | candidate-tests.log | api-version ok; ops-desktop-devices-auth PASS; desktop-activation-runtime real-DB suite passed (incl. change-only version write) |
 | recovery-plan.md | Migration-before-deploy ordering, execution order, post-deploy checks, rollback (redeploy d43e83f51, keep columns) |
-| independent-review.md | Fresh-context independent review of the candidate and this registration (added when complete) |
+| independent-review.md | Fresh-context read-only independent review (2026-12-21): ADMISSIBLE, 0 blocking, 9 non-blocking findings; items 2–6 fixed in this directory |
 
 Commits: Production-bound base `57cca5b23c7aa081264b142736a844053eab14c4` → exact source `4edf288ff201762a0fde12bc8d7a92ad85336319` → release projection `8cedd77cd29b4ecffba6faaf0d549e15e13da4bd` (tree 7fc3f7476); connect merge on main `021cc0c93cf3ffe0fafd55c9d9e65930371b86e3`.

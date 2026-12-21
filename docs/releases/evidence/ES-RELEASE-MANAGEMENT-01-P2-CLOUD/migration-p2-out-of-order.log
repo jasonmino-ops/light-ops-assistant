@@ -19,12 +19,6 @@ All migrations have been successfully applied.
 Datasource "db": PostgreSQL database "p2cloud", schema "public" at "127.0.0.1:55433"
 85 migrations found in prisma/migrations
 Database schema is up to date!
-## prisma migrate diff --from-url <db> --to-schema prisma/schema.prisma --script
-Flags
-
-  --script                 Render a SQL script to stdout instead of the default human readable summary (not supported on MongoDB)
-  --exit-code              Change the exit code behavior to signal if the diff is empty or not (Empty: 0, Error: 1, Not empty: 2). Default behavior is Success: 0, Error: 1.
-
 ## columns
 addonVersion|character varying|64|YES
 desktopVersion|character varying|64|YES
@@ -36,12 +30,6 @@ versionReportedAt|timestamp without time zone||YES
 20261213090000_es_fnb_settlement_01|2026-12-21 16:40:06.925826+00
 ## old-code compatibility: release-schema style select (no new columns) still works
 0
-## prisma migrate diff --from-url <db> --to-schema-datamodel prisma/schema.prisma --script --exit-code
-
-  --script                 Render a SQL script to stdout instead of the default human readable summary (not supported on MongoDB)
-  --exit-code              Change the exit code behavior to signal if the diff is empty or not (Empty: 0, Error: 1, Not empty: 2). Default behavior is Success: 0, Error: 1.
-
-diff exit=
 ## prisma migrate diff --from-config-datasource (db p2cloud after P2 migration) --to-schema prisma/schema.prisma --script --exit-code
 Loaded Prisma config from prisma.config.ts.
 -- This is an empty migration.
