@@ -1,0 +1,84 @@
+# Release execution — ES-RELEASE-MANAGEMENT-01-P2-CLOUD
+
+## Founder authorization (2026-12-22, verbatim paste)
+批准合入 #233
+
+Founder 授权：
+
+1. 核验并以 merge commit 合入 PR #233，在真实 origin/main 上复跑 selective validator、lineage gate 及必要治理测试。
+2. 前置检查全部通过后，授权 release 分支快进至已审查候选 `8cedd77cd`，完成 Vercel Production 部署。
+
+发布前确认当前 Production 基线仍为 `d43e83f51`、候选及授权范围未发生变化、生产环境健康且仍处于适宜发布窗口。任何前置条件不满足则停止，不得擅自扩大范围。
+完成标准：
+
+* Production 实际运行已授权的候选版本。
+* `/api/version` 返回 P2-CLOUD。
+* `components.desktop.rc` 保持 null，不触发终端更新。
+* 验证版本上报接口、设备管理页面及权限边界。
+* 现有收银、支付、打印、Desktop 心跳及核心业务链路无回归。
+* 完成 deploymentId、productionSha、lineage 及实际发布证据回填，并同步真实 Obsidian Vault。
+
+若发布失败或出现可归因于本次发布的核心业务异常，执行既定回滚方案，恢复 `d43e83f51`，保留已新增的可空字段，并核对生产状态与 release lineage。
+本次不授权 Desktop 发布、门店升级或 P3 开发。
+在上述边界内自主完成全部操作、纠错、验证及治理收口，无需逐项确认。最终统一汇报结果及下一步 Desktop 收敛建议。
+
+## Pre-release gates on real origin/main 3efc6f17a (after PR #233)
+# governance gates on real origin/main 3efc6f17a60d611f5ce8aa4234f81b9c10a74520 — 2026-12-21T17:32:23Z
+## selective validator
+AUTHORIZED_SELECTIVE_RELEASE: PASS
+Production SHA: d43e83f5178950b93f7f138bfe73225379bdb0f6
+Trusted main: 3efc6f17a60d611f5ce8aa4234f81b9c10a74520
+Release SHA: 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+Included mappings: 4edf288ff201762a0fde12bc8d7a92ad85336319->8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+## lineage gate on Production d43e83f51
+PASS
+REASON:
+NONE
+## lineage gate on candidate 8cedd77cd (expected post-release state)
+PASS
+REASON:
+NONE
+## governance tests
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+
+## Pre-release Production checks
+# pre-release production checks 2026-12-21T17:32:46Z / 2026-12-22 00:32:46 +07
+## /api/version
+{"schemaVersion":1,"webSha":"d43e83f5178950b93f7f138bfe73225379bdb0f6","webShaShort":"d43e83f51","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P1","summary":"P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling","industryScope":["COMMON
+## candidate branch
+8cedd77cd	refs/heads/claude/es-release-management-01-p2-cloud-release-candidate
+d43e83f51	refs/heads/release
+## DB probe (read-only via RAISE)
+now=2026-12-21 17:32:53.384805+00
+devices=7 seen_5m=2 max_lastSeen=2026-12-21 17:32:52.675 version_rows=0
+sales_60m=19 last_sale=2026-12-21 17:31:19.688 pay_60m=4
+p2_migration_finished=2026-12-21 17:18:11.170957+00
+17Z=5 18Z=11 19Z=181 00Z=1 01Z=2 02Z=2 03Z=3 04Z=31 05Z=44 06Z=20 07Z=4 08Z=6 09Z=37 10Z=7 11Z=68 12Z=26 13Z=19 14Z=14 15Z=6 16Z=5 17Z=21 18Z=144 19Z=2 23Z=10 03Z=5 04Z=10 05Z=18 06Z=12 07Z=9 08Z=14 09Z=24 10Z=12 11Z=36 12Z=39 13Z=13 14Z=24 15Z=7 16Z=21 17Z=4
+minutes with >=5 sales: 12-19 18:01=5(1 stores) 12-19 19:13=86(1 stores) 12-19 19:18=69(1 stores) 12-19 19:59=16(1 stores) 12-20 18:08=9(1 stores) 12-20 18:38=92(1 stores) 12-20 18:41=42(1 stores)
+hours: 12-19 18Z stores=2 sales=11 span_min=28 | 12-19 19Z stores=3 sales=181 span_min=55 | 12-20 18Z stores=2 sales=144 span_min=33 | 12-20 19Z stores=1 sales=2 span_min=0
+
+### Window assessment
+Local 00:32–00:42 (+07). Last 48h hourly sales show the 18–19Z (01–02 local) spikes are single-store batch syncs (86 / 69 / 92 sales in one minute), not live trading. Vercel runtime errors last 1h: only the known pg DeprecationWarning.
+
+## Protected release App status
+Control branch codex/release-validator-control: 2da2413c1 -> b317e082b (5 files: manifest, validator, test, workflow, Founder release receipt sha256 7ec02a02…6244).
+Workflow run 50860688480 'E-Shop exact ES-RELEASE-MANAGEMENT-01 P2 cloud selective release': preflight + publish success.
+Commit status on 8cedd77cd: id/created/creator = 62196769797 2026-12-21T17:42:08Z e-shop-release-validator[bot]; context eshop/selective-release-validator; description ES-RM-01 P2-CLOUD 64bfccdd…7bea.
+
+## Release push
+# release push 2026-12-21T17:42:46Z / 2026-12-22 00:42:46 +07
+production: d43e83f5178950b93f7f138bfe73225379bdb0f6 ES-RELEASE-MANAGEMENT-01-P1 None
+origin/release=d43e83f5178950b93f7f138bfe73225379bdb0f6 candidate=8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+required status: success
+cashier HTTP 200
+PRECONDITIONS OK — pushing release fast-forward to 8cedd77cd
+To github.com:jasonmino-ops/light-ops-assistant.git
+   d43e83f51..8cedd77cd  8cedd77cd29b4ecffba6faaf0d549e15e13da4bd -> release
+push exit=0
+origin/release now 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+
+## Vercel Production deployment
+dpl_86oagGV8EMUNaAXHBtz99F5kNk6j  target=production  state=READY  sha=8cedd77cd29b4ecffba6faaf0d549e15e13da4bd  ref=release  region=sin1  created 2026-12-21T17:42:55Z  ready 2026-12-21T17:44:23Z  aliases elifekh.com, www.elifekh.com, light-ops-assistant.vercel.app
+Previous (rollback target): dpl_2CwZA5J5gmgoMWCT3ea2952k52UJ sha d43e83f51, isRollbackCandidate=true
