@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "task_id": "ES-TABLET-ORDER-01-FIELD-UX-V2",
+  "status": "PROPOSED_EXACT_DISPOSITION_REQUIRES_FOUNDER_AUTHORIZATION",
+  "baseline": {
+    "sha": "bb339ea0817c3ebb9205ccc97ddb1fd867be38c1",
+    "tree": "8f8d46e5dc923e30340cffe7f389f926266410b2"
+  },
+  "candidate": {
+    "sha": "6ae3e177fdb39412e2a66eacdcd9189f4c4312d1",
+    "tree": "4987248df0697fe06f97fc476e35781976c20e99",
+    "source": "0337edf2e4c0d184c25f8677e7a2a566cce5a450"
+  },
+  "environment_toolchain_config_sha256": "f5e5a7e42a707b720eed2d6c8d41dfb6ca5a50bd3fe832cb1fa21d762be37e25",
+  "baseline_evidence": {
+    "path": "evidence/PRODUCTION-CLEAN-CORE-RAW.log",
+    "sha256": "051633927ad444fd8dd9f94a82ea8fa49553451788328bb6eb6dfef419b88ca0"
+  },
+  "candidate_evidence": {
+    "path": "evidence/CANDIDATE-CLEAN-CORE-RAW.log",
+    "sha256": "a6c79b4bfff52dc9592df00453488f66ef3db1d357e57bdb50638d540381e263"
+  },
+  "raw_status": "BLOCKED",
+  "failure_set_sha256": "eec3b376bfd5b9035bf61eb73385d0dcafc5386f75c419319d0330f1462e7f8e",
+  "failures": [
+    {
+      "test_id": "tests/cashier-realtime-integration.test.ts",
+      "assertion": "tests/cashier-realtime-integration.test.ts:173",
+      "expected": "one inline notify in the old checkout route",
+      "actual": "zero in route, call in admitted shared adapter after committed transition",
+      "diagnostic_or_exit_code": "exit 1; ERR_ASSERTION 0 !== 1",
+      "fingerprint": "975fd8655e9c7fa7f63840f0b0f3a04244063afef78af2e34edc18a18deff994",
+      "raw_status": "FAIL",
+      "attribution": "baseline_reproduced",
+      "evidence": {
+        "path": "evidence/CANDIDATE-CLEAN-CORE-RAW.log",
+        "sha256": "a6c79b4bfff52dc9592df00453488f66ef3db1d357e57bdb50638d540381e263"
+      },
+      "baselineSignature": [
+        "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+        "actual: 0,",
+        "expected: 1,",
+        "operator: 'strictEqual',"
+      ],
+      "expires_at": "2026-12-12T22:00:00Z"
+    }
+  ],
+  "candidate_triggered_failures": [],
+  "core_counts": {
+    "baseline": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 108,
+      "failed": 3,
+      "knownFailures": 0,
+      "newFailures": 3,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "candidate": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 110,
+      "failed": 1,
+      "knownFailures": 0,
+      "newFailures": 1,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    }
+  },
+  "existing_business_contract_evidence": [
+    {
+      "path": "evidence/production-realtime-actual-contract.log",
+      "sha256": "2af36f1b4fa27cfb727877275ce4e115b7398849ddf0f2d38c0518e0f9ef85d5"
+    },
+    {
+      "path": "evidence/candidate-realtime-actual-contract.log",
+      "sha256": "2af36f1b4fa27cfb727877275ce4e115b7398849ddf0f2d38c0518e0f9ef85d5"
+    },
+    {
+      "path": "evidence/AFFECTED-FAILURE-INPUT-BLOBS.tsv",
+      "sha256": "c15a9f5aa300d9c74387c265336194af3a0d8e51f8c875272f3d5be18c422272"
+    }
+  ],
+  "actual_scope_closed_main": "5adaed00572951f20f54376c67cd3ea0b67f188c",
+  "proposed_window": {
+    "start": "2026-12-12T18:00:00Z",
+    "end_exclusive": "2026-12-12T22:00:00Z",
+    "timezone": "Asia/Phnom_Penh"
+  },
+  "expires_at": "2026-12-12T22:00:00Z",
+  "production_deployment_authorized": false,
+  "invalidate_on": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry"
+  ],
+  "rebound_from": {
+    "candidate": "328591b71876d4dded0c372f7855926159315cc4",
+    "manifest_sha256": "f0ca96fe2dc14ea0e53a3dbfb715a48eda51afc8d58dc8dd428871f96d59cafb",
+    "validation_only_path": "tests/dine-in-m1-contract.test.ts",
+    "raw_failure_fingerprint_unchanged": true
+  }
+}

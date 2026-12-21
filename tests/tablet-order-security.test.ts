@@ -9,7 +9,7 @@ import { authenticateDevice } from '../lib/tablet/auth';
 const origin = 'https://elifekh.com';
 const headers = { origin, 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' };
 function files(path: string): string[] { return readdirSync(path, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(join(path, e.name)) : e.name === 'route.ts' ? [join(path, e.name)] : []); }
-test('all nineteen routes and twenty-four handlers keep independent authorization and write guards', () => {
+test('all nineteen routes and twenty-five handlers keep independent authorization and write guards', () => {
     const staff = files('app/api/tablet-staff'), guest = files('app/api/tablet');
     assert.equal(staff.length,9); assert.equal(guest.length,10);
     let count=0;
@@ -22,11 +22,13 @@ test('all nineteen routes and twenty-four handlers keep independent authorizatio
             visit(handler);
             if(path.startsWith('app/api/tablet-staff')){assert.ok(calls.includes('authorizeStaff'),path);if(handler.name!.text!=='GET'){assert.ok(calls.includes('requireStaffCsrf'),path);assert.ok(calls.includes('readJson'),path)}}
             else if(!path.endsWith('/pair/route.ts'))assert.ok(calls.includes('authenticateDevice'),path);
+            else if(handler.name!.text==='GET')assert.ok(calls.includes('requireTabletOrigin'),path);
+            else {assert.ok(calls.includes('readJson'),path);assert.ok(calls.includes('readSetup'),path);}
         }
         if(path.startsWith('app/api/tablet-staff'))assert.doesNotMatch(source,/resolveOperatorAuth|verifyPosDeviceToken|createSaleRecord|paymentIntent\.create/);
         else assert.doesNotMatch(source,/posDeviceToken|addOrderBatch|bridge\.submit|CustomerOrder/);
     }
-    assert.equal(count,24);
+    assert.equal(count,25);
 });
 test('same-origin alone is insufficient: canonical host, metadata and JSON required', async () => {
     requireSameOrigin(new NextRequest(`${origin}/api/tablet/pair`, { method: 'POST', headers, body: '{}' }));

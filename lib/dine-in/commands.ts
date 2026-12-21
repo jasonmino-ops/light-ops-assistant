@@ -3,18 +3,24 @@
  *
  * Shape of each command: one database transaction that first locks the meal row
  * (the table row when opening), then looks up the request key, and only then looks
- * at the meal's state. Printing never happens here; the Desktop page prints after
- * the transaction has committed.
+ * at the meal's state. Physical printing happens outside these transactions.
  *
- * Money is never stored by this module. What a meal owes is always the sum of its
- * PENDING_PAYMENT SaleRecord rows; what was paid is the PaymentIntent.
+ * The sale rows supply the charge basis. A versioned quote may apply an offer;
+ * only the existing settled PaymentIntent proves payment.
  */
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { createHash } from 'node:crypto'
+import { Prisma, type EshopTrayPrintJob, type PrismaClient } from '@prisma/client'
+import { allocateNet, centsText, moneyCents, quoteBill, type AppliedBillOffer, type BillOffer, type BillQuote } from './settlement-math'
+import { diningDisplayFields, DINING_DISPLAY_TIMEOUT_MS } from './display-projection'
+import { lockOrderSettlement } from '@/lib/order-settlement-lock'
+import { recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'
 import { generateRecordNo } from '@/lib/record-no'
 import { isKhqrSupportedCurrency } from '@/lib/currency'
 import { requiresCashierManualPaymentConfirmation } from '@/lib/cashier-payment-confirmation'
 import { canonicalV3OriginalPrintJobId, classifyV3OperatorPrintJob } from '@/lib/v3-print-operator-status'
 import { V3_PRINT_INTENT_TTL_MS } from '@/lib/v3-print-identity'
+import { enqueueV3PrintIntent, type V3Intent } from '@/lib/v3-print-job-adapter'
+import { DINING_PRE_BILL_MAX_LINES, DINING_PRE_BILL_PURPOSE, DINING_PRE_BILL_WINDOW_MS, preBillOrderNo, readPreBillReference, type PreBillReference, type PreBillStatus, type PreBillTicket } from './pre-bill'
 import {
   DINING_NOTICE_TTL_MS,
   PRINT_ORDER_NO_PATTERN,
@@ -29,6 +35,7 @@ import {
   type DiningNoticeStatus,
 } from './kitchen-notice'
 import {
+  DINING_MANUAL_VOID_ACTION,
   DiningCommandError,
   asJson,
   iso,
@@ -77,6 +84,7 @@ export type DiningLineView = {
   lineAmount: string
   status: 'PENDING_PAYMENT' | 'COMPLETED' | 'CANCELLED'
   kitchen: boolean
+  returnedQuantity?: number
 }
 
 export type DiningBatchView = {
@@ -89,6 +97,7 @@ export type DiningBatchView = {
   refSeq: number | null
   lines: DiningLineView[]
   notice: DiningNoticeView
+  manualVoidResolution?: { resolvedAt: string; operatorName: string | null }
   noticeLineIds?: string[]
   reprintLineIds?: string[]
 }
@@ -122,6 +131,7 @@ export type DiningMealView = {
   endedAt: string | null
   unpaidAmount: string
   unpaidLineCount: number
+  settlement?: { quote: BillQuote; offer: AppliedBillOffer | null; locked: boolean; method: DiningPaymentMethod | null; attemptRef: string | null; holderProof: string | null }
   payment: DiningPaymentView | null
   /**
    * The meal is still OPEN but its bill number already carries a payment row this
@@ -181,6 +191,7 @@ export type DiningRecoverableMeal = {
   endedAt: string
   /** Void batches with no evidence of a notice having been sent to the printer. */
   voidNoticeSeqs: number[]
+  voidNoticeBatchIds?: Record<number, string>
 }
 
 /** One bounded page of the recovery list, newest ended meal first. */
@@ -228,11 +239,15 @@ function retryable(error: unknown): boolean {
  * collision (generateRecordNo is count+1) rolls everything back and is retried;
  * because nothing was committed, the retry cannot duplicate a batch.
  */
-async function transact<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
+async function transact<T>(
+  db: Db,
+  fn: (tx: Tx) => Promise<T>,
+  options: typeof TX_OPTIONS & { isolationLevel?: Prisma.TransactionIsolationLevel } = TX_OPTIONS,
+): Promise<T> {
   let lastError: unknown
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
-      return await db.$transaction(fn, TX_OPTIONS)
+      return await db.$transaction(fn, options)
     } catch (error) {
       lastError = error
       if (!retryable(error) || attempt === MAX_ATTEMPTS) break
@@ -242,6 +257,10 @@ async function transact<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
   throw lastError
 }
 
+async function enableSettlementWriter(tx: Tx) {
+  await tx.$queryRaw`SELECT set_config('eshop.dining_settlement_version', '1', true)`
+}
+
 async function lockMeal(tx: Tx, scope: DiningScope, mealId: string) {
   if (typeof mealId !== 'string' || !mealId) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
   const rows = await tx.$queryRaw<{ id: string }[]>`
@@ -249,15 +268,17 @@ async function lockMeal(tx: Tx, scope: DiningScope, mealId: string) {
     WHERE "id" = ${mealId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
     FOR UPDATE`
   if (rows.length !== 1) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
-  return tx.diningMeal.findUniqueOrThrow({ where: { id: mealId }, include: { table: true } })
+  const meal = await tx.diningMeal.findUniqueOrThrow({ where: { id: mealId }, include: { table: true } })
+  if (meal.settlementControl !== null) await enableSettlementWriter(tx)
+  return meal
 }
 
-async function lockTable(tx: Tx, scope: DiningScope, tableId: string) {
+async function lockTable(tx: Tx, scope: DiningScope, tableId: string, allowForeignKeys = false) {
   if (typeof tableId !== 'string' || !tableId) throw new DiningCommandError('TABLE_NOT_FOUND', 404)
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "DiningTable"
     WHERE "id" = ${tableId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
-    FOR UPDATE`
+    ${allowForeignKeys ? Prisma.sql`FOR NO KEY UPDATE` : Prisma.sql`FOR UPDATE`}`
   if (rows.length !== 1) throw new DiningCommandError('TABLE_NOT_FOUND', 404)
   return tx.diningTable.findUniqueOrThrow({ where: { id: tableId } })
 }
@@ -283,6 +304,25 @@ async function audit(
   })
 }
 
+const MANUAL_VOID_KEY_PREFIX = 'dine-in:void-notice-manual:'
+
+function manualVoidAudit(scope: DiningScope) {
+  return { ...scope, actionType: DINING_MANUAL_VOID_ACTION, targetType: 'DiningBatch', status: 'SUCCESS' } as const
+}
+
+async function readManualVoidResolutions(tx: Tx, scope: DiningScope, batchIds: string[]) {
+  if (batchIds.length === 0) return new Map<string, NonNullable<DiningBatchView['manualVoidResolution']>>()
+  const rows = await tx.operationLog.findMany({
+    where: { ...manualVoidAudit(scope), targetId: { in: batchIds }, requestId: { in: batchIds.map((id) => MANUAL_VOID_KEY_PREFIX + id) } },
+    select: { targetId: true, createdAt: true, payloadSnapshot: true },
+  })
+  return new Map(rows.map(({ targetId, createdAt, payloadSnapshot }) => {
+    const name = payloadSnapshot && typeof payloadSnapshot === 'object' && !Array.isArray(payloadSnapshot)
+      ? payloadSnapshot.operatorName : null
+    return [targetId!, { resolvedAt: createdAt.toISOString(), operatorName: typeof name === 'string' ? name : null }]
+  }))
+}
+
 function reason(value: unknown): string {
   const text = typeof value === 'string' ? value.trim() : ''
   if (text.length < 1 || text.length > 200) throw new DiningCommandError('REASON_REQUIRED', 400)
@@ -295,6 +335,59 @@ type MealRow = Prisma.DiningMealGetPayload<{ include: { table: true } }>
 type BatchRow = Prisma.DiningBatchGetPayload<Record<string, never>>
 type SaleRow = Prisma.SaleRecordGetPayload<Record<string, never>>
 type VoidRow = Prisma.DiningVoidLineGetPayload<Record<string, never>>
+
+type CheckoutAttempt = {
+  handleDigest: string
+  attemptRef: string
+  operatorUserId: string
+  method: DiningPaymentMethod
+  currencyCode: string
+  version: number
+  dueCents: number
+  openedAt: string
+  recoveryOnly: boolean
+}
+type SettlementControl = {
+  format: 1
+  attempt: CheckoutAttempt | null
+  offer: AppliedBillOffer | null
+  paidQuote: BillQuote | null
+}
+
+function settlementControl(meal: Pick<MealRow, 'settlementControl'>): SettlementControl | null {
+  const value = meal.settlementControl
+  if (value === null) return null
+  if (typeof value !== 'object' || Array.isArray(value) || value.format !== 1
+    || !Object.hasOwn(value, 'attempt') || !Object.hasOwn(value, 'offer') || !Object.hasOwn(value, 'paidQuote')) {
+    throw new Error('DINING_SETTLEMENT_CONTROL_UNSUPPORTED')
+  }
+  return value as unknown as SettlementControl
+}
+
+function activeSettlement(meal: Pick<MealRow, 'settlementControl'>) {
+  return settlementControl(meal)?.attempt ?? null
+}
+
+function requireUnreserved(meal: MealRow) {
+  if (activeSettlement(meal)) throw new DiningCommandError('CHECKOUT_LOCKED')
+}
+
+function currentQuote(gross: Prisma.Decimal, control: SettlementControl | null) {
+  const grossCents = moneyCents(money(gross))
+  const quote = grossCents === null ? null : quoteBill(grossCents, control?.offer)
+  if (!quote || (control?.offer && control.offer.grossCents !== quote.grossCents)) {
+    throw new DiningCommandError('BILL_CHANGED')
+  }
+  return quote
+}
+
+function sumGross(rows: readonly { lineAmount: Prisma.Decimal }[]) {
+  return rows.reduce((sum, row) => sum.add(row.lineAmount), new Prisma.Decimal(0))
+}
+
+function preserveOrigin(row: Pick<SaleRow, 'quantity' | 'lineAmount' | 'diningLineOrigin'>) {
+  return row.diningLineOrigin ?? { orderedQuantity: row.quantity.toFixed(2), orderedLineAmount: money(row.lineAmount) }
+}
 
 type MealGraph = {
   meal: MealRow
@@ -404,7 +497,12 @@ function noticeLines(graph: MealGraph, batch: BatchRow): SaleRow[] {
   // can carry an explicit subset without changing the original batch.
   const ids = batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length ? batch.kitchenLineIds : subject.kitchenLineIds
   const rows = ids.map((id) => graph.salesById.get(id)).filter((row): row is SaleRow => Boolean(row))
-  return subject.kind === 'ORDER' ? rows.filter((row) => row.status === 'PENDING_PAYMENT') : rows
+  if (subject.kind === 'ORDER') return rows.filter(row => row.status === 'PENDING_PAYMENT')
+  const events = new Map(graph.voids.filter(line => line.voidBatchId === subject.id).map(line => [line.saleRecordId, line]))
+  return rows.flatMap(row => {
+    const event = events.get(row.id)
+    return event ? [{ ...row, quantity: event.quantity }] : []
+  })
 }
 
 function noticeView(graph: MealGraph, batch: BatchRow): DiningNoticeView {
@@ -449,7 +547,7 @@ async function paymentView(tx: Tx, meal: MealRow): Promise<DiningPaymentView | n
       printOrderNo: meal.billNo,
       printJobId: canonicalV3OriginalPrintJobId(meal.billNo, 'FRONT'),
       role: 'FRONT',
-      expiresAt: new Date(payment.paidAt.getTime() + V3_PRINT_INTENT_TTL_MS).toISOString(),
+      expiresAt: new Date((settlementControl(meal)?.paidQuote ? payment.createdAt : payment.paidAt).getTime() + V3_PRINT_INTENT_TTL_MS).toISOString(),
     } : null,
   }
 }
@@ -463,6 +561,9 @@ async function externalPayment(tx: Tx, meal: MealRow) {
 
 async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<DiningMealView> {
   const graph = await loadGraph(tx, scope, meal)
+  const manualResolutions = await readManualVoidResolutions(tx, scope, meal.endedAt
+    ? graph.batches.filter((batch) => batch.kind === 'VOID' && batch.noticeRequired).map((batch) => batch.id)
+    : [])
   const operatorIds = [...new Set(graph.batches.map((batch) => batch.operatorUserId))]
   const operators = operatorIds.length === 0 ? [] : await tx.user.findMany({
     where: { tenantId: scope.tenantId, id: { in: operatorIds } },
@@ -471,18 +572,26 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
   const operatorName = new Map(operators.map((user) => [user.id, user.displayName]))
   const seqById = new Map(graph.batches.map((batch) => [batch.id, batch.seq]))
   const kitchenIds = new Set(graph.batches.filter((batch) => batch.kind === 'ORDER').flatMap((batch) => batch.kitchenLineIds))
-  const lineView = (sale: SaleRow): DiningLineView => ({
+  const returnedById = new Map<string, number>()
+  for (const event of graph.voids) {
+    returnedById.set(event.saleRecordId, (returnedById.get(event.saleRecordId) ?? 0) + Number(event.quantity))
+  }
+  const lineView = (sale: SaleRow, event?: VoidRow): DiningLineView => ({
     saleRecordId: sale.id,
     name: sale.diningDisplayName ?? sale.productNameSnapshot,
     spec: sale.specSnapshot,
     preparationNote: sale.diningPreparationNote,
-    quantity: Number(sale.quantity),
+    quantity: Number(event?.quantity ?? sale.quantity),
     unitPrice: money(sale.unitPrice),
-    lineAmount: money(sale.lineAmount),
-    status: sale.status,
+    lineAmount: money(event ? sale.unitPrice.mul(event.quantity) : sale.lineAmount),
+    status: event ? 'CANCELLED' : sale.status,
+    ...(sale.diningLineOrigin && !event ? { returnedQuantity: returnedById.get(sale.id) ?? 0 } : {}),
     kitchen: kitchenIds.has(sale.id),
   })
   const unpaid = graph.sales.filter((sale) => sale.status === 'PENDING_PAYMENT' && sale.saleType === 'SALE')
+  const control = settlementControl(meal)
+  const gross = sumGross(unpaid)
+  const quote = control ? control.paidQuote ?? currentQuote(gross, control) : null
   return {
     mealId: meal.id,
     state: meal.state,
@@ -493,7 +602,8 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
     billNo: meal.billNo,
     openedAt: meal.createdAt.toISOString(),
     endedAt: iso(meal.endedAt),
-    unpaidAmount: money(unpaid.reduce((sum, sale) => sum.add(sale.lineAmount), new Prisma.Decimal(0))),
+    unpaidAmount: meal.state === 'OPEN' && quote ? centsText(quote.dueCents) : money(gross),
+    ...(quote && control ? { settlement: { quote, offer: control.offer, locked: control.attempt !== null, method: control.attempt?.method ?? null, attemptRef: control.attempt?.attemptRef ?? null, holderProof: control.attempt?.handleDigest ?? null } } : {}),
     unpaidLineCount: unpaid.length,
     payment: await paymentView(tx, meal),
     externalPaymentStatus: meal.state === 'OPEN' ? (await externalPayment(tx, meal))?.status ?? null : null,
@@ -509,14 +619,15 @@ async function buildView(tx: Tx, scope: DiningScope, meal: MealRow): Promise<Din
       reason: batch.reason,
       refSeq: batch.refBatchId ? seqById.get(batch.refBatchId) ?? null : null,
       lines: batch.kind === 'ORDER'
-        ? graph.sales.filter((sale) => sale.diningBatchId === batch.id).map(lineView)
+        ? graph.sales.filter((sale) => sale.diningBatchId === batch.id).map(sale => lineView(sale))
         : batch.kind === 'VOID'
-          ? graph.voids.filter((line) => line.voidBatchId === batch.id)
-            .map((line) => graph.salesById.get(line.saleRecordId))
-            .filter((sale): sale is SaleRow => Boolean(sale))
-            .map(lineView)
+          ? graph.voids.filter((line) => line.voidBatchId === batch.id).flatMap(event => {
+            const sale = graph.salesById.get(event.saleRecordId)
+            return sale ? [lineView(sale, event)] : []
+          })
           : [],
       notice: noticeView(graph, batch),
+      ...(manualResolutions.has(batch.id) ? { manualVoidResolution: manualResolutions.get(batch.id) } : {}),
       noticeLineIds: batch.kitchenLineIds,
       ...(batch.kind === 'RENOTIFY' && batch.kitchenLineIds.length > 0 ? { reprintLineIds: batch.kitchenLineIds } : {}),
     })),
@@ -531,24 +642,40 @@ export async function getMealView(db: Db, scope: DiningScope, mealId: string): P
     })
     if (!meal) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
     return buildView(tx, scope, meal)
-  }, TX_OPTIONS)
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
+}
+
+export async function findHistoricalMeal(db: Db, scope: DiningScope, billNo: string | null) {
+  if (!billNo || billNo.length > 128) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
+  const meal = await db.diningMeal.findFirst({
+    where: { ...scope, billNo, state: { in: ['CLOSED', 'VOIDED'] } },
+    select: { id: true },
+  })
+  if (!meal) throw new DiningCommandError('MEAL_NOT_FOUND', 404)
+  return { mealId: meal.id }
 }
 
 // ── Tables ──────────────────────────────────────────────────────────────────
 
 export async function listTables(db: Db, scope: DiningScope): Promise<DiningTableView[]> {
+  return db.$transaction(tx => tableSnapshot(tx, scope), {
+    ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+  })
+}
+
+async function tableSnapshot(tx: Tx, scope: DiningScope): Promise<DiningTableView[]> {
   const where = { tenantId: scope.tenantId, storeId: scope.storeId }
   const [tables, meals] = await Promise.all([
-    db.diningTable.findMany({ where, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
-    db.diningMeal.findMany({ where: { ...where, state: { in: ['OPEN', 'PAID'] } } }),
+    tx.diningTable.findMany({ where, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
+    tx.diningMeal.findMany({ where: { ...where, state: { in: ['OPEN', 'PAID'] } } }),
   ])
   const mealIds = meals.map((meal) => meal.id)
-  const batches = mealIds.length === 0 ? [] : await db.diningBatch.findMany({
+  const batches = mealIds.length === 0 ? [] : await tx.diningBatch.findMany({
     where: { ...where, mealId: { in: mealIds } },
     select: { id: true, mealId: true, kind: true, refBatchId: true, noticeRequired: true, noticeClaimedAt: true, noticeWithdrawnAt: true },
   })
   const mealIdByBatch = new Map(batches.map((batch) => [batch.id, batch.mealId]))
-  const unpaidRows = batches.length === 0 ? [] : await db.saleRecord.groupBy({
+  const unpaidRows = batches.length === 0 ? [] : await tx.saleRecord.groupBy({
     by: ['diningBatchId'],
     where: { ...where, diningBatchId: { in: batches.map((batch) => batch.id) }, status: 'PENDING_PAYMENT', saleType: 'SALE' },
     _sum: { lineAmount: true },
@@ -577,7 +704,9 @@ export async function listTables(db: Db, scope: DiningScope): Promise<DiningTabl
         guestCount: meal.guestCount,
         openedAt: meal.createdAt.toISOString(),
         billNo: meal.billNo,
-        unpaidAmount: money(unpaidByMeal.get(meal.id) ?? 0),
+        unpaidAmount: meal.state === 'OPEN' && meal.settlementControl
+          ? centsText(currentQuote(unpaidByMeal.get(meal.id) ?? new Prisma.Decimal(0), settlementControl(meal)).dueCents)
+          : money(unpaidByMeal.get(meal.id) ?? 0),
         batchCount: mealBatches.length,
         // Counted however old: a notice nobody took still has not gone out, whether the bill then offers "send" or "send again".
         pendingNoticeCount: mealBatches.filter((batch) => batch.noticeRequired && !batch.noticeClaimedAt && !batch.noticeWithdrawnAt
@@ -592,8 +721,8 @@ const RECOVERABLE_PAGE_MAX = 50
 
 /**
  * In SQL, the same question the bill view answers in TypeScript (noSendEvidence().voidSeqs
- * non-empty): an ended meal has a void batch that needs a notice, and neither that
- * batch nor any manual re-notification of it has a print job row that says "printed".
+ * non-empty), excluding batches a person has confirmed separately: an ended meal
+ * has a void batch that still needs attention and lacks print evidence.
  *
  * The job key and the "printed" condition repeat canonicalV3OriginalPrintJobId and the
  * PRINTED branch of classifyV3OperatorPrintJob, because a list that is paged and an
@@ -607,6 +736,12 @@ function recoverableMealCondition(scope: DiningScope): Prisma.Sql {
     AND EXISTS (
       SELECT 1 FROM "DiningBatch" v
       WHERE v."mealId" = m."id" AND v."kind" = 'VOID' AND v."noticeRequired"
+        AND NOT EXISTS (
+          SELECT 1 FROM "OperationLog" a
+          WHERE a."tenantId" = m."tenantId" AND a."storeId" = m."storeId"
+            AND a."actionType" = ${DINING_MANUAL_VOID_ACTION} AND a."targetType" = 'DiningBatch' AND a."status" = 'SUCCESS'
+            AND a."targetId" = v."id" AND a."requestId" = ${MANUAL_VOID_KEY_PREFIX} || v."id"
+        )
         AND EXISTS (
           SELECT 1 FROM unnest(CASE WHEN cardinality(v."kitchenLineIds") = 0 THEN ARRAY[NULL::text] ELSE v."kitchenLineIds" END) AS line(id)
           WHERE NOT EXISTS (
@@ -645,8 +780,8 @@ function decodeRecoverCursor(value: unknown): { endedAt: string; mealId: string 
 
 /**
  * Ended meals that still have a void notice with no sending evidence: never taken, or
- * taken without a print job row that says "printed". No time window: such a meal stays
- * reachable until the evidence exists. One bounded page per call, newest first; the
+ * taken without a print job row that says "printed". A recorded human confirmation
+ * also removes the batch from this list. One bounded page per call, newest first; the
  * cursor continues exactly after the last item, so nothing is skipped or repeated when
  * the list changes between calls. Read only; it is the way back to such a meal once its
  * table is free.
@@ -674,16 +809,27 @@ export async function listRecoverableMeals(db: Db, scope: DiningScope, input: { 
       include: { table: true },
     })
     const mealById = new Map(meals.map((meal) => [meal.id, meal]))
-    const items: DiningRecoverableMeal[] = []
+    const entries = []
+    const unresolvedIds = []
     for (const id of pageIds) {
       const meal = mealById.get(id)
       if (!meal || !meal.endedAt) continue
-      const voidNoticeSeqs = noSendEvidence(await loadGraph(tx, scope, meal, now)).voidSeqs
-      // Sending evidence that arrived between the two reads: the meal has nothing left to do, so it is not shown.
-      if (voidNoticeSeqs.length === 0) continue
+      const graph = await loadGraph(tx, scope, meal, now)
+      const seqs = new Set(noSendEvidence(graph).voidSeqs)
+      const batches = graph.batches.filter((batch) => seqs.has(batch.seq))
+      unresolvedIds.push(...batches.map((batch) => batch.id))
+      entries.push({ meal, endedAt: meal.endedAt.toISOString(), batches })
+    }
+    const resolutions = await readManualVoidResolutions(tx, scope, unresolvedIds)
+    const items: DiningRecoverableMeal[] = []
+    for (const { meal, endedAt, batches } of entries) {
+      // A new print receipt or human confirmation may have arrived since paging.
+      const pending = batches.filter((batch) => !resolutions.has(batch.id))
+      if (pending.length === 0) continue
       items.push({
         mealId: meal.id, state: meal.state as 'CLOSED' | 'VOIDED', tableName: meal.table.name, billNo: meal.billNo,
-        endedAt: meal.endedAt.toISOString(), voidNoticeSeqs,
+        endedAt, voidNoticeSeqs: pending.map((batch) => batch.seq),
+        voidNoticeBatchIds: Object.fromEntries(pending.map((batch) => [batch.seq, batch.id])),
       })
     }
     // The cursor is the position of the last row the database returned for this page, whatever was shown of it.
@@ -698,6 +844,37 @@ export async function hasRecoverableMeals(db: Db, scope: DiningScope): Promise<b
   const rows = await db.$queryRaw<{ found: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM "DiningMeal" m WHERE ${recoverableMealCondition(scope)}) AS "found"`
   return rows[0]?.found === true
+}
+
+export async function resolveManualVoidNotice(db: Db, scope: DiningScope, actor: DiningActor, input: { mealId: string; batchId: unknown; confirmed: unknown }) {
+  if (input.confirmed !== true) throw new DiningCommandError('MANUAL_VOID_CONFIRMATION_REQUIRED', 400)
+  const batchId = input.batchId
+  if (typeof batchId !== 'string' || !batchId || batchId.length > 64) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
+  return transact(db, async (tx) => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    if (meal.state !== 'CLOSED' && meal.state !== 'VOIDED') throw new DiningCommandError('MANUAL_VOID_RESOLUTION_UNAVAILABLE', 409)
+    const batch = await tx.diningBatch.findFirst({
+      where: { ...scope, id: batchId, mealId: meal.id, kind: 'VOID', noticeRequired: true },
+      select: { id: true, seq: true },
+    })
+    if (!batch) throw new DiningCommandError('BATCH_NOT_FOUND', 404)
+
+    // The meal row stays locked until commit. Every caller for this batch shares one audit key.
+    const requestId = MANUAL_VOID_KEY_PREFIX + batch.id
+    const existing = await tx.operationLog.findFirst({
+      where: { ...manualVoidAudit(scope), requestId, targetId: batch.id },
+      select: { id: true },
+    })
+    if (existing) return { batchId, seq: batch.seq }
+    const graph = await loadGraph(tx, scope, meal)
+    if (!noSendEvidence(graph).voidSeqs.includes(batch.seq)) throw new DiningCommandError('MANUAL_VOID_RESOLUTION_UNAVAILABLE', 409)
+    const operator = await tx.user.findFirstOrThrow({ where: { tenantId: scope.tenantId, id: actor.userId }, select: { displayName: true } })
+    await audit(tx, scope, actor, {
+      actionType: DINING_MANUAL_VOID_ACTION, targetType: 'DiningBatch', targetId: batch.id, requestId,
+      payload: { mealId: meal.id, billNo: meal.billNo, seq: batch.seq, operatorUserId: actor.userId, operatorName: operator.displayName },
+    })
+    return { batchId, seq: batch.seq }
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
 }
 
 /**
@@ -802,6 +979,23 @@ function requireNewBusiness(blockers: readonly string[] | undefined) {
   if (blockers && blockers.length > 0) throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 403, { reasons: blockers })
 }
 
+async function insertOpenMeal(
+  tx: Tx, scope: DiningScope, actor: DiningActor, table: { id: string; name: string },
+  input: { guestCount: number; note: string | null; requestKey: string; digest: string },
+) {
+  const meal = await tx.diningMeal.create({
+    data: {
+      ...scope, tableId: table.id, guestCount: input.guestCount, note: input.note,
+      openedByUserId: actor.userId, openRequestKey: input.requestKey, openRequestDigest: input.digest,
+    },
+  })
+  await audit(tx, scope, actor, {
+    actionType: 'DINE_IN_OPEN', targetType: 'DiningMeal', targetId: meal.id, requestId: input.requestKey,
+    payload: { tableId: table.id, tableName: table.name, guestCount: input.guestCount },
+  })
+  return meal
+}
+
 export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, input: {
   tableId: unknown
   guestCount: unknown
@@ -846,19 +1040,7 @@ export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, i
       if (!table.isActive) throw new DiningCommandError('TABLE_INACTIVE', 409)
       const taken = await occupied(tx)
       if (taken) throw taken
-      const meal = await tx.diningMeal.create({
-        data: {
-          tenantId: scope.tenantId,
-          storeId: scope.storeId,
-          tableId: table.id,
-          guestCount,
-          note,
-          openedByUserId: actor.userId,
-          openRequestKey: requestKey,
-          openRequestDigest: digest,
-        },
-      })
-      await audit(tx, scope, actor, { actionType: 'DINE_IN_OPEN', targetType: 'DiningMeal', targetId: meal.id, requestId: requestKey, payload: { tableId: table.id, tableName: table.name, guestCount } })
+      const meal = await insertOpenMeal(tx, scope, actor, table, { guestCount, note, requestKey, digest })
       return { mealId: meal.id, tableId: meal.tableId, state: meal.state, version: meal.version, replayed: false }
     }, TX_OPTIONS)
   } catch (error) {
@@ -873,15 +1055,23 @@ export async function openMeal(db: Db, scope: DiningScope, actor: DiningActor, i
 
 // ── Order batch ─────────────────────────────────────────────────────────────
 
-export type OrderItem = { barcode: string; quantity: number; displayName?: string; preparationNote?: string }
+export type OrderItem = { barcode: string; quantity: number; displayName?: string; preparationNote?: string; unitPriceOverride?: string }
 
 function orderItems(value: unknown): OrderItem[] {
   if (!Array.isArray(value) || value.length === 0) throw new DiningCommandError('ORDER_ITEMS_REQUIRED', 400)
   const merged = new Map<string, OrderItem>()
   for (const entry of value) {
-    const row = entry as { barcode?: unknown; quantity?: unknown; displayName?: unknown; preparationNote?: unknown } | null
+    const row = entry as {
+      barcode?: unknown; quantity?: unknown; displayName?: unknown; preparationNote?: unknown
+      priceOverride?: { quantity?: unknown; unitPrice?: unknown } | null
+    } | null
     const barcode = typeof row?.barcode === 'string' ? row.barcode.trim() : ''
-    const quantity = row?.quantity
+    const hasOverride = row?.priceOverride !== undefined
+    const override = parseMoney(row?.priceOverride?.unitPrice)
+    if (hasOverride && (!override || override.isZero() || row?.quantity !== undefined)) {
+      throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+    }
+    const quantity = hasOverride ? row?.priceOverride?.quantity : row?.quantity
     if (!barcode || typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 ||
         (row?.displayName !== undefined && (typeof row.displayName !== 'string' || row.displayName.length > 120)) ||
         (row?.preparationNote !== undefined && (typeof row.preparationNote !== 'string' || row.preparationNote.length > 200))) {
@@ -889,16 +1079,17 @@ function orderItems(value: unknown): OrderItem[] {
     }
     const displayName = typeof row?.displayName === 'string' ? row.displayName.trim() : ''
     const preparationNote = typeof row?.preparationNote === 'string' ? row.preparationNote.trim() : ''
-    // The old shape and old sort are preserved for existing request digests.
-    const key = JSON.stringify([barcode, displayName, preparationNote])
+    const unitPriceOverride = override ? money(override) : undefined
+    // Keep the old grouping, order, and digest for batches without a temporary price.
+    const key = JSON.stringify([barcode, displayName, preparationNote, ...(unitPriceOverride ? [unitPriceOverride] : [])])
     const old = merged.get(key)
     merged.set(key, { barcode, quantity: (old?.quantity ?? 0) + quantity,
-      ...(displayName ? { displayName } : {}), ...(preparationNote ? { preparationNote } : {}) })
+      ...(displayName ? { displayName } : {}), ...(preparationNote ? { preparationNote } : {}), ...(unitPriceOverride ? { unitPriceOverride } : {}) })
   }
   const items = [...merged.values()].sort((a, b) => {
     if (a.barcode !== b.barcode) return a.barcode < b.barcode ? -1 : 1
-    const left = JSON.stringify([a.displayName ?? '', a.preparationNote ?? ''])
-    const right = JSON.stringify([b.displayName ?? '', b.preparationNote ?? ''])
+    const left = JSON.stringify([a.displayName ?? '', a.preparationNote ?? '', ...(a.unitPriceOverride ? [a.unitPriceOverride] : [])])
+    const right = JSON.stringify([b.displayName ?? '', b.preparationNote ?? '', ...(b.unitPriceOverride ? [b.unitPriceOverride] : [])])
     return left < right ? -1 : left > right ? 1 : 0
   })
   if (items.length > MAX_LINES_PER_BATCH || items.some((item) => item.quantity > MAX_QUANTITY)) {
@@ -926,6 +1117,7 @@ async function nextSeq(tx: Tx, mealId: string): Promise<number> {
 export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningActor, input: {
   store: { code: string; printKitchenTicket: boolean }
   mealId: string
+  tabletAutoOpen?: { tableId: string; guestCount: number; observedEndedCount: bigint }
   requestKey: unknown
   items: unknown
   newBusinessBlockers?: readonly string[]
@@ -934,19 +1126,54 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
   const requestKey = requireRequestKey(input.requestKey)
   if (requestKey.startsWith('tablet.') && !input.beforeCommit) throw new DiningCommandError('REQUEST_KEY_REQUIRED', 400)
   const items = orderItems(input.items)
+  const priceOverrideCount = items.filter((item) => item.unitPriceOverride !== undefined).length
+  if (priceOverrideCount > 0) {
+    if (actor.role !== 'OWNER') throw new DiningCommandError('OWNER_REQUIRED', 403)
+    if (input.beforeCommit) throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+  }
   const digest = requestDigest({ items })
 
   return transact(db, async (tx) => {
-    const meal = await lockMeal(tx, scope, input.mealId)
+    let mealId = input.mealId
+    if (input.tabletAutoOpen) {
+      const { tableId, observedEndedCount, guestCount } = input.tabletAutoOpen
+      if (!input.beforeCommit || !requestKey.startsWith('tablet.') || mealId) {
+        throw new DiningCommandError('REQUEST_KEY_REQUIRED', 400)
+      }
+      if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 999) {
+        throw new DiningCommandError('GUEST_COUNT_INVALID', 400)
+      }
+      requireNewBusiness(input.newBusinessBlockers)
+      // Keep prebinding and submission FK checks compatible with the table lock.
+      const table = await lockTable(tx, scope, tableId, true)
+      if (!table.isActive) throw new DiningCommandError('TABLE_INACTIVE', 409)
+      const active = await tx.diningMeal.findFirst({
+        where: { ...scope, tableId, state: { in: ['OPEN', 'PAID'] } },
+        select: { state: true },
+      })
+      if (active) throw new DiningCommandError(active.state === 'PAID' ? 'TABLE_AWAITING_CLEAR' : 'MEAL_CHANGED', 409)
+      const [history] = await tx.$queryRaw<{ endedCount: bigint }[]>`
+        SELECT count(*) AS "endedCount" FROM "DiningMeal"
+        WHERE "tenantId"=${scope.tenantId} AND "storeId"=${scope.storeId} AND "tableId"=${tableId}
+          AND state IN ('CLOSED','VOIDED')`
+      if (history.endedCount !== observedEndedCount) throw new DiningCommandError('MEAL_CHANGED', 409)
+      const openKey = `${requestKey}.open`
+      mealId = (await insertOpenMeal(tx, scope, actor, table, {
+        guestCount, note: null, requestKey: openKey, digest: requestDigest({ tableId, guestCount, note: null }),
+      })).id
+    }
+    const meal = await lockMeal(tx, scope, mealId)
     const earlier = await replayBatch(tx, meal, 'ORDER', requestKey, digest)
     if (earlier) return { batchId: earlier.id, seq: earlier.seq, replayed: true, meal: await buildView(tx, scope, meal) }
     requireNewBusiness(input.newBusinessBlockers)
+    requireUnreserved(meal)
+    const control = settlementControl(meal)
     if (meal.state !== 'OPEN') throw new DiningCommandError('MEAL_NOT_OPEN', 409, { state: meal.state })
     // A bill that already has a payment row must not grow: the new rows could never be settled here.
     const foreign = await externalPayment(tx, meal)
     if (foreign) throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409, { paymentIntentId: foreign.id, status: foreign.status })
 
-    // Prices, names and the kitchen flag come from the product table, never from the page.
+    // Product identity, standard prices and kitchen routing still come from the catalog.
     const products = await tx.product.findMany({
       where: { tenantId: scope.tenantId, barcode: { in: items.map((item) => item.barcode) }, status: 'ACTIVE' },
     })
@@ -959,7 +1186,7 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     // handled by rolling back and retrying the whole transaction.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dine-in-record-no:${scope.storeId}`}))`
 
-    const policy = await tx.store.findFirst({ where: { id: scope.storeId, tenantId: scope.tenantId }, select: { kitchenTicketCopies: true, kitchenSingleItemEnabled: true } })
+    const policy = await tx.store.findFirst({ where: { id: scope.storeId, tenantId: scope.tenantId }, select: { kitchenTicketCopies: true, kitchenSingleItemEnabled: true, businessType: true, currencyCode: true } })
     if (!policy) throw new DiningCommandError('STORE_NOT_FOUND', 404)
     const seq = await nextSeq(tx, meal.id)
     const batch = await tx.diningBatch.create({
@@ -971,8 +1198,18 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     })
     let billNo = meal.billNo
     const kitchenLineIds: string[] = []
+    if (policy.businessType === 'FOOD') await recordInventoryOrderCurrency(tx, {
+      ...scope, kind: 'POS', currencyCode: policy.currencyCode,
+    })
+    let addedAmount = new Prisma.Decimal(0)
     for (const item of items) {
       const product = productByBarcode.get(item.barcode)!
+      const unitPrice = item.unitPriceOverride === undefined ? product.sellPrice : new Prisma.Decimal(item.unitPriceOverride)
+      const lineAmount = unitPrice.mul(item.quantity)
+      addedAmount = addedAmount.add(lineAmount)
+      if (item.unitPriceOverride !== undefined && !parseMoney(money(lineAmount))) {
+        throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+      }
       const recordNo = await generateRecordNo(tx, 'S', scope.tenantId, scope.storeId, input.store.code)
       billNo ??= recordNo
       const sale = await tx.saleRecord.create({
@@ -988,9 +1225,9 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
           barcode: product.barcode,
           productNameSnapshot: product.name,
           specSnapshot: product.spec ?? null,
-          unitPrice: product.sellPrice,
+          unitPrice,
           quantity: item.quantity,
-          lineAmount: product.sellPrice.mul(item.quantity),
+          lineAmount,
           remark: '堂食',
           diningDisplayName: item.displayName || null,
           diningPreparationNote: item.preparationNote || null,
@@ -1005,42 +1242,54 @@ export async function addOrderBatch(db: Db, scope: DiningScope, actor: DiningAct
     })
     const updated = await tx.diningMeal.update({
       where: { id: meal.id },
-      data: { billNo, version: { increment: 1 } },
+      data: { billNo, version: { increment: 1 }, ...(control?.offer && !addedAmount.isZero()
+        ? { settlementControl: asJson({ ...control, offer: null }) } : {}) },
       include: { table: true },
     })
-    await audit(tx, scope, actor, { actionType: 'DINE_IN_ORDER', targetType: 'DiningBatch', targetId: batch.id, requestId: requestKey, payload: { mealId: meal.id, seq, lineCount: items.length, billNo } })
+    await audit(tx, scope, actor, { actionType: 'DINE_IN_ORDER', targetType: 'DiningBatch', targetId: batch.id, requestId: requestKey, payload: { mealId: meal.id, seq, lineCount: items.length, billNo, ...(priceOverrideCount > 0 ? { priceOverrideCount } : {}) } })
+    if (control?.offer && !addedAmount.isZero()) await audit(tx, scope, actor, {
+      actionType: 'DINE_IN_OFFER_CLEARED', targetType: 'DiningMeal', targetId: meal.id,
+      requestId: requestKey, payload: { previous: control.offer, cause: 'ORDER' },
+    })
     const view = await buildView(tx, scope, updated)
+    if (priceOverrideCount > 0 && !parseMoney(view.unpaidAmount)) {
+      throw new DiningCommandError('ORDER_ITEM_PRICE_INVALID', 400)
+    }
     await input.beforeCommit?.(tx, { mealId: meal.id, tableId: meal.tableId, batchId: batch.id, seq, unpaidAmount: view.unpaidAmount })
     return { batchId: batch.id, seq, replayed: false, meal: view }
   })
 }
 
-// ── Void lines (before settlement, whole lines only) ────────────────────────
+// ── Void lines (before settlement) ────────────────────────
 
 export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, input: {
   mealId: string
   requestKey: unknown
   lines: unknown
   reason: unknown
+  expectedVersion?: unknown
   /** The operator states they told the kitchen in person. Required when the kitchen's knowledge is unknown. */
   kitchenConfirmed?: unknown
 }): Promise<BatchResult> {
   if (actor.role !== 'OWNER') throw new DiningCommandError('OWNER_REQUIRED', 403)
   const requestKey = requireRequestKey(input.requestKey)
-  const why = reason(input.reason)
+  const versioned = input.expectedVersion !== undefined
+  if (versioned && !Number.isSafeInteger(input.expectedVersion)) throw new DiningCommandError('EXPECTED_VERSION_REQUIRED', 400)
+  const why = versioned ? 'LINE_RETURN' : reason(input.reason)
   if (!Array.isArray(input.lines) || input.lines.length === 0 || input.lines.length > MAX_LINES_PER_BATCH) {
     throw new DiningCommandError('VOID_LINES_REQUIRED', 400)
   }
   const targets = input.lines.map((entry) => {
     const row = entry as { saleRecordId?: unknown; quantity?: unknown } | null
-    if (typeof row?.saleRecordId !== 'string' || !row.saleRecordId || typeof row.quantity !== 'number' || !(row.quantity > 0)) {
+    if (typeof row?.saleRecordId !== 'string' || !row.saleRecordId || typeof row.quantity !== 'number' || !Number.isFinite(row.quantity) || !(row.quantity > 0)
+      || (versioned && !Number.isSafeInteger(row.quantity))) {
       throw new DiningCommandError('VOID_LINE_INVALID', 400)
     }
     return { saleRecordId: row.saleRecordId, quantity: row.quantity }
   }).sort((a, b) => (a.saleRecordId < b.saleRecordId ? -1 : 1))
   if (new Set(targets.map((target) => target.saleRecordId)).size !== targets.length) throw new DiningCommandError('VOID_LINE_INVALID', 400)
   const kitchenConfirmed = input.kitchenConfirmed === true
-  const digest = requestDigest({ lines: targets, reason: why, kitchenConfirmed })
+  const digest = requestDigest({ lines: targets, reason: why, kitchenConfirmed, expectedVersion: input.expectedVersion })
   const targetAudit = { actionType: 'DINE_IN_VOID_LINES', targetType: 'DiningMeal', targetId: String(input.mealId), requestId: requestKey }
 
   return transact(db, async (tx) => {
@@ -1048,12 +1297,16 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
     const earlier = await replayBatch(tx, meal, 'VOID', requestKey, digest)
     if (earlier) return { batchId: earlier.id, seq: earlier.seq, replayed: true, meal: await buildView(tx, scope, meal) }
     if (meal.state !== 'OPEN') throw new DiningCommandError('MEAL_NOT_OPEN', 409, { state: meal.state })
+    requireUnreserved(meal)
+    const control = settlementControl(meal)
+    if (versioned && meal.version !== input.expectedVersion) throw new DiningCommandError('BILL_CHANGED')
     if (!meal.billNo) throw new DiningCommandError('VOID_LINE_NOT_FOUND', 404)
     // Money that was taken, or is being taken, for this bill outside the dine-in page covers
     // these very lines: nothing is voided under it. A payment attempt that ended without
     // money (cancelled, failed, expired) changes nothing here.
+    if (versioned || control) await lockOrderSettlement(tx, scope.tenantId, meal.billNo)
     const foreign = await externalPayment(tx, meal)
-    if (foreign && (foreign.status === 'PAID' || foreign.status === 'PENDING')) {
+    if (foreign && (versioned || control || foreign.status === 'PAID' || foreign.status === 'PENDING')) {
       throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409, { paymentIntentId: foreign.id, status: foreign.status }, { ...targetAudit, payload: { paymentIntentId: foreign.id, status: foreign.status } })
     }
 
@@ -1076,10 +1329,12 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
       if (row.saleType !== 'SALE' || row.status !== 'PENDING_PAYMENT') {
         throw new DiningCommandError('VOID_LINE_NOT_VOIDABLE', 409, { saleRecordId: row.id, status: row.status })
       }
-      if (!new Prisma.Decimal(target.quantity).equals(row.quantity)) {
+      const quantity = new Prisma.Decimal(target.quantity)
+      if (!versioned && !quantity.equals(row.quantity)) {
         throw new DiningCommandError('PARTIAL_VOID_NOT_SUPPORTED', 409, { saleRecordId: row.id, quantity: Number(row.quantity) })
       }
-      const kitchenLine = original.kitchenLineIds.includes(row.id)
+      if (quantity.gt(row.quantity)) throw new DiningCommandError('RETURN_QUANTITY_EXCEEDED')
+      const remaining = row.quantity.sub(quantity)
       const notices = noticesForLine(graph, original, row.id)
       const noticeStatuses = notices.map((entry) => graph.status.get(entry.id)!)
       const awareness = kitchenAwareness(noticeStatuses)
@@ -1088,6 +1343,8 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
       return {
         row,
         original,
+        quantity,
+        remaining,
         uncertainNoticeSeqs: notices.filter((entry) => graph.status.get(entry.id) === 'UNKNOWN').map((entry) => entry.seq),
         originalNoticeClaimed: notices.some((entry) => entry.noticeClaimedAt !== null),
         // The kitchen is told about a void only if it may hold the dish on a ticket.
@@ -1098,6 +1355,13 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
       throw new DiningCommandError('KITCHEN_CONFIRMATION_REQUIRED', 409, { saleRecordIds: needsConfirmation }, { ...targetAudit, payload: { saleRecordIds: needsConfirmation } })
     }
 
+    if (versioned || control) {
+      await enableSettlementWriter(tx)
+      if (await tx.nativeInventoryMovement.findFirst({
+        where: { ...scope, type: 'SALE', sourceId: { in: plan.map(entry => entry.row.id) } },
+        select: { sourceId: true },
+      })) throw new DiningCommandError('RETURN_STOCK_ALREADY_BOOKED')
+    }
     const seq = await nextSeq(tx, meal.id)
     const tellKitchenIds = plan.filter((entry) => entry.tellKitchen).map((entry) => entry.row.id)
     const batch = await tx.diningBatch.create({
@@ -1115,19 +1379,19 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
         voidBatchId: batch.id,
         saleRecordId: entry.row.id,
         originalBatchId: entry.original.id,
-        quantity: entry.row.quantity,
+        quantity: entry.quantity,
         originalNoticeClaimed: entry.originalNoticeClaimed,
       })),
     })
-    const cancelled = await tx.saleRecord.updateMany({
-      where: {
-        id: { in: plan.map((entry) => entry.row.id) },
-        tenantId: scope.tenantId, storeId: scope.storeId, orderNo: meal.billNo,
-        saleType: 'SALE', status: 'PENDING_PAYMENT',
-      },
-      data: { status: 'CANCELLED' },
-    })
-    if (cancelled.count !== plan.length) throw new Error('DINE_IN_VOID_ROW_COUNT_MISMATCH')
+    for (const entry of plan) {
+      const result = await tx.saleRecord.updateMany({
+        where: { ...scope, id: entry.row.id, orderNo: meal.billNo, saleType: 'SALE', status: 'PENDING_PAYMENT' },
+        data: entry.remaining.isZero()
+          ? { status: 'CANCELLED' }
+          : { quantity: entry.remaining, lineAmount: entry.row.unitPrice.mul(entry.remaining), diningLineOrigin: asJson(preserveOrigin(entry.row)) },
+      })
+      if (result.count !== 1) throw new Error('DINE_IN_VOID_ROW_COUNT_MISMATCH')
+    }
     // A legacy checkout does not take the meal lock. One that committed since the check above is visible now;
     // the whole void is then rolled back.
     const appeared = await externalPayment(tx, meal)
@@ -1137,7 +1401,7 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
 
     // An order notice nobody has taken yet, whose kitchen lines are now all gone,
     // will never be printed.
-    const voidedIds = new Set(plan.map((entry) => entry.row.id))
+    const voidedIds = new Set(plan.filter(entry => entry.remaining.isZero()).map(entry => entry.row.id))
     for (const original of new Set(plan.map((entry) => entry.original))) {
       if (!original.noticeRequired || original.noticeClaimedAt || original.noticeWithdrawnAt) continue
       const left = original.kitchenLineIds.filter((id) => !voidedIds.has(id) && graph.salesById.get(id)?.status === 'PENDING_PAYMENT')
@@ -1148,7 +1412,19 @@ export async function voidLines(db: Db, scope: DiningScope, actor: DiningActor, 
         })
       }
     }
-    const updated = await tx.diningMeal.update({ where: { id: meal.id }, data: { version: { increment: 1 } }, include: { table: true } })
+    const basisChanged = plan.some(entry => !entry.row.unitPrice.isZero())
+    const nextControl: SettlementControl | null = versioned || control
+      ? { format: 1, attempt: null, offer: basisChanged ? null : control?.offer ?? null, paidQuote: null }
+      : null
+    const updated = await tx.diningMeal.update({
+      where: { id: meal.id },
+      data: { version: { increment: 1 }, ...(nextControl ? { settlementControl: asJson(nextControl) } : {}) },
+      include: { table: true },
+    })
+    if (control?.offer && basisChanged) await audit(tx, scope, actor, {
+      actionType: 'DINE_IN_OFFER_CLEARED', targetType: 'DiningMeal', targetId: meal.id,
+      requestId: requestKey, payload: { previous: control.offer, cause: 'RETURN' },
+    })
     await audit(tx, scope, actor, { ...targetAudit, targetType: 'DiningBatch', targetId: batch.id, payload: { mealId: meal.id, seq, saleRecordIds: plan.map((entry) => entry.row.id), reason: why, kitchenConfirmedInPerson: kitchenConfirmed, kitchenNoticeLines: tellKitchenIds.length, uncertainNoticeSeqs: [...new Set(plan.flatMap((entry) => entry.uncertainNoticeSeqs))] } })
     return { batchId: batch.id, seq, replayed: false, meal: await buildView(tx, scope, updated) }
   })
@@ -1408,8 +1684,378 @@ function settleResult(payment: DiningPaymentView, view: DiningMealView, flags: {
   }
 }
 
+function requireCheckoutHandle(value: unknown): string {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    throw new DiningCommandError('CHECKOUT_HANDLE_REQUIRED', 400)
+  }
+  return requestDigest(value)
+}
+
+const PRE_BILL_AUDIT_ACTION = 'V3_PRINT_MANUAL_REPRINT_REQUESTED'
+
+async function readPreBillPrint(tx: Tx, scope: DiningScope, mealId: string, ref: PreBillReference, operatorUserId?: string) {
+  const job = await tx.eshopTrayPrintJob.findUnique({
+    where: { tenantId_storeId_idempotencyKey: { ...scope, idempotencyKey: ref.requestId } },
+  })
+  if (!job) return null
+  const entry = await tx.operationLog.findFirst({
+    where: {
+      ...scope, ...(operatorUserId ? { userId: operatorUserId } : {}), actionType: PRE_BILL_AUDIT_ACTION, targetType: 'SaleOrder',
+      targetId: preBillOrderNo(ref.requestId)!, status: 'SUCCESS', requestId: ref.requestId,
+      AND: [
+        { payloadSnapshot: { path: ['purpose'], equals: DINING_PRE_BILL_PURPOSE } },
+        { payloadSnapshot: { path: ['mealId'], equals: mealId } },
+        { payloadSnapshot: { path: ['mealVersion'], equals: ref.version } },
+        { payloadSnapshot: { path: ['capturedAt'], equals: ref.capturedAt } },
+      ],
+    },
+    select: { payloadSnapshot: true },
+  })
+  if (!entry || job.schemaVersion !== 3) throw new DiningCommandError('REQUEST_KEY_REUSED', 409)
+  return { job, facts: entry.payloadSnapshot as { digest?: string } }
+}
+
+function preBillPrintStatus(job: EshopTrayPrintJob, now: Date): PreBillStatus {
+  const evidence = classifyV3OperatorPrintJob(job, job.idempotencyKey).state
+  if (evidence === 'PRINTED') return 'SENT'
+  if (evidence === 'DEFINITELY_NOT_PRINTED') return 'NOT_SENT'
+  if (job.status !== 'PENDING' || job.completedAt || job.resultStatus || job.effectBoundary
+    || job.expiresAt <= now || (job.leaseExpiresAt && job.leaseExpiresAt <= now)) return 'UNKNOWN'
+  return 'QUEUED'
+}
+
+function preBillDeadline(ref: PreBillReference) {
+  return new Date(Date.parse(ref.capturedAt) + DINING_PRE_BILL_WINDOW_MS)
+}
+
+function neverClaimedPreBill(job: EshopTrayPrintJob) {
+  return job.status === 'PENDING' && !job.completedAt && !job.resultStatus && !job.resultCode && !job.resultMessage
+    && !job.effectBoundary && !job.physicalCompletionKnown && !job.claimTokenHash && job.claimAttempt === 0
+    && job.attemptCount === 0 && !job.claimedByComputerBindingId && !job.executingAt && !job.leaseExpiresAt
+}
+
+async function lockPreBillPrintPlane(tx: Tx, scope: DiningScope, skipLocked = false) {
+  const [plane] = await tx.$queryRaw<{ mode: string }[]>`
+    SELECT "mode" FROM "V3PrintControlPlane"
+    WHERE "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}
+    FOR UPDATE ${skipLocked ? Prisma.sql`SKIP LOCKED` : Prisma.empty}
+  `
+  return plane
+}
+
+export async function getDiningPreBillStatus(db: Db, scope: DiningScope, mealId: string, ref: PreBillReference): Promise<PreBillStatus> {
+  const result = await transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, mealId)
+    const found = await readPreBillPrint(tx, scope, mealId, ref)
+    const now = await databaseNow(tx)
+    if (found) {
+      if (found.job.expiresAt <= now && neverClaimedPreBill(found.job)) return 'CHECK_EXPIRY'
+      return preBillPrintStatus(found.job, now)
+    }
+    // Under the same meal lock as enqueue, an expired request or superseded
+    // revision cannot be admitted by a late copy of the original POST.
+    return meal.state !== 'OPEN' || meal.version > ref.version || preBillDeadline(ref) <= now ? 'NOT_SENT' : 'UNKNOWN'
+  })
+  if (result !== 'CHECK_EXPIRY') return result
+
+  // Re-read after taking the same row lock as V3 delivery. A claim can start
+  // before expiry and commit after it. Waiting for that claim holds no meal lock.
+  return transact(db, async tx => {
+    if (!await lockPreBillPrintPlane(tx, scope)) return 'UNKNOWN'
+    const found = await readPreBillPrint(tx, scope, mealId, ref)
+    if (!found) return 'UNKNOWN'
+    const databaseTime = await databaseNow(tx)
+    const now = new Date(Math.min(databaseTime.getTime(), Date.now()))
+    if (found.job.expiresAt <= now && neverClaimedPreBill(found.job)) return 'NOT_SENT'
+    return preBillPrintStatus(found.job, now)
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
+}
+
+type PreBillInput = {
+  mealId: string; billNo: string; storeName: string; currencyCode: string; handle: unknown; reference: PreBillReference
+}
+
+async function refuseUncertainPreBill(tx: Tx, scope: DiningScope, mealId: string, now: Date) {
+  const [unresolved] = await tx.$queryRaw<{ requestId: string; version: unknown; capturedAt: unknown }[]>`
+    SELECT audit."requestId", audit."payloadSnapshot"->'mealVersion' AS version,
+      audit."payloadSnapshot"->>'capturedAt' AS "capturedAt"
+    FROM "OperationLog" audit
+    JOIN "EshopTrayPrintJob" job ON job."tenantId" = audit."tenantId" AND job."storeId" = audit."storeId"
+      AND job."idempotencyKey" = audit."requestId"
+    WHERE audit."tenantId" = ${scope.tenantId} AND audit."storeId" = ${scope.storeId}
+      AND audit."actionType" = ${PRE_BILL_AUDIT_ACTION} AND audit."targetType" = 'SaleOrder' AND audit."status" = 'SUCCESS'
+      AND audit."payloadSnapshot"->>'purpose' = ${DINING_PRE_BILL_PURPOSE} AND audit."payloadSnapshot"->>'mealId' = ${mealId}
+      AND job."schemaVersion" = 3
+      AND (job."resultStatus" = 'CROSSING_UNKNOWN' OR job."effectBoundary" = 'CROSSING_UNKNOWN' OR (
+        job."status" = 'PENDING' AND (job."expiresAt" <= ${now} OR job."leaseExpiresAt" <= ${now})
+        AND (job."claimTokenHash" IS NOT NULL OR job."claimAttempt" > 0 OR job."attemptCount" > 0 OR job."executingAt" IS NOT NULL)
+      ))
+    ORDER BY job."createdAt", job."id"
+    LIMIT 1
+  `
+  if (unresolved) throw new DiningCommandError('PRE_BILL_EFFECT_UNCERTAIN', 409, { reference: readPreBillReference(unresolved) })
+}
+
+async function readPreBillSnapshot(tx: Tx, scope: DiningScope, actor: DiningActor, meal: MealRow, input: PreBillInput, handleDigest: string) {
+  const ref = input.reference
+  const now = await databaseNow(tx)
+  if (meal.state !== 'OPEN' || meal.billNo !== input.billNo || meal.version !== ref.version
+    || preBillDeadline(ref) <= now || Date.parse(ref.capturedAt) > now.getTime() + 5_000) {
+    throw new DiningCommandError('BILL_CHANGED', 409)
+  }
+  const control = settlementControl(meal)
+  const attempt = control?.attempt
+  if (!control || !attempt || attempt.recoveryOnly || attempt.handleDigest !== handleDigest || attempt.operatorUserId !== actor.userId
+    || attempt.currencyCode !== input.currencyCode || attempt.version !== meal.version) {
+    throw new DiningCommandError('CHECKOUT_LOCKED', 409)
+  }
+  await lockOrderSettlement(tx, scope.tenantId, input.billNo)
+  if (meal.paymentIntentId || await externalPayment(tx, meal) || await tx.saleRecord.count({
+    where: { ...scope, orderNo: input.billNo, status: 'COMPLETED' },
+  })) throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409)
+  const rows = await tx.saleRecord.findMany({
+    where: { ...scope, orderNo: input.billNo, saleType: 'SALE', status: 'PENDING_PAYMENT' },
+    take: DINING_PRE_BILL_MAX_LINES + 1,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      diningDisplayName: true, productNameSnapshot: true, specSnapshot: true, quantity: true, unitPrice: true, lineAmount: true,
+      diningBatch: { select: { mealId: true, kind: true } },
+    },
+  })
+  if (rows.length > DINING_PRE_BILL_MAX_LINES) throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+  if (rows.some(row => row.diningBatch?.mealId !== meal.id || row.diningBatch.kind !== 'ORDER')) {
+    throw new DiningCommandError('BILL_CHANGED', 409)
+  }
+  const quote = currentQuote(sumGross(rows), control)
+  if (!rows.length || quote.dueCents !== attempt.dueCents) throw new DiningCommandError('BILL_CHANGED', 409)
+  const plane = await tx.v3PrintControlPlane.findUnique({ where: { storeId: scope.storeId }, select: { tenantId: true, mode: true } })
+  if (!plane || plane.tenantId !== scope.tenantId || plane.mode !== 'V3_ACTIVE') throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+  return {
+    billNo: meal.billNo, tableName: meal.table.name, storeName: input.storeName, currencyCode: input.currencyCode,
+    quote, offer: control.offer,
+    lines: rows.map(row => ({
+      name: row.diningDisplayName ?? row.productNameSnapshot, spec: row.specSnapshot,
+      quantity: row.quantity.toNumber(), unitPrice: money(row.unitPrice), lineAmount: money(row.lineAmount),
+    })),
+  }
+}
+
+export async function submitDiningPreBill(
+  db: Db, scope: DiningScope, actor: DiningActor, input: PreBillInput,
+  lang: 'zh' | 'en' | 'km', render: (ticket: PreBillTicket, lang: 'zh' | 'en' | 'km') => Promise<Uint8Array>,
+): Promise<PreBillStatus> {
+  const ref = input.reference
+  const orderNo = preBillOrderNo(ref.requestId)
+  if (!orderNo) throw new DiningCommandError('ORDER_ITEM_INVALID', 400)
+  const handleDigest = requireCheckoutHandle(input.handle)
+  const digest = requestDigest({ handleDigest, billNo: input.billNo, ref, lang })
+  const replay = async (tx: Tx, mealId: string) => {
+    const found = await readPreBillPrint(tx, scope, mealId, ref, actor.userId)
+    if (!found) return null
+    if (found.facts.digest !== digest) throw new DiningCommandError('REQUEST_KEY_REUSED', 409)
+    return preBillPrintStatus(found.job, await databaseNow(tx))
+  }
+
+  const initial = await transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    const status = await replay(tx, meal.id)
+    if (status) return { kind: 'replay', status } as const
+    const snapshot = await readPreBillSnapshot(tx, scope, actor, meal, input, handleDigest)
+    return { kind: 'render', snapshot, capturedAt: (await databaseNow(tx)).toISOString() } as const
+  })
+  if (initial.kind === 'replay') return initial.status
+
+  // Font I/O and rasterization never hold the meal or payment lock.
+  const contentDigest = requestDigest(initial.snapshot)
+  let bytes: Uint8Array
+  try {
+    bytes = await render({ ...initial.snapshot, capturedAt: initial.capturedAt }, lang)
+  } catch {
+    throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 503)
+  }
+  const intent: V3Intent = {
+    schemaVersion: 3, printJobId: ref.requestId, source: 'CLOUD_REMOTE_REPRINT', role: 'FRONT',
+    payloadKind: 'RAW_BYTES', orderNo, rendererVersion: 'reprint-raw-v1',
+    payloadBase64: Buffer.from(bytes).toString('base64'), byteLength: bytes.length,
+    payloadHash: createHash('sha256').update(bytes).digest('hex'),
+  }
+  return transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    const status = await replay(tx, meal.id)
+    if (status) return status
+    const current = await readPreBillSnapshot(tx, scope, actor, meal, input, handleDigest)
+    // A V3 claim may commit after its deadline. Skip a busy lock so that
+    // checking the previous print cannot hold up cashier payment.
+    const plane = await lockPreBillPrintPlane(tx, scope, true)
+    if (!plane) throw new DiningCommandError('BUSY_RETRY_SAME_REQUEST', 409)
+    if (plane.mode !== 'V3_ACTIVE') throw new DiningCommandError('DINE_IN_NEW_BUSINESS_UNAVAILABLE', 409)
+    const now = await databaseNow(tx)
+    const deadline = preBillDeadline(ref)
+    if (requestDigest(current) !== contentDigest || deadline <= now) {
+      throw new DiningCommandError('BILL_CHANGED', 409)
+    }
+    await refuseUncertainPreBill(tx, scope, meal.id, now)
+    // Use the existing V3 origin audit vocabulary for a print-only identity.
+    await enqueueV3PrintIntent(tx, scope, intent, deadline, { idempotencyConflict: 'THROW' })
+    await audit(tx, scope, actor, {
+      actionType: PRE_BILL_AUDIT_ACTION, targetType: 'SaleOrder', targetId: orderNo, requestId: ref.requestId,
+      payload: { schemaVersion: 3, purpose: DINING_PRE_BILL_PURPOSE, role: 'FRONT', digest, contentDigest, mealId: meal.id,
+        billNo: meal.billNo, mealVersion: ref.version, capturedAt: ref.capturedAt, ticketAt: initial.capturedAt, printJobId: ref.requestId },
+    })
+    return 'QUEUED'
+  }, { ...TX_OPTIONS, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
+}
+
+function checkoutMethod(value: unknown, currencyCode: string): DiningPaymentMethod {
+  if (value === 'CASH') return value
+  if (value !== 'KHQR') throw new DiningCommandError('PAYMENT_METHOD_INVALID', 400)
+  if (!isKhqrSupportedCurrency(currencyCode)) throw new DiningCommandError('KHQR_UNSUPPORTED_CURRENCY', 422)
+  return value
+}
+
+function readOffer(value: unknown, grossCents: number): AppliedBillOffer | null {
+  if (value === null) return null
+  if (!value || typeof value !== 'object' || !('mode' in value) || !('value' in value)
+    || (value.mode !== 'RATE' && value.mode !== 'AMOUNT') || typeof value.value !== 'string') {
+    throw new DiningCommandError('INVALID_BILL_OFFER', 400)
+  }
+  const offer: BillOffer = { mode: value.mode, value: value.value }
+  const quote = quoteBill(grossCents, offer)
+  if (!quote) throw new DiningCommandError('INVALID_BILL_OFFER', 400)
+  return { ...offer, ...quote }
+}
+
+async function projectDiningDisplay(
+  tx: Tx, scope: DiningScope, meal: MealRow, rows: readonly SaleRow[], quote: BillQuote,
+  status: 'AWAITING_PAYMENT' | 'COMPLETED' | 'CANCELLED',
+  attemptRef: string, acquire: boolean, method?: DiningPaymentMethod,
+) {
+  if (!meal.billNo) return
+  const existing = await tx.posSession.findUnique({ where: { tenantId_storeId: scope } })
+  const current = diningDisplayFields(existing?.diningProjection ?? null)
+  const now = await databaseNow(tx)
+  const occupied = existing && (
+    (existing.status === 'DRAFT' && now.getTime() - existing.updatedAt.getTime() < 300_000 && existing.itemCount > 0)
+    || (existing.status === 'AWAITING_PAYMENT' && now.getTime() - existing.updatedAt.getTime() < DINING_DISPLAY_TIMEOUT_MS)
+  )
+  const ownership = existing?.diningProjection
+  const owns = occupied && current.diningBillNo === meal.billNo && (current.diningVersion ?? 0) < meal.version
+    && ownership && typeof ownership === 'object' && !Array.isArray(ownership) && ownership.attemptRef === attemptRef
+  if (!owns && (!acquire || occupied)) return
+  const net = status === 'CANCELLED' ? new Map<string, number>()
+    : allocateNet(rows.map(row => ({ id: row.id, grossCents: moneyCents(money(row.lineAmount))! })), quote)
+  const items = status === 'CANCELLED' ? [] : rows.map(row => ({
+    productId: row.productId ?? row.id, name: row.diningDisplayName ?? row.productNameSnapshot,
+    spec: row.specSnapshot, price: row.unitPrice.toNumber(), qty: row.quantity.toNumber(),
+    lineAmount: net.get(row.id)! / 100,
+  }))
+  const values = {
+    status, orderNo: meal.billNo, itemsJson: JSON.stringify(items),
+    totalAmount: status === 'CANCELLED' ? '0.00' : centsText(quote.dueCents),
+    itemCount: items.reduce((sum, row) => sum + row.qty, 0),
+    paymentMethod: status === 'COMPLETED' ? method ?? null : null,
+    paymentStatus: status === 'COMPLETED' ? 'PAID' : null,
+    completedAt: status === 'COMPLETED' ? now : null,
+    khqrPayload: null, khqrImageUrl: null, message: null, updatedAt: now,
+    diningProjection: asJson({ billNo: meal.billNo, version: meal.version, attemptRef }),
+  }
+  if (existing) {
+    await tx.posSession.updateMany({ where: { ...scope, id: existing.id, updatedAt: existing.updatedAt }, data: values })
+  } else {
+    const store = await tx.store.findFirstOrThrow({ where: { id: scope.storeId, tenantId: scope.tenantId }, select: { code: true } })
+    await tx.posSession.createMany({ data: { ...scope, storeCode: store.code, ...values }, skipDuplicates: true })
+  }
+}
+
+export async function controlCheckout(db: Db, scope: DiningScope, actor: DiningActor, input: {
+  mealId: string
+  mode: 'PREPARE' | 'METHOD' | 'OFFER' | 'RELEASE' | 'RECLAIM'
+  requestKey: unknown
+  handle: unknown
+  expectedVersion: unknown
+  paymentMethod?: unknown
+  confirmedNoCollection?: unknown
+  reviewedOriginalPayment?: unknown
+  offer?: unknown
+  currencyCode: string
+}): Promise<{ meal: DiningMealView }> {
+  const requestKey = requireRequestKey(input.requestKey)
+  const handleDigest = requireCheckoutHandle(input.handle)
+  if (!Number.isSafeInteger(input.expectedVersion)) throw new DiningCommandError('EXPECTED_VERSION_REQUIRED', 400)
+  const digest = requestDigest({ mode: input.mode, handleDigest, version: input.expectedVersion,
+    method: input.paymentMethod, offer: input.offer, confirmedNoCollection: input.confirmedNoCollection,
+    reviewedOriginalPayment: input.reviewedOriginalPayment })
+  const actionType = 'DINE_IN_CHECKOUT_CONTROL'
+
+  return transact(db, async tx => {
+    const meal = await lockMeal(tx, scope, input.mealId)
+    const control = settlementControl(meal) ?? { format: 1, attempt: null, offer: null, paidQuote: null }
+    const earlier = await tx.operationLog.findFirst({
+      where: { ...scope, targetId: meal.id, targetType: 'DiningMeal', requestId: requestKey, actionType, status: 'SUCCESS' },
+      select: { payloadSnapshot: true, userId: true },
+    })
+    if (earlier) {
+      const facts = earlier.payloadSnapshot
+      if (earlier.userId !== actor.userId || !facts || typeof facts !== 'object'
+        || Array.isArray(facts) || facts.digest !== digest) throw new DiningCommandError('REQUEST_KEY_REUSED')
+      return { meal: await buildView(tx, scope, meal) }
+    }
+    if (meal.state !== 'OPEN' || !meal.billNo) throw new DiningCommandError('MEAL_NOT_OPEN')
+    if (meal.version !== input.expectedVersion) throw new DiningCommandError('BILL_CHANGED')
+    await lockOrderSettlement(tx, scope.tenantId, meal.billNo)
+    if (await externalPayment(tx, meal) || await tx.saleRecord.count({
+      where: { ...scope, orderNo: meal.billNo, status: 'COMPLETED' },
+    })) throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS')
+    const active = control.attempt
+    if (active && active.currencyCode !== input.currencyCode) throw new DiningCommandError('BILL_CHANGED')
+    if (input.mode === 'PREPARE') {
+      if (active) throw new DiningCommandError('CHECKOUT_LOCKED')
+    } else if (input.mode === 'RECLAIM') {
+      if (!active || actor.role !== 'OWNER' || input.reviewedOriginalPayment !== true) {
+        throw new DiningCommandError('COLLECTION_STATUS_UNCONFIRMED')
+      }
+    } else {
+      if (!active || active.handleDigest !== handleDigest || active.operatorUserId !== actor.userId) {
+        throw new DiningCommandError('CHECKOUT_LOCKED')
+      }
+      if (input.confirmedNoCollection !== true
+        || (active.recoveryOnly && input.mode !== 'RELEASE')) throw new DiningCommandError('COLLECTION_STATUS_UNCONFIRMED')
+    }
+    const graph = await loadGraph(tx, scope, meal)
+    const unpaid = graph.sales.filter(row => row.status === 'PENDING_PAYMENT' && row.saleType === 'SALE')
+    const gross = sumGross(unpaid)
+    const baseQuote = currentQuote(gross, control)
+    const offer = input.mode === 'OFFER' ? readOffer(input.offer, baseQuote.grossCents) : control.offer
+    const quote = currentQuote(gross, { ...control, offer })
+    if (quote.dueCents <= 0) throw new DiningCommandError('NOTHING_TO_SETTLE')
+    const method = input.mode === 'METHOD' || input.mode === 'PREPARE'
+      ? checkoutMethod(input.paymentMethod, input.currencyCode)
+      : active!.method
+    const version = meal.version + 1
+    const next: SettlementControl = { ...control, offer, attempt: input.mode === 'RELEASE' ? null : {
+      handleDigest, attemptRef: active?.attemptRef ?? requestKey, operatorUserId: actor.userId, method, currencyCode: input.currencyCode, version,
+      dueCents: quote.dueCents, recoveryOnly: input.mode === 'RECLAIM' || Boolean(active?.recoveryOnly), openedAt: active?.openedAt ?? (await databaseNow(tx)).toISOString(),
+    } }
+    await enableSettlementWriter(tx)
+    const updated = await tx.diningMeal.update({
+      where: { id: meal.id }, data: { version, settlementControl: asJson(next) }, include: { table: true },
+    })
+    await audit(tx, scope, actor, { actionType, targetType: 'DiningMeal', targetId: meal.id, requestId: requestKey, payload: {
+      digest, mode: input.mode, version, method,
+      ...(input.mode === 'OFFER' ? { previous: control.offer, current: offer } : {}),
+      ...(input.confirmedNoCollection === true ? { confirmedNoCollection: true } : {}),
+      ...(input.mode === 'RECLAIM' ? { previouslyHeldBy: active?.operatorUserId, attemptRef: active?.attemptRef } : {}),
+    } })
+    if (input.mode !== 'RECLAIM') {
+      await projectDiningDisplay(tx, scope, updated, unpaid, quote, input.mode === 'RELEASE' ? 'CANCELLED' : 'AWAITING_PAYMENT',
+        active?.attemptRef ?? requestKey, input.mode === 'PREPARE')
+    }
+    return { meal: await buildView(tx, scope, updated) }
+  })
+}
+
 export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor, input: {
-  store: { currencyCode: string }
+  store: { currencyCode: string; businessType?: string }
   mealId: string
   requestKey: unknown
   paymentMethod: unknown
@@ -1417,8 +2063,10 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
   expectedAmount: unknown
   expectedVersion: unknown
   manualPaymentConfirmed?: unknown
+  checkoutHandle?: unknown
+  verifiedReceivedAt?: unknown
   /** KHQR only: the store's configured provider, recorded the way the cashier records it. */
-  khqrConfig?: { provider: string | null; merchantConfigId: string } | null
+  khqrConfig?: { provider: string | null; merchantConfigId: string; currencyCode?: string | null } | null
 }): Promise<SettleResult> {
   const requestKey = requireRequestKey(input.requestKey)
   if (input.paymentMethod !== 'CASH' && input.paymentMethod !== 'KHQR') throw new DiningCommandError('PAYMENT_METHOD_INVALID', 400)
@@ -1430,7 +2078,9 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
   }
   const expectedVersion = input.expectedVersion
   const manualPaymentConfirmed = input.manualPaymentConfirmed === true
-  const digest = requestDigest({ paymentMethod, expectedAmount: money(expectedAmount), expectedVersion, manualPaymentConfirmed })
+  const handleDigest = input.checkoutHandle === undefined ? undefined : requireCheckoutHandle(input.checkoutHandle)
+  const digest = requestDigest({ paymentMethod, expectedAmount: money(expectedAmount), expectedVersion,
+    manualPaymentConfirmed, handleDigest, verifiedReceivedAt: input.verifiedReceivedAt })
   const targetAudit = { actionType: 'DINE_IN_SETTLE', targetType: 'DiningMeal', targetId: String(input.mealId), requestId: requestKey }
 
   return transact(db, async (tx) => {
@@ -1453,16 +2103,28 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
       throw new DiningCommandError('KHQR_UNSUPPORTED_CURRENCY', 422)
     }
     if (!meal.billNo) throw new DiningCommandError('NOTHING_TO_SETTLE', 409)
+    const control = settlementControl(meal)
+    const attempt = control?.attempt
+    if (control || handleDigest) {
+      if (!attempt || input.store.businessType !== 'FOOD' || attempt.handleDigest !== handleDigest
+        || attempt.attemptRef !== requestKey || attempt.operatorUserId !== actor.userId || attempt.method !== paymentMethod
+        || attempt.currencyCode !== input.store.currencyCode || attempt.version !== expectedVersion
+        || attempt.dueCents !== moneyCents(money(expectedAmount))) throw new DiningCommandError('CHECKOUT_LOCKED')
+      await lockOrderSettlement(tx, scope.tenantId, meal.billNo)
+    }
     await refuseKeyOfAnotherMeal(tx, scope, meal.id, { settleRequestKey: requestKey })
 
     const rows = await tx.saleRecord.findMany({
       where: { tenantId: scope.tenantId, storeId: scope.storeId, orderNo: meal.billNo, saleType: 'SALE', status: 'PENDING_PAYMENT' },
-      select: { id: true, lineAmount: true, diningBatchId: true },
+
     })
     if (rows.length === 0) throw new DiningCommandError('NOTHING_TO_SETTLE', 409)
     const ownBatches = new Set((await tx.diningBatch.findMany({ where: { mealId: meal.id, kind: 'ORDER' }, select: { id: true } })).map((batch) => batch.id))
     if (rows.some((row) => !row.diningBatchId || !ownBatches.has(row.diningBatchId))) throw new Error('DINE_IN_FOREIGN_ROW_ON_BILL')
-    const amount = rows.reduce((sum, row) => sum.add(row.lineAmount), new Prisma.Decimal(0))
+    const grossAmount = sumGross(rows)
+    const quote = control ? currentQuote(grossAmount, control) : null
+    const amount = quote ? new Prisma.Decimal(centsText(quote.dueCents)) : grossAmount
+    if (amount.lte(0) && control) throw new DiningCommandError('NOTHING_TO_SETTLE')
 
     // The amount the cashier collected must be the amount owed right now. Orders
     // and voids take the same meal lock, so whoever arrives second sees the other.
@@ -1476,7 +2138,22 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
       throw new DiningCommandError('EXTERNAL_PAYMENT_EXISTS', 409, { paymentIntentId: external.id, status: external.status }, { ...targetAudit, payload: { paymentIntentId: external.id, status: external.status } })
     }
 
-    const paidAt = new Date()
+    const resolvedAt = new Date()
+    const paidAt = typeof input.verifiedReceivedAt === 'string' ? new Date(input.verifiedReceivedAt) : resolvedAt
+    if (attempt?.recoveryOnly && input.verifiedReceivedAt === undefined) {
+      throw new DiningCommandError('COLLECTION_TIME_INVALID', 400)
+    }
+    if (input.verifiedReceivedAt !== undefined && (!attempt || typeof input.verifiedReceivedAt !== 'string'
+      || !Number.isFinite(paidAt.getTime()) || paidAt > resolvedAt
+      || Math.floor(paidAt.getTime() / 1000) < Math.floor(Date.parse(attempt.openedAt) / 1000))) {
+      throw new DiningCommandError('COLLECTION_TIME_INVALID', 400)
+    }
+    if (attempt) await recordInventoryOrderCurrency(tx, {
+      ...scope, kind: 'POS_PAYMENT',
+      currencyCode: paymentMethod === 'KHQR'
+        ? input.khqrConfig?.currencyCode === input.store.currencyCode ? input.store.currencyCode : null
+        : input.store.currencyCode,
+    })
     const payment = await tx.paymentIntent.create({
       data: {
         tenantId: scope.tenantId,
@@ -1491,6 +2168,17 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
         merchantConfigId: paymentMethod === 'KHQR' ? input.khqrConfig?.merchantConfigId ?? null : null,
       },
     })
+    if (quote?.discountCents) {
+      const shares = allocateNet(rows.map(row => ({ id: row.id, grossCents: moneyCents(money(row.lineAmount))! })), quote)
+      for (const row of rows) {
+        const share = shares.get(row.id)!
+        if (share === moneyCents(money(row.lineAmount))) continue
+        await tx.saleRecord.update({ where: { id: row.id }, data: {
+          lineAmount: new Prisma.Decimal(centsText(share)),
+          diningLineOrigin: asJson({ ...preserveOrigin(row) as Record<string, unknown>, discounted: true, grossLineAmount: money(row.lineAmount) }),
+        } })
+      }
+    }
     const completed = await tx.saleRecord.updateMany({
       where: { id: { in: rows.map((row) => row.id) }, tenantId: scope.tenantId, storeId: scope.storeId, status: 'PENDING_PAYMENT' },
       data: { status: 'COMPLETED' },
@@ -1505,11 +2193,13 @@ export async function settleMeal(db: Db, scope: DiningScope, actor: DiningActor,
         paymentIntentId: payment.id,
         paidByUserId: actor.userId,
         version: { increment: 1 },
+        ...(control ? { settlementControl: asJson({ ...control, attempt: null, paidQuote: quote }) } : {}),
       },
       include: { table: true },
     })
+    if (quote && attempt) await projectDiningDisplay(tx, scope, updated, rows, quote, 'COMPLETED', attempt.attemptRef, false, paymentMethod)
     const view = await buildView(tx, scope, updated)
-    await audit(tx, scope, actor, { ...targetAudit, targetId: meal.id, payload: { billNo: meal.billNo, paymentIntentId: payment.id, paymentMethod, lineCount: rows.length, noSendEvidence: view.noSendEvidence } })
+    await audit(tx, scope, actor, { ...targetAudit, targetId: meal.id, payload: { billNo: meal.billNo, paymentIntentId: payment.id, paymentMethod, lineCount: rows.length, noSendEvidence: view.noSendEvidence, ...(control ? { paidAt: paidAt.toISOString(), resolvedAt: resolvedAt.toISOString() } : {}) } })
     return settleResult((await paymentView(tx, updated))!, view, { replayed: false, alreadySettled: false })
   })
 }
@@ -1548,6 +2238,7 @@ async function endMeal(db: Db, scope: DiningScope, actor: DiningActor, action: '
   const digest = requestDigest({ action })
   return transact(db, async (tx) => {
     const meal = await lockMeal(tx, scope, input.mealId)
+    requireUnreserved(meal)
     const pendingVoid = async (row: MealRow) => noSendEvidence(await loadGraph(tx, scope, row)).voidSeqs
     const terminal = async (replayed: boolean, alreadyEnded: boolean): Promise<EndMealResult> => ({
       mealId: meal.id, state: meal.state as 'CLOSED' | 'VOIDED', endedAt: meal.endedAt!.toISOString(), replayed, alreadyEnded,

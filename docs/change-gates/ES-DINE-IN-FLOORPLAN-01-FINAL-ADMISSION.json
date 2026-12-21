@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DINE-IN-FLOORPLAN-01",
+  "status": "ENGINEERING_ADMISSION_APPROVED",
+  "approvedBy": "Founder",
+  "recordedAt": "2026-12-14T02:00:00Z",
+  "approvalSource": "Founder selective release preparation authorization after UI Acceptance = PASS, 2026-12-14 Asia/Phnom_Penh",
+  "scopeBranch": "claude/es-dine-in-floorplan-01",
+  "release": {
+    "base": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+    "source": "7632402531c0eb2fc395787c5e2fcb9363740952",
+    "commit": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+    "tree": "1b58ee25bea29a2d0b40098d4dbbdac506cfda99",
+    "productFiles": {
+      "app/api/dine-in/floor-layout/route.ts": "530fbea141e63026dc23e8bb84f575151a237d8cd29b0f85316d465311ea38c8",
+      "app/desktop/dine-in/components/DiningFloorPlan.tsx": "00c1aeafa17b5f089cbe7865d5d92b76be961af93cabf21f1189272744687180",
+      "app/desktop/dine-in/components/DiningTableOverview.tsx": "951e5f33658761c7228f8986bf6b7419e3e20d090bdb420bc1b7426079e4353e",
+      "lib/dine-in/floor-layout-store.ts": "5fec57b13ac93365cdced3f2a7f666ca8afbe845d14aa93382f83374ee802a6e",
+      "lib/dine-in/floor-layout.ts": "2ef5d5a1b36233ddde8fb9056b8703365fc9265f48db5116b9ab3622090a6b23",
+      "lib/dine-in/floor-plan-i18n.ts": "b2013103edca20f448f33d08625d6d082c019a41d526a2483764aa7e30bbf324",
+      "prisma/migrations/20261214120000_es_dine_in_floorplan_01/migration.sql": "473d5059835738a115a45f73da83c9f36fda6f6cdb9836a6735d1c90a3eab884",
+      "prisma/schema.prisma": "92afabe59f37f7e6e7acd547239cac00ca0abc0d9e2b627f53e688b69cce13fe"
+    },
+    "schema": {
+      "prisma/schema.prisma": {
+        "status": "M",
+        "old": "57500c29f5e9716afb12e4d9a9d05a986e3c984aeb1125b4c25a65f9de763fb2",
+        "next": "92afabe59f37f7e6e7acd547239cac00ca0abc0d9e2b627f53e688b69cce13fe"
+      },
+      "prisma/migrations/20261214120000_es_dine_in_floorplan_01/migration.sql": {
+        "status": "A",
+        "old": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "next": "473d5059835738a115a45f73da83c9f36fda6f6cdb9836a6735d1c90a3eab884"
+      }
+    }
+  },
+  "pendingMigrations": [
+    "20261214120000_es_dine_in_floorplan_01"
+  ],
+  "excludedFromRelease": [
+    "tests/dine-in-floor-layout.test.ts",
+    "tests/dine-in-floor-layout-db.test.ts",
+    "tests/dine-in-floor-plan-ui.spec.ts",
+    "tests/dine-in-m1-contract.test.ts",
+    "tests/tablet-order-document.test.ts",
+    "scripts/test/manifests/root-core-tests.json",
+    "scripts/test/manifests/root-integration-tests.json",
+    "docs/designs/ES-DINE-IN-FLOORPLAN-01.md"
+  ],
+  "rollback": {
+    "web": "redeploy Production 9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+    "database": "keep DiningFloorLayout and its saved merchant layouts; no DROP"
+  },
+  "releaseAuthority": false,
+  "productionMigrationAuthorized": false,
+  "fieldVerified": false,
+  "fieldPilotStore": "大东北餐厅 (FOOD benchmark)"
+}

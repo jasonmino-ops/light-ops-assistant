@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 import { isPosUnauthorized, posDeviceHeaders } from '@/lib/desktop-pos-client'
@@ -11,6 +11,7 @@ import OrderDetailSheet from '@/app/components/OrderDetailSheet'
 import CheckoutSheet from '@/app/components/CheckoutSheet'
 import { formatMoney } from '@/lib/currency'
 import { readManagementReturnHref } from '@/lib/management-navigation'
+import { displayRecordLines } from '@/lib/records-display'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -20,6 +21,10 @@ type RecordItem = {
   id: string
   recordNo: string
   orderNo: string | null
+  diningMealId?: string
+  confirmedDiningPayment?: number
+  tableName?: string | null
+  diningStaffScope?: boolean
   createdAt: string
   storeName: string
   operatorDisplayName: string
@@ -65,26 +70,33 @@ type Summary = {
 
 type ApiResponse = {
   total: number
+  paginationTotal?: number
   page: number
   pageSize: number
   items: RecordItem[]
+  diningOrderRows?: Record<string, RecordItem[]>
   summary: Summary
   desktopStore?: {
     storeCode: string
     storeName: string
     currencyCode?: string | null
+    businessType?: string
   } | null
 }
 
 type OrderGroup = {
   kind: 'order'
+  key: string
   orderNo: string
   canonicalOrderNo: string | null
+  tableName?: string | null
+  diningStaffScope?: boolean
   createdAt: string
   storeName: string
   operatorDisplayName: string
   items: RecordItem[]
   totalAmount: number
+  confirmedDiningPayment?: number
   paymentMethod?: 'CASH' | 'KHQR' | 'MEMBER_BALANCE' | null
   paymentStatus?: string | null
   source?: 'SALE_RECORD' | 'CUSTOMER_ORDER'
@@ -151,6 +163,90 @@ function fmtCurrencyAmount(n: number, currencyCode?: string | null) {
 
 const ORDER_COLORS = ['#1677ff', '#52c41a', '#fa8c16', '#722ed1']
 
+const managementRecordsStyles = `
+  .management-records .management-records-row { display: none; }
+  .management-records .management-records-cell-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (min-width: 900px) {
+    .management-records .management-records-header,
+    .management-records .management-records-body {
+      box-sizing: border-box;
+      max-width: 1440px !important;
+      padding-inline: 24px !important;
+    }
+    .management-records .management-records-filters {
+      flex-flow: row wrap !important;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .management-records .management-records-filters > div { min-width: 0; }
+    .management-records .management-records-filters > div > button {
+      flex: 0 0 auto !important;
+      padding-inline: 10px !important;
+    }
+    .management-records .management-records-filters > form { flex: 0 1 310px; }
+    .management-records .management-records-card { display: none !important; }
+    .management-records .management-records-row {
+      display: grid;
+      grid-template-columns: minmax(8rem, .9fr) minmax(7rem, .85fr) minmax(9rem, 2fr) minmax(5rem, .75fr) minmax(5rem, .75fr) minmax(5rem, .65fr) 7.4rem;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--border, #e2e8f0);
+      border-top: 0;
+      background: var(--card, #fff);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .management-records .management-records-columns {
+      border-top: 1px solid var(--border, #e2e8f0);
+      border-radius: 12px 12px 0 0;
+      background: #f8fafc;
+      color: var(--muted, #64748b);
+      font-weight: 700;
+    }
+    .management-records .management-records-product { min-width: 0; }
+    .management-records .management-records-product > strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .management-records .management-records-product > small {
+      display: block;
+      color: var(--muted, #64748b);
+    }
+    .management-records .management-records-item-disclosure { margin-top: 4px; }
+    .management-records .management-records-item-disclosure > summary { cursor: pointer; }
+    .management-records .management-records-money {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .management-records .management-records-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .management-records .management-records-detail {
+      min-height: 30px;
+      padding: 4px 9px;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      color: #1d4ed8;
+      background: #eff6ff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+`
+
+type RecordsColumnLabels = { time: string; table: string; product: string; method: string; status: string; total: string; detail: string; staff: string }
+
 function buildItemSummary(items: RecordItem[]): string {
   return items.map((i) => `${i.productNameSnapshot}×${i.quantity}`).join('、')
 }
@@ -161,17 +257,22 @@ function buildEntries(items: RecordItem[]): DisplayEntry[] {
 
   for (const item of items) {
     if (item.saleType === 'SALE') {
-      const key = item.orderNo ?? item.recordNo
+      const orderNo = item.orderNo ?? item.recordNo
+      const key = item.diningMealId ? 'dining:' + item.diningMealId : 'order:' + orderNo
       if (!groupMap.has(key)) {
         groupMap.set(key, {
           kind: 'order',
-          orderNo: key,
+          key,
+          orderNo,
           canonicalOrderNo: item.orderNo,
+          tableName: item.tableName,
+          diningStaffScope: item.diningStaffScope,
           createdAt: item.createdAt,
           storeName: item.storeName,
           operatorDisplayName: item.operatorDisplayName,
           items: [],
           totalAmount: 0,
+          confirmedDiningPayment: item.confirmedDiningPayment,
           paymentMethod: item.paymentMethod ?? null,
           paymentStatus: item.paymentStatus ?? null,
           source: item.source,
@@ -209,28 +310,6 @@ function buildEntries(items: RecordItem[]): DisplayEntry[] {
 
 const PAGE_SIZE = 50
 type RangePreset = 'TODAY' | 'YESTERDAY' | 'WEEK' | 'CUSTOM' | 'ALL'
-const RECORDS_CACHE_TTL_MS = 45_000
-
-function readRecordsCache(key: string): ApiResponse | null {
-  try {
-    const raw = window.sessionStorage.getItem(key)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { savedAt?: number; data?: ApiResponse }
-    if (!parsed.savedAt || Date.now() - parsed.savedAt > RECORDS_CACHE_TTL_MS) return null
-    return parsed.data ?? null
-  } catch {
-    return null
-  }
-}
-
-function writeRecordsCache(key: string, data: ApiResponse) {
-  try {
-    window.sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }))
-  } catch {
-    // sessionStorage may be unavailable in restricted WebViews.
-  }
-}
-
 export default function RecordsPage() {
   const { t, lang } = useLocale()
   const router = useRouter()
@@ -240,6 +319,7 @@ export default function RecordsPage() {
     isOwnerInStaffMode,
     storeName: contextStoreName,
     storeCode: contextStoreCode,
+    businessType,
     tenantName: contextTenantName,
     currencyCode: contextCurrencyCode,
   } = useWorkMode()
@@ -268,39 +348,41 @@ export default function RecordsPage() {
   const [dateFrom, setDateFrom] = useState(today)
   const [dateTo, setDateTo] = useState(today)
   const [saleTypeFilter, setSaleTypeFilter] = useState<'ALL' | SaleType>('ALL')
+  const [tableInput, setTableInput] = useState('')
+  const [tableSearch, setTableSearch] = useState('')
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [desktopCurrencyCode, setDesktopCurrencyCode] = useState<string | null>(null)
+  const [desktopRecordStore, setDesktopRecordStore] = useState<{ code: string; businessType?: string } | null>(null)
   const currencyCode = isDesktopRecords ? desktopCurrencyCode : contextCurrencyCode
 
   const [allItems, setAllItems] = useState<RecordItem[]>([])
+  const [loadedRows, setLoadedRows] = useState(0)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [desktopResolvedStoreName, setDesktopResolvedStoreName] = useState<string | null>(null)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [loadedQuery, setLoadedQuery] = useState('')
 
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedOrderNo, setSelectedOrderNo] = useState<string | null>(null)
   const [checkoutOrder, setCheckoutOrder] = useState<{ orderNo: string; totalAmount: number } | null>(null)
+  const recordsRequest = useRef(0)
+  const replacingRecords = useRef(false)
+  const foodRecords = isDesktopRecords
+    ? desktopRecordStore?.code === desktopStoreCode && desktopRecordStore.businessType === 'FOOD'
+    : businessType === 'FOOD'
+  const activeTableSearch = foodRecords ? tableSearch : ''
+  const queryKey = JSON.stringify([isDesktopRecords ? desktopStoreCode : 'account', dateFrom, dateTo, saleTypeFilter, activeTableSearch])
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
   const fetchRecords = useCallback(
     async (targetPage: number, append: boolean) => {
-      const cacheKey = `records:${isDesktopRecords ? desktopStoreCode : 'session'}:${dateFrom}:${dateTo}:${saleTypeFilter}:p${targetPage}`
-      const cached = !append && targetPage === 1 ? readRecordsCache(cacheKey) : null
-      if (cached) {
-        setAllItems(cached.items)
-        setSummary(cached.summary)
-        setDesktopResolvedStoreName(cached.desktopStore?.storeName ?? null)
-        setDesktopCurrencyCode(cached.desktopStore?.currencyCode ?? null)
-        setTotal(cached.total)
-        setPage(cached.page)
-        setLoading(false)
-      } else {
-        append ? setLoadingMore(true) : setLoading(true)
-      }
+      const requestId = ++recordsRequest.current
+      if (!append) replacingRecords.current = true
+      append ? setLoadingMore(true) : setLoading(true)
       setError(null)
 
       const params = new URLSearchParams({
@@ -308,7 +390,9 @@ export default function RecordsPage() {
         dateTo,
         page: String(targetPage),
         pageSize: String(PAGE_SIZE),
+        view: 'orders',
       })
+      if (activeTableSearch) params.set('tableSearch', activeTableSearch)
       if (saleTypeFilter !== 'ALL') params.set('saleType', saleTypeFilter)
       if (isDesktopRecords) {
         params.set('storeCode', desktopStoreCode)
@@ -321,32 +405,47 @@ export default function RecordsPage() {
           headers: posDeviceHeaders(desktopStoreCode),
         } : undefined)
         const unauthorizedBody = !res.ok ? await res.clone().json().catch(() => null) : null
+        if (recordsRequest.current !== requestId) return
         if (isPosUnauthorized(unauthorizedBody, res.status)) {
+          setLoadedQuery('')
           setError('本 POS 电脑尚未授权，请回到电脑收银台先授权本机。')
           return
         }
         if (!res.ok) {
+          setLoadedQuery('')
           setError(t('records.loadFailed'))
           return
         }
         const data: ApiResponse = await res.json()
-        setAllItems((prev) => (append ? [...prev, ...data.items] : data.items))
-        setSummary(data.summary)
+        if (recordsRequest.current !== requestId) return
+        const displayItems = displayRecordLines(data.items, data.diningOrderRows)
+        setAllItems((prev) => {
+          if (!append) return displayItems
+          const seen = new Set(prev.map(row => row.id))
+          return [...prev, ...displayItems.filter(row => !seen.has(row.id))]
+        })
+        setLoadedRows((previous) => (append ? previous : 0) + data.items.filter(item => item.source !== 'CUSTOMER_ORDER').length)
+        if (!append) setSummary(data.summary)
         if (!append) {
           setDesktopResolvedStoreName(data.desktopStore?.storeName ?? null)
           setDesktopCurrencyCode(data.desktopStore?.currencyCode ?? null)
+          setDesktopRecordStore(data.desktopStore ? { code: data.desktopStore.storeCode, businessType: data.desktopStore.businessType } : null)
         }
-        setTotal(data.total)
+        setTotal(data.paginationTotal ?? data.total)
         setPage(data.page)
-        if (!append && targetPage === 1) writeRecordsCache(cacheKey, data)
+        setLoadedQuery(queryKey)
         console.info('[records] fetch', Math.round(performance.now() - startedAt), 'ms')
       } catch {
-        setError(t('common.networkError'))
+        if (recordsRequest.current === requestId) setError(t('common.networkError'))
       } finally {
-        append ? setLoadingMore(false) : setLoading(false)
+        if (recordsRequest.current === requestId) {
+          if (!append) replacingRecords.current = false
+          setLoading(false)
+          setLoadingMore(false)
+        }
       }
     },
-    [dateFrom, dateTo, saleTypeFilter, isDesktopRecords, desktopStoreCode],
+    [dateFrom, dateTo, saleTypeFilter, isDesktopRecords, desktopStoreCode, activeTableSearch, queryKey],
   )
 
   useEffect(() => {
@@ -354,6 +453,7 @@ export default function RecordsPage() {
   }, [fetchRecords])
 
   function handleLoadMore() {
+    if (loadedQuery !== queryKey || replacingRecords.current || loading || loadingMore) return
     fetchRecords(page + 1, true)
   }
 
@@ -375,8 +475,21 @@ export default function RecordsPage() {
     }
   }
 
-  const entries = buildEntries(allItems)
-  const hasMore = allItems.length < total
+  const wideLayout = Boolean(managementOriginHref) && foodRecords
+  const columns = {
+    time: t('records.transactionTime'),
+    table: t('records.tableName'),
+    product: t('order.labelProduct'),
+    method: t('order.labelPayMethod'),
+    status: t('order.labelPayStatus'),
+    total: t('order.labelTotal'),
+    detail: t('order.detail'),
+    staff: t('records.diningStaffScope'),
+  }
+  const isCurrentQuery = loadedQuery === queryKey
+  const entries = isCurrentQuery ? buildEntries(allItems) : []
+  const hasMore = isCurrentQuery && loadedRows < total
+  const currentSummary = isCurrentQuery ? summary : null
   const displayStoreName = isDesktopRecords
     ? (desktopResolvedStoreName ?? allItems[0]?.storeName ?? desktopStoreCode)
     : (contextStoreName ?? contextTenantName ?? 'E-Shop')
@@ -393,7 +506,8 @@ export default function RecordsPage() {
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <main style={{ ...s.page, ...(isDesktopRecords ? s.pageDesktop : {}) }}>
+    <main className={wideLayout ? 'management-records' : undefined} style={{ ...s.page, ...(isDesktopRecords ? s.pageDesktop : {}) }}>
+      {wideLayout && <style>{managementRecordsStyles}</style>}
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }`}</style>
 
       {managementOriginHref && (
@@ -409,7 +523,7 @@ export default function RecordsPage() {
         </a>
       )}
 
-      <div style={{ ...s.recordsHeader, ...(isDesktopRecords ? s.recordsHeaderDesktop : {}) }}>
+      <div className="management-records-header" style={{ ...s.recordsHeader, ...(isDesktopRecords ? s.recordsHeaderDesktop : {}) }}>
         <div style={s.brandLeft}>
           <span style={s.brandAvatar}>
             {storeAvatarUrl ? (
@@ -446,7 +560,7 @@ export default function RecordsPage() {
         </div>
       </div>
 
-      <div style={{ ...s.body, ...(isDesktopRecords ? s.bodyDesktop : {}) }}>
+      <div className="management-records-body" style={{ ...s.body, ...(isDesktopRecords ? s.bodyDesktop : {}) }}>
         {/* ── Summary hero ── */}
         <div style={s.heroCard}>
           <div style={s.heroTopRow}>
@@ -457,28 +571,28 @@ export default function RecordsPage() {
             <span style={s.heroDate}>{dateFrom === dateTo ? dateFrom : `${dateFrom} — ${dateTo}`}</span>
           </div>
 
-          {loading && !summary ? (
+          {!isCurrentQuery && loading ? (
             <div style={s.heroSkeletonWrap}>
               <div style={{ ...s.heroSkeleton, width: '42%', height: 42 }} />
               <div style={{ ...s.heroSkeleton, width: '88%', height: 14 }} />
               <div style={{ ...s.heroSkeleton, width: '72%', height: 14 }} />
             </div>
-          ) : (
+          ) : currentSummary ? (
             <>
-              <div style={s.heroAmount}>{fmtCurrencyAmount(summary?.netAmount ?? 0, currencyCode)}</div>
+              <div style={s.heroAmount}>{fmtCurrencyAmount(currentSummary.netAmount ?? 0, currencyCode)}</div>
               <div style={s.heroMetricGrid}>
-                <Metric label={t('records.saleCount')} value={`${summary?.saleCount ?? 0}${t('records.unit')}`} />
+                <Metric label={t('records.saleCount')} value={`${currentSummary.saleCount ?? 0}${t('records.unit')}`} />
                 <Metric label={t('records.refundAmount')} value={fmtCurrencyAmount(refundAmount, currencyCode)} tone="red" />
-                <Metric label={t('records.cashSale')} value={fmtCurrencyAmount(summary?.cashSaleAmount ?? 0, currencyCode)} />
-                <Metric label={t('records.khqrSale')} value={fmtCurrencyAmount(summary?.khqrSaleAmount ?? 0, currencyCode)} />
+                <Metric label={t('records.cashSale')} value={fmtCurrencyAmount(currentSummary.cashSaleAmount ?? 0, currencyCode)} />
+                <Metric label={t('records.khqrSale')} value={fmtCurrencyAmount(currentSummary.khqrSaleAmount ?? 0, currencyCode)} />
                 <Metric label={t('records.customerOrderAmount')} value={fmtCurrencyAmount(customerOrderAmount, currencyCode)} />
               </div>
             </>
-          )}
+          ) : null}
         </div>
 
         {/* ── Filter card ── */}
-        <div style={s.filterCard}>
+        <div className="management-records-filters" style={s.filterCard}>
           <div style={s.rangeRow}>
             {(['TODAY', 'YESTERDAY', 'WEEK', 'CUSTOM', 'ALL'] as const).map((preset) => (
               <button
@@ -529,16 +643,31 @@ export default function RecordsPage() {
               </button>
             ))}
           </div>
+          {foodRecords && (
+            <form style={s.tableSearch} role="search" onSubmit={(event) => {
+              event.preventDefault()
+              setTableSearch(tableInput.trim())
+            }}>
+              <input type="search" style={s.tableInput} value={tableInput} maxLength={40}
+                aria-label={t('records.tableName')} placeholder={t('records.tableSearch')}
+                onChange={(event) => {
+                  setTableInput(event.target.value)
+                  if (!event.target.value.trim()) setTableSearch('')
+                }}
+              />
+              <button style={{ ...s.pill, flex: '0 0 auto', paddingInline: 12 }} type="submit">{t('records.search')}</button>
+            </form>
+          )}
         </div>
 
         {/* ── List ── */}
         <div style={s.listTitleRow}>
           <div>
             <div style={s.listTitle}>{t('records.listTitle')}</div>
-            <div style={s.listSub}>{total} {t('records.unit')}</div>
+            {isCurrentQuery && <div style={s.listSub}>{total} {t('records.unit')}</div>}
           </div>
-          {(summary?.deliveryCount ?? 0) > 0 && (
-            <span style={s.deliveryStatTag}>{t('records.deliveryTag')} · {summary?.deliveryCount ?? 0}{t('records.unit')}</span>
+          {(currentSummary?.deliveryCount ?? 0) > 0 && (
+            <span style={s.deliveryStatTag}>{t('records.deliveryTag')} · {currentSummary?.deliveryCount ?? 0}{t('records.unit')}</span>
           )}
         </div>
 
@@ -559,11 +688,25 @@ export default function RecordsPage() {
           </div>
         )}
 
+        {wideLayout && entries.length > 0 && (
+          <div className="management-records-row management-records-columns" aria-hidden="true">
+            <span>{columns.time}</span>
+            <span>{columns.table}</span>
+            <span>{columns.product}</span>
+            <span>{columns.method}</span>
+            <span>{columns.status}</span>
+            <span className="management-records-money">{columns.total}</span>
+            <span>{columns.detail}</span>
+          </div>
+        )}
         {entries.map((entry, i) =>
           entry.kind === 'order' ? (
             <OrderCard
-              key={entry.orderNo}
+              key={entry.key}
               group={entry}
+              wideLayout={wideLayout}
+              columns={columns}
+              showDiningInfo={foodRecords}
               index={i}
               tagSale={t('records.tagSale')}
               kindItems={t('records.kindItems')}
@@ -575,6 +718,7 @@ export default function RecordsPage() {
                 pending: t('records.payPending'),
                 paid: t('records.payPaid'),
                 cancelled: t('records.payCancelled'),
+                unknown: t('records.paymentUnknown'),
               }}
               sourceLabels={{
                 customerOrderTag: t('records.customerOrderTag'),
@@ -598,7 +742,7 @@ export default function RecordsPage() {
                 }
                 setSelectedOrderNo(entry.canonicalOrderNo)
               }}
-              onCheckout={entry.paymentMethod === null && entry.canonicalOrderNo
+              onCheckout={entry.paymentMethod === null && entry.paymentStatus !== 'UNKNOWN' && entry.canonicalOrderNo
                 ? () => setCheckoutOrder({ orderNo: entry.canonicalOrderNo!, totalAmount: entry.totalAmount })
                 : undefined}
             />
@@ -606,6 +750,8 @@ export default function RecordsPage() {
             <RefundCard
               key={entry.item.id + '-' + i}
               item={entry.item}
+              wideLayout={wideLayout}
+              columns={columns}
               tagRefund={t('records.tagRefund')}
               refundReasonLabel={t('records.refundReason')}
               itemUnit={t('records.itemUnit')}
@@ -618,15 +764,17 @@ export default function RecordsPage() {
           <button
             style={s.loadMoreBtn}
             onClick={handleLoadMore}
-            disabled={loadingMore}
+            disabled={loading || loadingMore}
           >
-            {loadingMore ? t('records.loadingMore') : `${t('records.loadMore')}（${allItems.length} / ${total}）`}
+            {loadingMore ? t('records.loadingMore') : `${t('records.loadMore')}（${loadedRows} / ${total}）`}
           </button>
         )}
       </div>
 
       <OrderDetailSheet
         orderNo={selectedOrderNo}
+        wideLayout={wideLayout}
+        showDiningInfo={foodRecords}
         onClose={() => setSelectedOrderNo(null)}
       />
 
@@ -646,13 +794,16 @@ export default function RecordsPage() {
 
 // ─── OrderCard ────────────────────────────────────────────────────────────────
 
-function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, sourceLabels, onOpen, onCheckout, currencyCode }: {
+function OrderCard({ group, index, wideLayout, columns, showDiningInfo, tagSale, kindItems, checkoutBtn, payLabels, sourceLabels, onOpen, onCheckout, currencyCode }: {
   group: OrderGroup
+  wideLayout: boolean
+  columns: RecordsColumnLabels
+  showDiningInfo: boolean
   index: number
   tagSale: string
   kindItems: string
   checkoutBtn: string
-  payLabels: { cash: string; khqr: string; memberBalance: string; pending: string; paid: string; cancelled: string }
+  payLabels: { cash: string; khqr: string; memberBalance: string; pending: string; paid: string; cancelled: string; unknown: string }
   sourceLabels: {
     customerOrderTag: string
     customerOrder: string
@@ -671,7 +822,7 @@ function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, s
   onCheckout?: () => void
   currencyCode?: string | null
 }) {
-  const isPending = group.paymentMethod === null
+  const isPending = group.paymentMethod === null && group.paymentStatus !== 'UNKNOWN'
   const accent = isPending ? '#fa8c16' : ORDER_COLORS[index % ORDER_COLORS.length]
   const isSingle = group.items.length === 1
   const item = group.items[0]
@@ -679,22 +830,42 @@ function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, s
   const isCashier = group.remark?.startsWith('电脑收银台') ?? false
   const isKhqrFallback = group.remark === '电脑收银台-KHQR兜底'
   const isOfflineSynced = !!group.offlineOrderId || group.saleRecordSource === 'CASHIER_OFFLINE'
+  const quantityLabel = isSingle
+    ? `${Math.abs(item.quantity)}${item.sellingUnitName ?? sourceLabels.itemUnit} × ${fmtCurrencyAmount(item.unitPrice, currencyCode)}`
+    : `${group.items.length} ${kindItems}`
 
   const pm = group.paymentMethod
   const ps = group.paymentStatus
   const payMethodLabel =
     pm === 'KHQR' ? `📱 ${payLabels.khqr}` :
     pm === 'MEMBER_BALANCE' ? `👤 ${payLabels.memberBalance}` :
+    ps === 'UNKNOWN' ? payLabels.unknown :
     pm === null   ? `⏳ ${payLabels.pending}` :
     `💵 ${payLabels.cash}`
   const payStatusLabel =
     ps === 'PENDING'   ? payLabels.pending :
     ps === 'PAID'      ? payLabels.paid :
     ps === 'CANCELLED' ? payLabels.cancelled :
+    ps === 'UNKNOWN'   ? payLabels.unknown :
     null
 
-  return (
+  const itemList = !isSingle && (
+    <div style={s.itemList}>
+      {group.items.map((it) => (
+        <div key={it.id} style={s.itemRow}>
+          <span style={s.itemName}>
+            {it.productNameSnapshot}
+            {it.specSnapshot && <span style={s.itemSpec}> · {it.specSnapshot}</span>}
+          </span>
+          <span style={s.itemAmt}>{fmtCurrencyAmount(it.lineAmount, currencyCode)}</span>
+        </div>
+      ))}
+    </div>
+  )
+
+  const compactCard = (
     <div
+      className="management-records-card"
       style={{ ...s.recordCard, borderLeft: `3px solid ${isCustomerOrder ? '#722ed1' : accent}`, cursor: 'pointer', ...(isPending ? s.recordCardPending : {}) }}
       onClick={onOpen}
     >
@@ -717,6 +888,12 @@ function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, s
           {payMethodLabel}{payStatusLabel ? ` · ${payStatusLabel}` : ''}
         </span>
       </div>
+      {showDiningInfo && (group.tableName || group.diningStaffScope) && (
+        <div style={s.cardTableRow}>
+          {group.tableName && <span style={s.tableBadge}>{group.tableName}</span>}
+          {group.diningStaffScope && <span style={s.tagOffline}>{columns.staff}</span>}
+        </div>
+      )}
 
       {isOfflineSynced && (group.offlineCreatedAtClientTimestamp || group.offlineSyncedAt) && (
         <div style={s.offlineMetaRow}>
@@ -749,16 +926,10 @@ function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, s
       )}
 
       <div style={s.cardFooter}>
-        {isSingle ? (
-          <span style={s.cardQtyPrice}>
-            {Math.abs(item.quantity)}{item.sellingUnitName ?? sourceLabels.itemUnit} × {fmtCurrencyAmount(item.unitPrice, currencyCode)}
-          </span>
-        ) : (
-          <span style={s.cardQtyPrice}>{group.items.length} {kindItems}</span>
-        )}
+        <span style={s.cardQtyPrice}>{quantityLabel}</span>
         <div style={s.cardAmountRow}>
           <span style={{ ...s.cardAmount, color: 'var(--text)' }}>
-            {fmtCurrencyAmount(group.totalAmount, currencyCode)}
+            {fmtCurrencyAmount(group.confirmedDiningPayment ?? group.totalAmount, currencyCode)}
           </span>
           {isPending && onCheckout && (
             <button
@@ -771,28 +942,72 @@ function OrderCard({ group, index, tagSale, kindItems, checkoutBtn, payLabels, s
         </div>
       </div>
 
-      {!isSingle && (
-        <div style={s.itemList}>
-          {group.items.map((it) => (
-            <div key={it.id} style={s.itemRow}>
-              <span style={s.itemName}>
-                {it.productNameSnapshot}
-                {it.specSnapshot && <span style={s.itemSpec}> · {it.specSnapshot}</span>}
-              </span>
-              <span style={s.itemAmt}>{fmtCurrencyAmount(it.lineAmount, currencyCode)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {itemList}
     </div>
+  )
+  if (!wideLayout) return compactCard
+
+  const productSummary = isSingle
+    ? [item.productNameSnapshot, item.specSnapshot].filter(Boolean).join(' · ')
+    : buildItemSummary(group.items)
+  return (
+    <>
+      {compactCard}
+      <div className="management-records-row">
+        <div><CellLabel label={columns.time} /><time dateTime={group.createdAt}>{fmtDateTime(group.createdAt)}</time></div>
+        <div><CellLabel label={columns.table} />{group.tableName ? <span style={s.tableBadge}>{group.tableName}</span> : '—'}</div>
+        <div className="management-records-product">
+          <CellLabel label={columns.product} />
+          <strong title={productSummary}>{productSummary}</strong>
+          <small>{group.orderNo}</small>
+          <small>{quantityLabel}</small>
+          {group.diningStaffScope && <span style={s.tagOffline}>{columns.staff}</span>}
+          <span style={isCustomerOrder ? s.sourceBadgeH5 : isCashier ? s.sourceBadgeCashier : s.sourceBadgeMpos}>
+            {isCustomerOrder ? sourceLabels.customerOrder : isCashier ? sourceLabels.cashier : sourceLabels.mpos}
+          </span>
+          {group.isDelivery && <span style={s.tagDelivery}>{sourceLabels.delivery}</span>}
+          {group.isDelivery && (group.customerPhone || group.deliveryAddress || group.mapUrl) && (
+            <small>
+              {[group.customerPhone, group.deliveryAddress].filter(Boolean).join(' · ')}
+              {group.mapUrl && <> <a href={group.mapUrl} target="_blank" rel="noreferrer">{sourceLabels.map}</a></>}
+            </small>
+          )}
+          {isKhqrFallback && <span style={s.tagFallback}>{sourceLabels.khqrFallback}</span>}
+          {isOfflineSynced && <span style={s.tagOffline}>{sourceLabels.offlineSynced}</span>}
+          {isOfflineSynced && group.inventoryException && <span style={s.tagInventoryException}>{sourceLabels.inventoryException}</span>}
+          {isOfflineSynced && group.offlineCreatedAtClientTimestamp && (
+            <small>{sourceLabels.offlineSaleTime} · {fmtDateTime(group.offlineCreatedAtClientTimestamp)}</small>
+          )}
+          {isOfflineSynced && group.offlineSyncedAt && (
+            <small>{sourceLabels.offlineSyncedAt} · {fmtDateTime(group.offlineSyncedAt)}</small>
+          )}
+          {itemList && (
+            <details className="management-records-item-disclosure">
+              <summary>{columns.product}</summary>
+              {itemList}
+            </details>
+          )}
+        </div>
+        <span><CellLabel label={columns.method} />{payMethodLabel}</span>
+        <span><CellLabel label={columns.status} /><span style={{ ...s.payBadge, ...(isPending ? s.payBadgePending : {}) }}>
+          {payStatusLabel ?? '—'}
+        </span></span>
+        <strong className="management-records-money"><CellLabel label={columns.total} />{fmtCurrencyAmount(group.confirmedDiningPayment ?? group.totalAmount, currencyCode)}</strong>
+        <div className="management-records-actions">
+          <button type="button" className="management-records-detail" onClick={onOpen} aria-label={`${columns.detail} ${group.orderNo}`}>{columns.detail}</button>
+          {isPending && onCheckout && <button type="button" style={s.checkoutBtn} onClick={onCheckout} aria-label={`${checkoutBtn} ${group.orderNo}`}>{checkoutBtn}</button>}
+        </div>
+      </div>
+    </>
   )
 }
 
 // ─── RefundCard ───────────────────────────────────────────────────────────────
 
-function RefundCard({ item, tagRefund, refundReasonLabel, itemUnit, currencyCode }: { item: RecordItem; tagRefund: string; refundReasonLabel: string; itemUnit: string; currencyCode?: string | null }) {
-  return (
-    <div style={{ ...s.recordCard, ...s.recordCardRefund }}>
+function RefundCard({ item, wideLayout, columns, tagRefund, refundReasonLabel, itemUnit, currencyCode }: { item: RecordItem; wideLayout: boolean; columns: RecordsColumnLabels; tagRefund: string; refundReasonLabel: string; itemUnit: string; currencyCode?: string | null }) {
+  const quantityLabel = `${Math.abs(item.quantity)}${item.sellingUnitName ?? itemUnit} × ${fmtCurrencyAmount(item.unitPrice, currencyCode)}`
+  const compactCard = (
+    <div className="management-records-card" style={{ ...s.recordCard, ...s.recordCardRefund }}>
       <div style={s.cardHeader}>
         <span style={s.tagRefund}>{tagRefund}</span>
         <span style={s.cardTime}>{fmtTime(item.createdAt)}</span>
@@ -803,9 +1018,7 @@ function RefundCard({ item, tagRefund, refundReasonLabel, itemUnit, currencyCode
         {item.specSnapshot && <span style={s.cardSpec}> · {item.specSnapshot}</span>}
       </div>
       <div style={s.cardFooter}>
-        <span style={s.cardQtyPrice}>
-          {Math.abs(item.quantity)}{item.sellingUnitName ?? itemUnit} × {fmtCurrencyAmount(item.unitPrice, currencyCode)}
-        </span>
+        <span style={s.cardQtyPrice}>{quantityLabel}</span>
         <span style={{ ...s.cardAmount, color: 'var(--red)' }}>
           {fmtCurrencyAmount(item.lineAmount, currencyCode)}
         </span>
@@ -815,6 +1028,35 @@ function RefundCard({ item, tagRefund, refundReasonLabel, itemUnit, currencyCode
       )}
     </div>
   )
+  if (!wideLayout) return compactCard
+
+  return (
+    <>
+      {compactCard}
+      <div className="management-records-row">
+        <div><CellLabel label={columns.time} /><time dateTime={item.createdAt}>{fmtDateTime(item.createdAt)}</time></div>
+        <div><CellLabel label={columns.table} />—</div>
+        <div className="management-records-product">
+          <CellLabel label={columns.product} />
+          <strong>{item.productNameSnapshot}{item.specSnapshot && ' · ' + item.specSnapshot}</strong>
+          <small>{item.recordNo}</small>
+          <small>{quantityLabel}</small>
+          {item.refundReason && <small>{refundReasonLabel}{item.refundReason}</small>}
+        </div>
+        <span><CellLabel label={columns.method} />—</span>
+        <span><CellLabel label={columns.status} /><span style={s.tagRefund}>{tagRefund}</span></span>
+        <strong className="management-records-money" style={{ color: 'var(--red)' }}>
+          <CellLabel label={columns.total} />
+          {fmtCurrencyAmount(item.lineAmount, currencyCode)}
+        </strong>
+        <span>—</span>
+      </div>
+    </>
+  )
+}
+
+function CellLabel({ label }: { label: string }) {
+  return <span className="management-records-cell-label">{label} </span>
 }
 
 // ─── Metric ──────────────────────────────────────────────────────────────────
@@ -1114,6 +1356,18 @@ const s: Record<string, React.CSSProperties> = {
   pillRow: {
     display: 'flex',
     gap: 7,
+  },
+  tableSearch: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 },
+  tableInput: {
+    flex: 1, width: 'min(100%, 230px)', minWidth: 0, padding: '8px 10px',
+    border: '1px solid var(--border, #e2e8f0)', borderRadius: 8,
+    background: 'var(--card, #fff)', color: 'var(--text)', font: 'inherit',
+  },
+  cardTableRow: { marginTop: 8 },
+  tableBadge: {
+    display: 'inline-block', maxWidth: '100%', overflowWrap: 'anywhere',
+    padding: '3px 8px', borderRadius: 8, background: '#eff6ff',
+    color: '#1d4ed8', fontWeight: 700, fontSize: 13,
   },
   pill: {
     flex: 1,

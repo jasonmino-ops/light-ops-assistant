@@ -73,6 +73,23 @@ function registeredGrant(repo, base, branch) {
   return matches
 }
 
+function settlementPosSuccessor(repo, base, merge, branch, file, bound) {
+  const task = 'ES-FNB-SETTLEMENT-01'
+  const pos = 'app/api/pos/session/update/route.ts'
+  if (file !== pos || branch !== 'codex/es-fnb-settlement-01-final-source' ||
+      bound?.exception.taskId !== task) return false
+  const record = JSON.parse(blob(repo, base, `docs/change-gates/${task}-FINAL-ADMISSION.json`))
+  const rule = record.pos
+  if (record.schemaVersion !== 1 || record.taskId !== task || record.approvedBy !== 'Founder' ||
+      record.status !== 'ENGINEERING_ADMISSION_APPROVED' || record.scopeBranch !== branch ||
+      record.baseMain !== bound.grant.baseOriginMainSha || rule?.path !== pos ||
+      rule.predecessor !== 'scripts/guards/check-pr-scope.js' ||
+      fileHash(repo, record.baseMain, rule.predecessor) !== rule.policySha256) return false
+  return fileHash(repo, base, pos) === rule.productionPreimageSha256 &&
+    bound.grant.authorizedPathSha256[pos] === rule.mainPostimageSha256 &&
+    fileHash(repo, merge, pos) === rule.mainPostimageSha256
+}
+
 function checkPullRequest(repo, base, head, branch, merge, approvedPaths = null) {
   if (![base, head, merge].every(value => SHA.test(value ?? '')) || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch ?? '') ||
       spawnSync('git', ['check-ref-format', `refs/heads/${branch}`], { stdio: 'ignore' }).status !== 0) {
@@ -119,7 +136,8 @@ function checkPullRequest(repo, base, head, branch, merge, approvedPaths = null)
       bound?.exception.taskId === 'ES-RESOURCE-EFFICIENCY-01-WEB-P1' &&
       bound.grant.authorizedPathSha256[file] === webP1TestHash &&
       fileHash(repo, merge, file) === webP1TestHash
-    if (cashierExcludedPath.test(file) && !webP1TestSuccessor) {
+    if (cashierExcludedPath.test(file) && !webP1TestSuccessor &&
+        !settlementPosSuccessor(repo, base, merge, branch, file, bound)) {
       throw new Error(`${file}: frozen exclusion requires an independent policy successor`)
     }
     const result = evaluateFile({ filePath: file, repoRoot: repo, config,

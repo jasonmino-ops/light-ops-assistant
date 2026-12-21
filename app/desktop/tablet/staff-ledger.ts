@@ -92,13 +92,16 @@ export async function sendIntent(intent: StaffIntent, csrf: string, manualFenceR
     }
     try {
         const r = await staffRequest<Record<string, unknown>>(intent.scope, intent.path, csrf, intent.body, 'POST', undefined, transport);
-        const accepted = intent.kind === 'ACCEPT' && r.outcome === 'ACCEPTED' && r.data.attemptId === intent.body.attemptId && (r.data.receipt as {
-            payloadHash?: string;
-            mealId?: string;
-        })?.payloadHash === intent.body.payloadHash && (r.data.receipt as {
-            mealId?: string;
-        })?.mealId === intent.body.mealId;
-        const negative = intent.kind === 'ACCEPT' && r.outcome === 'NOT_COMMITTED' && r.data.attemptId === intent.body.attemptId && r.data.payloadHash === intent.body.payloadHash && r.data.mealId === intent.body.mealId;
+        const receipt = r.data.receipt as { id?: string; payloadHash?: string; tableId?: string; mealId?: string; batchId?: string } | undefined;
+        const target = intent.body.autoOpen as { tableId?: string } | undefined;
+        const batch = r.data.batch as { batchId?: string; meal?: { mealId?: string; table?: { id?: string } } } | undefined;
+        const accepted = intent.kind === 'ACCEPT' && r.outcome === 'ACCEPTED' && r.data.attemptId === intent.body.attemptId &&
+            receipt?.id === intent.target && receipt.payloadHash === intent.body.payloadHash &&
+            (target ? !!target.tableId && receipt.tableId === target.tableId && batch?.meal?.table?.id === target.tableId &&
+                !!receipt.mealId && receipt.mealId === batch?.meal?.mealId && typeof receipt.batchId === 'string' && receipt.batchId === batch?.batchId : receipt.mealId === intent.body.mealId);
+        const negative = intent.kind === 'ACCEPT' && r.outcome === 'NOT_COMMITTED' && r.data.attemptId === intent.body.attemptId &&
+            r.data.submissionId === intent.target && r.data.payloadHash === intent.body.payloadHash &&
+            (target ? r.data.tableId === target.tableId : r.data.mealId === intent.body.mealId);
         const otherDone = intent.kind === 'DEVICE_ACTION' && r.outcome === 'OK' && r.data.deviceId === intent.target && r.data.actionKey === intent.body.actionKey || intent.kind === 'REJECT' && r.outcome === 'REJECTED' && r.data.id === intent.target || intent.kind === 'SESSION_FENCE' && r.outcome === 'RESOLUTION' && r.data.resolutionKey === intent.body.resolutionKey && r.data.oldSessionId === intent.body.oldSessionId || intent.kind === 'ACCEPTANCE_FENCE' && r.outcome === 'RESOLUTION' && r.data.resolutionKey === intent.body.resolutionKey && r.data.submissionId === intent.target;
         const done = accepted || negative || otherDone;
         const next: StaffIntent = { ...intent, phase: negative ? 'NOT_COMMITTED' : done ? 'DONE' : 'UNKNOWN', result: r };

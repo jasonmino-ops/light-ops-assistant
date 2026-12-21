@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "taskId": "ES-FNB-PRODUCT-SEARCH-FOCUS-02",
+  "featureBranch": "codex/es-fnb-product-search-focus-02",
+  "trustedRef": "origin/main",
+  "status": "CLOSED",
+  "closeAfter": "FEATURE_MERGE",
+  "baseOriginMainSha": "edd43284ea4a325a9eace087c14a7b48c8beb8e8",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "reason": "Stabilize existing dine-in search during catalog and connectivity updates. Clear only the current search and retain category and focus. Preserve the existing label hit area, scanner, checkout, payments, printing, receipt personalization and Runtime. No changes to the parent page, API, database or guards.",
+  "authorizedPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx",
+    "tests/dine-in-floor-plan-ui.spec.ts"
+  ],
+  "authorizedPathSha256": {
+    "app/desktop/dine-in/components/DiningProductPicker.tsx": "8066e06f18946c50e809723b86b8b99d4d0f5a459b4d1be9706b1b841663d7a5",
+    "tests/dine-in-floor-plan-ui.spec.ts": "3bd7a37b41e38d770de000de6fe1e98d8723b09f1d82b84cfa836eb62c0be9fd"
+  },
+  "createdAt": "2026-12-20T07:28:23.977Z",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-20T08:04:38.464Z",
+  "approvalSource": {
+    "statement": "批准 ES-FNB-PRODUCT-SEARCH-FOCUS-02 当前封存精确清单的 ACTIVE 登记、受保护主线集成及授权退役。\n\n唯一生产文件 SHA-256：\n8066e06f18946c50e809723b86b8b99d4d0f5a459b4d1be9706b1b841663d7a5\n\n完成干净候选的 CORE 复验及必要发布门禁，保留历史失败记录，不形成永久豁免。\n\n确保网络及异常提示仍正常可见，不影响核心业务、扫码、正常打印及大东北小票个性化功能。\n\n沿用已有正式发布授权，风险可控后直接上线，无需再次申请 Founder 授权。\n\n上线后通过正常营业自然验证，不要求商户额外操作，最终统一汇报。",
+    "approvedAtMeaning": "UTC time of recording the Founder instruction for this sealed package."
+  },
+  "sealedPatchSha256": "f2a6184a36e9736c5fe53eb0776403ecccbebc5e63efe5198f42e8a900bfba78",
+  "webPatchSha256": "9f292bdc954fb5fb30ac41ce269e53297d06b0dd13dd29ca48b9f4e4ad27741a",
+  "productionBaseSha": "e819d3da342e246391659013a7416f8e9fa7a55d",
+  "webPaths": [
+    "app/desktop/dine-in/components/DiningProductPicker.tsx"
+  ],
+  "mainOnlyTests": [
+    "tests/dine-in-floor-plan-ui.spec.ts"
+  ],
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "closedAt": "2026-12-20T08:21:48.924Z",
+  "featureMergeCommitSha": "064dc56a8139bee00ece949fc421f90cda500c6d",
+  "closeReason": "PR #227 merged the approved picker source 428eba59411c7ddc2ae292ac899849b51a744f5c and the main-only regression 0fae69f90b3ba7b7f505f66da3e5ba49038e3b79. Retire only this consumed implementation grant. Production and field verification are separate."
+}

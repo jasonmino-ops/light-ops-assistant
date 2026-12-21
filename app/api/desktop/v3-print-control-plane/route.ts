@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { preparePrintReplacementTarget } from '@/lib/v3-print-replacement-target'
 import { prisma } from '@/lib/prisma'
+import recoveryPilot from '@/lib/v3-print-recovery-pilot.json'
 import { getDesktopDeviceContext } from '@/lib/desktop-activation/auth'
 import { noStoreJson, withDesktopApiError } from '@/lib/desktop-activation/http'
 import {
@@ -45,10 +46,13 @@ export async function POST(req: NextRequest) {
         return noStoreJson({ ok: false, error: 'INVALID_FENCE' }, { status: 400 })
       }
       const fenced = { ...base, ownerEpoch: body.ownerEpoch as number, stateVersion: body.stateVersion as number, leaseId: body.leaseId }
-      if (body.action === 'RENEW') result = await renewV3Authority(db, fenced)
-      else if (body.action === 'RECOVER_EXPIRED_SELF') result = await recoverExpiredSelfV3Authority(db, fenced)
-      else if (body.action === 'RELEASE') result = await releaseV3Authority(db, fenced)
-      else if (body.action === 'ISSUE_BATCH') result = await issueV3ExecutionBatch(db, fenced, { printStartVersion: body.printStartVersion === 1 ? 1 : undefined })
+      const pilotCredential = base.tenantId === recoveryPilot.tenantId && base.storeId === recoveryPilot.storeId &&
+        base.deviceId === recoveryPilot.deviceId ? { ...recoveryPilot, presentedVersion: base.tokenVersion } : undefined
+      if (body.action === 'RENEW') result = await renewV3Authority(db, fenced, { pilotCredential })
+      else if (body.action === 'RECOVER_EXPIRED_SELF') {
+        result = await recoverExpiredSelfV3Authority(db, fenced, { sameFenceContinuation: pilotCredential })
+      } else if (body.action === 'RELEASE') result = await releaseV3Authority(db, fenced)
+      else if (body.action === 'ISSUE_BATCH') result = await issueV3ExecutionBatch(db, fenced, { printStartVersion: body.printStartVersion === 1 ? 1 : undefined, pilotCredential })
       else return noStoreJson({ ok: false, error: 'INVALID_ACTION' }, { status: 400 })
     }
     return result.ok ? noStoreJson({ ok: true, ...result.value }) : noStoreJson({ ok: false, error: result.code }, { status: 409 })

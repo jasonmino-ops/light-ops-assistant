@@ -1,0 +1,24 @@
+{
+  "releaseId": "ES-DINE-IN-FLOORPLAN-01",
+  "taskIds": [
+    "ES-DINE-IN-FLOORPLAN-01"
+  ],
+  "baseProductionSha": "9c52216f50a8a9b40ef2ce019b1f8c6a4adf3a9f",
+  "sourceMainSha": "ed91af1df2d22a75029b2902ae03f9df1f07c4b1",
+  "includedSourceCommits": [
+    "7632402531c0eb2fc395787c5e2fcb9363740952"
+  ],
+  "founderAuthorization": {
+    "authorizationId": "FOUNDER-2026-12-14-ES-DINE-IN-FLOORPLAN-01-SELECTIVE-RELEASE-PREPARATION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-14T02:00:00Z",
+    "includedSourceCommits": [
+      "7632402531c0eb2fc395787c5e2fcb9363740952"
+    ],
+    "scope": "Selective release preparation only. Production migration, advancing the release branch and Production deployment each require separate final Founder authorization."
+  },
+  "releaseSha": "71efaea82ab6a2278afb06cf90785f026d7ffba5",
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING"
+}

@@ -1,4 +1,6 @@
 /** Tablet-owned protocol. No POS identity, payment or print capability. */
+export const isHandoffCode = (code: string) => /^[0-9]{3,12}$/.test(code);
+
 export type Scope = {
     tenantId: string;
     storeId: string;
@@ -9,6 +11,7 @@ export type Actor = {
     role?: 'OWNER' | 'STAFF';
 };
 export type Device = Scope & {
+    createdBySource?: string;
     id: string;
     name: string;
     status: 'PAIRING' | 'APPROVAL_PENDING' | 'ACTIVE' | 'DISABLED' | 'REVOKED';

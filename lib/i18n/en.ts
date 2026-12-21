@@ -656,6 +656,13 @@ const en = {
     },
   },
   records: {
+    paymentUnknown: 'Payment unverified',
+    transactionTime: 'Transaction time',
+    diningStaffScope: 'Staff items',
+    settlementMismatch: 'The item total differs from the confirmed payment. Check the original transaction before reprinting the front receipt.',
+    tableName: 'Room / Table',
+    tableSearch: 'Search by room or table',
+    search: 'Search',
     title: 'Records',
     workbenchSub: 'Sales records and business review',
     backToCashier: 'Back to cashier',

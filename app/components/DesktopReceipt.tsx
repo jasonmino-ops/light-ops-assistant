@@ -3,6 +3,16 @@
 import type { CSSProperties } from 'react'
 import type { Lang } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
+import { diningText } from '@/lib/dine-in/i18n'
+import {
+  desktopReceiptAppearance,
+  receiptAppearance,
+  receiptBodyWidthMm,
+  receiptLogoHtml,
+  receiptTotalSize,
+  type ReceiptAppearance,
+  type ReceiptProfile,
+} from '@/lib/receipt-profile'
 
 export type DesktopReceiptItem = {
   name: string
@@ -134,20 +144,56 @@ function paymentLabel(method: string, lang: Lang) {
   return method
 }
 
-function receiptHtml(data: DesktopReceiptData, lang: Lang) {
+type ReprintHeader = { tableName?: string | null; status: string }
+
+function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance | null, reprint?: ReprintHeader) {
   const labels = LABELS[lang]
+  // Checkout already supplies the paid meal's table in its labelled metadata.
+  // For a reprint only the original opening snapshot can identify that table.
+  const tableLine = style && !reprint
+    ? data.extraLines?.find(line => line.label === diningText(lang).receiptTable)
+    : undefined
+  const table = (reprint ? reprint.tableName : tableLine?.value)?.trim()
+  // Promote the existing row rather than adding a second copy. Keep long
+  // names compact so a multi-batch order still fits the V3 bitmap budget.
+  const extraLines = table && tableLine ? data.extraLines?.filter(line => line !== tableLine) : data.extraLines
+  const reprintLabel = lang === 'zh' ? '补打' : lang === 'km' ? 'បោះពុម្ពឡើងវិញ' : 'Reprint'
+  const marker = reprint ? `<div class="center"><strong>${reprintLabel} · ${escapeHtml(reprint.status)}</strong></div>` : ''
   const isKhmer = lang === 'km'
-  const extraLinesHtml = (data.extraLines ?? []).map((line) => `
+  const total = money(data.totalAmount, data.currencyCode)
+  const totalSize = receiptTotalSize(total)
+  const logo = receiptLogoHtml(style?.logo ?? null)
+  const referenceLabel = lang === 'zh' ? '参考' : lang === 'km' ? 'យោង' : 'Approx.'
+  const reference = style?.reference
+    ? `<div class="row reference"><span>${referenceLabel}</span><span>KHR ${style.reference}</span></div>`
+    : ''
+  const profileCss = style ? `
+    .receipt { padding: ${style.paddingTopMm}mm 0 ${style.paddingBottomMm}mm; }
+    .title.table { font-size: ${table && table.length > 12 ? 15 : 20}px; line-height: ${isKhmer ? '1.4' : '1.2'}; overflow-wrap: anywhere; }
+    .item-line.long { display: flex; flex-wrap: wrap; gap: 0 2mm; padding-left: 0; justify-content: flex-end; }
+    .long .item-calc, .long .item-amount { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    .total, .reference { align-items: baseline; flex-wrap: wrap; gap: 0 2mm; }
+    .total span:last-child, .reference span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .total span:last-child { font-size: ${style.largeTotal ? totalSize : 16}px; line-height: 1.22; }
+    .reference { font-size: 14px; font-weight: 800; }
+    .reference span:last-child { font-size: 17px; }
+    @media screen {
+      body { padding: 0; }
+      .receipt { box-shadow: none; }
+    }` : ''
+  const extraLinesHtml = (extraLines ?? []).map((line) => `
       <div class="row"><span>${escapeHtml(line.label)}</span><span>${escapeHtml(line.value)}</span></div>
   `).join('')
   const itemsHtml = data.items.map((item) => {
     const name = [item.name, item.spec ? `(${item.spec})` : ''].filter(Boolean).join(' ')
+    const calculation = `${item.qty} × ${money(item.price, data.currencyCode)}`
+    const amount = money(item.lineAmount, data.currencyCode)
     return `
       <div class="item">
         <div class="item-name">${escapeHtml(name)}</div>
-        <div class="item-line">
-          <span class="item-calc">${item.qty} × ${money(item.price, data.currencyCode)}</span>
-          <span class="item-amount">${money(item.lineAmount, data.currencyCode)}</span>
+        <div class="item-line${style && calculation.length + amount.length > 22 ? ' long' : ''}">
+          <span class="item-calc">${calculation}</span>
+          <span class="item-amount">${amount}</span>
         </div>
       </div>
     `
@@ -157,7 +203,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
 <html lang="${lang === 'zh' ? 'zh-CN' : lang}">
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(labels.title)}</title>
+  <title>${escapeHtml(table || labels.title)}</title>
   <style>
     @page { size: 80mm auto; margin: 3mm; }
     * { box-sizing: border-box; }
@@ -183,7 +229,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
       -webkit-print-color-adjust: exact;
     }
     .receipt {
-      width: 74mm;
+      width: ${receiptBodyWidthMm}mm;
       padding: 0;
       margin: 0 auto;
       transform: none;
@@ -250,18 +296,18 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
         overflow: visible !important;
       }
       body { padding: 0; }
-      .receipt { width: 74mm; box-shadow: none; }
+      .receipt { width: ${receiptBodyWidthMm}mm; box-shadow: none; }
     }
     @media screen {
       body { background: #f3f4f6; padding: 18px; }
       .receipt { background: #fff; padding: 4mm; box-shadow: 0 10px 30px rgba(15, 23, 42, .16); }
-    }
+    }${profileCss}
   </style>
 </head>
 <body>
   <div class="receipt">
-    <div class="center store">${escapeHtml(data.storeName || 'Store')}</div>
-    <div class="center title">${escapeHtml(labels.title)}</div>
+    ${logo}<div class="center store">${escapeHtml(data.storeName || 'Store')}</div>
+    <div class="center title${table ? ' table' : ''}">${escapeHtml(table || labels.title)}</div>${marker}
     <div class="divider"></div>
     <div class="meta">
       <div class="row"><span>${escapeHtml(labels.orderNo)}</span><span>${escapeHtml(data.orderNo || '-')}</span></div>
@@ -272,7 +318,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
     <div class="items">${itemsHtml}</div>
     <div class="divider"></div>
     <div class="row"><span>${escapeHtml(labels.payment)}</span><strong>${escapeHtml(paymentLabel(data.paymentMethod, lang))}</strong></div>
-    <div class="row total"><span>${escapeHtml(labels.total)}</span><span>${money(data.totalAmount, data.currencyCode)}</span></div>
+    <div class="row total"><span>${escapeHtml(labels.total)}</span><span>${total}</span></div>${reference}
     <div class="center thanks">${escapeHtml(labels.thanks)}</div>
   </div>
 </body>
@@ -284,12 +330,20 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang) {
  * callers that submit through a different print channel (e.g. the QZ
  * Tray adapter) instead of opening a browser print window.
  */
-export function renderDesktopReceiptHtml(data: DesktopReceiptData, lang: Lang): string {
-  return receiptHtml(data, lang)
+export function renderDesktopReceiptHtml(data: DesktopReceiptData & { legacyWindow?: boolean }, lang: Lang): string {
+  return receiptHtml(data, lang, data.legacyWindow ? null : desktopReceiptAppearance(data))
+}
+
+export function renderFrontReprintHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance, header: ReprintHeader) {
+  return receiptHtml(data, lang, style, header)
+}
+
+export function renderReceiptSample(data: DesktopReceiptData, lang: Lang, profile: ReceiptProfile | null, rate: number) {
+  return receiptHtml(data, lang, profile && receiptAppearance(data, profile, rate))
 }
 
 export function printDesktopReceipt(
-  data: DesktopReceiptData,
+  receipt: DesktopReceiptData,
   lang: Lang,
   options?: {
     onAfterPrint?: () => void
@@ -376,6 +430,9 @@ export function printDesktopReceipt(
     scheduleCompletion(120)
   }
 
+  // A failed V3 admission can hand the very same sale to the old window.
+  // Do not reuse or invalidate its Desktop bitmap appearance on this path.
+  const data = { ...receipt, legacyWindow: true }
   win.document.open()
   win.document.write(renderDesktopReceiptHtml(data, lang))
   win.document.close()
@@ -424,6 +481,7 @@ export function DesktopReceiptPreview({
   onPrint: () => void
 }) {
   const labels = LABELS[lang]
+  const appearance = desktopReceiptAppearance(data)
   return (
     <div style={styles.mask} onClick={onClose}>
       <div style={styles.panel} onClick={(event) => event.stopPropagation()}>
@@ -431,10 +489,15 @@ export function DesktopReceiptPreview({
           <div style={styles.headTitle}>{labels.previewTitle}</div>
           <button type="button" style={styles.closeIcon} onClick={onClose}>×</button>
         </div>
+        {appearance && <small style={{ padding: '6px 18px', color: '#475569' }}>
+          {lang === 'en' ? 'V3 preview. Legacy printing uses the default style.'
+            : lang === 'km' ? 'មើលរចនាប័ទ្ម V3។ ការបោះពុម្ពកំណែចាស់ប្រើរចនាប័ទ្មលំនាំដើម។'
+            : 'V3 前台样式预览。回退到旧版打印时使用默认样式。'}
+        </small>}
         <div style={styles.paperWrap}>
           <iframe
             title={labels.previewTitle}
-            srcDoc={receiptHtml(data, lang)}
+            srcDoc={receiptHtml(data, lang, appearance)}
             style={styles.frame}
           />
         </div>

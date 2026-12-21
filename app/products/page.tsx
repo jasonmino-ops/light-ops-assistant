@@ -5,6 +5,7 @@ import { apiFetch, OWNER_CTX } from '@/lib/api'
 import BarcodeScanner from '@/app/components/BarcodeScanner'
 import { useLocale } from '@/app/components/LangProvider'
 import LangToggleBtn from '@/app/components/LangToggleBtn'
+import { useTabletProductSettings } from './TabletProductSettings'
 import { useWorkMode } from '@/app/components/WorkModeProvider'
 import { publicUrl } from '@/lib/public-url'
 import { formatMoney } from '@/lib/currency'
@@ -262,11 +263,12 @@ function withImages(p: Product, imageUrls: string[]): Product {
 
 export default function ProductsPage() {
   const { t } = useLocale()
-  const { effectiveRole, currencyCode } = useWorkMode()
+  const { effectiveRole, currencyCode, storeCode, businessType } = useWorkMode()
   const { realRole } = useWorkMode()
   const managementReturnHref = useManagementReturnHref()
   const canManageProducts = effectiveRole === 'OWNER'
   const canViewInventory = realRole === 'OWNER'
+  const tabletProducts = useTabletProductSettings(canManageProducts && businessType === 'FOOD' && currencyCode === 'USD' ? storeCode : null)
   const fmt = useCallback((key: string, vars: Record<string, string | number>) => {
     let text = t(key)
     Object.entries(vars).forEach(([name, value]) => {
@@ -2708,6 +2710,8 @@ export default function ProductsPage() {
                     )}
                   </div>
 
+                  {listOpen && tabletProducts.toolbar}
+
                   {/* Header row: select-all + batch delete */}
                   {canManageProducts && (
                   <div style={{ ...ls.headerRow, display: listOpen ? 'flex' : 'none' }}>
@@ -2777,6 +2781,8 @@ export default function ProductsPage() {
                             {isExpanded ? '▴' : '▾'}
                           </button>
                         </div>
+
+                        {listOpen && tabletProducts.field(p)}
 
                         {isExpanded && (
                           <div style={ls.expandedPanel}>

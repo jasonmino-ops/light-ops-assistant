@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { recordPrintOwnerRelease, replacementPreviousOwner, verifiedPrintReplacementTarget } from './v3-print-replacement-target'
 import { readPrintExecutionStart, printStartId } from './v3-print-execution-start'
 import { createHash, randomUUID } from 'node:crypto'
+import recoveryPilot from './v3-print-recovery-pilot.json'
 
 export const V3_PRINT_MODES = ['V2_ACTIVE', 'V2_DRAINING', 'V3_ACTIVE', 'V3_DRAINING', 'BLOCKED_UNKNOWN'] as const
 export type V3PrintMode = typeof V3_PRINT_MODES[number]
@@ -172,14 +173,81 @@ export async function acquireV3Authority(
   })
 }
 
+type V3RecoveryPilotCredential = {
+  tenantId: string
+  storeId: string
+  deviceId: string
+  ownerEpoch: number
+  tokenVersion: number
+  presentedVersion: number
+  continuationEnabled: boolean
+}
+
+type PilotDeviceProof = { id: string; tokenIssuedAt: Date; tokenExpiresAt: Date }
+
+async function lockPilotDevice(
+  tx: Tx,
+  identity: { tenantId: string; storeId: string; deviceId: string },
+  pilot: V3RecoveryPilotCredential | undefined,
+): Promise<PilotDeviceProof | false | undefined> {
+  if (pilot?.tenantId !== identity.tenantId || pilot.storeId !== identity.storeId || pilot.deviceId !== identity.deviceId) return
+  if (!tx.$queryRaw) throw new Error('DEVICE_ROW_LOCK_UNAVAILABLE')
+  const boundVersion = pilot.presentedVersion
+  const [device] = await tx.$queryRaw<PilotDeviceProof[]>`
+    SELECT "id", "tokenIssuedAt", "tokenExpiresAt" FROM "DesktopDevice"
+    WHERE "id" = ${identity.deviceId} AND "tenantId" = ${identity.tenantId} AND "storeId" = ${identity.storeId}
+      AND "status" = 'ACTIVE' AND "activeSlot" = 'ACTIVE' AND "revokedAt" IS NULL
+      AND "tokenVersion" = ${boundVersion}
+    FOR SHARE
+  `
+  return device?.id === identity.deviceId ? device : false
+}
+
+async function isContinuedLeaseBlocked(
+  tx: Tx,
+  identity: { tenantId: string; storeId: string; deviceId: string; leaseId: string; ownerEpoch: number },
+  pilot: V3RecoveryPilotCredential,
+  controlPlaneId: string,
+): Promise<boolean> {
+  if (pilot.continuationEnabled && pilot.presentedVersion === pilot.tokenVersion) return false
+  if (!tx.$queryRaw) throw new Error('CONTROL_PLANE_ROW_LOCK_UNAVAILABLE')
+  // During rollback or after a credential change, don't replenish a
+  // continued lease. Ordinary recovery can rotate it after its batches expire.
+  const [history] = await tx.$queryRaw<Array<{ found: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM "OperationLog"
+      WHERE "tenantId" = ${identity.tenantId} AND "storeId" = ${identity.storeId} AND "targetId" = ${controlPlaneId}
+        AND "actionType" = 'RECOVER_EXPIRED_SELF_SUCCESS' AND "targetType" = 'V3PrintControlPlane'
+        AND "status" = 'SUCCESS' AND "message" = 'RECOVERY_CONTINUED_SAME_FENCE'
+        AND "payloadSnapshot"->>'ownerDeviceId' = ${identity.deviceId}
+        AND "payloadSnapshot"->>'ownerEpoch' = ${String(identity.ownerEpoch)}
+        AND "payloadSnapshot"->>'newLeaseId' = ${identity.leaseId}
+    ) AS found
+  `
+  return history?.found !== false
+}
+
 export async function renewV3Authority(
   db: V3ControlPlaneDb,
   identity: { tenantId: string; storeId: string; deviceId: string; ownerEpoch: number; stateVersion: number; leaseId: string },
-  options: { now?: Date; leaseMs?: number } = {},
+  options: { now?: Date; leaseMs?: number; pilotCredential?: V3RecoveryPilotCredential } = {},
 ): Promise<ControlPlaneResult<{ controlPlane: ReturnType<typeof serializable> }>> {
-  const now = options.now ?? new Date()
-  const leaseExpiresAt = new Date(now.getTime() + validDuration(options.leaseMs, DEFAULT_LEASE_MS, MAX_LEASE_MS))
+  const requestedAt = options.now ?? new Date()
   return db.$transaction(async (tx) => {
+    const pilot = options.pilotCredential
+    let now = requestedAt
+    if (pilot) {
+      const plane = await tx.v3PrintControlPlane.findUnique({ where: { storeId: identity.storeId } })
+      if (!plane || plane.tenantId !== identity.tenantId) return { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' }
+      await lockControlPlaneRow(tx, plane)
+      const device = await lockPilotDevice(tx, identity, pilot)
+      now = options.now ?? new Date()
+      if (!device || device.tokenExpiresAt <= now ||
+        await isContinuedLeaseBlocked(tx, identity, pilot, plane.id)) {
+        return { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' }
+      }
+    }
+    const leaseExpiresAt = new Date(now.getTime() + validDuration(options.leaseMs, DEFAULT_LEASE_MS, MAX_LEASE_MS))
     const result = await tx.v3PrintControlPlane.updateMany({
       where: {
         tenantId: identity.tenantId, storeId: identity.storeId, ownerDeviceId: identity.deviceId,
@@ -196,15 +264,27 @@ export async function renewV3Authority(
 export async function recoverExpiredSelfV3Authority(
   db: V3ControlPlaneDb,
   identity: { tenantId: string; storeId: string; deviceId: string; ownerEpoch: number; stateVersion: number; leaseId: string },
-  options: { now?: Date; leaseMs?: number } = {},
+  options: {
+    now?: Date
+    leaseMs?: number
+    sameFenceContinuation?: V3RecoveryPilotCredential
+  } = {},
 ): Promise<ControlPlaneResult<{ controlPlane: ReturnType<typeof serializable> }>> {
-  const now = options.now ?? new Date()
-  const leaseExpiresAt = new Date(now.getTime() + validDuration(options.leaseMs, DEFAULT_LEASE_MS, MAX_LEASE_MS))
+  const pilot = options.sameFenceContinuation
+  const requestedAt = options.now ?? new Date()
   const requestId = randomUUID()
   return db.$transaction(async (tx) => {
     const observed = await ensurePlane(tx, identity.tenantId, identity.storeId)
     await lockControlPlaneRow(tx, observed)
+    const authorization = await lockPilotDevice(tx, identity, pilot)
+    if (authorization === false) return { ok: false, code: 'RECOVERY_DEVICE_NOT_ACTIVE' }
+    // A rollback can disable new continuations without dropping the credential
+    // checks that still protect previously continued leases.
+    const canContinue = authorization && pilot?.continuationEnabled &&
+      pilot.ownerEpoch === identity.ownerEpoch && pilot.presentedVersion === pilot.tokenVersion
     const current = await readAfter(tx, identity.storeId)
+    const now = authorization && !options.now ? new Date() : requestedAt
+    const leaseExpiresAt = new Date(now.getTime() + validDuration(options.leaseMs, DEFAULT_LEASE_MS, MAX_LEASE_MS))
     if (current.tenantId !== identity.tenantId || current.storeId !== identity.storeId) {
       return { ok: false, code: 'SCOPE_MISMATCH' }
     }
@@ -242,6 +322,7 @@ export async function recoverExpiredSelfV3Authority(
     }
 
     await audit('RECOVER_EXPIRED_SELF_ATTEMPT', 'SUCCESS', 'ATTEMPT_RECORDED')
+    if (authorization && authorization.tokenExpiresAt <= now) return reject('RECOVERY_DEVICE_NOT_ACTIVE')
     if (current.mode !== 'V3_ACTIVE') return reject('MODE_NOT_V3_ACTIVE')
     if (current.ownerDeviceId !== identity.deviceId) return reject('RECOVERY_OWNER_MISMATCH')
     if (!current.leaseId || !current.leaseExpiresAt) return reject('RECOVERY_LEASE_MISSING')
@@ -254,9 +335,26 @@ export async function recoverExpiredSelfV3Authority(
       where: { controlPlaneId: current.id, revokedAt: null, expiresAt: { gt: now } },
       orderBy: { expiresAt: 'desc' },
     })
-    if (activeBatch) return reject('RECOVERY_ACTIVE_BATCH')
+    if (activeBatch && !canContinue) return reject('RECOVERY_ACTIVE_BATCH')
+    if (authorization) {
+      const conflictingBatch = await tx.v3PrintExecutionBatch.findFirst({
+        // Revocation in the cloud cannot remove a projection from an offline Runtime.
+        where: {
+          controlPlaneId: current.id, expiresAt: { gt: now },
+          OR: [
+            { tenantId: { not: current.tenantId } }, { storeId: { not: current.storeId } },
+            { ownerDeviceId: { not: identity.deviceId } }, { ownerEpoch: { not: current.ownerEpoch } },
+            { leaseId: { not: current.leaseId } }, { mode: { not: 'V3_ACTIVE' } },
+            { stateVersion: { gt: current.stateVersion } }, { createdAt: { lte: authorization.tokenIssuedAt } },
+            { revokedAt: { not: null } },
+          ],
+        },
+      })
+      if (conflictingBatch || current.leaseId.startsWith('handoff:')) return reject('RECOVERY_ACTIVE_BATCH')
+    }
 
-    const nextLeaseId = randomUUID()
+    // Preserve the one existing fence while a matching projection can still execute.
+    const nextLeaseId = activeBatch ? current.leaseId : randomUUID()
     const result = await tx.v3PrintControlPlane.updateMany({
       where: {
         id: current.id,
@@ -279,12 +377,15 @@ export async function recoverExpiredSelfV3Authority(
       },
     })
     if (result.count !== 1) return reject('RECOVERY_STALE_FENCE')
-    await tx.v3PrintExecutionBatch.updateMany({
-      where: { controlPlaneId: current.id, revokedAt: null },
-      data: { revokedAt: now },
-    })
+    if (!activeBatch) {
+      await tx.v3PrintExecutionBatch.updateMany({
+        where: { controlPlaneId: current.id, revokedAt: null },
+        data: { revokedAt: now },
+      })
+    }
     const recovered = await readAfter(tx, identity.storeId)
-    await audit('RECOVER_EXPIRED_SELF_SUCCESS', 'SUCCESS', 'RECOVERY_SUCCEEDED', recovered)
+    await audit('RECOVER_EXPIRED_SELF_SUCCESS', 'SUCCESS',
+      activeBatch ? 'RECOVERY_CONTINUED_SAME_FENCE' : 'RECOVERY_SUCCEEDED', recovered)
     return { ok: true, value: { controlPlane: serializable(recovered) } }
   })
 }
@@ -322,14 +423,21 @@ export async function releaseV3Authority(
 export async function issueV3ExecutionBatch(
   db: V3ControlPlaneDb,
   identity: { tenantId: string; storeId: string; deviceId: string; ownerEpoch: number; stateVersion: number; leaseId: string },
-  options: { now?: Date; batchMs?: number; printStartVersion?: 1 } = {},
+  options: { now?: Date; batchMs?: number; printStartVersion?: 1; pilotCredential?: V3RecoveryPilotCredential } = {},
 ): Promise<ControlPlaneResult<{ batch: Omit<V3BatchRecord, 'expiresAt' | 'createdAt'> & { expiresAt: string; createdAt: string; executionStartAt?: string } }>> {
-  const now = options.now ?? new Date()
+  const requestedAt = options.now ?? new Date()
   return db.$transaction(async (tx) => {
+    const pilot = options.pilotCredential
     const observed = await tx.v3PrintControlPlane.findUnique({ where: { storeId: identity.storeId } })
     if (!observed) return { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' }
     await lockControlPlaneRow(tx, observed)
     const current = await tx.v3PrintControlPlane.findUnique({ where: { storeId: identity.storeId } })
+    const device = await lockPilotDevice(tx, identity, pilot)
+    const now = device && !options.now ? new Date() : requestedAt
+    if (pilot && (!device || device.tokenExpiresAt <= now ||
+      await isContinuedLeaseBlocked(tx, identity, pilot, observed.id))) {
+      return { ok: false, code: 'AUTHORITY_STALE_OR_EXPIRED' }
+    }
     if (!current || current.tenantId !== identity.tenantId || current.mode !== 'V3_ACTIVE' ||
       current.ownerDeviceId !== identity.deviceId || current.ownerEpoch !== identity.ownerEpoch ||
       current.stateVersion !== identity.stateVersion || current.leaseId !== identity.leaseId ||
@@ -434,8 +542,12 @@ export async function confirmPrintReplacement(db: V3ControlPlaneDb, identity: Om
 
 async function handoffWithinTransaction(tx: Tx, identity: HandoffInput, now: Date, ownerConfirmed = false): Promise<HandoffResult> {
     const observed = await ensurePlane(tx, identity.tenantId, identity.storeId)
-    if (identity.replacement) await lockControlPlaneRow(tx, observed)
-    const current = identity.replacement ? await readAfter(tx, identity.storeId) : observed
+    // For the pilot, include a batch issued immediately before an ordinary
+    // handoff in the quarantine calculation, as replacement already does.
+    const serializeHandoff = identity.replacement ||
+      (recoveryPilot.tenantId === identity.tenantId && recoveryPilot.storeId === identity.storeId)
+    if (serializeHandoff) await lockControlPlaneRow(tx, observed)
+    const current = serializeHandoff ? await readAfter(tx, identity.storeId) : observed
     if (identity.replacement) {
       // Read an absolute instant regardless of the connection or adapter time zone.
       const [clock] = await tx.$queryRaw!<{ ms: bigint }[]>`SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS ms`

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "lane": "INTEGRATION",
-  "expectedCount": 32,
+  "expectedCount": 33,
   "tests": [
     {
       "file": "tests/native-inventory-control.test.ts",
@@ -226,6 +226,13 @@
       "reason": "Uses an isolated local Chromium instance to exercise dining bill and print recovery interactions with synthetic data.",
       "dependencyType": "LOCAL_RUNTIME_BROWSER",
       "evidence": "tests/fnb-dining-interaction.test.ts:1"
+    },
+    {
+      "file": "tests/dine-in-floor-layout-db.test.ts",
+      "lane": "INTEGRATION",
+      "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* carrying the ES-DINE-IN-FLOORPLAN-01 migration; exercises the floor layout store and route with concurrent connections.",
+      "dependencyType": "POSTGRESQL",
+      "evidence": "tests/dine-in-floor-layout-db.test.ts:1-40"
     }
   ]
 }

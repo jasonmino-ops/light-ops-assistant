@@ -14,7 +14,7 @@
  *     is the only place that calls it for kitchen notices, and it can only run
  *     after the server handed this page the content (which it does once).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from '@/app/components/LangProvider'
 import { renderDesktopReceiptHtml, type DesktopReceiptData } from '@/app/components/DesktopReceipt'
@@ -34,18 +34,21 @@ import type {
   OpenMealResult,
   SettleResult,
 } from '@/lib/dine-in/commands'
-import { diningErrorText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
+import { diningErrorText, diningPreBillText, diningSettlementText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
 import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/lib/dine-in/kitchen-notice'
 import { bytesToBase64, renderDiningKitchenNoticeHtml } from '@/lib/dine-in/ticket-renderer'
 import DiningMealBill from './components/DiningMealBill'
 import { renderDiningTicketBundle } from '@/lib/dine-in/ticket-bundle'
 import { canClearMenuDraft, menuDraftKey, readMenuDraft, type MenuPrintDraft } from '@/lib/dine-in/menu-print-draft'
 import DiningProductPicker, { type DiningCategory, type DiningProduct, type DiningCartLine } from './components/DiningProductPicker'
+import { TabletNoticeContext } from '../tablet/TabletNoticeContext'
 import TabletPendingPanel, { type TabletActivity } from '../tablet/TabletPendingPanel'
 import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import { staffRequest } from '../tablet/staff-ledger'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
 import { DiningReadRequests } from './readRequests'
+import { quoteBill, type BillOffer } from '@/lib/dine-in/settlement-math'
+import { readPreBillReference, readPreBillStatus, type PreBillStatus } from '@/lib/dine-in/pre-bill'
 import { subscribeCashierCatalog } from '@/lib/cashier-catalog'
 
 type Gate = {
@@ -65,18 +68,35 @@ type ApiResult<T> =
   /** No usable answer. The request may or may not have been applied. */
   | { kind: 'unknown' }
 
-type View = { kind: 'tables' } | { kind: 'bill' | 'menu'; mealId: string }
+type View = { kind: 'tables' } | { kind: 'bill' | 'menu'; mealId: string; readOnlyHistory?: true }
 type Catalog = { products: DiningProduct[]; categories: DiningCategory[] }
 type ReadScope = { code: string; headers: string; generation: number; active: boolean }
 type Phase = 'idle' | 'submitting' | 'unknown'
+type PayDialog = { kind: 'pay'; method: 'CASH' | 'KHQR'; amount: string; version: number; key: string;
+  handle?: string; holderProof?: string; phase: Phase | 'unknownOffline' | 'resend' | 'recovered'; editor?: BillOffer; receivedAt?: string }
 type Dialog =
   | { kind: 'open'; table: DiningTableView; guestCount: string; note: string; key: string; phase: Phase }
-  | { kind: 'void'; line: DiningLineView; reason: string; needConfirm: boolean; kitchenConfirmed: boolean; key: string; phase: Phase }
+  | { kind: 'void'; line: DiningLineView; quantity?: string; version?: number; reason: string; needConfirm: boolean; kitchenConfirmed: boolean; key: string; phase: Phase }
   | { kind: 'renotify'; batch: DiningBatchView; line?: DiningLineView; reason: string; segment?: boolean; accepted: boolean; key: string; phase: Phase }
   | { kind: 'menuCheck'; phase: Phase }
-  | { kind: 'pay'; method: 'CASH' | 'KHQR'; amount: string; version: number; key: string; phase: Phase | 'unknownOffline' | 'resend' }
+  | PayDialog
   | { kind: 'end'; action: 'clear' | 'voidMeal'; key: string; phase: Phase }
+  | { kind: 'resolveVoid'; entry: DiningRecoverableMeal; seq: number; phase: Phase }
+  | { kind: 'findHistory'; billNo: string; phase: Phase }
   | { kind: 'discard' }
+
+function preBillStorageKey(storeCode: string, mealId: string) {
+  return `eshop:dining:pre-bill:${storeCode}:${mealId}`
+}
+
+function checkoutStorageKey(storeCode: string, mealId: string) {
+  return `eshop:dining:checkout:${storeCode}:${mealId}`
+}
+
+async function proofForCheckoutHandle(handle: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(handle)))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
 
 type PrintBridge = {
   submit: (intent: { orderNo: string; printJobId: string; role: 'FRONT' | 'KITCHEN'; rendererVersion: 'network-1'; expiresAt: string; payloadBase64: string }) => Promise<unknown>
@@ -96,11 +116,12 @@ function newKey(): string {
   return `di-${id}`
 }
 
-async function api<T>(storeCode: string, path: string, body?: unknown, query = ''): Promise<ApiResult<T>> {
+async function api<T>(storeCode: string, path: string, body?: unknown, query = '', signal?: AbortSignal): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`/api/dine-in/${path}?storeCode=${encodeURIComponent(storeCode)}${query}`, {
       method: body === undefined ? 'GET' : 'POST',
       cache: 'no-store',
+      signal,
       headers: { ...posDeviceHeaders(storeCode), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
@@ -150,6 +171,9 @@ const s: Record<string, CSSProperties> = {
 
 export default function DineInPage() {
   const router = useRouter()
+  const tabletNotice = useContext(TabletNoticeContext)
+  const noticeStore = tabletNotice?.storeCode
+  const linkedTabletMeal = useRef<string | null>(null)
   const { lang: localeLang } = useLocale()
   const lang = localeLang as DiningLang
   const t = diningText(lang)
@@ -169,6 +193,8 @@ export default function DineInPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const menuPrintDraft = useRef<MenuPrintDraft | null>(null)
   const menuSubmitLock = useRef(false)
+  const preBillLock = useRef(false)
+  const [preBillFeedback, setPreBillFeedback] = useState<{ key: string; status: PreBillStatus | 'BUSY'; check: boolean } | null>(null)
   const menuSegmentMeal = useRef<string | null>(null)
   const [menuSegmented, setMenuSegmented] = useState(false)
   const [menuLineId, setMenuLineId] = useState('')
@@ -178,7 +204,13 @@ export default function DineInPage() {
   const [submittingNotices, setSubmittingNotices] = useState<ReadonlySet<string>>(new Set())
   const [receipt, setReceipt] = useState<{ mealId: string; text: string } | null>(null)
   const [tabletOpen, setTabletOpen] = useState(false)
+  const [tabletAutoSelect, setTabletAutoSelect] = useState(false)
+  const tabletFirstSeen = useRef<string | null>(null)
   const [tabletActivity, setTabletActivity] = useState<TabletActivity>({ count: 0, hasUnresolved: false, configured: false, enabled: false })
+  const updateTabletActivity = useCallback((next: TabletActivity) => {
+    setTabletActivity(current => current.count === next.count && current.hasUnresolved === next.hasUnresolved &&
+      current.configured === next.configured && current.enabled === next.enabled && current.pendingRevision === next.pendingRevision ? current : next)
+  }, [])
   const [tabletRecovery, setTabletRecovery] = useState(false)
   const [tabletOperations, setTabletOperations] = useState(false)
   const [tabletActionBusy, setTabletActionBusy] = useState(false)
@@ -208,9 +240,17 @@ export default function DineInPage() {
   const tablesBusy = useRef<'idle' | 'busy' | 'again'>('idle')
   const noticeLocks = useRef(new Set<string>())
   const tabletDialog = useRef<HTMLElement>(null)
+  const [tabletPageVisible, setTabletPageVisible] = useState(true)
+  useEffect(() => {
+    const update = () => setTabletPageVisible(!document.hidden)
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
 
   const currencyCode = gate?.store.currencyCode ?? 'USD'
   const isOwner = gate?.role === 'OWNER'
+  const canResolveVoid = gate?.operatorSource === 'ACCOUNT' && gate.role === 'STAFF'
   const canNew = Boolean(gate?.eligible) && online
   const tabletStore = storeCode && gate?.store.code === storeCode && gate.recoveryAvailable &&
     gate.operatorSource !== 'STORE_CODE' && gate.store.currencyCode === 'USD' &&
@@ -219,6 +259,17 @@ export default function DineInPage() {
   const tabletIdleEnabled = online && tabletActivity.enabled
   const canShowTabletWork = tabletActivity.count > 0 || tabletActivity.hasUnresolved || tabletIdleEnabled || tabletRecovery
   const tabletWorkOpen = tabletOpen && (canShowTabletWork || tabletActionBusy || submittingNotices.size > 0)
+  useEffect(() => {
+    if (tabletNotice || !tabletStore || !tabletActivity.enabled) return
+    const first = tabletActivity.pendingRevision ?? null
+    if (!first) { tabletFirstSeen.current = null; return }
+    if (tabletFirstSeen.current === first || !tabletPageVisible || tabletOpen || dialog || cart.length || orderPhase !== 'idle' ||
+        receiptBusy || tableBusy || submittingNotices.size || view.kind === 'menu') return
+    tabletFirstSeen.current = first
+    setTabletAutoSelect(true)
+    setTabletOpen(true)
+  }, [tabletNotice, tabletStore, tabletActivity.enabled, tabletActivity.pendingRevision, tabletOpen, dialog, cart.length, orderPhase,
+      receiptBusy, tableBusy, submittingNotices.size, view.kind, tabletPageVisible])
   useEffect(() => {
     if (!tabletStore || !tabletWorkOpen || !tabletDialog.current) return
     const previousFocus = document.activeElement
@@ -263,6 +314,8 @@ export default function DineInPage() {
     return () => { controller.abort(); window.removeEventListener('focus', focus) }
   }, [tabletStore, tabletActivity.configured, tabletActivity.enabled, gate?.operatorSource])
 
+  const st = diningSettlementText(lang)
+  const checkoutSubmitting = useRef(false)
   const say = useCallback((tone: 'info' | 'warn' | 'error', text: string) => setNotice({ tone, text }), [])
   const sayRefusal = useCallback((code: string) => setNotice({ tone: 'error', text: diningErrorText(lang, code) }), [lang])
 
@@ -270,10 +323,17 @@ export default function DineInPage() {
   useEffect(() => {
     mounted.current = true
     const query = new URLSearchParams(window.location.search)
-    setStoreCode(query.get('storeCode')?.trim() ?? '')
-    setTabletOpen(query.get('tablet') === 'pending')
+    setStoreCode(noticeStore ?? query.get('storeCode')?.trim() ?? '')
+    setTabletOpen(!!noticeStore || query.get('tablet') === 'pending')
+    const linkedMeal = query.get('tabletMeal')
+    linkedTabletMeal.current = !noticeStore && linkedMeal && /^[a-z0-9-]{1,100}$/i.test(linkedMeal) ? linkedMeal : null
+    setTabletAutoSelect(!!noticeStore)
     setHasBridge(printBridge() !== null)
-    const update = () => setOnline(navigator.onLine)
+    const update = () => {
+      setOnline(navigator.onLine)
+      if (!navigator.onLine) setDialog(state => state?.kind === 'pay' && state.handle && state.phase === 'idle'
+        ? { ...state, phase: 'unknownOffline' } : state)
+    }
     update()
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
@@ -285,7 +345,7 @@ export default function DineInPage() {
       window.removeEventListener('offline', update)
       window.clearInterval(clock)
     }
-  }, [])
+  }, [noticeStore])
 
   const isCurrentScope = useCallback((scope: ReadScope) => mounted.current && scope.active &&
     readScope.current === scope && storeCodeRef.current === scope.code &&
@@ -428,7 +488,10 @@ export default function DineInPage() {
       if (dialog && dialog.kind !== 'discard' && dialog.phase !== 'idle') return
       const current = viewRef.current
       if (current.kind === 'tables') void refreshTables(storeCode)
-      else void refreshMeal(storeCode, current.mealId)
+      else void refreshMeal(storeCode, current.mealId).then(fresh => {
+        if (!fresh) setDialog(state => state?.kind === 'pay' && state.handle && state.phase === 'idle'
+          ? { ...state, phase: 'unknownOffline' } : state)
+      })
     }, 5_000)
     return () => window.clearInterval(timer)
   }, [storeCode, gate?.recoveryAvailable, online, dialog, refreshTables, refreshMeal])
@@ -444,14 +507,23 @@ export default function DineInPage() {
     if (storeCode) void refreshTables(storeCode)
   }, [storeCode, refreshTables])
 
-  const showMeal = useCallback((mealId: string, kind: 'bill' | 'menu' = 'bill') => {
+  const showMeal = useCallback((mealId: string, kind: 'bill' | 'menu' = 'bill', readOnlyHistory?: true) => {
     if (viewRef.current.kind === 'tables' || viewRef.current.mealId !== mealId) mealEpoch.current += 1
-    viewRef.current = { kind, mealId }
-    setView({ kind, mealId })
+    const next = { kind, mealId, ...(readOnlyHistory ? { readOnlyHistory } : {}) }
+    viewRef.current = next
+    setView(next)
     if (mealRef.current?.mealId !== mealId) mealRef.current = null
     setMeal((previous) => (previous?.mealId === mealId ? previous : null))
     if (storeCode) void refreshMeal(storeCode, mealId)
   }, [storeCode, refreshMeal])
+
+  useEffect(() => {
+    if (linkedTabletMeal.current && gate?.recoveryAvailable && gate.store.code === storeCode) {
+      const mealId = linkedTabletMeal.current
+      linkedTabletMeal.current = null
+      showMeal(mealId)
+    }
+  }, [gate, storeCode, showMeal])
 
   const menuCatalogEnabled = view.kind === 'menu' && gate?.eligible && gate.store.code === storeCode
   const catalogScopeGeneration = readScope.current?.generation
@@ -614,6 +686,10 @@ export default function DineInPage() {
         extraLines: [
           { label: t.receiptTable, value: paid.table.name },
           { label: t.receiptGuests, value: String(paid.guestCount) },
+          ...(paid.settlement?.quote.discountCents ? [
+            { label: st.beforeOffer, value: formatMoney(paid.settlement.quote.grossCents / 100, currencyCode) },
+            { label: st.discount, value: formatMoney(-paid.settlement.quote.discountCents / 100, currencyCode) },
+          ] : []),
         ],
         items: lines.map((line) => ({ name: line.name, spec: line.spec, qty: line.quantity, price: Number(line.unitPrice), lineAmount: Number(line.lineAmount) })),
       }
@@ -632,7 +708,7 @@ export default function DineInPage() {
     } finally {
       setReceiptBusy(false)
     }
-  }, [receiptBusy, gate?.store.name, currencyCode, lang, t])
+  }, [receiptBusy, gate?.store.name, currencyCode, lang, t, st.beforeOffer, st.discount])
 
   // ── Commands ──────────────────────────────────────────────────────────────
   const afterRefusal = useCallback((code: string) => {
@@ -644,6 +720,42 @@ export default function DineInPage() {
     if (current.kind === 'tables') void refreshTables(storeCode)
     else void refreshMeal(storeCode, current.mealId)
   }, [storeCode, sayRefusal, loadGate, refreshTables, refreshMeal])
+
+  const submitManualVoidResolution = useCallback(async (state: Extract<Dialog, { kind: 'resolveVoid' }>) => {
+    const scope = readScope.current
+    const batchId = state.entry.voidNoticeBatchIds?.[state.seq]
+    if (!scope || !batchId || !online || !canResolveVoid || state.phase === 'submitting' || !isCurrentScope(scope)) return
+    setDialog({ ...state, phase: 'submitting' })
+    const { mealId } = state.entry
+    const result = await api<{ batchId: string; seq: number }>(scope.code, `sessions/${encodeURIComponent(mealId)}/void-notice-resolution`, { batchId, confirmed: true })
+    if (!isCurrentScope(scope)) return
+    if (result.kind === 'refused') { afterRefusal(result.code); return }
+    if (result.kind !== 'ok' || result.data.batchId !== batchId || result.data.seq !== state.seq) { setDialog({ ...state, phase: 'unknown' }); return }
+
+    // Ignore a table response started before the confirmation and queue a fresh read.
+    tablesEpoch.current += 1
+    setRecoverable((previous) => ({ ...previous, items: previous.items.flatMap((entry) => {
+      if (entry.mealId !== mealId) return [entry]
+      const voidNoticeSeqs = entry.voidNoticeSeqs.filter((seq) => seq !== state.seq)
+      return voidNoticeSeqs.length > 0 ? [{ ...entry, voidNoticeSeqs }] : []
+    }) }))
+    setDialog(null)
+    void refreshTables(scope.code)
+  }, [online, canResolveVoid, isCurrentScope, afterRefusal, refreshTables])
+
+  const submitFindHistory = useCallback(async (state: Extract<Dialog, { kind: 'findHistory' }>) => {
+    const scope = readScope.current
+    const billNo = state.billNo.trim()
+    if (!scope || !online || !billNo || state.phase === 'submitting' || !isCurrentScope(scope)) return
+    setDialog({ ...state, phase: 'submitting' })
+    const result = await api<{ mealId: string }>(scope.code, 'sessions', undefined, `&billNo=${encodeURIComponent(billNo)}`)
+    if (!isCurrentScope(scope)) return
+    if (result.kind === 'refused') { afterRefusal(result.code); return }
+    if (result.kind !== 'ok') { setDialog({ ...state, phase: 'unknown' }); return }
+    setDialog(null)
+    setNotice(null)
+    showMeal(result.data.mealId, 'bill', true)
+  }, [online, isCurrentScope, afterRefusal, showMeal])
 
   const submitOpen = useCallback(async (state: Extract<Dialog, { kind: 'open' }>) => {
     if (!storeCode) return
@@ -663,7 +775,19 @@ export default function DineInPage() {
     if (!storeCode || view.kind !== 'menu') return
     const mealId = view.mealId
     const stillHere = () => viewRef.current.kind !== 'tables' && viewRef.current.mealId === mealId
-    const items = cart.filter((line) => line.quantity > 0).map((line) => ({ barcode: line.barcode, quantity: line.quantity, ...(line.displayName?.trim() ? { displayName: line.displayName.trim() } : {}), ...([line.spice, line.otherNote?.trim()].filter(Boolean).length ? { preparationNote: [line.spice, line.otherNote?.trim()].filter(Boolean).join(' · ') } : {}) }))
+    const items = cart.filter((line) => line.quantity > 0).map((line) => {
+      const displayName = line.displayName?.trim()
+      const preparationNote = [line.spice, line.otherNote?.trim()].filter(Boolean).join(' · ')
+      return {
+        barcode: line.barcode,
+        // Earlier servers reject this shape instead of silently using the catalog price.
+        ...(line.unitPriceOverride
+          ? { priceOverride: { quantity: line.quantity, unitPrice: line.unitPriceOverride } }
+          : { quantity: line.quantity }),
+        ...(displayName ? { displayName } : {}),
+        ...(preparationNote ? { preparationNote } : {}),
+      }
+    })
     if (items.length === 0) return
     cartKey.current ??= newKey()
     setOrderPhase('submitting')
@@ -672,6 +796,11 @@ export default function DineInPage() {
     if (result.kind !== 'ok' && !stillHere()) return
     if (result.kind === 'unknown') { setOrderPhase('unknown'); return }
     if (result.kind === 'refused') {
+      // An older server can reject the new shape before it can check an earlier commit.
+      if (orderPhase === 'unknown' && result.code === 'ORDER_ITEM_INVALID' && items.some((item) => 'priceOverride' in item)) {
+        setOrderPhase('unknown')
+        return
+      }
       // A refusal stored nothing, so the key stays with this cart: sending the same
       // cart again is the same intent. Editing the cart is what makes a new one.
       setOrderPhase('idle')
@@ -687,14 +816,15 @@ export default function DineInPage() {
       applyMeal(result.data.meal)
     }
     submitNoticeIfPending(result.data)
-  }, [storeCode, view, cart, sayRefusal, loadGate, discardCart, showMeal, applyMeal, submitNoticeIfPending])
+  }, [storeCode, view, cart, orderPhase, sayRefusal, loadGate, discardCart, showMeal, applyMeal, submitNoticeIfPending])
 
   const submitVoid = useCallback(async (state: Extract<Dialog, { kind: 'void' }>) => {
     if (!storeCode || view.kind === 'tables') return
     setDialog({ ...state, phase: 'submitting' })
     const result = await api<BatchResult>(storeCode, `sessions/${encodeURIComponent(view.mealId)}/batches`, {
       type: 'VOID', requestKey: state.key, reason: state.reason.trim(), kitchenConfirmed: state.kitchenConfirmed,
-      lines: [{ saleRecordId: state.line.saleRecordId, quantity: state.line.quantity }],
+      ...(state.version === undefined ? {} : { expectedVersion: state.version }),
+      lines: [{ saleRecordId: state.line.saleRecordId, quantity: Number(state.quantity ?? state.line.quantity) }],
     })
     if (result.kind === 'unknown') { setDialog({ ...state, phase: 'unknown' }); return }
     if (result.kind === 'refused') {
@@ -703,9 +833,10 @@ export default function DineInPage() {
       return
     }
     setDialog(null)
+    if (mealRef.current?.settlement?.offer && !result.data.meal.settlement?.offer) say('info', st.offerCleared)
     applyMeal(result.data.meal)
     submitNoticeIfPending(result.data)
-  }, [storeCode, view, afterRefusal, applyMeal, submitNoticeIfPending])
+  }, [storeCode, view, afterRefusal, applyMeal, submitNoticeIfPending, say, st.offerCleared])
 
   const submitRenotify = useCallback(async (state: Extract<Dialog, { kind: 'renotify' }>) => {
     if (!storeCode || view.kind === 'tables') return
@@ -789,17 +920,181 @@ export default function DineInPage() {
     }
   }, [storeCode, view, refreshMeal, gate?.store.name, lang, say, sayRefusal, t, menuSegmented, menuLineId, refreshMenuHistory])
 
-  const submitPay = useCallback(async (state: Extract<Dialog, { kind: 'pay' }>, confirming = false): Promise<void> => {
-    if (!storeCode || view.kind === 'tables') return
+  async function printPreBill(state?: PayDialog) {
+    if (!storeCode || view.kind !== 'bill' || !gate?.recoveryAvailable || gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD')
+      || (state && (!state.handle || !gate.eligible)) || preBillLock.current) return
     const mealId = view.mealId
+    const path = `sessions/${encodeURIComponent(mealId)}/pre-bill`
+    const key = preBillStorageKey(storeCode, mealId)
+    const feedback = (status: PreBillStatus | 'BUSY', check = false) => setPreBillFeedback({ key, status, check })
+    const stillHere = () => storeCodeRef.current === storeCode && viewRef.current.kind === 'bill' && viewRef.current.mealId === mealId
+    preBillLock.current = true
+    feedback('BUSY')
+    let hasPending = false
+    const processPrint = async () => {
+      const stored = window.localStorage.getItem(key)
+      if (stored !== null) {
+        hasPending = true
+        const original = readPreBillReference(JSON.parse(stored))
+        if (!original) throw new Error('PRE_BILL_REFERENCE_INVALID')
+        const query = new URLSearchParams({
+          requestId: original.requestId, version: String(original.version), capturedAt: original.capturedAt,
+        })
+        const result = await api<unknown>(storeCode, path, undefined, `&${query}`, AbortSignal.timeout(20_000))
+        const status = result.kind === 'ok' ? readPreBillStatus(result.data) : 'UNKNOWN'
+        const pending = status === 'UNKNOWN' || status === 'QUEUED'
+        if (!pending) window.localStorage.removeItem(key)
+        feedback(status, pending)
+        return
+      }
+      if (!state) { setPreBillFeedback(null); return }
+      const result = await api<unknown>(storeCode, path, undefined, '', AbortSignal.timeout(8_000))
+      if (result.kind !== 'ok' || !result.data || typeof result.data !== 'object' || !('capturedAt' in result.data)) {
+        feedback('NOT_SENT')
+        return
+      }
+      const current = mealRef.current
+      if (!stillHere() || checkoutSubmitting.current || current?.state !== 'OPEN' || !current.billNo
+        || current.externalPaymentStatus !== null || current.version !== state.version
+        || !state.holderProof || current.settlement?.holderProof !== state.holderProof
+        || current.settlement.attemptRef !== state.key || current.unpaidAmount !== state.amount) {
+        feedback('NOT_SENT')
+        return
+      }
+      const reference = readPreBillReference({
+        requestId: `v3-reprint:front:${crypto.randomUUID()}`, version: current.version, capturedAt: result.data.capturedAt,
+      })
+      if (!reference) { feedback('NOT_SENT'); return }
+      window.localStorage.setItem(key, JSON.stringify(reference))
+      hasPending = true
+      const submitted = await api<unknown>(storeCode, path, {
+        checkoutHandle: state.handle, billNo: current.billNo, reference, lang,
+      }, '', AbortSignal.timeout(20_000))
+      if (submitted.kind === 'refused' && submitted.code === 'PRE_BILL_EFFECT_UNCERTAIN') {
+        const details = submitted.details
+        const original = details && typeof details === 'object' && 'reference' in details && readPreBillReference(details.reference)
+        if (original) window.localStorage.setItem(key, JSON.stringify(original))
+        feedback('UNKNOWN', true)
+        return
+      }
+      let status: PreBillStatus = 'UNKNOWN'
+      if (submitted.kind === 'ok') status = readPreBillStatus(submitted.data)
+      if (submitted.kind === 'refused' && submitted.code !== 'BUSY_RETRY_SAME_REQUEST') status = 'NOT_SENT'
+      if (status !== 'UNKNOWN') window.localStorage.removeItem(key)
+      feedback(status, status === 'UNKNOWN')
+    }
+    try {
+      if (!navigator.locks) { feedback('NOT_SENT'); return }
+      await navigator.locks.request(key, { ifAvailable: true }, async lock => {
+        if (!lock) { feedback('UNKNOWN', true); return }
+        await processPrint()
+      })
+    } catch {
+      feedback(hasPending ? 'UNKNOWN' : 'NOT_SENT', hasPending)
+    } finally {
+      preBillLock.current = false
+    }
+  }
+
+  async function controlPay(state: PayDialog, mode: 'PREPARE' | 'METHOD' | 'OFFER' | 'RELEASE' | 'RECLAIM', payload: Record<string, unknown> = {}) {
+    if (!storeCode || view.kind !== 'bill' || !state.handle || checkoutSubmitting.current) return
+    const mealId = view.mealId
+    const stillHere = () => storeCodeRef.current === storeCode && viewRef.current.kind === 'bill'
+      && viewRef.current.mealId === mealId
+    checkoutSubmitting.current = true
+    setDialog({ ...state, phase: 'submitting' })
+    try {
+      const result = await api<{ meal: DiningMealView }>(storeCode, `sessions/${encodeURIComponent(mealId)}/settle`, {
+        mode, checkoutHandle: state.handle, expectedVersion: state.version, requestKey: crypto.randomUUID(),
+        paymentMethod: state.method, ...(mode === 'RECLAIM' ? { reviewedOriginalPayment: true }
+          : mode === 'PREPARE' ? {} : { confirmedNoCollection: true }), ...payload,
+      })
+      if (!stillHere()) return
+      if (result.kind === 'unknown') {
+        setDialog({ ...state, phase: 'unknownOffline' })
+        return
+      }
+      if (result.kind === 'refused') {
+        sayRefusal(result.code)
+        if (mode === 'PREPARE') {
+          try { window.sessionStorage.removeItem(checkoutStorageKey(storeCode, mealId)) } catch {}
+          setDialog(null)
+        }
+        else setDialog({ ...state, phase: result.code === 'INVALID_BILL_OFFER' ? 'idle' : 'unknownOffline' })
+        void refreshMeal(storeCode, mealId, true)
+        return
+      }
+      const fresh = result.data.meal
+      applyMeal(fresh)
+      if (mode === 'RELEASE') {
+        window.sessionStorage.removeItem(checkoutStorageKey(storeCode, mealId))
+        setDialog(null)
+      } else {
+        setDialog({ ...state, editor: undefined, amount: fresh.unpaidAmount,
+          method: fresh.settlement?.method ?? state.method, key: fresh.settlement?.attemptRef ?? state.key,
+          holderProof: fresh.settlement?.holderProof ?? undefined, version: fresh.version, phase: mode === 'RECLAIM' ? 'recovered' : 'idle' })
+      }
+    } finally {
+      checkoutSubmitting.current = false
+    }
+  }
+
+  async function openCheckout(current: DiningMealView, initial: PayDialog) {
+    if (!storeCode) return
+    if (!gate || gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD')) {
+      setDialog(initial)
+      return
+    }
+    try {
+      const storageKey = checkoutStorageKey(storeCode, current.mealId)
+      if (current.settlement?.locked) {
+        const savedHandle = window.sessionStorage.getItem(storageKey)
+        const holderProof = savedHandle ? await proofForCheckoutHandle(savedHandle) : undefined
+        const handle = holderProof === current.settlement.holderProof ? savedHandle : null
+        if (savedHandle && !handle) window.sessionStorage.removeItem(storageKey)
+        if (storeCodeRef.current !== storeCode || viewRef.current.kind !== 'bill'
+          || viewRef.current.mealId !== current.mealId || mealRef.current?.version !== current.version) return
+        if (!handle && gate.role !== 'OWNER') { say('warn', st.checkoutHeld); return }
+        setDialog({ ...initial, handle: handle ?? undefined, holderProof: handle ? holderProof : undefined,
+          key: current.settlement.attemptRef ?? initial.key, method: current.settlement.method ?? 'CASH',
+          phase: handle ? 'unknownOffline' : 'recovered' })
+        return
+      }
+      const handle = crypto.randomUUID()
+      window.sessionStorage.setItem(storageKey, handle)
+      void controlPay({ ...initial, handle, key: handle }, 'PREPARE')
+    } catch {
+      say('warn', st.checkoutHeld)
+    }
+  }
+
+  const submitPay = useCallback(async (state: Extract<Dialog, { kind: 'pay' }>, confirming = false): Promise<void> => {
+    if (!storeCode || view.kind === 'tables' || checkoutSubmitting.current) return
+    const snapshot = mealRef.current
+    if (state.handle && (!navigator.onLine || snapshot?.state !== 'OPEN' || snapshot.externalPaymentStatus !== null
+      || snapshot.version !== state.version || snapshot.settlement?.attemptRef !== state.key
+      || snapshot.settlement.holderProof !== state.holderProof)) {
+      setDialog({ ...state, phase: 'unknownOffline' })
+      return
+    }
+    const mealId = view.mealId
+    checkoutSubmitting.current = true
     setDialog({ ...state, phase: 'submitting' })
     const result = await api<SettleResult>(storeCode, `sessions/${encodeURIComponent(mealId)}/settle`, {
       requestKey: state.key, paymentMethod: state.method, expectedAmount: state.amount, expectedVersion: state.version,
       manualPaymentConfirmed: state.method === 'KHQR',
+      ...(state.handle ? { checkoutHandle: state.handle } : {}),
+      ...(state.receivedAt ? { verifiedReceivedAt: new Date(state.receivedAt).toISOString() } : {}),
     })
+    checkoutSubmitting.current = false
+    if (state.handle && (storeCodeRef.current !== storeCode || viewRef.current.kind !== 'bill'
+      || viewRef.current.mealId !== mealId)) return
     if (result.kind === 'ok') {
       setDialog(null)
       applyMeal(result.data.meal)
+      if (state.handle) {
+        try { window.sessionStorage.removeItem(checkoutStorageKey(storeCode, mealId)) } catch {}
+      }
       // The payment is recorded whatever the kitchen knows. What it does not know is said here, after the fact.
       const { orderSeqs, voidSeqs } = result.data.kitchenWarnings
       const warnings = [
@@ -811,7 +1106,12 @@ export default function DineInPage() {
       if (result.data.alreadySettled) { say('warn', [t.payAlreadySettled, ...warnings].join(' ')); return }
       if (warnings.length > 0) say('warn', warnings.join(' '))
       else setNotice(null)
-      void printReceipt(result.data.meal)
+      if (!state.handle || !result.data.replayed) void printReceipt(result.data.meal)
+      return
+    }
+    if (state.handle) {
+      if (result.kind === 'refused') sayRefusal(result.code)
+      setDialog({ ...state, phase: 'unknownOffline' })
       return
     }
     if (result.kind === 'refused') { afterRefusal(result.code); return }
@@ -835,9 +1135,84 @@ export default function DineInPage() {
     setDialog({ ...state, phase: 'unknown' })
     const fresh = await refreshMeal(storeCode, view.mealId, true)
     if (!fresh) { setDialog({ ...state, phase: 'unknownOffline' }); return }
+    if (state.handle) {
+      applyMeal(fresh)
+      if (fresh.externalPaymentStatus !== null && fresh.state === 'OPEN') {
+        setDialog({ ...state, phase: 'unknownOffline' })
+        return
+      }
+      if ((fresh.state === 'PAID' || fresh.state === 'CLOSED') && fresh.payment) {
+        try { window.sessionStorage.removeItem(checkoutStorageKey(storeCode, view.mealId)) } catch {}
+        say('info', t.payAlreadySettled)
+        setDialog(null)
+        return
+      }
+      if (fresh.state === 'OPEN' && !fresh.settlement?.locked) {
+        setDialog(null)
+        return
+      }
+      if (fresh.state === 'OPEN' && fresh.settlement?.locked) {
+        const proof = await proofForCheckoutHandle(state.handle).catch(() => undefined)
+        const owns = Boolean(proof && fresh.settlement.holderProof === proof)
+        if (!owns) {
+          try { window.sessionStorage.removeItem(checkoutStorageKey(storeCode, view.mealId)) } catch {}
+        }
+        setDialog({ ...state, handle: owns ? state.handle : undefined, holderProof: owns ? proof : undefined,
+          amount: fresh.unpaidAmount, version: fresh.version, method: fresh.settlement.method ?? state.method,
+          key: fresh.settlement.attemptRef ?? state.key, phase: 'recovered' })
+        return
+      }
+      setDialog({ ...state, phase: 'unknownOffline' })
+      return
+    }
     if (fresh.state === 'OPEN') { setDialog({ ...state, phase: 'resend' }); return }
     await submitPay(state, true)
-  }, [storeCode, view, refreshMeal, submitPay])
+  }, [storeCode, view, refreshMeal, submitPay, applyMeal, say, t.payAlreadySettled])
+
+  const tender = dialog?.kind === 'pay' && dialog.handle ? dialog : null
+  const preBillLabels = diningPreBillText(lang)
+  const preBillKey = view.kind === 'bill' && storeCode ? preBillStorageKey(storeCode, view.mealId) : null
+  const currentPreBill = preBillFeedback?.key === preBillKey ? preBillFeedback : null
+  useEffect(() => {
+    if (!preBillKey) return
+    try {
+      if (window.localStorage.getItem(preBillKey) !== null) {
+        setPreBillFeedback(current => current?.key === preBillKey ? current : { key: preBillKey, status: 'UNKNOWN', check: true })
+      }
+    } catch { /* A browser without storage cannot safely submit a print. */ }
+  }, [preBillKey])
+  const preBillStatus = currentPreBill?.status
+  const preBillMessage = preBillStatus && {
+    BUSY: preBillLabels.submitting, QUEUED: preBillLabels.queued, SENT: preBillLabels.sent,
+    NOT_SENT: preBillLabels.failed, UNKNOWN: preBillLabels.unknown,
+  }[preBillStatus]
+  const tenderIsCurrent = !tender || (online && meal?.state === 'OPEN' && meal.externalPaymentStatus === null && meal.version === tender.version
+    && meal.settlement?.attemptRef === tender.key && Boolean(tender.holderProof)
+    && meal.settlement.holderProof === tender.holderProof)
+
+  useEffect(() => {
+    if (!storeCode || view.kind !== 'bill' || !tender?.handle || tender.phase !== 'idle') return
+    const handle = tender.handle
+    const mealId = view.mealId
+    function verifyOnReturn() {
+      if (document.visibilityState !== 'visible') return
+      setDialog(current => current?.kind === 'pay' && current.handle === handle && current.phase === 'idle'
+        ? { ...current, phase: 'unknownOffline' } : current)
+      void refreshMeal(storeCode!, mealId, true)
+    }
+    document.addEventListener('visibilitychange', verifyOnReturn)
+    return () => document.removeEventListener('visibilitychange', verifyOnReturn)
+  }, [storeCode, view, tender?.handle, tender?.phase, refreshMeal])
+
+  useEffect(() => {
+    if (!tender?.handle || tender.phase !== 'idle') return
+    const handle = tender.handle
+    const expired = window.setTimeout(() => {
+      setDialog(current => current?.kind === 'pay' && current.handle === handle && current.phase === 'idle'
+        ? { ...current, phase: 'unknownOffline' } : current)
+    }, 12_000)
+    return () => window.clearTimeout(expired)
+  }, [meal, tender?.handle, tender?.phase])
 
   const submitEnd = useCallback(async (state: Extract<Dialog, { kind: 'end' }>) => {
     if (!storeCode || view.kind === 'tables') return
@@ -897,6 +1272,10 @@ export default function DineInPage() {
         recoverable={recoverable.items}
         recoverableHasMore={recoverable.hasMore}
         onLoadMoreRecoverable={() => { if (storeCode) void refreshTables(storeCode, 1) }}
+        onResolveVoid={(entry, seq) => setDialog({ kind: 'resolveVoid', entry, seq, phase: 'idle' })}
+        onFindHistory={() => setDialog({ kind: 'findHistory', billNo: '', phase: 'idle' })}
+        online={online}
+        canResolveVoid={canResolveVoid}
         currencyCode={currencyCode}
         now={now}
         canOpen={canNew}
@@ -927,12 +1306,22 @@ export default function DineInPage() {
           frozen={orderPhase === 'unknown'}
           submitting={orderPhase === 'submitting'}
           canSubmit={canNew}
+          canOverridePrice={isOwner}
           onChange={(barcode, delta, lineId) => { cartKey.current = null; setCart((previous) => {
-            const target = lineId ? previous.find((line) => line.id === lineId) : previous.find((line) => line.barcode === barcode && !line.displayName && !line.spice && !line.otherNote)
+            const target = lineId ? previous.find((line) => line.id === lineId) : previous.find((line) => line.barcode === barcode && !line.displayName && !line.spice && !line.otherNote && !line.unitPriceOverride)
             if (!target) return delta > 0 ? [...previous, { id: newKey(), barcode, quantity: 1 }] : previous
             return previous.map((line) => line.id === target.id ? { ...line, quantity: Math.max(0, Math.min(999, line.quantity + delta)) } : line).filter((line) => line.quantity > 0)
           }) }}
-          onEdit={(id, edits) => { cartKey.current = null; setCart((previous) => previous.map((line) => line.id === id ? { ...line, displayName: edits.displayName?.trim() || undefined, spice: edits.spice || undefined, otherNote: edits.otherNote?.trim() || undefined } : line)) }}
+          onEdit={(id, edits) => {
+            cartKey.current = null
+            setCart((previous) => previous.map((line) => line.id === id ? {
+              ...line,
+              displayName: edits.displayName?.trim() || undefined,
+              spice: edits.spice || undefined,
+              otherNote: edits.otherNote?.trim() || undefined,
+              unitPriceOverride: edits.unitPriceOverride,
+            } : line))
+          }}
           onSubmit={() => { void submitOrder() }}
           onBack={() => {
             if (orderPhase !== 'idle') return
@@ -955,6 +1344,7 @@ export default function DineInPage() {
         submittingNotices={submittingNotices}
         receiptMessage={receipt?.mealId === meal.mealId ? receipt.text : null}
         receiptBusy={receiptBusy}
+        readOnlyHistory={view.readOnlyHistory}
         onBack={showTables}
         onAdd={() => showMenu(meal.mealId)}
         onPrintMenu={() => {
@@ -970,9 +1360,12 @@ export default function DineInPage() {
         }}
         onVoidLine={(line) => {
           const origin = meal.batches.find((batch) => batch.kind === 'ORDER' && batch.lines.some((entry) => entry.saleRecordId === line.saleRecordId))
-          setDialog({ kind: 'void', line, reason: '', needConfirm: Boolean(line.kitchen && origin?.notice.status === 'UNKNOWN'), kitchenConfirmed: false, key: newKey(), phase: 'idle' })
+          setDialog({ kind: 'void', line, reason: '', key: newKey(),
+            needConfirm: Boolean(line.kitchen && origin?.notice.status === 'UNKNOWN'),
+            ...(gate && !gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD') ? { quantity: '1', version: meal.version } : {}),
+            kitchenConfirmed: false, phase: 'idle' })
         }}
-        onCheckout={() => setDialog({ kind: 'pay', method: 'CASH', amount: meal.unpaidAmount, version: meal.version, key: newKey(), phase: 'idle' })}
+        onCheckout={() => { void openCheckout(meal, { kind: 'pay', method: 'CASH', amount: meal.unpaidAmount, version: meal.version, key: newKey(), phase: 'idle' }) }}
         onClear={() => setDialog({ kind: 'end', action: 'clear', key: newKey(), phase: 'idle' })}
         onVoidMeal={() => setDialog({ kind: 'end', action: 'voidMeal', key: newKey(), phase: 'idle' })}
         onSubmitNotice={(batch) => { void submitNotice(meal.mealId, batch.id) }}
@@ -1010,6 +1403,58 @@ export default function DineInPage() {
     ? <div style={s.dWarn} data-kitchen-info>{fill(template, { seqs: seqs.join(', ') })}</div>
     : null)
 
+  const tabletPanel = tabletStore && (
+          <div hidden={!tabletWorkOpen}>
+            <section ref={tabletDialog} tabIndex={-1} style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}
+              onKeyDown={event => {
+                if (event.key !== 'Tab') return
+                const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]'))
+                  .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0)
+                const first = focusable[0], last = focusable.at(-1)
+                if (!first || !last) { event.preventDefault(); return }
+                const active = document.activeElement
+                if (event.shiftKey && (active === first || active === event.currentTarget)) {
+                  event.preventDefault()
+                  last.focus()
+                } else if (!event.shiftKey && active === last) {
+                  event.preventDefault()
+                  first.focus()
+                }
+              }}>
+              <div style={{ ...s.dialog, width: 'min(880px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
+                <button type="button" style={s.ghost} disabled={tabletActionBusy || submittingNotices.size > 0}
+                  onClick={() => { setTabletOpen(false); setTabletAutoSelect(false); setTabletOperations(false); tabletNotice?.close() }}>{t.close}</button>
+                {tabletNotice && notice && <p role="status">{notice.text}</p>}
+                <TabletPendingPanel key={`pending:${tabletStore}`} effectGuardProtocol={1} storeCode={tabletStore}
+                  open={tabletWorkOpen} autoSelect={tabletAutoSelect} onActivity={updateTabletActivity} onBusyChange={setTabletActionBusy} tables={tables ?? []}
+                  onOpenMeal={(id) => { if (tabletActionBusy || noticeLocks.current.size > 0) return; setTabletOpen(false); setTabletOperations(false); setTabletAutoSelect(false); if (tabletNotice) {
+                    tabletNotice.close()
+                    router.push(`/desktop/dine-in?${new URLSearchParams({ storeCode: tabletStore, from: 'desktop', tabletMeal: id })}`)
+                  } else showMeal(id) }}
+                  onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }}
+                  onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(tabletStore); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
+                {tabletOpen && canShowTabletWork && (
+                  <button type="button" style={s.ghost} aria-expanded={tabletOperations} onClick={() => setTabletOperations(open => !open)}>
+                    {lang === 'en' ? 'Table assignment and session recovery' : lang === 'km' ? 'កំណត់តុ និងស្ដារវគ្គ' : '桌台预绑定与异常会话'}
+                  </button>
+                )}
+                {tabletOpen && canShowTabletWork && tabletOperations && (
+                  <TabletDeviceManager key={`devices:${tabletStore}`} storeCode={tabletStore} surface="operations" allowPrebind={tabletIdleEnabled} tables={tables ?? []} />
+                )}
+              </div>
+            </section>
+          </div>
+        )
+  if (tabletNotice) {
+    return <>{tabletPanel}{!tabletWorkOpen &&
+      <section style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}>
+        <div style={s.dialog}>
+          <p>{gateProblem ? t.errUnknownResult : (gate && !tabletStore ? t.recoveryOnly : tabletLabel)}</p>
+          <button type="button" ref={element => element?.focus()} style={s.ghost} onClick={tabletNotice.close}>{t.close}</button>
+        </div>
+      </section>}</>
+  }
+
   return (
     <div style={s.root} data-dine-in-root>
       <header style={s.top}>
@@ -1034,44 +1479,14 @@ export default function DineInPage() {
             <button type="button" style={s.bannerBtn} onClick={() => setNotice(null)}>{t.close}</button>
           </div>
         )}
-        {tabletStore && (
-          <div hidden={!tabletWorkOpen}>
-            <section ref={tabletDialog} tabIndex={-1} style={{ ...s.overlay, zIndex: 45 }} role="dialog" aria-modal="true" aria-label={tabletLabel}
-              onKeyDown={event => {
-                if (event.key !== 'Tab') return
-                const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]'))
-                  .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0)
-                const first = focusable[0], last = focusable.at(-1)
-                if (!first || !last) { event.preventDefault(); return }
-                const active = document.activeElement
-                if (event.shiftKey && (active === first || active === event.currentTarget)) {
-                  event.preventDefault()
-                  last.focus()
-                } else if (!event.shiftKey && active === last) {
-                  event.preventDefault()
-                  first.focus()
-                }
-              }}>
-              <div style={{ ...s.dialog, width: 'min(880px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
-                <button type="button" style={s.ghost} disabled={tabletActionBusy || submittingNotices.size > 0}
-                  onClick={() => { setTabletOpen(false); setTabletOperations(false) }}>{t.close}</button>
-                <TabletPendingPanel key={tabletStore} effectGuardProtocol={1} storeCode={tabletStore}
-                  open={tabletWorkOpen} onActivity={setTabletActivity} onBusyChange={setTabletActionBusy} tables={tables ?? []}
-                  onOpenMeal={(id) => { if (tabletActionBusy || noticeLocks.current.size > 0) return; setTabletOpen(false); setTabletOperations(false); showMeal(id) }}
-                  onNotice={(id, batch, effectAllowed) => { void submitNotice(id, batch, effectAllowed) }}
-                  onAccepted={(result, effectAllowed) => { applyMeal(result.meal); void refreshTables(tabletStore); if (!result.replayed) submitNoticeIfPending(result, effectAllowed) }} />
-                {tabletOpen && canShowTabletWork && (
-                  <button type="button" style={s.ghost} aria-expanded={tabletOperations} onClick={() => setTabletOperations(open => !open)}>
-                    {lang === 'en' ? 'Table assignment and session recovery' : lang === 'km' ? 'កំណត់តុ និងស្ដារវគ្គ' : '桌台预绑定与异常会话'}
-                  </button>
-                )}
-                {tabletOpen && canShowTabletWork && tabletOperations && (
-                  <TabletDeviceManager key={tabletStore} storeCode={tabletStore} surface="operations" allowPrebind={tabletIdleEnabled} tables={tables ?? []} />
-                )}
-              </div>
-            </section>
+        {!dialog && gate?.recoveryAvailable && !gate.reasons.includes('BUSINESS_TYPE_NOT_FOOD') && preBillMessage && (
+          <div style={{ ...s.banner, ...s.info }}>
+            <span role="status" style={{ flex: 1 }}>{preBillMessage}</span>
+            {currentPreBill?.check && <button type="button" style={s.bannerBtn} disabled={!online || preBillStatus === 'BUSY'}
+              onClick={() => { void printPreBill() }}>{preBillLabels.check}</button>}
           </div>
         )}
+        {tabletPanel}
         {body}
       </main>
 
@@ -1104,9 +1519,17 @@ export default function DineInPage() {
           <div style={s.dialog}>
             <div style={s.dTitle}>{t.voidDialogTitle}</div>
             <div style={s.dText}><strong>{dialog.line.name}</strong> ×{dialog.line.quantity} · {formatMoney(Number(dialog.line.lineAmount), currencyCode)}</div>
-            <div style={s.dText}>{t.voidWholeLineOnly}</div>
-            <label style={s.label}>{t.voidReason}</label>
-            <input style={s.input} value={dialog.reason} maxLength={200} disabled={dialog.phase !== 'idle'} aria-label={t.voidReason} onChange={(event) => setDialog({ ...dialog, reason: event.target.value })} />
+            {dialog.quantity === undefined ? <>
+              <div style={s.dText}>{t.voidWholeLineOnly}</div>
+              <label style={s.label}>{t.voidReason}</label>
+              <input style={s.input} value={dialog.reason} maxLength={200} disabled={dialog.phase !== 'idle'} aria-label={t.voidReason} onChange={(event) => setDialog({ ...dialog, reason: event.target.value })} />
+            </> : <>
+              <label style={s.label} htmlFor="dining-return-quantity">{st.enterReturn}</label>
+              <input id="dining-return-quantity" style={s.input} type="number" min="1" max={dialog.line.quantity}
+                value={dialog.quantity} disabled={dialog.phase !== 'idle'}
+                onChange={event => setDialog({ ...dialog, quantity: event.target.value })} />
+              <div style={s.dText}>{st.returnPreview} {formatMoney((Number(dialog.quantity) || 0) * Number(dialog.line.unitPrice), currencyCode)}</div>
+            </>}
             {dialog.needConfirm && (
               <>
                 <div style={s.dWarn}>{t.kitchenConfirmWhy}</div>
@@ -1117,7 +1540,10 @@ export default function DineInPage() {
               </>
             )}
             {dialog.phase === 'unknown' ? unknownLine(() => { void submitVoid(dialog) }) : (() => {
-              const ready = dialog.reason.trim().length > 0 && (!dialog.needConfirm || dialog.kitchenConfirmed) && !busyDialog
+              const quantity = Number(dialog.quantity)
+              const valid = dialog.quantity === undefined ? dialog.reason.trim().length > 0
+                : Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= dialog.line.quantity
+              const ready = valid && (!dialog.needConfirm || dialog.kitchenConfirmed) && !busyDialog
               return (
                 <div style={s.actions}>
                   <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
@@ -1126,6 +1552,37 @@ export default function DineInPage() {
               )
             })()}
           </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'resolveVoid' && (
+        <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.recoverMarkHandled}>
+          <div style={s.dialog}>
+            <div style={s.dTitle}>{t.recoverMarkHandled} · {fill(t.batchNo, { n: dialog.seq })}</div>
+            <div style={s.dText}>{dialog.entry.tableName}{dialog.entry.billNo && ` · ${dialog.entry.billNo}`}</div>
+            <div style={s.dText}>{t.recoverConfirmHandled}</div>
+            {dialog.phase === 'unknown' ? unknownLine(() => { void submitManualVoidResolution(dialog) }) : (
+              <div style={s.actions}>
+                <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
+                <button type="button" style={s.primary} disabled={busyDialog || !online || !canResolveVoid} onClick={() => { void submitManualVoidResolution(dialog) }}>{busyDialog ? t.paySubmitting : t.recoverMarkHandled}</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'findHistory' && (
+        <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.recoverHistory}>
+          <form style={s.dialog} onSubmit={(event) => { event.preventDefault(); void submitFindHistory(dialog) }}>
+            <div style={s.dTitle}>{t.recoverHistory}</div>
+            <label style={s.label} htmlFor="dining-history-bill">{t.billNo}</label>
+            <input id="dining-history-bill" style={s.input} value={dialog.billNo} maxLength={128} disabled={busyDialog} onChange={(event) => setDialog({ ...dialog, billNo: event.target.value, phase: 'idle' })} />
+            {dialog.phase === 'unknown' && <div style={s.dWarn} role="alert">{t.errUnknownResult}</div>}
+            <div style={s.actions}>
+              <button type="button" style={s.ghost} disabled={busyDialog} onClick={() => setDialog(null)}>{t.cancel}</button>
+              <button type="submit" style={s.primary} disabled={busyDialog || !online || !dialog.billNo.trim()}>{busyDialog ? t.loading : t.recoverHistorySearch}</button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -1188,26 +1645,105 @@ export default function DineInPage() {
         <div style={s.overlay} role="dialog" aria-modal="true" aria-label={t.payTitle}>
           <div style={s.dialog}>
             <div style={s.dTitle}>{t.payTitle}{meal ? ` · ${meal.table.name}` : ''}</div>
-            <div style={s.label}>{t.due}</div>
-            <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
-            {dialog.phase === 'idle' || dialog.phase === 'submitting' ? (
-              <>
+            {dialog.handle && meal?.settlement && (dialog.phase === 'submitting' || (dialog.phase === 'idle' && tenderIsCurrent)) ? (
+              <div style={s.dText}>{preBillLabels.gross} <strong>{formatMoney(meal.settlement.quote.grossCents / 100, currencyCode)}</strong></div>
+            ) : <>
+              <div style={s.label}>{t.due}</div>
+              <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
+            </>}
+            {dialog.phase === 'idle' && !tenderIsCurrent ? (
+              <div style={s.dWarn}>
+                {st.checkoutHeld}
+                <button type="button" style={s.ghost} onClick={() => { void recheckPay(dialog) }}>{st.reviewCheckout}</button>
+              </div>
+            ) : dialog.phase === 'idle' && dialog.editor && meal?.settlement ? (() => {
+              const preview = quoteBill(meal.settlement.quote.grossCents, dialog.editor)
+              return <>
                 <div style={s.seg}>
-                  <button type="button" style={{ ...s.segBtn, ...(dialog.method === 'CASH' ? s.segOn : {}) }} disabled={dialog.phase !== 'idle'} onClick={() => setDialog({ ...dialog, method: 'CASH' })}>{t.payCash}</button>
-                  <button type="button" style={{ ...s.segBtn, ...(dialog.method === 'KHQR' ? s.segOn : {}), ...(isKhqrSupportedCurrency(currencyCode) ? {} : { opacity: 0.45 }) }} disabled={dialog.phase !== 'idle' || !isKhqrSupportedCurrency(currencyCode)} title={isKhqrSupportedCurrency(currencyCode) ? undefined : t.payKhqrUnsupported} onClick={() => setDialog({ ...dialog, method: 'KHQR' })}>{t.payKhqr}</button>
+                  <button style={s.segBtn} type="button" onClick={() => setDialog({ ...dialog, editor: { mode: 'RATE', value: '90' } })}>{st.rate}</button>
+                  <button style={s.segBtn} type="button" onClick={() => setDialog({ ...dialog, editor: { mode: 'AMOUNT', value: dialog.amount } })}>{preBillLabels.amountOffer}</button>
                 </div>
-                <div style={s.dText}>{dialog.method === 'KHQR' ? t.payKhqrHint : t.payCashHint}</div>
+                <label style={s.label} htmlFor="dining-offer">{dialog.editor.mode === 'RATE' ? st.rateInput : st.amountInput}</label>
+                <input id="dining-offer" style={s.input} inputMode="decimal" value={dialog.editor.value}
+                  onChange={event => setDialog({ ...dialog, editor: { ...dialog.editor!, value: event.target.value } })} />
+                <div style={s.dText}>{preview ? `${st.discount} ${formatMoney(preview.discountCents / 100, currencyCode)} · ${t.due} ${formatMoney(preview.dueCents / 100, currencyCode)}` : st.invalidOffer}</div>
+                <div style={s.dText}>{st.notCollectedHint}</div>
+                <div style={s.actions}>
+                  <button style={s.ghost} type="button" onClick={() => setDialog({ ...dialog, editor: undefined })}>{t.cancel}</button>
+                  <button style={s.primary} type="button" disabled={!preview} onClick={() => { void controlPay(dialog, 'OFFER', { offer: dialog.editor }) }}>{st.unpaidAnd} · {st.applyOffer}</button>
+                </div>
+              </>
+            })() : dialog.phase === 'idle' || dialog.phase === 'submitting' ? (
+              <>
+                {dialog.handle && dialog.phase === 'idle' && <div style={s.actions}>
+                  <button style={s.ghost} type="button" onClick={() => setDialog({ ...dialog, editor: meal?.settlement?.offer ?? { mode: 'RATE', value: '90' } })}>
+                    {meal?.settlement?.offer ? st.editOffer : st.offer}
+                  </button>
+                  {meal?.settlement?.offer && <button style={s.ghost} type="button" onClick={() => { void controlPay(dialog, 'OFFER', { offer: null }) }}>{st.unpaidAnd} · {st.cancelOffer}</button>}
+                </div>}
+                {dialog.handle && meal?.settlement && <>
+                  {meal?.settlement?.offer && <div style={s.dText}>
+                    {meal.settlement.offer.mode === 'AMOUNT' ? preBillLabels.amountOffer : st.discount}
+                    {' '}{formatMoney(-meal.settlement.quote.discountCents / 100, currencyCode)}
+                  </div>}
+                  <div style={s.label}>{preBillLabels.due}</div>
+                  <div style={s.bigAmount}>{formatMoney(Number(dialog.amount), currencyCode)}</div>
+                  {gate?.eligible && <>
+                    <button type="button" style={s.ghost} disabled={dialog.phase !== 'idle' || preBillStatus === 'BUSY'}
+                      onClick={() => { void printPreBill(currentPreBill?.check ? undefined : dialog) }}>
+                      {currentPreBill?.check ? preBillLabels.check : preBillLabels.print}
+                    </button>
+                    {preBillMessage && <div role="status" style={preBillStatus === 'UNKNOWN' || preBillStatus === 'NOT_SENT' ? s.dWarn : s.dText}>{preBillMessage}</div>}
+                  </>}
+                </>}
+                <div style={s.seg}>
+                  <button type="button" style={{ ...s.segBtn, ...(dialog.method === 'CASH' ? s.segOn : {}) }} disabled={dialog.phase !== 'idle'}
+                    aria-label={dialog.handle && dialog.method !== 'CASH' ? `${st.unpaidAnd} · ${t.payCash}` : undefined} onClick={() => {
+                    if (dialog.method === 'CASH') return
+                    if (dialog.handle) void controlPay(dialog, 'METHOD', { paymentMethod: 'CASH' })
+                    else setDialog({ ...dialog, method: 'CASH' })
+                  }}>{dialog.handle && dialog.method !== 'CASH' ? `${st.unpaidAnd} · ${t.payCash}` : t.payCash}</button>
+                  <button type="button" style={{ ...s.segBtn, ...(dialog.method === 'KHQR' ? s.segOn : {}), ...(isKhqrSupportedCurrency(currencyCode) ? {} : { opacity: 0.45 }) }} disabled={dialog.phase !== 'idle' || !isKhqrSupportedCurrency(currencyCode)} title={isKhqrSupportedCurrency(currencyCode) ? undefined : t.payKhqrUnsupported}
+                    aria-label={dialog.handle && dialog.method !== 'KHQR' ? `${st.unpaidAnd} · ${t.payKhqr}` : undefined} onClick={() => {
+                    if (dialog.method === 'KHQR') return
+                    if (dialog.handle) void controlPay(dialog, 'METHOD', { paymentMethod: 'KHQR' })
+                    else setDialog({ ...dialog, method: 'KHQR' })
+                  }}>{dialog.handle && dialog.method !== 'KHQR' ? `${st.unpaidAnd} · ${t.payKhqr}` : t.payKhqr}</button>
+                </div>
+                {dialog.phase === 'idle' && <div style={s.dText}>{dialog.method === 'KHQR' ? t.payKhqrHint : t.payCashHint}</div>}
+                {dialog.handle && dialog.phase === 'idle' && <div style={s.dText}>{st.notCollectedHint}</div>}
                 {kitchenInfo(t.pendingNoticesInfo, meal?.noSendEvidence.orderSeqs)}
                 {kitchenInfo(t.pendingCookingLate, meal?.uncertainCookingSeqs)}
                 {meal?.batches.some((batch) => batch.notice.planIncomplete) && <div style={s.dWarn}>{t.printPlanIncomplete}</div>}
                 {kitchenInfo(t.voidNoticePending, meal?.noSendEvidence.voidSeqs)}
                 <div style={s.actions}>
-                  <button type="button" style={s.ghost} disabled={dialog.phase !== 'idle'} onClick={() => setDialog(null)}>{t.cancel}</button>
+                  <button type="button" style={s.ghost} disabled={dialog.phase !== 'idle'} onClick={() => {
+                    if (dialog.handle) void controlPay(dialog, 'RELEASE')
+                    else setDialog(null)
+                  }}>{dialog.handle ? st.returnUnpaid : t.cancel}</button>
                   <button type="button" style={{ ...s.primary, ...s.green, opacity: dialog.phase === 'idle' ? 1 : 0.5 }} disabled={dialog.phase !== 'idle'} onClick={() => { void submitPay(dialog) }}>
                     {dialog.phase === 'submitting' ? t.paySubmitting : fill(t.confirmReceived, { amount: formatMoney(Number(dialog.amount), currencyCode) })}
                   </button>
                 </div>
               </>
+            ) : dialog.phase === 'recovered' ? (
+              <div>
+                <div style={s.dWarn}>{st.checkoutHeld}</div>
+                {!dialog.handle && gate?.role !== 'OWNER' ? null : !dialog.handle ? <button style={s.primary} type="button" onClick={() => {
+                  try {
+                    const handle = crypto.randomUUID()
+                    window.sessionStorage.setItem(checkoutStorageKey(storeCode!, meal!.mealId), handle)
+                    void controlPay({ ...dialog, handle }, 'RECLAIM')
+                  } catch { say('warn', st.checkoutHeld) }
+                }}>{st.confirmReview}</button> : <>
+                <label style={s.label} htmlFor="dining-paid-at">{st.receivedAt}</label>
+                <input id="dining-paid-at" type="datetime-local" step="1" style={s.input} value={dialog.receivedAt ?? ''}
+                  onChange={event => setDialog({ ...dialog, receivedAt: event.target.value })} />
+                <div style={s.actions}>
+                  <button style={s.ghost} type="button" onClick={() => { void controlPay(dialog, 'RELEASE') }}>{st.returnUnpaid}</button>
+                  <button style={s.primary} type="button" disabled={!dialog.handle || !dialog.receivedAt || !Number.isFinite(Date.parse(dialog.receivedAt))} onClick={() => { void submitPay(dialog) }}>{st.confirmVerified}</button>
+                </div></>}
+              </div>
             ) : dialog.phase === 'unknown' ? (
               <div style={s.dWarn}>{t.payUnknown}</div>
             ) : dialog.phase === 'unknownOffline' ? (

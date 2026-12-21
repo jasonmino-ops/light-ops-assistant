@@ -114,7 +114,7 @@ test('real dining page records a non-size renderer failure and never calls the b
       else if(url.includes('/sessions/m')) data={meal}; else throw Error('unexpected '+url);
       return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}})};
     createRoot(document.getElementById('root')).render(React.createElement(Page));`
-  const output = await build({ stdin: { contents: entry, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, platform: 'browser', format: 'iife', alias: { '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [{ name: 'fixture', setup(build) {
+  const output = await build({ stdin: { contents: entry, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, outdir: 'harness-output', platform: 'browser', format: 'iife', alias: { '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [{ name: 'fixture', setup(build) {
     build.onResolve({ filter: /^(next\/navigation|@\/app\/components\/LangProvider|@\/lib\/qzHtmlBitmapRenderer)$/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
     build.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({ loader: 'js', contents: args.path === 'next/navigation' ? 'export function useRouter(){return {push(){}}}' : args.path.includes('LangProvider') ? 'export function useLocale(){return {lang:"zh"}}' : 'export async function renderTicketHtmlToEscPosRaw(){throw new Error("SYNTHETIC_RENDER_ERROR")}' }))
   }}] })
@@ -123,7 +123,9 @@ test('real dining page records a non-size renderer failure and never calls the b
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     await page.route('http://127.0.0.1:55472/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><div id="root"></div>' }))
     await page.goto('http://127.0.0.1:55472/?storeCode=TEST')
-    await page.addScriptTag({ content: output.outputFiles[0].text })
+    const css = output.outputFiles.find(file => file.path.endsWith('.css'))
+    if (css) await page.addStyleTag({ content: css.text })
+    await page.addScriptTag({ content: output.outputFiles.find(file => file.path.endsWith('.js'))!.text })
     await page.getByRole('button', { name: /A.*用餐中/ }).click()
     await page.getByRole('button', { name: '提交厨房通知' }).click()
     await page.waitForFunction(() => (window as any).reports.some((report: any) => report.outcome === 'RENDER_FAILED'))

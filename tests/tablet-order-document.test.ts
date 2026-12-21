@@ -38,6 +38,13 @@ const CORE_ADDITIONS = [
     "reason": "GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.",
     "dependencyType": "NONE",
     "evidence": "tests/api-version.test.ts:1"
+  },
+  {
+    "file": "tests/dine-in-floor-layout.test.ts",
+    "lane": "CORE",
+    "reason": "Pure floor plan validation, default layout, wording completeness and read-only source boundaries of ES-DINE-IN-FLOORPLAN-01; no database, browser or external service.",
+    "dependencyType": "NONE",
+    "evidence": "tests/dine-in-floor-layout.test.ts:1-20"
   }
 ];
 const INTEGRATION_ADDITIONS = [
@@ -47,6 +54,13 @@ const INTEGRATION_ADDITIONS = [
     "reason": "Uses an isolated local Chromium instance to exercise dining bill and print recovery interactions with synthetic data.",
     "dependencyType": "LOCAL_RUNTIME_BROWSER",
     "evidence": "tests/fnb-dining-interaction.test.ts:1"
+  },
+  {
+    "file": "tests/dine-in-floor-layout-db.test.ts",
+    "lane": "INTEGRATION",
+    "reason": "Requires an explicitly disposable loopback PostgreSQL database named dine_in_test_* carrying the ES-DINE-IN-FLOORPLAN-01 migration; exercises the floor layout store and route with concurrent connections.",
+    "dependencyType": "POSTGRESQL",
+    "evidence": "tests/dine-in-floor-layout-db.test.ts:1-40"
   }
 ];
 const base = 'ddb70b5fa2cac1c9fa3d7c5b47e4d77356e22d1e';
@@ -69,13 +83,28 @@ test('security headers are scoped and allow only formal image origins, not arbit
     assert.doesNotMatch(config, /img-src[^;]*https:;|Access-Control-Allow-Origin/);
 });
 test('old test entries are preserved verbatim as objects and new tests are accurately registered', () => {
-    for (const [p, count] of [['scripts/test/manifests/root-core-tests.json', 115], ['scripts/test/manifests/root-integration-tests.json', 32]] as const) {
+    const corePath = 'scripts/test/manifests/root-core-tests.json';
+    const opsRegistration = '4878b76c7e9007edeb1dc0d1677a116c09df5cef';
+    const opsFile = 'tests/ops-desktop-devices-auth.test.ts';
+    execFileSync('git', ['merge-base', '--is-ancestor', opsRegistration, 'HEAD']);
+    const registered = JSON.parse(execFileSync('git', ['show', `${opsRegistration}:${corePath}`], { encoding: 'utf8' }));
+    const preRegistration = JSON.parse(execFileSync('git', ['show', `${opsRegistration}^:${corePath}`], { encoding: 'utf8' }));
+    const opsIndex = registered.tests.findIndex((entry: { file: string }) => entry.file === opsFile);
+    assert.ok(opsIndex >= 0);
+    assert.equal(registered.expectedCount, preRegistration.expectedCount + 1);
+    assert.deepEqual({ ...registered, expectedCount: preRegistration.expectedCount,
+        tests: registered.tests.filter((entry: { file: string }) => entry.file !== opsFile) }, preRegistration);
+
+    for (const [p, count] of [[corePath, 117], ['scripts/test/manifests/root-integration-tests.json', 33]] as const) {
         const old = JSON.parse(execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' })), next = JSON.parse(source(p));
-        assert.deepEqual(next.tests.slice(0, old.tests.length), old.tests);
+        const isCore = p === corePath;
+        const historicalOrder = isCore ? next.tests.filter((entry: { file: string }) => entry.file !== opsFile) : next.tests;
+        assert.deepEqual(historicalOrder.slice(0, old.tests.length), old.tests);
         // Preserve the complete signed release-baseline entries and check the exact new registrations.
         const accepted = JSON.parse(execFileSync('git', ['show', `054b00b75c9776febf029f3026697a0938ed53d7:${p}`], { encoding: 'utf8' }));
-        const additions = p.includes('root-core') ? CORE_ADDITIONS : INTEGRATION_ADDITIONS;
-        assert.deepEqual(next, { ...accepted, expectedCount: count, tests: [...accepted.tests, ...additions] });
+        const expectedTests = [...accepted.tests, ...(isCore ? CORE_ADDITIONS : INTEGRATION_ADDITIONS)];
+        if (isCore) expectedTests.splice(opsIndex, 0, registered.tests[opsIndex]);
+        assert.deepEqual(next, { ...accepted, expectedCount: count, tests: expectedTests });
         assert.equal(next.expectedCount, count);
         assert.equal(next.tests.length, count);
         assert.equal(new Set(next.tests.map((x: {

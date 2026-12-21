@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "task_id": "ES-FNB-SALES-RECORD-OPTIMIZATION-01",
+  "scope": "EXACT_RELEASE_CANDIDATE_BASELINE_ONLY",
+  "status": "FOUNDER_AUTHORIZED_QUALIFIED_RELEASE_PREPARATION",
+  "baseline": {
+    "sha": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
+    "tree": "6a414bb6da5411300a96eb17c70949bbfa3834b1"
+  },
+  "candidate": {
+    "sha": "0072b20b40d091ae3933dcd0a46690a5a05052ec",
+    "tree": "fc992d55f7e161e1f46f18dc7780d755e148a5f2",
+    "production_parent": "52eeb8e54017af8fd4ad81c5c8f76c98fb8d5800",
+    "source": "be18576d7aad89f5827829b12f4c05c2c21444d7"
+  },
+  "governance_head": "39acea9a17f54e46191130b56b3567cd99e60c89",
+  "environment_toolchain_config_sha256": "fbd34576e503ec2fc05ba081c8e49271faf2cd2f7ab0aff5873bc7eeb9c42917",
+  "environment_inputs": {
+    "node": "v24.14.0",
+    "timezone": "Asia/Phnom_Penh",
+    "production_manifest_for_both": "71789ee23507de94b6c0cc10de1eec948e43e7530faed6dc3b620fb48a73f575",
+    "runner": "290fe31ba779b2c8d64603d26c1e4120644295e724b99062922f2ef6ee8cc6c5",
+    "baseline_runner": "290fe31ba779b2c8d64603d26c1e4120644295e724b99062922f2ef6ee8cc6c5",
+    "package_lock": "8e9e9c97cea6468bd0f6a5eefc1f46871fb3097226b30cdbd6e81142bb571a33",
+    "environment": "Isolated clean trees, CI=1 with cleared test environment, local tsx IPC and no production resources selected."
+  },
+  "baseline_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/production-core.log",
+    "sha256": "b1ec1b16328201c6b809f18cc2465ca9a719800b4bb7c37a070da33958d23553"
+  },
+  "candidate_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-core.log",
+    "sha256": "2dfbbf304153e328162e2e5e88b1a503f2d751ef19b558c71c4c8e98582f0997"
+  },
+  "baseline_summary": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/production-core-summary.json",
+    "sha256": "6fe5fca0d152e81d574b245a33efd85946bcdd2932c5a4466b275330efac63a4"
+  },
+  "candidate_summary": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-core-summary.json",
+    "sha256": "28fb8c09abea31053138083c442fd8cfc05732ba2d892112b40f3d247cd51bb0"
+  },
+  "comparison_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/assertion-comparison.json",
+    "sha256": "360cdf800d56739feeae920de50d49d3f957cc9f0f022d06fc6a9c85a88d981a"
+  },
+  "business_safety_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/business-safety-db.log",
+    "sha256": "b04884b1264faebee98c4aac0d0c27f528ca1ffa3772a9f5d6cb3105bfdec84d"
+  },
+  "lineage_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-real-main-lineage.log",
+    "sha256": "95d83d87b510ef3ea1dbdb59ce2457eada85083fc9e2b0f100ef0e275035d077"
+  },
+  "main_and_tablet_assertion_byte_proof": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/main-and-tablet-assertion-byte-proof.log",
+    "sha256": "796107a4c462cbec39bb4626e1c2da204d7a386237ced526550279923fa64ed0"
+  },
+  "superseded_original_projection_evidence": {
+    "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/superseded-projection-core.log",
+    "sha256": "c3793fa5ba80f32e250f86b629a6b8f478318ab7f4a242a986f19daf38224cdb"
+  },
+  "core_counts": {
+    "baseline": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 106,
+      "failed": 5,
+      "knownFailures": 0,
+      "newFailures": 5,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    },
+    "candidate": {
+      "expected": 111,
+      "collected": 111,
+      "executed": 111,
+      "passed": 108,
+      "failed": 3,
+      "knownFailures": 0,
+      "newFailures": 3,
+      "recoveredFailures": 1,
+      "knownEnvironmentBlocked": 0,
+      "skipped": 0,
+      "uncollected": 0,
+      "environmentFailures": 0
+    }
+  },
+  "raw_status": "BLOCKED",
+  "failure_set_sha256": "dd05a3aa90d294884953b6c530fb6257d38911e30235f7b567da799f3cd52087",
+  "failures": [
+    {
+      "test_id": "tests/cashier-realtime-integration.test.ts",
+      "assertion": "tests/cashier-realtime-integration.test.ts:173:12",
+      "baseline_assertion": "tests/cashier-realtime-integration.test.ts:173:12",
+      "candidate_assertion": "tests/cashier-realtime-integration.test.ts:173:12",
+      "assertion_description": "app/api/orders/[orderNo]/checkout/route.ts: one notify",
+      "expected": "1",
+      "actual": "0",
+      "diagnostic_or_exit_code": "AssertionError [ERR_ASSERTION], exit 1",
+      "fingerprint": "f85bfe989aa791ac695d1dfd050d3a9f47b2352a34a13dd48a56703553e529dc",
+      "attribution": "baseline_reproduced",
+      "cause": "Historical static expectation counts the direct route notification. The installed route already delegates to the shared adapter; both the checkout route and post-commit notification adapter are unchanged.",
+      "evidence": {
+        "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-core.log",
+        "sha256": "2dfbbf304153e328162e2e5e88b1a503f2d751ef19b558c71c4c8e98582f0997"
+      },
+      "expires_at": "2026-12-19T05:50:28Z"
+    },
+    {
+      "test_id": "tests/dine-in-m1-contract.test.ts",
+      "assertion": "tests/dine-in-m1-contract.test.ts:367:10",
+      "baseline_assertion": "tests/dine-in-m1-contract.test.ts:367:10",
+      "candidate_assertion": "tests/dine-in-m1-contract.test.ts:367:10",
+      "assertion_description": "boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so",
+      "expected": "11",
+      "actual": "12",
+      "diagnostic_or_exit_code": "AssertionError [ERR_ASSERTION], exit 1",
+      "fingerprint": "059aa495d48305533d1e9cc6a441b61495f1dc4c5f69e9670c937cd25bc388e8",
+      "attribution": "baseline_reproduced",
+      "cause": "Historical route inventory expects eleven handlers. The candidate preserves the installed dining API route tree, including all twelve actual handlers.",
+      "evidence": {
+        "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-core.log",
+        "sha256": "2dfbbf304153e328162e2e5e88b1a503f2d751ef19b558c71c4c8e98582f0997"
+      },
+      "expires_at": "2026-12-19T05:50:28Z"
+    },
+    {
+      "test_id": "tests/tablet-order-document.test.ts",
+      "assertion": "tests/tablet-order-document.test.ts:55:16",
+      "baseline_assertion": "tests/tablet-order-document.test.ts:42:16",
+      "candidate_assertion": "tests/tablet-order-document.test.ts:55:16",
+      "assertion_description": "frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch",
+      "expected": "8",
+      "actual": "10",
+      "diagnostic_or_exit_code": "AssertionError [ERR_ASSERTION], exit 1",
+      "fingerprint": "b5e1a0a4c34044ec1363c1ad980b037ace566f88dd5ced69142cb05502519c27",
+      "attribution": "baseline_reproduced",
+      "cause": "Historical cart-key/bridge source inventory remains stale. The separate manifest assertion is passing on both sides and no Tablet route or runtime changed.",
+      "evidence": {
+        "path": ".task-state/ES-FNB-SALES-RECORD-OPTIMIZATION-01/evidence/final-closeout/final-projection-core.log",
+        "sha256": "2dfbbf304153e328162e2e5e88b1a503f2d751ef19b558c71c4c8e98582f0997"
+      },
+      "expires_at": "2026-12-19T05:50:28Z"
+    }
+  ],
+  "candidate_triggered_failures": [],
+  "baseline_only_recoveries": [
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "runner_recovered_failure_context": "Both raw runs independently report KTF-20260912-07 for tests/subscription-expiry-reminder.test.ts. The direct Production versus candidate recoveries use a separate file-level comparison.",
+  "invalidate_on": [
+    "failure_set_change",
+    "result_change",
+    "input_change",
+    "expiry",
+    "production_parent_change",
+    "candidate_tree_change"
+  ],
+  "expires_at": "2026-12-19T05:50:28Z",
+  "production_deployment_authorized": false
+}

@@ -15,15 +15,15 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { NextRequest } from 'next/server';
 import { prisma } from '../lib/prisma';
-import { createDevice, claimDevice, deviceAction } from '../lib/tablet/pairing';
+import { createDevice, claimDevice, deviceAction, requestDeviceByStoreCode, storePairingSetupExpired } from '../lib/tablet/pairing';
 import { authenticateDevice } from '../lib/tablet/auth';
-import { updatePolicy, loadPolicy } from '../lib/tablet/policy';
+import { updatePolicy, loadPolicy, handoffMode } from '../lib/tablet/policy';
 import { menu } from '../lib/tablet/catalog';
 import { startSession, resolveSession, handoffGrant, endSession } from '../lib/tablet/sessions';
 import { resolveTable } from '../lib/tablet/tables';
 import { receiveSubmission, lookupSubmission } from '../lib/tablet/submission';
 import { acceptSubmission, resolveAcceptance, rejectSubmission } from '../lib/tablet/acceptance';
-import { sign } from '../lib/tablet/crypto';
+import { hash, randomToken, sign } from '../lib/tablet/crypto';
 import { submissionBody } from '../lib/tablet/contracts';
 import type { Staff } from '../lib/tablet/staff-auth';
 const url = process.env.TABLET_TEST_DATABASE_URL;
@@ -177,6 +177,146 @@ test('installed checkpoint: real PostgreSQL acceptance, locks, checkout and requ
  async function rows(r:Awaited<ReturnType<typeof request>>){return(await pool.query('SELECT * FROM "TabletSubmission" WHERE id=$1',[r.saved.receipt.id])).rows[0]}
  async function integrity(r:Awaited<ReturnType<typeof request>>){const row=await rows(r),b=await prisma.diningBatch.findMany({where:{...scope,requestKey:'tablet.'+r.saved.receipt.id}});assert.equal(b.length,row.state==='ACCEPTED'?1:0);if(row.state==='ACCEPTED'){assert.equal(row.acceptedBatchId,b[0].id);assert.equal(row.acceptedMealId,b[0].mealId)}return row}
  try{
+ await t.test('V2 store-code binding, repeat application and default handoff stay scoped', async () => {
+  const token = randomToken();
+  const [first, again] = await Promise.all([requestDeviceByStoreCode(store.code, token), requestDeviceByStoreCode(store.code, token)]);
+  assert.deepEqual(first, again);
+  const req = new NextRequest('https://elifekh.com/api/tablet/bootstrap', { headers: { cookie: `__Secure-eshop-tablet=${token}` } });
+  await assert.rejects(() => authenticateDevice(req), /DEVICE_UNAUTHORIZED/);
+  const pending = await authenticateDevice(req, true);
+  assert.equal(pending.device.status, 'APPROVAL_PENDING');
+  assert.equal(pending.device.tenantId, scope.tenantId);
+  const version = (await pool.query('SELECT "updatedAt" FROM "TabletDevice" WHERE id=$1', [first.deviceId])).rows[0].updatedAt.toISOString();
+  const approval = { actionKey: randomUUID(), action: 'APPROVE', expectedVersion: version, fingerprint: first.fingerprint };
+  await assert.rejects(() => deviceAction({ ...s, auth: { ...s.auth, source: 'DEVICE' }, actor: { ...s.actor, source: 'DEVICE' } }, first.deviceId, approval), /OWNER_REQUIRED/);
+  await deviceAction(s, first.deviceId, approval);
+  await assert.rejects(() => requestDeviceByStoreCode(store.code, randomToken(), token), /PAIRING_ALREADY_BOUND/);
+  const freshToken = randomToken(), fresh = await requestDeviceByStoreCode(store.code, freshToken);
+  assert.equal(await storePairingSetupExpired(freshToken), false);
+  await pool.query(`UPDATE "TabletDevice" SET "credentialExpiresAt"=clock_timestamp()-interval '1 second' WHERE id=$1`, [fresh.deviceId]);
+  assert.equal(await storePairingSetupExpired(freshToken), true);
+  const replacement = await requestDeviceByStoreCode(store.code, randomToken(), freshToken);
+  assert.notEqual(replacement.deviceId, fresh.deviceId);
+
+  const mixedToken = randomToken(), invite = await createDevice(s, 'SYNTHETIC MIXED PAIRING');
+  const competing = await Promise.allSettled([
+   requestDeviceByStoreCode(store.code, mixedToken),
+   claimDevice(invite.handle, invite.code, mixedToken),
+  ]);
+  assert.equal(competing.filter(result => result.status === 'fulfilled').length, 1);
+  const winner = competing.find(result => result.status === 'fulfilled');
+  assert.ok(winner && winner.status === 'fulfilled');
+  const matching = await prisma.tabletDevice.findMany({ where: { credentialHash: hash(mixedToken) } });
+  assert.deepEqual(matching.map(row => row.id), [winner.value.deviceId]);
+  await deviceAction(s, matching[0].id, { actionKey: randomUUID(), action: 'REVOKE', expectedVersion: matching[0].updatedAt.toISOString() });
+  assert.equal(await storePairingSetupExpired(mixedToken), true);
+  await assert.rejects(() => requestDeviceByStoreCode(store.code, mixedToken), /PAIRING_ALREADY_BOUND/);
+  const device = (await authenticateDevice(req)).device;
+  await startSession(await authenticateDevice(req), device.currentSessionId, String(device.sessionSeq));
+  const auth = await authenticateDevice(req);
+  await assert.rejects(() => handoffGrant(auth, device.currentSessionId, String(device.sessionSeq), '123'), /HANDOFF_CODE_INVALID/);
+  const grant = await handoffGrant(auth, device.currentSessionId, String(device.sessionSeq), '000');
+  const end = await endSession(auth, { sessionId: device.currentSessionId, seq: String(device.sessionSeq), resolutionKey: randomUUID(), discardDraftConfirmed: true }, grant);
+  assert.notEqual(end.newSessionId, device.currentSessionId);
+  const beforePolicy = await loadPolicy(prisma, scope);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(beforePolicy.version), code: null });
+  const idle = (await authenticateDevice(req)).device;
+  await startSession(await authenticateDevice(req), idle.currentSessionId, String(idle.sessionSeq));
+  const active = await authenticateDevice(req);
+  await assert.rejects(() => handoffGrant(active, idle.currentSessionId, String(idle.sessionSeq), '000'), /HANDOFF_UNAVAILABLE/);
+  const revoked = await loadPolicy(prisma, scope);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(revoked.version), entryEnabled: true });
+  const stillRevoked = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(stillRevoked), 'DISABLED');
+  assert.equal(stillRevoked.handoffCodeVersion, revoked.handoffCodeVersion);
+  await assert.rejects(() => updatePolicy(prisma, scope, s.actor, { expectedVersion: String(revoked.version), restoreDefaultHandoff: true }), /POLICY_CHANGED/);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(stillRevoked.version), code: '123' });
+  const custom = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(custom), 'CUSTOM');
+  const seq = String(idle.sessionSeq);
+  const oldGrant = await handoffGrant(active, idle.currentSessionId, seq, '123');
+  await assert.rejects(() => handoffGrant(active, idle.currentSessionId, seq, '000'), /HANDOFF_CODE_INVALID/);
+  await updatePolicy(prisma, scope, s.actor, { expectedVersion: String(custom.version), restoreDefaultHandoff: true });
+  const restored = await loadPolicy(prisma, scope);
+  assert.equal(handoffMode(restored), 'DEFAULT');
+  assert.equal(restored.handoffCodeVersion, custom.handoffCodeVersion + 1);
+  const endBody = { sessionId: idle.currentSessionId, seq, resolutionKey: randomUUID(), discardDraftConfirmed: true };
+  await assert.rejects(() => endSession(active, endBody, oldGrant), /HANDOFF_GRANT_INVALID/);
+  // The wrong default code tried before the reset still counts on this device.
+  for (let attempt = 0; attempt < 4; attempt++)
+    await assert.rejects(async () => handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '123'), /HANDOFF_CODE_INVALID/);
+  await assert.rejects(async () => handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '000'), /HANDOFF_LOCKED/);
+  await pool.query('UPDATE "TabletDevice" SET "handoffLockedUntil"=clock_timestamp()-interval \'1 second\' WHERE id=$1', [active.device.id]);
+  const restoredGrant = await handoffGrant(await authenticateDevice(req), idle.currentSessionId, seq, '000');
+  const restoredEnd = await endSession(active, endBody, restoredGrant);
+  assert.notEqual(restoredEnd.newSessionId, idle.currentSessionId);
+  await assert.rejects(() => endSession(active, endBody, restoredGrant), /SESSION_FENCED/);
+ });
+ const autoInput = (r: Awaited<ReturnType<typeof request>>, tableId: string) => ({
+  ...input(r, ''), autoOpen: { tableId, guestCount: 2 },
+  unopenedAtSubmitAcknowledged: false, overdueAcknowledged: false, revokedDeviceAcknowledged: false,
+ });
+ await t.test('V2 auto-open, ordinary batch and acceptance are atomic and replay exactly once', async () => {
+  const tab = await table(), r = await request(tab.id), a = autoInput(r, tab.id);
+  const results = await Promise.all([acceptSubmission(s, r.saved.receipt.id, a, []), acceptSubmission(s, r.saved.receipt.id, a, [])]);
+  assert.equal(results.filter(x => x.outcome === 'ACCEPTED' && !x.batch.replayed).length, 1);
+  assert.equal(results.filter(x => x.outcome === 'ACCEPTED' && x.batch.replayed).length, 1);
+  const stored = await integrity(r);
+  const meals = await prisma.diningMeal.findMany({ where: { ...scope, tableId: tab.id } });
+  assert.equal(meals.length, 1);
+  assert.equal(meals[0].id, stored.acceptedMealId);
+  assert.equal(meals[0].guestCount, 2);
+  const unrelatedIntent = await acceptSubmission(s, r.saved.receipt.id, {
+   ...a, autoOpen: { tableId: tab.id, guestCount: 3 },
+  }, []);
+  assert.equal(unrelatedIntent.outcome === 'NOT_COMMITTED' && unrelatedIntent.code, 'ACCEPTED_ELSEWHERE');
+  const extra = await request(tab.id);
+  assert.equal((await acceptSubmission(s, extra.saved.receipt.id, input(extra, meals[0].id), [])).outcome, 'ACCEPTED');
+  assert.equal(await prisma.diningBatch.count({ where: { ...scope, mealId: meals[0].id } }), 2);
+ });
+ await t.test('V2 concurrent manual open and auto acceptance serialize without a second meal', async () => {
+  const tab = await table(), r = await request(tab.id);
+  const results = await Promise.allSettled([opened(tab.id), acceptSubmission(s, r.saved.receipt.id, autoInput(r, tab.id), [])]);
+  const mealRows = await prisma.diningMeal.findMany({ where: { ...scope, tableId: tab.id } });
+  assert.equal(mealRows.length, 1);
+  const saved = await integrity(r);
+  if (results[0].status === 'fulfilled') {
+   assert.equal(saved.state, 'PENDING');
+   assert.ok(results[1].status === 'fulfilled' && results[1].value.outcome === 'NOT_COMMITTED');
+   assert.equal(await prisma.diningBatch.count({ where: { ...scope, mealId: mealRows[0].id } }), 0);
+  } else {
+   assert.equal(saved.state, 'ACCEPTED');
+   assert.ok(results[1].status === 'fulfilled' && results[1].value.outcome === 'ACCEPTED');
+   assert.equal(saved.acceptedMealId, mealRows[0].id);
+   assert.equal(await prisma.diningBatch.count({ where: { ...scope, mealId: mealRows[0].id } }), 1);
+  }
+ });
+ await t.test('V2 stale quote rolls back the opening, and intervening or paid meals preserve the request', async () => {
+  const empty = await table(), stale = await request(empty.id);
+  const product = products[0];
+  await prisma.product.update({ where: { id: product.id }, data: { sellPrice: '2.50' } });
+  try {
+   const failure = await acceptSubmission(s, stale.saved.receipt.id, autoInput(stale, empty.id), []);
+   assert.equal(failure.outcome, 'NOT_COMMITTED');
+   assert.equal(await prisma.diningMeal.count({ where: { ...scope, tableId: empty.id } }), 0);
+   assert.equal((await integrity(stale)).state, 'PENDING');
+  } finally {
+   await prisma.product.update({ where: { id: product.id }, data: { sellPrice: product.sellPrice } });
+  }
+  const tab = await table(), pending = await request(tab.id), meal = await opened(tab.id);
+  const different = await acceptSubmission(s, pending.saved.receipt.id, autoInput(pending, tab.id), []);
+  assert.equal(different.outcome === 'NOT_COMMITTED' && different.code, 'MEAL_CHANGED');
+  await dining.addOrderBatch(prisma, scope, actor, { store, mealId: meal.mealId, requestKey: 'employee-' + randomUUID(), items: [{ barcode: product.barcode, quantity: 1 }] });
+  const view = await dining.getMealView(prisma, scope, meal.mealId);
+  await dining.settleMeal(prisma, scope, actor, { store, mealId: meal.mealId, requestKey: 'cash-' + randomUUID(),
+      paymentMethod: 'CASH', expectedAmount: view.unpaidAmount, expectedVersion: view.version, manualPaymentConfirmed: true });
+  const paid = await acceptSubmission(s, pending.saved.receipt.id, autoInput(pending, tab.id), []);
+  assert.equal(paid.outcome === 'NOT_COMMITTED' && paid.code, 'TABLE_AWAITING_CLEAR');
+  await dining.clearMeal(prisma, scope, actor, { mealId: meal.mealId, requestKey: 'clear-' + randomUUID() });
+  const crossed = await acceptSubmission(s, pending.saved.receipt.id, autoInput(pending, tab.id), []);
+  assert.equal(crossed.outcome === 'NOT_COMMITTED' && crossed.code, 'MEAL_CHANGED');
+  assert.equal((await integrity(pending)).state, 'PENDING');
+ });
  await t.test('concurrent same request is accepted once with original batch receipt and pending kitchen notice',async()=>{
   const tab=await table(),meal=await opened(tab.id),r=await request(tab.id),a=input(r,meal.mealId),before=await prisma.customerOrder.count({where:scope})
   const result=await Promise.all([acceptSubmission(s,r.saved.receipt.id,a,[]),acceptSubmission(s,r.saved.receipt.id,{...a,attemptId:randomUUID()},[])])
@@ -311,10 +451,15 @@ test('live handler inventory: real account/device authorization and tenant isola
   const files=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name)):e.name==='route.ts'?[join(dir,e.name)]:[]);
   const inventory=[] as {path:string;method:string;fn:(r:NextRequest,p:any)=>Promise<Response>}[];
   for(const file of [...files('app/api/tablet-staff'),...files('app/api/tablet')]){const mod=await import(pathToFileURL(resolve(file)).href);for(const method of ['GET','POST','PATCH'])if(mod[method])inventory.push({path:file.replace(/^app/,'').replace(/\/route\.ts$/,'').replace('[id]',pair.deviceId).replace('[key]',randomUUID()),method,fn:mod[method]})}
-  assert.equal(inventory.length,24);const params={params:Promise.resolve({id:pair.deviceId,key:randomUUID()})};
+  assert.equal(inventory.length,25);const params={params:Promise.resolve({id:pair.deviceId,key:randomUUID()})};
   async function call(h:typeof inventory[number],headers:Record<string,string>,body:unknown={},storeCode=store.code){return h.fn(new NextRequest(origin+h.path+'?storeCode='+storeCode+'&receiptKey='+randomUUID(),{method:h.method,headers,...(h.method==='GET'?{}:{body:JSON.stringify(body)})}),params)}
-  await t.test('all 24 exported handlers reject absent/foreign credentials; guest never becomes employee',async()=>{
-   for(const h of inventory){const a=await call(h,hdr('anonymous'));assert.ok([400,403,404,409].includes(a.status),h.method+' '+h.path+' anonymous '+a.status);
+  await t.test('all 25 handlers enforce origin and credentials at the appropriate boundary',async()=>{
+   for(const h of inventory){
+    if(h.path==='/api/tablet/pair'&&h.method==='GET'){
+     const setup=await call(h,hdr('anonymous'));assert.equal(setup.status,200);assert.match(setup.headers.get('set-cookie')??'',/HttpOnly/);
+     assert.equal((await call(h,{...hdr('anonymous'),'sec-fetch-site':'cross-site'})).status,403);continue;
+    }
+    const a=await call(h,hdr('anonymous'));assert.ok([400,403,404,409].includes(a.status),h.method+' '+h.path+' anonymous '+a.status);
     if(h.path.startsWith('/api/tablet-staff')){assert.equal((await call(h,{...hdr('anonymous'),cookie:deviceCookie})).status,403);assert.equal((await call(h,hdr('owner'),{},foreign.code)).status,403);assert.equal((await call(h,hdr('employee'),{},other.code)).status,403)}}
   });
   await t.test('real OWNER and assigned STAFF can read permitted lists; STAFF cannot administer policy/devices',async()=>{
@@ -328,6 +473,26 @@ test('live handler inventory: real account/device authorization and tenant isola
     assert.equal((await call(h,{...hdr('owner',staffCsrf(staff)),origin:'https://attacker.invalid'})).status,403,h.path+' origin');
     assert.ok([403,409].includes((await call(h,hdr('owner',staffCsrf(employeeStaff)))).status),h.path+' foreign csrf')
    }
+  });
+  await t.test('only an authenticated store owner can explicitly restore the default handoff code', async () => {
+   const patch = inventory.find(h => h.path === '/api/tablet-staff/policy' && h.method === 'PATCH')!;
+   const get = inventory.find(h => h.path === '/api/tablet-staff/policy' && h.method === 'GET')!;
+   const restore = { expectedVersion: '2', restoreDefaultHandoff: true };
+   assert.equal((await call(patch, hdr('employee', staffCsrf(employeeStaff)), restore)).status, 403);
+   const missingCsrf = await call(patch, hdr('owner'), restore);
+   assert.equal(missingCsrf.status, 409);
+   assert.equal((await missingCsrf.json()).data.code, 'INVALID_SIGNATURE');
+   assert.equal((await call(patch, hdr('owner', staffCsrf(staff)), restore, foreign.code)).status, 403);
+   for (const unsafe of [{ expectedVersion: '2', code: '000' }, { ...restore, code: '123' }, { ...restore, restoreDefaultHandoff: false }]) {
+    assert.equal((await call(patch, hdr('owner', staffCsrf(staff)), unsafe)).status, 400);
+   }
+   assert.equal((await (await call(get, hdr('owner'))).json()).data.handoffMode, 'CUSTOM');
+   assert.equal((await call(patch, hdr('owner', staffCsrf(staff)), restore)).status, 200);
+   const { data } = await (await call(get, hdr('owner'))).json();
+   assert.equal(data.handoffMode, 'DEFAULT');
+   assert.equal(data.codeVersion, 2);
+   assert.equal(data.version, '3');
+   assert.equal(data.handoffHash, undefined);
   });
   await t.test('every protected guest handler checks revocation and expiration on the server',async()=>{
    const boot=inventory.find(x=>x.path==='/api/tablet/bootstrap')!;assert.equal((await call(boot,{...hdr('guest'),cookie:deviceCookie})).status,200);

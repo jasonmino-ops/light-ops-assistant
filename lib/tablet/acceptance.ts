@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import * as dining from '@/lib/dine-in/commands';
-import { DiningCommandError } from '@/lib/dine-in/types';
+import { DiningCommandError, requestDigest } from '@/lib/dine-in/types';
 import { invariant, TabletError, publicReceipt, type Scope, type Submission } from './contracts';
 import { databaseNow, loadPolicy, lockDevice, audit, originalReceipt, resolution, transact, type Tx } from './policy';
 import type { Staff } from './staff-auth';
@@ -11,6 +11,7 @@ export type AcceptInput = {
     attemptId: string;
     payloadHash: string;
     mealId: string;
+    autoOpen?: { tableId: string; guestCount: number };
     unopenedAtSubmitAcknowledged: boolean;
     overdueAcknowledged: boolean;
     revokedDeviceAcknowledged: boolean;
@@ -34,19 +35,41 @@ async function acceptedResult(s: Staff, row: Submission, attemptId: string) {
     invariant(row.acceptedMealId && row.acceptedBatchId, 'INTEGRITY_HOLD');
     const batch = await prisma.diningBatch.findFirst({ where: { ...s.scope, id: row.acceptedBatchId, mealId: row.acceptedMealId, kind: 'ORDER' }, select: { id: true, seq: true } });
     invariant(batch, 'INTEGRITY_HOLD');
-    return { outcome: 'ACCEPTED', receipt: publicReceipt(row), attemptId, batch: { batchId: batch.id, seq: batch.seq, replayed: true, meal: await dining.getMealView(prisma, s.scope, row.acceptedMealId) } };
+    return { outcome: 'ACCEPTED' as const, receipt: publicReceipt(row), attemptId, batch: { batchId: batch.id, seq: batch.seq, replayed: true, meal: await dining.getMealView(prisma, s.scope, row.acceptedMealId) } };
 }
 export async function acceptSubmission(s: Staff, id: string, input: AcceptInput, blockers: readonly string[]) {
     const original = await submission(prisma, s.scope, id);
     invariant(original.payloadHash === input.payloadHash, 'KEY_CONTENT_CONFLICT');
+    const autoOpen = input.autoOpen;
+    if (autoOpen) invariant(!input.mealId && original.tableId === autoOpen.tableId &&
+        original.observedMealId === null && original.observedEndedCount !== null, 'MEAL_CHANGED');
+    const target = { mealId: input.mealId, ...(autoOpen ? { tableId: autoOpen.tableId } : {}) };
+    const notCommitted = (code: string, receipt?: ReturnType<typeof publicReceipt>) => ({
+        outcome: 'NOT_COMMITTED' as const, code, attemptId: input.attemptId,
+        submissionId: id, payloadHash: input.payloadHash, ...target, ...(receipt ? { receipt } : {}),
+    });
+    const replay = async (row: Submission) => {
+        if (autoOpen) {
+            const meal = row.acceptedMealId && await prisma.diningMeal.findFirst({
+                where: { ...s.scope, id: row.acceptedMealId, tableId: autoOpen.tableId },
+                select: { openRequestKey: true, openRequestDigest: true },
+            });
+            const digest = requestDigest({ tableId: autoOpen.tableId, guestCount: autoOpen.guestCount, note: null });
+            if (!meal || meal.openRequestKey !== `tablet.${id}.open` || meal.openRequestDigest !== digest)
+                return notCommitted('ACCEPTED_ELSEWHERE', publicReceipt(row));
+        } else if (row.acceptedMealId !== input.mealId) {
+            return notCommitted('ACCEPTED_ELSEWHERE', publicReceipt(row));
+        }
+        return acceptedResult(s, row, input.attemptId);
+    };
     if (original.state === 'ACCEPTED') {
-        invariant(original.acceptedMealId === input.mealId, 'MEAL_CHANGED');
-        return acceptedResult(s, original, input.attemptId);
+        if (!autoOpen) invariant(original.acceptedMealId === input.mealId, 'MEAL_CHANGED');
+        return replay(original);
     }
     invariant(original.state === 'PENDING' && original.quote, 'SUBMISSION_NOT_PENDING');
     // Refuse before entering the old command until the exact frozen integration is installed.
     if (Reflect.get(dining, 'TABLET_CHECKPOINT_PROTOCOL') !== 1)
-        return { outcome: 'NOT_COMMITTED', code: 'CORE_CHECKPOINT_NOT_INSTALLED', attemptId: input.attemptId, submissionId: id, payloadHash: input.payloadHash, mealId: input.mealId };
+        return notCommitted('CORE_CHECKPOINT_NOT_INSTALLED');
     const checkpoint = async (tx: Tx, context: CheckpointContext) => {
         try {
             await tx.$executeRaw `SET LOCAL lock_timeout='1000ms'`;
@@ -63,12 +86,12 @@ export async function acceptSubmission(s: Staff, id: string, input: AcceptInput,
             invariant(store?.status === 'ACTIVE' && store.businessType === 'FOOD' && store.currencyCode === 'USD', 'STORE_UNAVAILABLE');
             const p = await loadPolicy(tx, s.scope), d = await lockDevice(tx, s.scope, original.deviceId), row = await submission(tx, s.scope, id, true), now = await databaseNow(tx);
             invariant(p.acceptanceEnabled, 'ACCEPTANCE_PAUSED');
-            invariant(row.state === 'PENDING' && row.payloadHash === input.payloadHash && row.quote && row.tableId === context.tableId && context.mealId === input.mealId, 'REJECTION_WON');
+            invariant(row.state === 'PENDING' && row.payloadHash === input.payloadHash && row.quote && row.tableId === context.tableId && (input.autoOpen ? row.observedMealId === null && row.observedEndedCount === original.observedEndedCount : context.mealId === input.mealId), 'REJECTION_WON');
             invariant(d.status === 'ACTIVE' || input.revokedDeviceAcknowledged, 'DEVICE_SOURCE_ACK_REQUIRED');
             invariant(!row.overdueAt || row.overdueAt > now || input.overdueAcknowledged, 'OVERDUE_ACK_REQUIRED');
-            invariant(!row.ownershipAckRequired || input.unopenedAtSubmitAcknowledged, 'OWNERSHIP_ACK_REQUIRED');
+            invariant(!row.ownershipAckRequired || !!input.autoOpen || input.unopenedAtSubmitAcknowledged, 'OWNERSHIP_ACK_REQUIRED');
             const table = await tableSnapshot(tx, s.scope, context.tableId);
-            invariant(table.mealId === input.mealId && table.mealState === 'OPEN' && table.endedCount === row.observedEndedCount && (!row.observedMealId || row.observedMealId === input.mealId), 'MEAL_CHANGED');
+            invariant(table.mealId === context.mealId && table.mealState === 'OPEN' && table.endedCount === row.observedEndedCount && (!row.observedMealId || row.observedMealId === context.mealId), 'MEAL_CHANGED');
             const products = await tx.$queryRaw<{
                 id: string;
                 barcode: string;
@@ -84,9 +107,9 @@ export async function acceptSubmission(s: Staff, id: string, input: AcceptInput,
                 invariant(product?.status === 'ACTIVE' && !p.productOverrides[line.productId], 'PRODUCT_UNAVAILABLE');
                 invariant(product.barcode === line.barcode && product.name === line.baseName && product.spec === line.spec && product.sellPrice.toFixed(2) === line.unitPrice && sale && sale.barcode === line.barcode && sale.productNameSnapshot === line.baseName && sale.specSnapshot === line.spec && sale.unitPrice.toFixed(2) === line.unitPrice && sale.quantity.eq(line.quantity) && sale.lineAmount.toFixed(2) === line.lineAmount, 'QUOTE_CHANGED');
             }
-            const affected = await tx.$executeRaw `UPDATE "TabletSubmission" SET state='ACCEPTED',"acceptedMealId"=${input.mealId},"acceptedBatchId"=${context.batchId},"acceptedOperationId"=${input.attemptId}::uuid,"processedAt"=${now},"processedByActorId"=${s.actor.userId},"processedBySource"=${s.actor.source},"updatedAt"=${now} WHERE id=${id}::uuid AND "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId} AND state='PENDING'`;
+            const affected = await tx.$executeRaw `UPDATE "TabletSubmission" SET state='ACCEPTED',"acceptedMealId"=${context.mealId},"acceptedBatchId"=${context.batchId},"acceptedOperationId"=${input.attemptId}::uuid,"processedAt"=${now},"processedByActorId"=${s.actor.userId},"processedBySource"=${s.actor.source},"updatedAt"=${now} WHERE id=${id}::uuid AND "tenantId"=${s.scope.tenantId} AND "storeId"=${s.scope.storeId} AND state='PENDING'`;
             invariant(affected === 1, 'REJECTION_WON');
-            await audit(tx, s.scope, s.actor, 'ACCEPT', id, input.attemptId, { submissionId: id, payloadHash: input.payloadHash, mealId: input.mealId, batchId: context.batchId });
+            await audit(tx, s.scope, s.actor, 'ACCEPT', id, input.attemptId, { submissionId: id, payloadHash: input.payloadHash, mealId: context.mealId, batchId: context.batchId });
         }
         catch (error) {
             if (error instanceof TabletError)
@@ -101,24 +124,20 @@ export async function acceptSubmission(s: Staff, id: string, input: AcceptInput,
             throw error;
         }
     };
-    const commandInput = { store: { code: s.store.code, printKitchenTicket: s.store.printKitchenTicket }, mealId: input.mealId, requestKey: `tablet.${id}`, items: original.quote.lines.map(l => ({ barcode: l.barcode, quantity: l.quantity })), newBusinessBlockers: blockers, beforeCommit: checkpoint };
+    const commandInput = { store: { code: s.store.code, printKitchenTicket: s.store.printKitchenTicket }, mealId: input.mealId, tabletAutoOpen: input.autoOpen && { ...input.autoOpen, observedEndedCount: original.observedEndedCount! }, requestKey: `tablet.${id}`, items: original.quote.lines.map(l => ({ barcode: l.barcode, quantity: l.quantity })), newBusinessBlockers: blockers, beforeCommit: checkpoint };
     try {
         const batch = await dining.addOrderBatch(prisma, s.scope, { userId: s.auth.operatorUserId, role: s.auth.role }, commandInput);
         const saved = await submission(prisma, s.scope, id);
-        invariant(saved.state === 'ACCEPTED' && saved.acceptedMealId === input.mealId && saved.acceptedBatchId === batch.batchId && saved.payloadHash === input.payloadHash, 'INTEGRITY_HOLD');
-        return { outcome: 'ACCEPTED', receipt: publicReceipt(saved), batch, attemptId: input.attemptId };
+        invariant(saved.state === 'ACCEPTED' && saved.acceptedMealId === batch.meal.mealId && saved.acceptedBatchId === batch.batchId && saved.payloadHash === input.payloadHash, 'INTEGRITY_HOLD');
+        return { outcome: 'ACCEPTED' as const, receipt: publicReceipt(saved), batch, attemptId: input.attemptId };
     }
     catch (error) {
         if (error instanceof RolledBackCheckpoint || error instanceof DiningCommandError) {
             const saved = await submission(prisma, s.scope, id);
-            if (saved.state === 'ACCEPTED') {
-                if (saved.acceptedMealId !== input.mealId)
-                    return { outcome: 'NOT_COMMITTED', code: 'ACCEPTED_ELSEWHERE', receipt: publicReceipt(saved), attemptId: input.attemptId, submissionId: id, payloadHash: input.payloadHash, mealId: input.mealId };
-                return acceptedResult(s, saved, input.attemptId);
-            }
-            return { outcome: 'NOT_COMMITTED', code: error.code, attemptId: input.attemptId, submissionId: id, payloadHash: input.payloadHash, mealId: input.mealId };
+            if (saved.state === 'ACCEPTED') return replay(saved);
+            return notCommitted(error.code);
         }
-        return { outcome: 'UNKNOWN', code: 'ACCEPTANCE_RESULT_UNKNOWN', attemptId: input.attemptId, submissionId: id, payloadHash: input.payloadHash, mealId: input.mealId };
+        return { outcome: 'UNKNOWN' as const, code: 'ACCEPTANCE_RESULT_UNKNOWN', attemptId: input.attemptId, submissionId: id, payloadHash: input.payloadHash, ...target };
     }
 }
 export async function rejectSubmission(s: Staff, id: string, reason: string) {

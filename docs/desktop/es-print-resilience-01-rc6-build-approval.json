@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "status": "ACTIVE",
+  "taskId": "ES-PRINT-RESILIENCE-01",
+  "version": "0.3.0-rc.6",
+  "branch": "codex/es-print-resilience-01-rc6",
+  "productCommit": "6ebc94abba33e8ce5dcef91dfcc05c757603c07a",
+  "productTree": "db598be2758ed1955cc091098b728e5a28fe4143",
+  "currentInstalledBuild": "30fe82583158da226d278e874e02d48b8501d78a",
+  "mainBase": "a7c19a47fad7e607e2d90a74ed3c78af9d6d06e5",
+  "componentInputsSha256": "98cdc2323de06df00f252f0f7f58875a437f178cfb01e786ca4ca36e19150240",
+  "rollbackInstallerSha256": "101dea218a9dabd721dfaf5c6347974af6616f67beafc795edac0e752471f6ba",
+  "buildControlSha256": {
+    "desktop/scripts/rc6-foundation-policy.mjs": "7dd350c6ff6a3b319070a65eebb7232e79aa2d6b1b34700671f09390544a61a8",
+    "desktop/scripts/single-installer-contract.mjs": "d7c2f3d87f2a9898f077a60bce878dba0e982cd97275f8b7a02d27070c1ce7c1"
+  },
+  "scopePolicySha256": {
+    "scripts/guards/check-change-scope.js": "2f47041bd33d968512ef52726c15756bfc6ebcaedb50a885bc5140658d5e8f9b",
+    "docs/change-gates/gate-config.json": "87fd143aed59c6dc0ca16c460818326d02112eec3affe88466b0ebeee1c9de58"
+  },
+  "productPathSha256": {
+    "desktop/src/main/printing/controlPlaneRuntime.ts": "196fb698c734001bed8a99a07e447674b14b33d522780de2c5150502b7774d59",
+    "desktop/src/main/printing/diningTicketSegments.ts": "e686d6d75824c23f7c1ef811e9ec883e7e927d239be426366ebf6471ea51a2d6",
+    "desktop/src/main/printing/executionOutbox.ts": "3a269f585bc95e056cbfd116b7544ea7e13242d36ecc76b4c9df6c28a38070c3",
+    "desktop/src/main/printing/localFirstPrintCoordinator.ts": "3dcedbc40d4a51ec28b13dfdbd5888687578c267279678f0cedbd384c25fd273",
+    "desktop/src/main/printing/rawTcpEffectBoundary.ts": "1006507730c9dfc52f5761d5a9182319dc7a24bcaefadcf7fa87368374824f1e",
+    "desktop/src/main/printing/retainedTcpUnknown.ts": "8309d320548c586b6a7a68155854060d5e06a248f5a2c0a116dae585eb5f5ef4",
+    "desktop/src/main/printing/v3PrintingRuntime.ts": "b62552ccc4562dce5fa20c664a3b2d7490cd4335b01324b35850f0b945b7abd0",
+    "desktop/tests/print-resilience.test.ts": "6f713aaea2767fbe9e34082424e9e3a71f92fb1ef18b89fcd908740bd5bbdaec"
+  },
+  "sourcePatchSha256": "8d4dfc679c3f2134c1fcd3a64281763d25dda06d126ba5df4da52a754380c751",
+  "build": {
+    "mode": "INTERNAL TEST ONLY",
+    "platform": "win32",
+    "arch": "x64",
+    "installationScope": "current-user",
+    "elevated": false,
+    "published": false,
+    "releaseReady": false
+  },
+  "delivery": {
+    "allowedMerchant": "大东北",
+    "excluded": [
+      "Diamond",
+      "V727",
+      "other merchants"
+    ],
+    "storeCode": "STD9E5497D",
+    "deviceId": "cmx08jn1o000602qp07b7m8a0",
+    "host": "CH-202611271842"
+  },
+  "formalApproval": {
+    "approvedBy": "Founder",
+    "sourceReference": "2026-12-08 Founder 批准 ES-PRINT-RESILIENCE-01 进入构建及大东北定向现场验证阶段。授权覆盖精确源码准入登记、Windows 安装包构建及完整性验证、现装 RC6 安装事务收口及仅限当前终端的定向验收。"
+  },
+  "registrationBase": "78e39e4af27888ad1ad48dde9b39ba797a45a24f"
+}
