@@ -1,6 +1,6 @@
 # ES-RELEASE-MANAGEMENT-01 · E-Shop 统一版本、更新与发布机制（调查与设计）
 
-状态：**DESIGN FROZEN R2（2026-12-05）→ P1 CLOSED（2026-12-05，PR #145）→ P2 实施中：Gate (a)(b)(c) 已批准；①–⑤ 已入 main（#147 → #148 → #152 → #149 → #151，2026-12-05）；⑦–⑩ 已入 main（#153，2026-12-06）；RELEASE Readiness 完成（Windows VM 实测 ①②③ 通过、冻结组漂移来源清单、Windows Build 根因）；Founder 第四指令（2026-12-06）后：**G1 ADMITTED 已登记（#156 → main `7600d627c`）、0.4.0-rc.1 已发布为 GitHub pre-release 且资产核验一致、VM 更新发现/下载 PASS；RC 安装包在 VM 上不可安装（`installer.nsh` 根因），G2 在安装验证处 BLOCKED，G3 未进入**，见 09 §6.9**。冻结记录见 04；P1 任务状态与证据见 06；P2 开线与 Preflight 见 08；P2 任务状态与证据见 09。
+状态：**DESIGN FROZEN R2（2026-12-05）→ P1 CLOSED（2026-12-05，PR #145）→ P2 实施中：Gate (a)(b)(c) 已批准；①–⑤ 已入 main（#147 → #148 → #152 → #149 → #151，2026-12-05）；⑦–⑩ 已入 main（#153，2026-12-06）；RELEASE Readiness 完成（Windows VM 实测 ①②③ 通过、冻结组漂移来源清单、Windows Build 根因）；Founder 第四指令（2026-12-06）后：**G1 ADMITTED 已登记（#156 → main `7600d627c`）、0.4.0-rc.1 已发布为 GitHub pre-release 且资产核验一致、VM 更新发现/下载 PASS；RC 安装包在 VM 上不可安装（`installer.nsh` 根因），G2 在安装验证处 BLOCKED**，见 09 §6.9；Founder 第五/第六指令（2026-12-06）后：**`installer.nsh` 最小纠正 + 方案 A 已入 main（#158 → `868ccafe3`），0.4.0-rc.2 已发布为 pre-release 且资产核验一致，VM 安装/覆盖升级/Add-on 保留/启动/更新发现与下载全部 PASS，CI 新增真实安装冒烟；G2 验证完成，G3 结论已提交、未执行**，见 09 §6.10。冻结记录见 04；P1 任务状态与证据见 06；P2 开线与 Preflight 见 08；P2 任务状态与证据见 09。
 基线：`origin/main d2febddc2`（2026-12-05）；全部证据只读读取自 origin/main；R2 仅补录两项最小核查（release/main 分叉内容、差量更新配置）。
 
 | 文件 | 内容 |
@@ -12,8 +12,9 @@
 | [06-P1-任务状态与证据.md](./06-P1-任务状态与证据.md) | P1 ROUTE / INDUSTRY SCOPE / RELEASE IMPACT、开线前检查、实施对照、验证证据、阶段内决策、剩余风险与 Gate |
 | [07-发布机制优化输入.md](./07-发布机制优化输入.md) | P1 发布暴露的机制问题登记（selective 投影冲突、重跑成本、并行 selective lineage、current-release.json 同步）；§7 作为 P2 输入 |
 | [08-P2-开线与Preflight.md](./08-P2-开线与Preflight.md) | P2 开线 lineage STRICT PASS、ROUTE / INDUSTRY SCOPE / RELEASE IMPACT、受保护与冻结路径机械核对、云端 ①–④ 与终端 ⑤ 精确设计（migration 仅草案文本）、updater spike 只读调查初稿、Founder Gate 清单与授权文本 |
-| [09-P2-任务状态与证据.md](./09-P2-任务状态与证据.md) | P2 Founder Gate 实际状态（(a)(b)(c) 已批准）、①–⑩ 子项状态与 PR/commit 证据、本地验证与独立审查结论、updater spike 事实与选型、待办、§5 发布准入结论、§6 RELEASE Readiness（基线、Windows 实测、漂移来源、Windows Build 根因、Provider 依赖、三项 Gate 申请）、§6.7 Windows Build 阻断纠正、§6.8 dispatch 实证、§6.9 Founder 第四指令执行（ADMITTED、0.4.0-rc.1 发布、RC 安装验证 BLOCKED 与 G1/G2/G3 结论） |
+| [09-P2-任务状态与证据.md](./09-P2-任务状态与证据.md) | P2 Founder Gate 实际状态（(a)(b)(c) 已批准）、①–⑩ 子项状态与 PR/commit 证据、本地验证与独立审查结论、updater spike 事实与选型、待办、§5 发布准入结论、§6 RELEASE Readiness（基线、Windows 实测、漂移来源、Windows Build 根因、Provider 依赖、三项 Gate 申请）、§6.7 Windows Build 阻断纠正、§6.8 dispatch 实证、§6.9 Founder 第四指令执行（ADMITTED、0.4.0-rc.1 发布、RC 安装验证 BLOCKED 与 G1/G2/G3 结论）、§6.10 Founder 第五/第六指令执行（RC.2 安装器纠正、方案 A、测试发布、VM 验证与 G2/G3 结论） |
 | [p2-gate-c-windows-spike-2026-12-06.md](./p2-gate-c-windows-spike-2026-12-06.md) | Gate (c) Windows VM 实测原始结果：七个场景的更新器快照与 electron-updater 引擎日志（差量 525.65 KB / 79,891.58 KB、完整包回退、sha512 篡改检测、paused） |
+| [p2-rc2-vm-install-verification-2026-12-06.md](./p2-rc2-vm-install-verification-2026-12-06.md) | 0.4.0-rc.2 纠正后的 VM 验证原始记录：本地 Desktop-only / 统一包场景 A–D、已发布资产安装/启动/更新发现与下载、CI 冒烟实证 |
 | [p2-rc1-vm-install-verification-2026-12-06.md](./p2-rc1-vm-install-verification-2026-12-06.md) | 0.4.0-rc.1 真实 RC 资产在开发 Windows VM 上的验证原始记录：更新发现/下载 PASS；安装 FAIL 的四种复现、pilot.1 对照、根因（`eshopRequestManagedAddonExit` 宏在 install Section 内 `Return`）与影响 |
 | [p2-frozen-group-successor-evidence-2026-12-06.md](./p2-frozen-group-successor-evidence-2026-12-06.md) | G1 证据登记：五个冻结组自最新登记后继以来逐 commit 的落 main 方式、改动文件、仓库内引用记录及 status、仍授权该组的 ACTIVE exception；不改 PENDING |
 | [03-分阶段开发蓝图.md](./03-分阶段开发蓝图.md) | P1 / P2 / P3 目标、范围、受保护路径、验收、退出条件、更简替代；预留能力与安全依赖；跨阶段真实技术风险 R1–R9；设计冻结条件评估 |
