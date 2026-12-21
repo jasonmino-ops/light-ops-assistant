@@ -217,7 +217,9 @@ export class CredentialStore {
     await this.ensureReady()
     const raw = await readIfPresent(this.metadataPath)
     if (raw === null) return null
-    return parseMetadata(raw)
+    const metadata = parseMetadata(raw)
+    if (!metadata) throw new Error('ACTIVATION_METADATA_UNREADABLE')
+    return metadata
   }
 
   async readCredential(): Promise<CredentialReadResult> {

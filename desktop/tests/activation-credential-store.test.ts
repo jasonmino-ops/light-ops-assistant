@@ -41,6 +41,15 @@ describe('activation credential store', () => {
     expect(await store.readCredential()).toEqual({ ok: false, reason: 'missing' })
   })
 
+  it.each(['{', JSON.stringify({ schemaVersion: 2 })])('preserves unsupported metadata bytes (%s)', async (raw) => {
+    const { store } = await tempStore()
+    expect(await store.readMetadata()).toBeNull()
+    const path = join(store.dir, 'metadata.json')
+    await writeFile(path, raw)
+    await expect(store.readMetadata()).rejects.toThrow('ACTIVATION_METADATA_UNREADABLE')
+    expect(await readFile(path, 'utf8')).toBe(raw)
+  })
+
   it('encrypts and decrypts credential files through safeStorage only', async () => {
     const { dir, store } = await tempStore()
     const token = 'test-device-token-value-222222222222'
