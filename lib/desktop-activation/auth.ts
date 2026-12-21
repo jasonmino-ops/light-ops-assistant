@@ -54,6 +54,10 @@ export type SerializedDesktopDevice = {
   revokedAt: string | null
   revocationReason: string | null
   replacesDeviceId: string | null
+  desktopVersion: string | null
+  providerVersion: string | null
+  addonVersion: string | null
+  versionReportedAt: string | null
 }
 
 export type SerializedDesktopStore = {
@@ -94,6 +98,10 @@ export function serializeDesktopDevice(device: {
   revokedAt: Date | null
   revocationReason: string | null
   replacesDeviceId: string | null
+  desktopVersion?: string | null
+  providerVersion?: string | null
+  addonVersion?: string | null
+  versionReportedAt?: Date | null
 }): SerializedDesktopDevice {
   return {
     id: device.id,
@@ -110,7 +118,58 @@ export function serializeDesktopDevice(device: {
     revokedAt: device.revokedAt?.toISOString() ?? null,
     revocationReason: device.revocationReason,
     replacesDeviceId: device.replacesDeviceId,
+    desktopVersion: device.desktopVersion ?? null,
+    providerVersion: device.providerVersion ?? null,
+    addonVersion: device.addonVersion ?? null,
+    versionReportedAt: device.versionReportedAt?.toISOString() ?? null,
   }
+}
+
+/**
+ * ES-RELEASE-MANAGEMENT-01 P2 ②: terminal running versions ride on the existing
+ * verify / status requests as plain request headers. No new endpoint, no new poll.
+ * A missing or malformed header means "not reported" and never clears a stored value.
+ */
+export const DESKTOP_VERSION_HEADERS = {
+  desktopVersion: 'x-es-desktop-version',
+  providerVersion: 'x-es-provider-version',
+  addonVersion: 'x-es-addon-version',
+} as const
+
+export type DesktopVersionField = keyof typeof DESKTOP_VERSION_HEADERS
+
+export type ReportedDesktopVersions = Partial<Record<DesktopVersionField, string>>
+
+const VERSION_VALUE_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/
+
+export function normalizeReportedVersion(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim() ?? ''
+  return VERSION_VALUE_PATTERN.test(trimmed) ? trimmed : undefined
+}
+
+export function readReportedDesktopVersions(headers: Headers): ReportedDesktopVersions {
+  const reported: ReportedDesktopVersions = {}
+  for (const field of Object.keys(DESKTOP_VERSION_HEADERS) as DesktopVersionField[]) {
+    const value = normalizeReportedVersion(headers.get(DESKTOP_VERSION_HEADERS[field]))
+    if (value !== undefined) reported[field] = value
+  }
+  return reported
+}
+
+/**
+ * Returns only the columns whose reported value differs from the stored one.
+ * Empty object = nothing to write (version unchanged or nothing reported).
+ */
+export function diffReportedDesktopVersions(
+  stored: Record<DesktopVersionField, string | null>,
+  reported: ReportedDesktopVersions,
+): Partial<Record<DesktopVersionField, string>> {
+  const patch: Partial<Record<DesktopVersionField, string>> = {}
+  for (const field of Object.keys(DESKTOP_VERSION_HEADERS) as DesktopVersionField[]) {
+    const next = reported[field]
+    if (next !== undefined && next !== stored[field]) patch[field] = next
+  }
+  return patch
 }
 
 export function serializePublicDesktopDeviceIdentity(
@@ -187,12 +246,26 @@ export async function getDesktopDeviceContext(
 
   if (options.updateLastSeen) {
     const now = new Date()
+    // P2 ②: version columns join the existing UPDATE only when a reported value changed.
+    const versionPatch = diffReportedDesktopVersions(
+      { desktopVersion: device.desktopVersion, providerVersion: device.providerVersion, addonVersion: device.addonVersion },
+      readReportedDesktopVersions(req.headers),
+    )
+    const versionChanged = Object.keys(versionPatch).length > 0
     await prisma.desktopDevice.update({
       where: { id: device.id },
-      data: { tokenLastUsedAt: now, lastSeenAt: now },
+      data: {
+        tokenLastUsedAt: now,
+        lastSeenAt: now,
+        ...(versionChanged ? { ...versionPatch, versionReportedAt: now } : {}),
+      },
     })
     serializedDevice.tokenLastUsedAt = now.toISOString()
     serializedDevice.lastSeenAt = now.toISOString()
+    if (versionChanged) {
+      Object.assign(serializedDevice, versionPatch)
+      serializedDevice.versionReportedAt = now.toISOString()
+    }
   }
 
   return {
