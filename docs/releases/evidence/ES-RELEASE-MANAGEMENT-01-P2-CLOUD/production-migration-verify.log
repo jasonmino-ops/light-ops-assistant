@@ -1,0 +1,43 @@
+# post-apply verification 2026-12-21T17:18:32Z
+## prisma migrate status
+Loaded Prisma config from prisma.config.ts.
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "postgres", schema "public" at "<supabase-direct-host>:5432"
+85 migrations found in prisma/migrations
+Database schema is up to date!
+status exit=0
+## prisma migrate diff Production DB -> candidate schema (expect: no DesktopDevice statements; only pre-existing SupportSession default drift)
+Loaded Prisma config from prisma.config.ts.
+-- AlterTable
+ALTER TABLE "SupportSession" ALTER COLUMN "updatedAt" DROP DEFAULT;
+## prisma migrate diff Production DB -> Production (d43e83f51) schema (expect: DROP the 4 new columns = old code's view; confirms columns exist and are the only delta)
+Loaded Prisma config from prisma.config.ts.
+-- AlterTable
+ALTER TABLE "DesktopDevice" DROP COLUMN "addonVersion",
+DROP COLUMN "desktopVersion",
+DROP COLUMN "providerVersion",
+DROP COLUMN "versionReportedAt";
+-- AlterTable
+ALTER TABLE "SupportSession" ALTER COLUMN "updatedAt" DROP DEFAULT;
+# read-only DB probe via RAISE (the 'Error:' line is the probe output) 2026-12-21T17:19:11Z
+Error: ERROR: READ-ONLY PROBE (no change made)
+now=2026-12-21 17:19:12.663039+00 
+columns: addonVersion:character varying(64,YES), desktopVersion:character varying(64,YES), providerVersion:character varying(64,YES), versionReportedAt:timestamp without time zone(-,YES)
+migration: 20261205120000_es_release_management_01_p2_desktop_device_version finished_at=2026-12-21 17:18:11.170957+00 applied_steps=0 rolled_back=null
+migrations: total=89 unfinished=3 latest=20261214120000_es_dine_in_floorplan_01
+desktop: devices=7 seen_10m=2 seen_60m=2 max_lastSeen=2026-12-21 17:19:11.562 version_rows=0
+sales: sales_60m=20 sales_24h=420 last_sale=2026-12-21 16:59:35.347
+payments: payment_intents_60m=4 last=2026-12-21 16:59:35.376
+# read-only DB probe 2 2026-12-21T17:19:31Z
+Error: ERROR: READ-ONLY PROBE 2 (no change made)
+unfinished migration rows:
+  20260407000000_add_store_application started=2026-05-31 13:21:34.177551+00 rolled_back=2026-05-31 13:22:23.271646+00 logs=A migration failed to apply. New migrations cannot be applied before the error i
+  20260614090000_add_store_ai_feature_config started=2026-06-14 15:40:43.067531+00 rolled_back=2026-06-14 15:52:45.39212+00 logs=A migration failed to apply. New migrations cannot be applied before the error i
+  20260712100000_add_store_customer_contact_fields started=2026-07-12 19:50:46.808056+00 rolled_back=2026-07-12 19:52:48.997723+00 logs=A migration failed to apply. New migrations cannot be applied before the error i
+heartbeat: seen_2m=2 max_lastSeen=2026-12-21 17:19:31.507 now=2026-12-21 17:19:33.266101+00
+
+### Assessment
+- migrate status: up to date (85/85 local migrations applied). The 3 unfinished rows are historical rolled-back attempts from 2026-05-31 / 06-14 / 07-12 (rolled_back_at set), ignored by Prisma; 89 rows total = 85 local + 1 DB-only Diamond + 3 rolled-back.
+- Columns: addonVersion/desktopVersion/providerVersion varchar(64) NULL, versionReportedAt timestamp(3) NULL. Diff to candidate schema: only the pre-existing SupportSession drift; diff to Production schema d43e83f51: exactly DROP of the 4 new columns (old code's view) — old code compatibility confirmed structurally.
+- Migration row: finished_at 2026-12-21 17:18:11Z, applied_steps_count 0 (recorded via migrate resolve --applied after manual transactional apply), rolled_back NULL.
+- Core-chain health after apply: DesktopDevice heartbeats continued (2 devices seen within 2 minutes, lastSeenAt 17:19:31Z, i.e. verify/status UPDATE path on old code works against the migrated table); sales_60m=20, payment_intents_60m=4 (pre-midnight trading, unaffected); version_rows=0 (no Desktop reports versions yet, as expected).

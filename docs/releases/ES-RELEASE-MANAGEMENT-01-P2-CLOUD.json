@@ -35,7 +35,7 @@
   "deploymentId": "PENDING",
   "productionSha": "PENDING",
   "migrationCount": 1,
-  "migrationAuthorized": false,
+  "migrationAuthorized": true,
   "releaseExecutionAuthorized": false,
   "terminalMutationAuthorized": false,
   "riskLevel": "L3",
@@ -45,5 +45,14 @@
     "note": "redeploy Production d43e83f51; keep the nullable columns"
   },
   "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/",
-  "status": "PENDING"
+  "status": "MIGRATION_APPLIED_RELEASE_PENDING",
+  "productionMigration": {
+    "migration": "20261205120000_es_release_management_01_p2_desktop_device_version",
+    "appliedAt": "2026-12-21T17:18:11Z",
+    "appliedAtLocal": "2026-12-22 00:18 +07",
+    "method": "prisma db execute (single transaction, SET LOCAL lock_timeout=5s statement_timeout=60s, exact migration.sql sha256 70131499…dff100) + prisma migrate resolve --applied",
+    "authorization": "Founder instruction 2026-12-22 (evidence/production-migration-founder-authorization.txt): this migration only; no release push, no Vercel Production deploy, no Desktop release, no store upgrade",
+    "verification": "evidence/production-migration-verify.log, production-web-health.log",
+    "productionWebShaAtApply": "d43e83f5178950b93f7f138bfe73225379bdb0f6"
+  }
 }
