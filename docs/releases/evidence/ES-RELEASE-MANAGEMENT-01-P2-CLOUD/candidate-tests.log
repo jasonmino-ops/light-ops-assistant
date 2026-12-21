@@ -1,0 +1,68 @@
+# Candidate compatibility tests on release candidate 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd (worktree: npm ci + prisma generate; test files and scripts/test helpers copied from trusted main because they stay on main; disposable DB p2cloud_test = Production-equivalent baseline + P2 migration; CI-equivalent test secrets)
+=== tests/api-version.test.ts
+api-version: ok
+exit=0
+=== tests/ops-desktop-devices-auth.test.ts
+ops-desktop-devices-auth.test.ts: PASS
+exit=0
+=== tests/desktop-activation-runtime.test.ts
+node:internal/modules/cjs/loader:1456
+  const err = new Error(message);
+              ^
+Error: Cannot find module '../scripts/test/require-test-database.cjs'
+Require stack:
+- /Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+    at nextResolveSimple (/Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1004)
+    at /Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:3:2630
+    at /Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1542
+    at resolveTsPaths (/Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:4:760)
+    at /Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1102
+    at m._resolveFilename (file:///Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-B7jrtLTO.mjs:1:789)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+    at Module._load (node:internal/modules/cjs/loader:1242:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts'
+  ]
+}
+Node.js v24.14.0
+exit=1
+=== tests/desktop-activation-runtime.test.ts (rerun with main test helpers copied)
+/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:15
+  throw new Error('DESKTOP_ACTIVATION_TEST_DATABASE=1 is required for real database activation tests')
+        ^
+Error: DESKTOP_ACTIVATION_TEST_DATABASE=1 is required for real database activation tests
+    at assert (/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:15:9)
+    at Object.<anonymous> (/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:420:4)
+    at Module._compile (node:internal/modules/cjs/loader:1812:14)
+    at Object.transformer (/Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1104)
+    at Module.load (node:internal/modules/cjs/loader:1533:32)
+    at Module._load (node:internal/modules/cjs/loader:1335:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at loadCJSModuleWithModuleLoad (node:internal/modules/esm/translators:328:3)
+    at ModuleWrap.<anonymous> (node:internal/modules/esm/translators:233:7)
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+Node.js v24.14.0
+exit=1
+=== tests/desktop-activation-runtime.test.ts (rerun with DESKTOP_ACTIVATION_TEST_DATABASE=1)
+/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:21
+  throw new Error('Desktop activation test secrets are required')
+        ^
+Error: Desktop activation test secrets are required
+    at assert (/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:21:9)
+    at Object.<anonymous> (/Users/jason/worktrees/p2cloud-rel/tests/desktop-activation-runtime.test.ts:420:4)
+    at Module._compile (node:internal/modules/cjs/loader:1812:14)
+    at Object.transformer (/Users/jason/worktrees/p2cloud-rel/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1104)
+    at Module.load (node:internal/modules/cjs/loader:1533:32)
+    at Module._load (node:internal/modules/cjs/loader:1335:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at loadCJSModuleWithModuleLoad (node:internal/modules/esm/translators:328:3)
+    at ModuleWrap.<anonymous> (node:internal/modules/esm/translators:233:7)
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+Node.js v24.14.0
+exit=1
+=== tests/desktop-activation-runtime.test.ts (rerun with CI-equivalent test secrets, disposable DB p2cloud_test)
+desktop activation runtime database tests passed
+exit=0

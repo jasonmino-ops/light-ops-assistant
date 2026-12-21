@@ -177,6 +177,41 @@ function floorplanSchemaPolicy(repoRoot, record, trustedMain, recordBytes) {
   return { schema: exact.schema, productFiles: exact.productFiles, productPaths, requireStrictRelease: true };
 }
 
+const RM01_P2_TASK = "ES-RELEASE-MANAGEMENT-01-P2-CLOUD";
+const RM01_P2_MIGRATION = "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql";
+
+// Same exact admission shape as ES-DINE-IN-FLOORPLAN-01: one Production-bound
+// source, one cherry-picked release commit, eight product paths of which only
+// the schema and the one additive nullable-column migration are otherwise
+// forbidden. Nothing here authorizes the Production migration or the deploy.
+function releaseManagementP2SchemaPolicy(repoRoot, record, trustedMain, recordBytes) {
+  if (record.releaseId !== RM01_P2_TASK || JSON.stringify(record.taskIds) !== JSON.stringify([RM01_P2_TASK])) return null;
+  const registered = git(repoRoot, ["show", `${trustedMain}:docs/change-gates/${RM01_P2_TASK}-FINAL-ADMISSION.json`],
+    { encoding: null, allowFailure: true });
+  const authorized = git(repoRoot, ["show", `${trustedMain}:docs/releases/${RM01_P2_TASK}.json`],
+    { encoding: null, allowFailure: true });
+  if (registered.status !== 0 || authorized.status !== 0 || !authorized.stdout.equals(recordBytes)) return null;
+  const admission = JSON.parse(registered.stdout.toString("utf8"));
+  const exact = admission.release;
+  if (admission.schemaVersion !== 1 || admission.taskId !== RM01_P2_TASK || admission.approvedBy !== "Founder" ||
+      admission.status !== "ENGINEERING_ADMISSION_APPROVED" || !exact || exact.base !== record.baseProductionSha ||
+      exact.commit !== record.releaseSha || record.includedSourceCommits.length !== 1 ||
+      exact.source !== record.includedSourceCommits[0] || exact.tree !== tree(repoRoot, record.releaseSha)) return null;
+
+  const productPaths = Object.keys(exact.productFiles ?? {}).sort();
+  const schemaPaths = ["prisma/schema.prisma", RM01_P2_MIGRATION].sort();
+  if (productPaths.length !== 8 ||
+      JSON.stringify(productPaths.filter(isForbiddenPath)) !== JSON.stringify(schemaPaths) ||
+      JSON.stringify(Object.keys(exact.schema ?? {}).sort()) !== JSON.stringify(schemaPaths) ||
+      exact.schema["prisma/schema.prisma"].status !== "M" || exact.schema[RM01_P2_MIGRATION].status !== "A" ||
+      Object.values(exact.productFiles).some(hash => !SHA256.test(hash))) return null;
+  for (const path of schemaPaths) {
+    const entry = exact.schema[path];
+    if (!SHA256.test(entry.old) || entry.next !== exact.productFiles[path]) return null;
+  }
+  return { schema: exact.schema, productFiles: exact.productFiles, productPaths, requireStrictRelease: true };
+}
+
 function splitNul(buffer) {
   const fields = [];
   let start = 0;
@@ -470,9 +505,10 @@ export function validateSelectiveRelease(repoRoot, recordPath, productionRef, tr
   const trustedMain = resolveCommit(repoRoot, trustedRef);
   const schemaPolicy = trustedRef === "origin/main"
     ? fnbSchemaPolicy(repoRoot, record, trustedMain, recordBytes) ?? settlementSchemaPolicy(repoRoot, record, trustedMain, recordBytes) ??
-      floorplanSchemaPolicy(repoRoot, record, trustedMain, recordBytes)
+      floorplanSchemaPolicy(repoRoot, record, trustedMain, recordBytes) ??
+      releaseManagementP2SchemaPolicy(repoRoot, record, trustedMain, recordBytes)
     : null;
-  const schemaTasks = [FNB_TASK, SETTLEMENT_TASK, FLOORPLAN_TASK];
+  const schemaTasks = [FNB_TASK, SETTLEMENT_TASK, FLOORPLAN_TASK, RM01_P2_TASK];
   if (schemaTasks.some(task => record.releaseId === task || record.taskIds.includes(task)) && !schemaPolicy) {
     throw new ProvenanceError("AUTHORIZATION_SCOPE_MISMATCH", "FNB release requires the complete trusted exact authorization");
   }
