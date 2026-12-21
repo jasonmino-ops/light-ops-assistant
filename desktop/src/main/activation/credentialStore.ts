@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   chmod,
   mkdir,
@@ -9,7 +9,8 @@ import {
   rm,
   readdir,
 } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { durableMove, syncDirectory } from './durableMove'
 import type {
   ActivationCredentialV1,
   ActivationMetadataV1,
@@ -25,8 +26,18 @@ const METADATA_FILE = 'metadata.json'
 const CREDENTIAL_FILE = 'credential.json'
 const TEMP_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
+const PENDING_PREFIX = 'credential.next-'
+const pendingName = /^credential\.next-[0-9a-f-]{36}-(?:new|[0-9a-f]{64})$/i
+
+function fingerprint(raw: string | null) {
+  return raw === null ? 'new' : createHash('sha256').update(raw, 'utf8').digest('hex')
+}
+
+type WriteSlot = { installationId: string; predecessor: string }
+type PendingCredential = WriteSlot & { contents: string }
+
 export type CredentialReadResult =
-  | { ok: true; credential: ActivationCredentialV1 }
+  | { ok: true; credential: ActivationCredentialV1; pending?: PendingCredential }
   | { ok: false; reason: 'missing' | 'safe-storage-unavailable' | 'corrupt' | 'decrypt-failed' | 'schema-mismatch' }
 
 export type CredentialWriteResult =
@@ -148,7 +159,7 @@ async function renameWithRetry(from: string, to: string) {
   throw lastError instanceof Error ? lastError : new Error('rename failed')
 }
 
-async function atomicWriteJson(path: string, value: unknown) {
+async function atomicWriteJson(path: string, value: unknown, durable = false) {
   const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`
   const serialized = `${JSON.stringify(value, null, 2)}\n`
   const handle = await open(tmp, 'w', 0o600)
@@ -159,7 +170,8 @@ async function atomicWriteJson(path: string, value: unknown) {
     await handle.close()
   }
   await bestEffortChmod(tmp, 0o600)
-  await renameWithRetry(tmp, path)
+  if (durable) await durableMove(tmp, path)
+  else await renameWithRetry(tmp, path)
 }
 
 export class CredentialStore {
@@ -201,7 +213,8 @@ export class CredentialStore {
       throw new Error('INSTALLATION_IDENTITY_UNREADABLE')
     }
     // An existing activation without its identity is not a fresh installation.
-    if (await readIfPresent(this.credentialPath) !== null || await readIfPresent(this.metadataPath) !== null) {
+    if (await readIfPresent(this.credentialPath) !== null || await readIfPresent(this.metadataPath) !== null ||
+        (await readdir(this.dir)).some(name => pendingName.test(name))) {
       throw new Error('INSTALLATION_IDENTITY_MISSING')
     }
     const record: InstallationRecordV1 = {
@@ -209,7 +222,7 @@ export class CredentialStore {
       installationId: randomUUID(),
       createdAt: new Date().toISOString(),
     }
-    await atomicWriteJson(this.installationPath, record)
+    await atomicWriteJson(this.installationPath, record, true)
     return record
   }
 
@@ -222,10 +235,72 @@ export class CredentialStore {
     return metadata
   }
 
-  async readCredential(): Promise<CredentialReadResult> {
+  private pendingPath(installationId: string, predecessor: string) {
+    if (!isUuid(installationId) || !/^(new|[0-9a-f]{64})$/.test(predecessor)) throw new Error('PENDING_IDENTITY_INVALID')
+    return join(this.dir, PENDING_PREFIX + installationId + '-' + predecessor)
+  }
+
+  private async assertInstallation(installationId: string) {
+    const raw = await readIfPresent(this.installationPath)
+    if (parseInstallation(raw ?? '')?.installationId !== installationId) throw new Error('INSTALLATION_IDENTITY_CHANGED')
+  }
+
+  // Reserve and flush a recoverable name before the service may rotate the previous token.
+  async prepareCredentialWrite(installationId: string): Promise<WriteSlot> {
     await this.ensureReady()
-    const raw = await readIfPresent(this.credentialPath)
-    if (raw === null) return { ok: false, reason: 'missing' }
+    await this.assertInstallation(installationId)
+    if (process.platform !== 'win32') await syncDirectory(dirname(this.dir))
+    const predecessor = fingerprint(await readIfPresent(this.credentialPath))
+    const path = this.pendingPath(installationId, predecessor)
+    const previousSlot = await readIfPresent(path)
+    if (previousSlot === null || process.platform === 'win32') {
+      const tmp = path + '.tmp-' + process.pid + '-' + Date.now() + '-' + randomUUID()
+      const file = await open(tmp, 'wx', 0o600)
+      try {
+        if (previousSlot !== null) await file.writeFile(previousSlot, 'utf8')
+        await file.sync()
+      } finally { await file.close() }
+      await durableMove(tmp, path, previousSlot !== null)
+    }
+    const file = await open(path, 'r+')
+    try { await file.sync() } finally { await file.close() }
+    // An earlier interrupted preparation may have made the name visible without persisting it.
+    if (process.platform !== 'win32') await syncDirectory(this.dir)
+    return { installationId, predecessor }
+  }
+
+  async readCredential(installationId?: string): Promise<CredentialReadResult> {
+    await this.ensureReady()
+    const current = await readIfPresent(this.credentialPath)
+    if (installationId) {
+      const predecessor = fingerprint(current)
+      const raw = await readIfPresent(this.pendingPath(installationId, predecessor))
+      if (raw !== null && raw.length > 0) {
+        const result = this.decodeCredential(raw)
+        if (result.ok) return { ...result, pending: { installationId, predecessor, contents: fingerprint(raw) } }
+        if (result.reason === 'decrypt-failed' || result.reason === 'safe-storage-unavailable') return result
+        // A cut before the pending write finished cannot invalidate the predecessor.
+        if (current === null) return result
+      }
+    }
+    return current === null ? { ok: false, reason: 'missing' } : this.decodeCredential(current)
+  }
+
+  async commitVerifiedPending(pending: PendingCredential) {
+    await this.assertInstallation(pending.installationId)
+    const source = this.pendingPath(pending.installationId, pending.predecessor)
+    const current = await readIfPresent(this.credentialPath)
+    if (fingerprint(current) !== pending.predecessor) throw new Error('PENDING_CREDENTIAL_CHANGED')
+    const file = await open(source, 'r+')
+    try {
+      if (fingerprint(await file.readFile('utf8')) !== pending.contents) throw new Error('PENDING_CREDENTIAL_CHANGED')
+      // A killed process can leave complete, readable ciphertext in the OS page cache.
+      await file.sync()
+    } finally { await file.close() }
+    await durableMove(source, this.credentialPath)
+  }
+
+  private decodeCredential(raw: string): CredentialReadResult {
     if (!this.isEncryptionAvailable()) return { ok: false, reason: 'safe-storage-unavailable' }
 
     const parsed = parseCredentialFile(raw)
@@ -250,6 +325,7 @@ export class CredentialStore {
   async writeCredential(
     credential: ActivationCredentialV1,
     metadata: ActivationMetadataV1,
+    prepared?: WriteSlot,
   ): Promise<CredentialWriteResult> {
     await this.ensureReady()
     if (!this.isEncryptionAvailable()) return { ok: false, reason: 'safe-storage-unavailable' }
@@ -269,7 +345,20 @@ export class CredentialStore {
     }
 
     try {
-      await atomicWriteJson(this.credentialPath, encryptedFile)
+      const slot = prepared ?? await this.prepareCredentialWrite((await this.ensureInstallation()).installationId)
+      await this.assertInstallation(slot.installationId)
+      if (fingerprint(await readIfPresent(this.credentialPath)) !== slot.predecessor) throw new Error('ACTIVE_CREDENTIAL_CHANGED')
+      const pending = this.pendingPath(slot.installationId, slot.predecessor)
+      // Sync ciphertext directly into the pre-existing durable name, before consuming it.
+      const file = await open(pending, 'r+')
+      try {
+        await file.truncate(0)
+        await file.writeFile(JSON.stringify(encryptedFile, null, 2) + '\n', 'utf8')
+        await file.sync()
+      } finally {
+        await file.close()
+      }
+      await durableMove(pending, this.credentialPath)
       await atomicWriteJson(this.metadataPath, metadata)
       return { ok: true }
     } catch {
@@ -306,8 +395,14 @@ export class CredentialStore {
 
   async resetLocalActivation() {
     await this.ensureReady()
-    await rm(this.credentialPath, { force: true })
-    await rm(this.metadataPath, { force: true })
+    const staged = (await readdir(this.dir)).filter(name => pendingName.test(name))
+    for (const path of [...staged.map(name => join(this.dir, name)), this.credentialPath, this.metadataPath]) {
+      if (await readIfPresent(path) === null) continue
+      const retired = path + '.tmp-' + process.pid + '-' + Date.now() + '-' + randomUUID()
+      await durableMove(path, retired)
+      await rm(retired)
+    }
+    if (process.platform !== 'win32') await syncDirectory(this.dir)
   }
 
   async cleanupTempFiles(maxAgeMs = TEMP_MAX_AGE_MS) {

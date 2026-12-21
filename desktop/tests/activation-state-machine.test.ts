@@ -38,6 +38,8 @@ function makeRuntime(options: {
 } = {}) {
   let storedCredential = options.storedCredential
   const store = {
+    prepareCredentialWrite: vi.fn(async () => ({ installationId: 'fixture', predecessor: 'new' })),
+    commitVerifiedPending: vi.fn(async () => undefined),
     ensureInstallation: vi.fn(async () => ({
       schemaVersion: 1 as const,
       installationId: '11111111-1111-4111-8111-111111111111',
@@ -246,6 +248,29 @@ describe('activation runtime state machine', () => {
     await expect(runtime.activate({storeCode: 'STORE-A', pin: '123456'}))
       .resolves.toMatchObject({kind: 'LOCAL_STORAGE_UNAVAILABLE', canResetLocal: false, canRetryVerify: true})
     expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+  })
+
+  it('requires a writable reserved slot before the activation call', async () => {
+    const { runtime, store, api } = makeRuntime({ storedCredential: null })
+    await runtime.initialize()
+    store.prepareCredentialWrite.mockRejectedValueOnce(new Error('storage unavailable'))
+    await expect(runtime.activate({ storeCode: 'STORE-A', pin: '123456' })).resolves.toMatchObject({
+      kind: 'LOCAL_STORAGE_UNAVAILABLE', canResetLocal: false,
+    })
+    expect(api.activate).not.toHaveBeenCalled()
+  })
+
+  it('only promotes a recovered candidate after the server verifies it', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    const pending = { installationId: 'fixture', predecessor: 'new', contents: 'fixture-digest' }
+    store.readCredential.mockResolvedValue({ ok: true, credential: credential(), pending } as Awaited<ReturnType<typeof store.readCredential>>)
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'HTTP', status: 403, errorCode: 'DESKTOP_DEVICE_REVOKED' })
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'DEVICE_REVOKED' })
+    expect(store.commitVerifiedPending).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+    await expect(runtime.retryVerification()).resolves.toMatchObject({ kind: 'AUTHORIZED_RUNNING' })
+    expect(store.commitVerifiedPending).toHaveBeenCalledWith(pending)
+    expect(api.activate).not.toHaveBeenCalled()
   })
 
   it('keeps shutdown terminal when a pending verification returns an error', async () => {

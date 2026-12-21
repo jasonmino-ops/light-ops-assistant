@@ -325,7 +325,7 @@ export class ActivationRuntime {
         return this.getPublicState()
       }
       stageName = 'credential'
-      const result = await store.readCredential()
+      const result = await store.readCredential(this.installationId)
       if (!result.ok) {
         const reason = result.reason
         if (reason === 'safe-storage-unavailable' || reason === 'decrypt-failed') {
@@ -339,7 +339,7 @@ export class ActivationRuntime {
       }
       // A committed credential can outlive its companion metadata after an interrupted write.
       // Only successful server verification may supply replacement device metadata.
-      return this.verifyCredential(result.credential.deviceToken, storeCodeHint)
+      return this.verifyCredential(result.credential.deviceToken, storeCodeHint, result.pending)
     } catch (error) {
       return this.localStorageUnavailable(stageName, error)
     }
@@ -405,6 +405,13 @@ export class ActivationRuntime {
       return this.getPublicState()
     }
 
+    let slot: Awaited<ReturnType<CredentialStore['prepareCredentialWrite']>>
+    try {
+      slot = await this.options.credentialStore.prepareCredentialWrite(this.installationId)
+    } catch (error) {
+      return this.localStorageUnavailable('prepare-activation-write', error)
+    }
+    if (this.quitting) return this.getPublicState()
     this.setState(state('ACTIVATING', { storeCodeHint: storeCode }))
     const activated = await this.options.apiClient.activate({
       storeCode,
@@ -425,7 +432,7 @@ export class ActivationRuntime {
     }
     try {
       const written = await this.options.credentialStore.writeCredential(
-        { schemaVersion: 1, deviceToken: activated.deviceToken }, metadata,
+        { schemaVersion: 1, deviceToken: activated.deviceToken }, metadata, slot,
       )
       if (!written.ok) {
         if (written.reason === 'write-failed') return this.localStorageUnavailable('write-activation')
@@ -438,7 +445,7 @@ export class ActivationRuntime {
     return this.verifyCredential(activated.deviceToken, activated.device.storeCode)
   }
 
-  private async verifyCredential(deviceToken: string, storeCodeHint?: string): Promise<ActivationPublicState> {
+  private async verifyCredential(deviceToken: string, storeCodeHint?: string, pending?: Parameters<CredentialStore['commitVerifiedPending']>[0]): Promise<ActivationPublicState> {
     if (this.quitting) return this.getPublicState()
     this.setState(state('VERIFYING', { storeCodeHint }))
     const verified = await this.options.apiClient.verify({ deviceToken })
@@ -447,6 +454,7 @@ export class ActivationRuntime {
       return this.getPublicState()
     }
     try {
+      if (pending) await this.options.credentialStore.commitVerifiedPending(pending)
       await this.options.credentialStore.updateVerifiedMetadata(verified.device)
     } catch (error) {
       return this.localStorageUnavailable('update-verified-metadata', error)

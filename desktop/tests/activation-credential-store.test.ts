@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as durableFile from '../src/main/activation/durableMove'
 import { CredentialStore } from '../src/main/activation/credentialStore'
 import type { ActivationSecretSafeStorage } from '../src/main/activation/activationTypes'
 
@@ -81,7 +82,7 @@ describe('activation credential store', () => {
 
   it('detects corrupted JSON and preserves ciphertext on a transient decrypt failure', async () => {
     const { dir, store } = await tempStore()
-    await store.ensureReady()
+    await store.ensureInstallation()
     await writeFile(join(dir, 'activation', 'credential.json'), '{bad json', 'utf8')
     expect(await store.readCredential()).toEqual({ ok: false, reason: 'corrupt' })
 
@@ -153,6 +154,79 @@ describe('activation credential store', () => {
     await writeFile(credential, invalid)
     expect(await store.readCredential()).toEqual({ok: false, reason: 'corrupt'})
     expect(await readFile(credential, 'utf8')).toBe(invalid)
+  })
+
+  it.skipIf(process.platform === 'win32')('flushes an existing slot name after interrupted preparation', async () => {
+    const { store } = await tempStore()
+    const { installationId } = await store.ensureInstallation()
+    const slot = await store.prepareCredentialWrite(installationId)
+    const originalSync = durableFile.syncDirectory
+    const sync = vi.spyOn(durableFile, 'syncDirectory')
+    try {
+      sync.mockImplementation(async path => {
+        if (path === store.dir) throw new Error('first directory flush incomplete')
+        await originalSync(path)
+      })
+      await expect(store.prepareCredentialWrite(installationId)).rejects.toThrow()
+      sync.mockReset().mockImplementation(originalSync)
+      await expect(store.prepareCredentialWrite(installationId)).resolves.toEqual(slot)
+      expect(sync).toHaveBeenCalledWith(store.dir)
+    } finally {
+      sync.mockRestore()
+    }
+  })
+
+  it('recovers a verified rotation from the reserved name and keeps the V1 format', async () => {
+    const { store } = await tempStore()
+    const { installationId } = await store.ensureInstallation()
+    const old = { schemaVersion: 1 as const, deviceToken: 'fixture-previous-device-token-0001' }
+    const next = { ...old, deviceToken: 'fixture-rotated-device-token-0002' }
+    await store.writeCredential(old, { schemaVersion: 1 })
+    const slot = await store.prepareCredentialWrite(installationId)
+    const filename = join(store.dir, 'credential.next-' + installationId + '-' + slot.predecessor)
+    const wrapper = JSON.stringify({ schemaVersion: 1, encryption: 'electron.safeStorage',
+      ciphertextBase64: adapter().encryptString(JSON.stringify(next)).toString('base64'), updatedAt: new Date().toISOString() })
+    await writeFile(filename, wrapper)
+    await store.prepareCredentialWrite(installationId)
+    expect(await readFile(filename, 'utf8')).toBe(wrapper)
+    expect(await store.readCredential()).toEqual({ ok: true, credential: old })
+    const result = await store.readCredential(installationId)
+    if (!result.ok || !result.pending) throw new Error('expected recoverable slot')
+    expect(result.credential).toEqual(next)
+    await store.commitVerifiedPending(result.pending)
+    expect(await readFile(join(store.dir, 'credential.json'), 'utf8')).toBe(wrapper)
+    await expect(readFile(filename)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await store.readCredential()).toEqual({ ok: true, credential: next })
+  })
+
+  it('keeps a readable predecessor after a torn slot, and retires reserved names on explicit reset', async () => {
+    const { store } = await tempStore()
+    const { installationId } = await store.ensureInstallation()
+    const credential = { schemaVersion: 1 as const, deviceToken: 'fixture-previous-device-token-0001' }
+    await store.writeCredential(credential, { schemaVersion: 1 })
+    const slot = await store.prepareCredentialWrite(installationId)
+    const pending = join(store.dir, 'credential.next-' + installationId + '-' + slot.predecessor)
+    await writeFile(pending, '{')
+    expect(await store.readCredential(installationId)).toEqual({ ok: true, credential })
+    await store.resetLocalActivation()
+    await expect(readFile(pending)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await store.readCredential(installationId)).toEqual({ ok: false, reason: 'missing' })
+    expect((await store.ensureInstallation()).installationId).toBe(installationId)
+  })
+
+  it('refuses to publish a changed staged file after the verification round trip', async () => {
+    const { store } = await tempStore()
+    const { installationId } = await store.ensureInstallation()
+    const slot = await store.prepareCredentialWrite(installationId)
+    const change = join(store.dir, 'credential.next-' + installationId + '-' + slot.predecessor)
+    const next = { schemaVersion: 1 as const, deviceToken: 'fixture-rotated-device-token-0002' }
+    await writeFile(change, JSON.stringify({ schemaVersion: 1, encryption: 'electron.safeStorage',
+      ciphertextBase64: adapter().encryptString(JSON.stringify(next)).toString('base64'), updatedAt: new Date().toISOString() }))
+    const read = await store.readCredential(installationId)
+    if (!read.ok || !read.pending) throw new Error('expected recoverable slot')
+    await writeFile(change, 'different')
+    await expect(store.commitVerifiedPending(read.pending)).rejects.toThrow('PENDING_CREDENTIAL_CHANGED')
+    expect(await store.readCredential()).toEqual({ ok: false, reason: 'missing' })
   })
 
   it('cleans stale temp files without deleting current credential', async () => {
