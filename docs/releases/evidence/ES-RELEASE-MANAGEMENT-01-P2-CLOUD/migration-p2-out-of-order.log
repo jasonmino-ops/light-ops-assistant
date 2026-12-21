@@ -1,0 +1,36 @@
+# P2 migration out-of-order deploy on Production-equivalent baseline (84 applied, latest 20261214120000_es_dine_in_floorplan_01)
+## prisma migrate status (before)
+Datasource "db": PostgreSQL database "p2cloud", schema "public" at "127.0.0.1:55433"
+85 migrations found in prisma/migrations
+Following migration have not yet been applied:
+20261205120000_es_release_management_01_p2_desktop_device_version
+To apply migrations in development run prisma migrate dev.
+To apply migrations in production run prisma migrate deploy.
+## prisma migrate deploy
+Datasource "db": PostgreSQL database "p2cloud", schema "public" at "127.0.0.1:55433"
+85 migrations found in prisma/migrations
+Applying migration `20261205120000_es_release_management_01_p2_desktop_device_version`
+The following migration(s) have been applied:
+migrations/
+  └─ 20261205120000_es_release_management_01_p2_desktop_device_version/
+    └─ migration.sql
+All migrations have been successfully applied.
+## prisma migrate status (after)
+Datasource "db": PostgreSQL database "p2cloud", schema "public" at "127.0.0.1:55433"
+85 migrations found in prisma/migrations
+Database schema is up to date!
+## columns
+addonVersion|character varying|64|YES
+desktopVersion|character varying|64|YES
+providerVersion|character varying|64|YES
+versionReportedAt|timestamp without time zone||YES
+## applied order check
+20261205120000_es_release_management_01_p2_desktop_device_version|2026-12-21 16:40:54.12435+00
+20261214120000_es_dine_in_floorplan_01|2026-12-21 16:40:06.931535+00
+20261213090000_es_fnb_settlement_01|2026-12-21 16:40:06.925826+00
+## old-code compatibility: release-schema style select (no new columns) still works
+0
+## prisma migrate diff --from-config-datasource (db p2cloud after P2 migration) --to-schema prisma/schema.prisma --script --exit-code
+Loaded Prisma config from prisma.config.ts.
+-- This is an empty migration.
+diff exit=0

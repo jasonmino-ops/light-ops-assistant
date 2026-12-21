@@ -1,0 +1,49 @@
+{
+  "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+  "taskIds": [
+    "ES-RELEASE-MANAGEMENT-01-P2-CLOUD"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, current-release facts; schema adds four nullable columns via one additive migration",
+  "industryScope": [
+    "COMMON"
+  ],
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+  "sourceMainSha": "021cc0c93cf3ffe0fafd55c9d9e65930371b86e3",
+  "includedSourceCommits": [
+    "4edf288ff201762a0fde12bc8d7a92ad85336319"
+  ],
+  "sourcePullRequests": [
+    148,
+    149
+  ],
+  "releaseSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+  "releaseTree": "7fc3f7476bcf72dd350eff5e0758da0a62fcd212",
+  "founderAuthorization": {
+    "authorizationId": "FOUNDER-2026-12-21-ES-RELEASE-MANAGEMENT-01-P2-CLOUD-SELECTIVE-RELEASE-PREPARATION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-21T16:30:00Z",
+    "approvedAtMeaning": "Agent recording time of the Founder instruction received in the current conversation; not a Founder signature",
+    "includedSourceCommits": [
+      "4edf288ff201762a0fde12bc8d7a92ad85336319"
+    ],
+    "scope": "Selective release preparation only: dependency check, isolated migration verification, compatibility tests, recovery plan, candidate and record registration. Production migration, advancing the release branch and Production deployment each require separate final Founder authorization."
+  },
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING",
+  "migrationCount": 1,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": false,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L3",
+  "deployOrder": "MIGRATION_BEFORE_DEPLOY",
+  "rollback": {
+    "sha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+    "note": "redeploy Production d43e83f51; keep the nullable columns"
+  },
+  "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/",
+  "status": "PENDING"
+}
