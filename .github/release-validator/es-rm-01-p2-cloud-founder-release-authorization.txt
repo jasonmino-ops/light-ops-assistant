@@ -1,0 +1,22 @@
+Founder release authorization for ES-RELEASE-MANAGEMENT-01-P2-CLOUD (received 2026-12-22, agent recording; verbatim paste from the conversation):
+
+批准合入 #233
+
+Founder 授权：
+
+1. 核验并以 merge commit 合入 PR #233，在真实 origin/main 上复跑 selective validator、lineage gate 及必要治理测试。
+2. 前置检查全部通过后，授权 release 分支快进至已审查候选 `8cedd77cd`，完成 Vercel Production 部署。
+
+发布前确认当前 Production 基线仍为 `d43e83f51`、候选及授权范围未发生变化、生产环境健康且仍处于适宜发布窗口。任何前置条件不满足则停止，不得擅自扩大范围。
+完成标准：
+
+* Production 实际运行已授权的候选版本。
+* `/api/version` 返回 P2-CLOUD。
+* `components.desktop.rc` 保持 null，不触发终端更新。
+* 验证版本上报接口、设备管理页面及权限边界。
+* 现有收银、支付、打印、Desktop 心跳及核心业务链路无回归。
+* 完成 deploymentId、productionSha、lineage 及实际发布证据回填，并同步真实 Obsidian Vault。
+
+若发布失败或出现可归因于本次发布的核心业务异常，执行既定回滚方案，恢复 `d43e83f51`，保留已新增的可空字段，并核对生产状态与 release lineage。
+本次不授权 Desktop 发布、门店升级或 P3 开发。
+在上述边界内自主完成全部操作、纠错、验证及治理收口，无需逐项确认。最终统一汇报结果及下一步 Desktop 收敛建议。

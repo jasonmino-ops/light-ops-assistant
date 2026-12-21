@@ -1,0 +1,108 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+    "taskIds": [
+      "ES-RELEASE-MANAGEMENT-01-P2-CLOUD"
+    ],
+    "baseProductionSha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+    "sourceMainSha": "021cc0c93cf3ffe0fafd55c9d9e65930371b86e3",
+    "includedSourceCommits": [
+      "4edf288ff201762a0fde12bc8d7a92ad85336319"
+    ],
+    "releaseSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "founderAuthorization": {
+      "authorizationId": "FOUNDER-2026-12-22-ES-RELEASE-MANAGEMENT-01-P2-CLOUD-PRODUCTION",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-21T17:40:00Z",
+      "approvedAtMeaning": "Agent recording time of the Founder release instruction received in the current conversation; not a Founder signature",
+      "includedSourceCommits": [
+        "4edf288ff201762a0fde12bc8d7a92ad85336319"
+      ],
+      "scope": "Fast-forward release to the exact reviewed candidate 8cedd77cd only, after the Production baseline d43e83f51, candidate and authorization scope are confirmed unchanged and Production is healthy in a suitable window; Vercel Production deploy; verify /api/version = P2-CLOUD with components.desktop.rc null; no Desktop release, no store upgrade, no P3.",
+      "authorizedCandidateSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+      "authorizedCandidateTree": "7fc3f7476bcf72dd350eff5e0758da0a62fcd212",
+      "authorizedProductionSha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+      "rollbackSha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+      "authorizedMigration": "20261205120000_es_release_management_01_p2_desktop_device_version",
+      "migrationAppliedAt": "2026-12-21T17:18:11Z",
+      "authorizationReceiptSha256": "7ec02a024ef78daf5615a0189538961986c33208b41fe1e9924ef489ba396244"
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "reviewedProjectionTree": "7fc3f7476bcf72dd350eff5e0758da0a62fcd212",
+    "migrationAuthorized": true,
+    "migrationApplied": true,
+    "releaseExecutionAuthorized": true,
+    "releaseStatusPublished": false
+  },
+  "controlBase": "2da2413c18b378e3dc8aba31b86fa29dbd79c82a",
+  "stagingRef": "refs/heads/claude/es-release-management-01-p2-cloud-release-candidate",
+  "requiredAppId": 5590705,
+  "requiredStatusContext": "eshop/selective-release-validator",
+  "trustedMain": "3efc6f17a60d611f5ce8aa4234f81b9c10a74520",
+  "trustedMainTree": "fa36a874b02e4352a571b89a5366bb833cde4bf3",
+  "productionBoundBase": "57cca5b23c7aa081264b142736a844053eab14c4",
+  "productionBoundBaseParent": "dbd1b8d309a0595899e7087ac31e8ad96f308650",
+  "connectMerge": "021cc0c93cf3ffe0fafd55c9d9e65930371b86e3",
+  "connectMergeFirstParent": "1c36a2543244083050ebc88f06bec56dff66d5c6",
+  "rollback": {
+    "webSha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+    "deployment": "dpl_2CwZA5J5gmgoMWCT3ea2952k52UJ",
+    "database": "keep the four nullable DesktopDevice columns"
+  },
+  "liveVercelBaseline": {
+    "id": "dpl_2CwZA5J5gmgoMWCT3ea2952k52UJ",
+    "target": "production",
+    "readyState": "READY",
+    "sha": "d43e83f5178950b93f7f138bfe73225379bdb0f6",
+    "ref": "release",
+    "hostname": "elifekh.com",
+    "observedAt": "2026-12-21T17:32:46Z",
+    "source": "Vercel MCP get_project latestDeployment read-only, plus GET https://elifekh.com/api/version"
+  },
+  "checkedPulls": [
+    {
+      "number": 231,
+      "head": "4c9d4b7bb1566e03221f8b858e4005c3c23243fa",
+      "merge": "28252dafae074c02ccb78317e871dac1b74e6947",
+      "branch": "claude/es-release-management-01-p2-cloud-selective",
+      "scopeGuardRun": 50851669201,
+      "cloudRun": 50851669091
+    },
+    {
+      "number": 233,
+      "head": "219d1d293a890bd83f733bd5b4cb535012847a63",
+      "merge": "3efc6f17a60d611f5ce8aa4234f81b9c10a74520",
+      "branch": "claude/es-release-management-01-p2-cloud-migration-evidence",
+      "scopeGuardRun": 50856871581,
+      "cloudRun": 50856871672
+    }
+  ],
+  "approvedPathSha256": {
+    "app/api/ops/desktop-devices/route.ts": "7bfefb09fdc26fc60445c61f2f70b56a79f06158d625a79e9a726712e9933f1f",
+    "app/ops/device-center/page.tsx": "05aef24d64f3d778068e7202e9e8f2de83733667d7055e813807079bd6a91b93",
+    "app/ops/page.tsx": "afb42d06cb6ac2b1bb033ab2b647f27a1d74540f34b6e07e2dc487e4aacaf4bb",
+    "lib/desktop-activation/auth.ts": "51475ba41e7ce4758d601f96c90060a3038fb71185358f48e230766279ee0209",
+    "lib/ops-desktop-devices.ts": "1d60f9d4e89b667c690d33b12453cbfdb7e494198e3c15482264bdee28496e0a",
+    "lib/release/current-release.json": "272def75809f6df46b23685be41914a793b33e746aaef1bd65672581c14d7d7a",
+    "prisma/migrations/20261205120000_es_release_management_01_p2_desktop_device_version/migration.sql": "7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100",
+    "prisma/schema.prisma": "509598d2fa09d66e83be6629e3115e421381faaf144d56d65638a1f7328f7eef"
+  },
+  "productionSchemaSha256": "92afabe59f37f7e6e7acd547239cac00ca0abc0d9e2b627f53e688b69cce13fe",
+  "trustedRecordSha256": "0b8b28d02d001adb7d2f9ca1082536ca86a3159bf282bdcb94070c755ec40615",
+  "admissionSha256": "483c9a3de638e6912063286f25d86f058fecebc6b12ae89e0c909355e7f327a0",
+  "evidenceSha256": {
+    "founder-preparation-instruction.txt": "bde4d3038755b5b44762fef6e446ef4c640d1f62768bfabed301397bbe7921b3",
+    "production-migration-founder-authorization.txt": "f3d65ba2df6fcad9ba6b687e00ef6664d26d2b5ac414c6efc03e0d4b4fac1859",
+    "independent-review.md": "00ceb650b34c4cba19b971d818b915f309ad2cd75fd32e60eeea051cb694f057",
+    "selective-rehearsal.log": "ec6fa4d409a98576cd971d2dc0337279080343065ac24e587871cc0f346cd3db",
+    "production-migration-apply.log": "d391b353282c54b2ec7307934e36abe083190604146156a805115117780f00ec",
+    "production-migration-verify.log": "d920f2ab810d5bc4d9b4f8aae6ebde9b5fbdf0f3874a473dec23d714c3403c6c",
+    "candidate-build.log": "ab0088e6ace4ccdc6225060c7ce01c47ac211f0f5b1cccdd2cb8e57284c596f1",
+    "candidate-tests.log": "0e90c48693b57f328b3f0c6e02e3590ae0acc098172bec93ad7f91b4212297e0",
+    "recovery-plan.md": "32819964f97f8bd4eb2cab7d8f6a8af42c4878e1ced70bedabb777f01f9aa43f",
+    "dependency-check.md": "f45ec248da65062459a40ebc8dfb7a354c364e552584c568dd85173c7cdb7b75"
+  },
+  "releaseReceiptFile": ".github/release-validator/es-rm-01-p2-cloud-founder-release-authorization.txt"
+}
