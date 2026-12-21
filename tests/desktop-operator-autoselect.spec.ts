@@ -237,6 +237,14 @@ async function open(page: Page, context: BrowserContext, options: Options) {
     new MutationObserver(() => {
       if (document.querySelector('[aria-label="' + dialog + '"]')) sessionStorage.setItem('__test_dialog_seen', '1')
     }).observe(document, { subtree: true, childList: true })
+    // Records which credential the window held when a selection was written.
+    const writeItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (this === sessionStorage && key === 'cashier:desktopOperatorSelection:' + store) {
+        writeItem.call(sessionStorage, '__test_selected_with', localStorage.getItem(tokenKey) ?? '')
+      }
+      return writeItem.call(this, key, value)
+    }
   }, {
     store: STORE, deviceId: DEVICE_ID, handoff: options.handoff, desktop: options.desktop ?? true,
     presetSelection: options.presetSelection ?? null, dialog: DIALOG, previous: tokens.previous, run: tokens.run,
@@ -272,6 +280,9 @@ async function open(page: Page, context: BrowserContext, options: Options) {
     boundaryCalls,
     selection: () => page.evaluate((store) => sessionStorage.getItem('cashier:desktopOperatorSelection:' + store), STORE),
     dialogSeen: () => page.evaluate(() => sessionStorage.getItem('__test_dialog_seen') === '1'),
+    selectedWith: () => page.evaluate(() => sessionStorage.getItem('__test_selected_with')),
+    // Resolves once the boundary has asked with this run's credential (after the handoff reload).
+    afterHandoff: () => expect.poll(() => boundaryCalls.some((call) => call.token === tokens.run)).toBe(true),
     probe: async () => {
       const before = probes.length
       await page.getByRole('button', { name: 'probe' }).click()
@@ -286,9 +297,10 @@ async function expectAutoDevice(page: Page, h: Harness) {
   await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL)
   expect(await h.selection()).toBe('DEVICE')
   expect(await h.dialogSeen()).toBe(false)
-  // Nothing was asked or chosen with the previous run's credential.
-  expect(h.boundaryCalls.length).toBeGreaterThan(0)
-  expect(h.boundaryCalls.every((call) => call.token === tokens.run && call.source === 'DEVICE')).toBe(true)
+  // Chosen only with this run's credential in place, never with the previous run's.
+  expect(await h.selectedWith()).toBe(tokens.run)
+  expect(h.boundaryCalls.at(-1)?.token).toBe(tokens.run)
+  expect(h.boundaryCalls.every((call) => call.source === 'DEVICE')).toBe(true)
   const headers = await h.probe()
   expect(headers['x-pos-operator-source']).toBe('DEVICE')
   expect(headers['x-pos-device-token']).toBe(tokens.run)
@@ -307,10 +319,11 @@ test.describe('Desktop startup operator auto-select', () => {
   test('(a) no signed-in identity: DEVICE after the handoff reload, no dialog', async ({ page, context }) => {
     deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'slow' })
-    // During the handoff wait the boundary neither asks nor selects.
+    // During the handoff wait the boundary may ask, but nothing is shown or chosen.
     await page.waitForTimeout(800)
-    expect(h.boundaryCalls).toHaveLength(0)
+    expect(h.boundaryCalls.every((call) => call.token === tokens.previous)).toBe(true)
     expect(await h.selection()).toBeNull()
+    expect(await h.dialogSeen()).toBe(false)
     await expectAutoDevice(page, h)
     expect(h.boundaryCalls.at(-1)?.body).toMatchObject({ account: null, accountPresent: false, sameAsDevice: false })
   })
@@ -328,8 +341,13 @@ test.describe('Desktop startup operator auto-select', () => {
   })
 
   test('(b) same OWNER, same store: DEVICE, not ACCOUNT', async ({ page, context }) => {
-    deviceSession('session-previous').status = 'REVOKED'
+    // The previous run's session still works until this run's handoff lands.
     const h = await open(page, context, { handoff: 'slow', session: ownerSession() })
+    await page.waitForTimeout(800)
+    // The same answer from the previous credential is held back, not acted on.
+    expect(h.boundaryCalls.length).toBeGreaterThan(0)
+    expect(h.boundaryCalls.every((call) => call.token === tokens.previous && call.body.sameAsDevice === true)).toBe(true)
+    expect(await h.selection()).toBeNull()
     await expectAutoDevice(page, h)
     expect(h.boundaryCalls.at(-1)?.body).toMatchObject({ account: { role: 'OWNER' }, accountPresent: true, sameAsDevice: true })
   })
@@ -353,9 +371,10 @@ test.describe('Desktop startup operator auto-select', () => {
         handoff: 'slow', session: setup.session,
         respond: legacy ? ({ sameAsDevice: _same, accountPresent: _present, ...rest }) => rest : undefined,
       })
+      await h.afterHandoff()
       const dialog = await expectDialog(page, options)
       expect(await h.selection()).toBeNull()
-      expect(h.boundaryCalls.every((call) => call.token === tokens.run)).toBe(true)
+      expect(h.boundaryCalls.at(-1)?.token).toBe(tokens.run)
       // For the older response shape the real server did say "same": the client's strictness keeps the dialog.
       expect(h.boundaryCalls.at(-1)?.body.sameAsDevice).toBe(legacy)
       // The explicit choice still works exactly as before.
@@ -370,6 +389,7 @@ test.describe('Desktop startup operator auto-select', () => {
   test('auto-select runs once per window: a later re-check never auto-selects', async ({ page, context }) => {
     deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'slow', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
+    await h.afterHandoff()
     const dialog = await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'])
     // The identity goes away; the next re-check alone would now qualify for (a).
     await context.clearCookies()
@@ -386,8 +406,10 @@ test.describe('Desktop startup operator auto-select', () => {
     test.setTimeout(60_000)
     const h = await open(page, context, { handoff: 'never' })
     await page.waitForTimeout(8_000)
-    expect(h.boundaryCalls).toHaveLength(0)
+    // The previous credential would qualify for (a): that answer is held, nothing shown or chosen.
+    expect(h.boundaryCalls.length).toBeGreaterThan(0)
     expect(await h.dialogSeen()).toBe(false)
+    expect(await h.selection()).toBeNull()
     const dialog = await expectDialog(page, ['OWNER · 本机授权'], 6_000)
     expect(await h.selection()).toBeNull()
     expect(h.boundaryCalls.every((call) => call.token === tokens.previous)).toBe(true)
@@ -404,8 +426,8 @@ test.describe('Desktop startup operator auto-select', () => {
     await page.waitForTimeout(3_000)
     await page.reload()
     await page.waitForTimeout(4_000)
-    // Still waiting on the first load's clock: nothing asked or chosen.
-    expect(h.boundaryCalls).toHaveLength(0)
+    // Still waiting on the first load's clock: nothing shown or chosen.
+    expect(await h.dialogSeen()).toBe(false)
     expect(await h.selection()).toBeNull()
     await expectDialog(page, ['OWNER · 本机授权'], 6_000)
     expect(await h.selection()).toBeNull()
@@ -417,10 +439,35 @@ test.describe('Desktop startup operator auto-select', () => {
     deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'fast-mounted', anchor: false })
     await page.waitForTimeout(5_000)
-    expect(h.boundaryCalls).toHaveLength(0)
+    expect(await h.dialogSeen()).toBe(false)
+    expect(await h.selection()).toBeNull()
     await expectDialog(page, ['OWNER · 本机授权'], 8_000)
     expect(await h.selection()).toBeNull()
     expect(h.boundaryCalls.every((call) => call.token === tokens.run)).toBe(true)
+  })
+
+  test('a conflict during the handoff wait opens the dialog at once, as before', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
+    // Well inside the 10 s wait: an answer that would not auto-select is never held back.
+    const dialog = await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'], 3_000)
+    expect(await h.selection()).toBeNull()
+    expect(h.boundaryCalls.every((call) => call.token === tokens.previous)).toBe(true)
+    await dialog.getByRole('button', { name: /OWNER · 本机授权/ }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(await h.selection()).toBe('DEVICE')
+    expect((await h.probe())['x-pos-operator-source']).toBe('DEVICE')
+  })
+
+  test('(b) same OWNER with no handoff: held back, then the dialog after the timeout, nothing auto-selected', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const h = await open(page, context, { handoff: 'never', session: ownerSession() })
+    await page.waitForTimeout(6_000)
+    expect(h.boundaryCalls.length).toBeGreaterThan(0)
+    expect(h.boundaryCalls.every((call) => call.token === tokens.previous && call.body.sameAsDevice === true)).toBe(true)
+    expect(await h.dialogSeen()).toBe(false)
+    expect(await h.selection()).toBeNull()
+    await expectDialog(page, ['OWNER · 本机授权', 'OWNER · 当前登录账号'], 8_000)
+    expect(await h.selection()).toBeNull()
   })
 
   test('a handoff that arrives after the timeout is confirmed by its new credential', async ({ page, context }) => {

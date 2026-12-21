@@ -16,9 +16,12 @@ import { isSameDesktopOperator } from '@/app/desktop/pos/operator-autoselect'
 type AccountContext = Awaited<ReturnType<typeof getContext>>
 
 /**
- * ES-DESKTOP-OPERATOR-AUTOSELECT-01: whether this browser session carries any
- * signed-in identity, even one that cannot act in this store. Read-only; a
- * failure counts as present so the explicit dialog keeps deciding.
+ * ES-DESKTOP-OPERATOR-AUTOSELECT-01: whether getContext resolves an identity
+ * for this request, including one that cannot act in this store (another
+ * store or tenant, no ACTIVE role, an Ops session). A cookie getContext
+ * rejects (expired, bad signature, inactive user or tenant) counts as absent,
+ * as it already does for every other route. Read-only; a failure counts as
+ * present so the explicit dialog keeps deciding.
  */
 async function readAccountContext(req: NextRequest): Promise<{ present: boolean; ctx: AccountContext }> {
   try {

@@ -153,9 +153,8 @@ function OperatorBoundary() {
     }
   }, [])
 
-  // Wait for this run's POS session handoff before the boundary asks or
-  // selects, so a stale first-load credential can neither flash the dialog nor
-  // drive an automatic choice.
+  // Track this run's POS session handoff, so that a credential this run has
+  // not confirmed can never drive an automatic choice.
   useEffect(() => {
     if (!storeCode) return
     const key = `${SESSION_HANDOFF_KEY_PREFIX}${storeCode}`
@@ -208,9 +207,12 @@ function OperatorBoundary() {
     const existing = getDesktopOperatorSelection(storeCode)
     setSelected(existing)
     if (existing) markAutoselectSpent(storeCode)
-    // With no selection yet, nothing is asked or chosen until the handoff has
-    // settled or timed out. A timed-out handoff never auto-selects.
-    if (!existing && handoff !== 'settled' && handoff !== 'timed_out') return
+    if (!existing && handoff === null) return
+    // While the handoff is pending the boundary still asks at once, as before,
+    // and opens the dialog for every answer except one that would select
+    // DEVICE automatically: that answer waits for this run's credential.
+    // A timed-out handoff never auto-selects.
+    const awaitingHandoff = !existing && handoff === 'awaiting'
     const autoSelectAllowed = !existing && handoff === 'settled' && !isAutoselectSpent(storeCode)
     let cancelled = false
     let retryTimer: number | null = null
@@ -225,6 +227,7 @@ function OperatorBoundary() {
       .then(async (response) => {
         const body = await response.json().catch(() => null) as OperatorBoundaryState | null
         if (!response.ok || !body || cancelled) return
+        if (awaitingHandoff && resolveStartupAutoSelection(body)) return
         setState(body)
         if (!body.enabled) return
         if (!body.deviceAvailable && !body.account) {
