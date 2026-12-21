@@ -12,6 +12,7 @@ test.beforeAll(async () => {
       import React from 'react'
       import { createRoot } from 'react-dom/client'
       import { ReceiptSettings } from './app/settings/ReceiptSettings'
+      import LangProvider from './app/components/LangProvider'
       import OrderDetailSheet from './app/components/OrderDetailSheet'
       import { DesktopReceiptPreview, renderDesktopReceiptHtml as render, printDesktopReceipt as legacy } from './app/components/DesktopReceipt'
       import { getKitchenTicketHtmlForTest as kitchen } from './app/components/KitchenTicket'
@@ -39,7 +40,7 @@ test.beforeAll(async () => {
           host.id = 'order-fixture'
           document.body.appendChild(host)
         }
-        createRoot(host).render(<OrderDetailSheet orderNo={data.orderNo} onClose={() => {}}/>)
+        createRoot(host).render(<LangProvider><OrderDetailSheet orderNo={data.orderNo} onClose={() => {}}/></LangProvider>)
       }
       Object.assign(window,{showOrder,reprintAppearance,readQz,writeQz,shouldUseQzPrint,submitDesktopReceiptPrint,preview,store,data,profile,save,render,legacy,raw,prepareReceiptLogo,kitchen,notice,
         eshopDesktopRuntime:{isDesktop:true,windowRole:'employee'},eshopV3Printing:{submit(){throw Error('unexpected print')}}})
@@ -58,7 +59,7 @@ test.beforeAll(async () => {
             import { renderTicketHtmlToEscPosRaw as raster } from './lib/qzHtmlBitmapRenderer'
             import { ES_TRAY_MAX_COMMAND_BYTES } from './lib/es-tray-relay/config'
             export async function renderTicketHtmlToEscPosRaw(html: string) {
-              if (html.includes('[data-receipt-root]{width:74mm')) {
+              if (html.includes('class="receipt"')) {
                 const mode = (window as any).historyRasterFault
                 if (mode === 'failure') throw new Error('fixture raster failure')
                 if (mode === 'oversize') return new Uint8Array(ES_TRAY_MAX_COMMAND_BYTES + 1)
@@ -382,6 +383,65 @@ test('USD and XAF long totals fit all locales with KHR only for USD', async ({ p
   }
 })
 
+test('only personalized dining receipts promote the labelled table, with safe wrapping in all locales', async ({ page }) => {
+  await open(page)
+  for (const [lang, label, title] of [['zh', '桌台', '销售小票'], ['en', 'Table', 'Receipt'], ['km', 'តុ', 'វិក្កយបត្រ']]) {
+    const result = await page.evaluate(({ lang, label }) => {
+      const { data, store, profile, render, save } = window as any
+      history.replaceState(null, '', '/desktop/dine-in?storeCode=SHOP-1')
+      const room = '103沈阳厅<&>' + 'A'.repeat(28)
+      const bill = (value: string) => ({ ...data, extraLines: [{ label: 'Other', value: '999' }, { label, value }] })
+      const heading = (html: string) => new DOMParser().parseFromString(html, 'text/html').querySelector('.title')?.textContent
+      save(store, null)
+      const defaults = [heading(render(bill(room), lang))]
+      save(store, profile)
+      defaults.push(heading(render(bill('  '), lang)), heading(render({ ...bill(room), legacyWindow: true }, lang)))
+      const frame = document.createElement('iframe')
+      document.body.append(frame)
+      const doc = frame.contentDocument!
+      doc.open()
+      doc.write(render(bill(room), lang))
+      doc.close()
+      const el = doc.querySelector<HTMLElement>('.title')!
+      const css = frame.contentWindow!.getComputedStyle(el)
+      const result = { defaults, room, name: el.textContent, size: parseInt(css.fontSize), weight: Number(css.fontWeight),
+        repeated: doc.querySelector('.meta')?.textContent?.includes(room),
+        align: css.textAlign, fits: el.scrollWidth <= el.clientWidth + 1 }
+      frame.remove()
+      return result
+    }, { lang, label })
+    expect(result.defaults).toEqual([title, title, title])
+    expect(result.name).toBe(result.room)
+    expect(result.align).toBe('center')
+    expect(result.weight).toBeGreaterThanOrEqual(700)
+    expect(result.size).toBeGreaterThan(13)
+    expect(result.repeated).toBe(false)
+    expect(result.fits).toBe(true)
+  }
+})
+
+test('multi-batch dining tickets still fit V3 with a 40-character table heading', async ({ page }) => {
+  await open(page)
+  for (const [lang, label, symbol, count] of [['zh', '桌台', '一', 552], ['en', 'Table', 'W', 552], ['km', 'តុ', 'ក', 511]] as const) {
+    const size = await page.evaluate(async ({ lang, label, symbol, count }) => {
+      const { data, store, profile, render, raw, save } = window as any
+      history.replaceState(null, '', '/desktop/dine-in?storeCode=SHOP-1')
+      save(store, { ...profile, showKhr: false })
+      const html = render({ ...data, totalAmount: count, createdAt: '2026-12-16T03:58:00Z',
+        extraLines: [{ label, value: symbol.repeat(40) }, { label: '人数', value: '8' }],
+        items: Array.from({ length: count }, (_, i) => ({ name: 'Dish ' + i, qty: 1, price: 1, lineAmount: 1 })),
+      }, lang)
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      return { title: doc.querySelector('.title')?.textContent, lines: doc.querySelectorAll('.item').length,
+        bytes: (await raw(html)).byteLength }
+    }, { lang, label, symbol, count })
+    expect(size.title).toBe(symbol.repeat(40))
+    expect(size.lines).toBe(count)
+    expect(size.bytes).toBeGreaterThan(3_000_000)
+    expect(size.bytes).toBeLessThanOrEqual(3 * 1024 * 1024)
+  }
+})
+
 test('V3 Records FRONT uses the same saved logo, adjustments and total scale on the matching device', async ({ page }) => {
   await open(page)
   const result = await page.evaluate(async () => {
@@ -454,7 +514,8 @@ test('confirmed Records reprint preserves its historical data, task identity and
       const settled = { id: 'a', saleType: 'SALE', productNameSnapshot: 'Original dish', specSnapshot: 'Original spec',
         quantity: 2, unitPrice: 12345.67, lineAmount: 24691.34 }
       const items = isDining ? [{ ...settled, id: 'cancelled', productNameSnapshot: 'Cancelled dish', lineAmount: 0 }] : [settled]
-      await route.fulfill({ json: { orderNo, storeName: 'Store A', createdAt, operatorDisplayName: 'Historical cashier',
+      await route.fulfill({ json: { orderNo, storeName: 'Store A', createdAt: isDining ? '2026-12-15T01:00:00Z' : createdAt,
+        operatorDisplayName: 'Historical cashier', tableName: isDining ? '103沈阳厅<&>' : 'not a dining order',
         items, totalAmount: isDining ? 0 : settled.lineAmount, saleStatus: 'COMPLETED', paymentMethod: 'CASH', paymentStatus: 'PAID',
         ...(isDining ? { diningSettlement: { items: [settled], totalAmount: settled.lineAmount, createdAt } } : {}) } })
     } else if (path.endsWith('/v3-reprints') && route.request().method() === 'GET') {
@@ -502,8 +563,12 @@ test('confirmed Records reprint preserves its historical data, task identity and
   await expect.poll(() => posts.length).toBe(1)
   const [first] = await page.evaluate(() => (window as any).reprintDocuments as string[])
   expect(first).toContain('data:image/png;base64,')
-  expect(first).toContain(`padding:${(35 + 7 - 0.25) * 74 / 72}mm 0 ${(35 - 5 - 2) * 74 / 72}mm`)
-  expect(first).toContain('font-size:26px')
+  expect(first).toContain(`padding: ${(35 + 7 - 0.25) * 74 / 72}mm 0 ${(35 - 5 - 2) * 74 / 72}mm`)
+  expect(first).toContain('font-size: 26px')
+  expect(first).toContain('class="center title">销售小票<')
+  expect(first).not.toContain('not a dining order')
+  expect(first).toContain('补打 · 已完成 · 已支付')
+  expect(first).not.toContain('KHR ')
   for (const value of [orderNo, receiptTime, 'Historical cashier', 'Original dish', 'Original spec', '$12345.67', '$24691.34']) {
     expect(first).toContain(value)
   }
@@ -583,7 +648,24 @@ test('confirmed Records reprint preserves its historical data, task identity and
   await confirm()
   await expect.poll(() => posts.length).toBe(7)
   const dining = await page.evaluate(() => (window as any).reprintDocuments.at(-1) as string)
-  expect(dining).toContain('width:74mm')
+  const sale = await page.evaluate(() => {
+    const { data, render } = window as any
+    history.replaceState(null, '', '/desktop/dine-in?storeCode=SHOP-1')
+    return render({ ...data, totalAmount: 24691.34, extraLines: [{ label: '桌台', value: '103沈阳厅<&>' }],
+      items: [{ name: 'Original dish', spec: 'Original spec', qty: 2, price: 12345.67, lineAmount: 24691.34 }] }, 'zh') as string
+  })
+  for (const section of [/<style>[\s\S]*?<\/style>/, /<div class="center title[^>]*>.*?<\/div>/,
+    /<div class="items">[\s\S]*?<div class="divider">/, /<div class="row total">.*?<\/div>/]) {
+    const normal = sale.match(section)?.[0]
+    expect(normal).toBeTruthy()
+    expect(dining.match(section)?.[0]).toBe(normal)
+  }
+  expect(sale).toContain('.title.table { font-size: 20px;')
+  expect(sale).not.toContain('补打')
+  expect(dining).toContain('补打 · 已完成 · 已支付')
+  expect(dining).toContain('103沈阳厅&lt;&amp;&gt;')
+  expect(dining).toContain(receiptTime)
+  expect(dining).toContain('width: 74mm')
   expect(dining).toContain('Original dish')
   expect(dining).not.toContain('Cancelled dish')
   expect(dining).toContain('$24691.34')

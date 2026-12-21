@@ -7,6 +7,7 @@ import CheckoutSheet from '@/app/components/CheckoutSheet'
 import { useCloudDeferredOutcomeLock } from './useCloudDeferredOutcomeLock'
 import OrderShareCard, { buildPrintHTML, type ShareData, type ShareLabels } from '@/app/components/OrderShareCard'
 import { renderTicketHtmlToEscPosRaw } from '@/lib/qzHtmlBitmapRenderer'
+import { renderFrontReprintHtml } from '@/app/components/DesktopReceipt'
 import { frontReprintReceiptAppearance } from '@/lib/receipt-profile'
 import { ES_TRAY_MAX_COMMAND_BYTES } from '@/lib/es-tray-relay/config'
 import {
@@ -514,7 +515,24 @@ export default function OrderDetailSheet({
             receipt?.saleStatus === 'COMPLETED' && receipt.paymentStatus === 'PAID') {
           const appearance = frontReprintReceiptAppearance(receipt)
           if (appearance) {
-            const brandedHtml = buildPrintHTML(receipt as ShareData, shareLabels, appearance)
+            const brandedHtml = renderFrontReprintHtml({
+              storeName: receipt.storeName,
+              orderNo: receipt.orderNo,
+              createdAt: receipt.createdAt,
+              cashierName: receipt.operatorDisplayName,
+              paymentMethod: receipt.paymentMethod ?? shareLabels.noPayment,
+              totalAmount: Math.abs(receipt.totalAmount),
+              items: receipt.items.map(item => ({
+                name: item.productNameSnapshot,
+                spec: item.specSnapshot,
+                qty: Math.abs(item.quantity),
+                price: item.unitPrice,
+                lineAmount: Math.abs(item.lineAmount),
+              })),
+            }, lang, appearance, {
+              tableName: receipt.diningSettlement ? receipt.tableName : null,
+              status: `${saleStatusLabel} · ${payStatusLabel}`,
+            })
             const brandedBytes = await renderTicketHtmlToEscPosRaw(brandedHtml).catch(() => null)
             if (brandedBytes?.byteLength && brandedBytes.byteLength <= ES_TRAY_MAX_COMMAND_BYTES) {
               intent.commandStream = brandedBytes
