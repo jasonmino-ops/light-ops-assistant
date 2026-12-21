@@ -1,4 +1,4 @@
-# 10 · Desktop 交付线收敛准备（2026-12-21，仅准备，未发布）
+# 10 · Desktop 交付线收敛准备（2026-12-21，仅准备，未发布；2026-12-22 Founder 裁决后结论更新，见 §7）
 
 授权：Founder 2026-12-21 指令——"同步推进 Desktop 交付线收敛准备，原则上以 Local-first M1 为基础整合激活修复，保留 P2 成果，避免与其他专项重复开发，新候选不得沿用 rc.2 版本号。保持自动更新关闭，P3 后置。" 本文件只登记事实、试整合结果与待 Founder 决定事项；不改版本号、不改 compat-matrix、不改准入记录、不发布、不推门店。
 
@@ -36,11 +36,13 @@
 ## 4. 版本号与 compat-matrix
 
 - `release-foundation.mjs`：`P2_RC_VERSION_PATTERN = /^0\.4\.0-rc\.(0|[1-9]\d*)$/`，rc 渠道只接受 `0.4.0-rc.N`；pilot 只接受 `0.2.0-pilot.2`；stable 一律拒绝（Signed Distribution Gate 前）。不改 release-foundation 可用的新版本只有 `0.4.0-rc.N`。
-- 建议：统一候选升版 **`0.4.0-rc.3`**；rc.2 release 标注"测试发布，已被取代"。
+- ~~建议：统一候选升版 `0.4.0-rc.3`~~ **已过时（2026-12-22 更正）**：`0.4.0-rc.3`–`0.4.0-rc.5` 已由 RC5 线（`claude/es-m1-activation-rc5-01`）在 compat-matrix 中使用。后续版本号由 Desktop Owner 根据实际发布记录确定，不得重复使用（Founder 2026-12-22 裁决第 4 条）。
 - compat-matrix 草案条目（与 rc.1/rc.2 同形，三项事实与 main 相同，可直接通过 `compat` 校验）：
 
+以下草案条目仅作历史记录，不再使用：
+
 ```json
-"0.4.0-rc.3": {
+"0.4.0-rc.3（作废）": {
   "channel": "rc",
   "cloudApiSchema": 1,
   "hrtContract": "0.1.0",
@@ -63,3 +65,12 @@
 2. 版本号 `0.4.0-rc.3` 与 compat-matrix 条目。
 3. 冻结组准入记录重发（RELEASE 阶段）。
 4. §5 第 2 项聚焦行为是否接受。
+
+## 7. Founder 裁决（2026-12-22）与结论更新
+
+原文：`docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/founder-handover-ruling.txt`。
+
+- §6 第 1 项：**不采用 `fd52d5b18`**。只读核对（2026-12-22）：RC5 线已以 M1 `5275324a0` 为基，在 `2f7e973bb` 整合激活修复（rc.3），之后 rc.4（Windows 配置持久化验证）、rc.5（`513f22e4`，隔离 QA 签发人冻结后继）；`fd52d5b18` 不是 RC5 的祖先，与 RC5 在激活相关 8 个文件上不同（+200/−39）。Founder 确认 **RC5 及其合法后继为唯一 Desktop 交付线**；`fd52d5b18`（分支 `claude/es-desktop-unified-candidate-prep`）仅作历史参考，不再开发或打包。
+- §6 第 2 项：rc.3 建议作废，版本号由 Desktop Owner 决定，不得重复使用（§4）。
+- §6 第 3、4 项及 §5 风险：与 P2 版本上报能力、R1–R8、兼容性要求和现场验收条件一并移交 Desktop 主线 Owner，见 `11-P2-移交Desktop主线.md`。
+- 自动更新保持关闭，P3 后置。本专项不再推进 Desktop 代码。
