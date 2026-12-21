@@ -1,0 +1,12 @@
+# Production web health after migration 2026-12-21T17:18:42Z
+/api/version     HTTP 200  0.214s
+/                HTTP 200  0.261s
+/menu            HTTP 200  0.251s
+/cashier         HTTP 200  0.270s
+/api/me          HTTP 200  0.212s
+/api/products    HTTP 401  0.231s
+## /api/version body
+{"schemaVersion":1,"webSha":"d43e83f5178950b93f7f138bfe73225379bdb0f6","webShaShort":"d43e83f51","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P1","summary":"P1: unified version endpoint (GET /api/version), release version policy, read-only release candidate tooling","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stab
+
+## Vercel runtime (production) after apply
+Runtime logs level error/fatal/warning, 17:08–17:19Z: none. Error logs in the last 3h: 2 entries, both the known pg DeprecationWarning on POST /api/es-tray-02/device/v3-reprints at 15:15Z and 16:31Z (before the migration). Runtime error clusters last 2h: 1 (same warning).

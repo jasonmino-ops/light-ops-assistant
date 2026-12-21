@@ -1,0 +1,29 @@
+# Production migration apply — 20261205120000_es_release_management_01_p2_desktop_device_version
+# started 2026-12-21T17:18:07Z (2026-12-22 00:18:07 +07)
+# method: prisma db execute, single transaction, SET LOCAL lock_timeout=5s statement_timeout=60s, SQL = exact migration.sql from release candidate 8cedd77cd
+# sha256 migration.sql: 7013149926ea59959cfbf97ebfac0833418126db7061fa91e8655597ecdff100
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+-- ES-RELEASE-MANAGEMENT-01 P2 ①: terminal-reported running versions on DesktopDevice.
+-- All columns are nullable (null = UNKNOWN); no backfill, no index, no constraint.
+-- Rollback: ALTER TABLE "DesktopDevice" DROP COLUMN "desktopVersion", DROP COLUMN "providerVersion", DROP COLUMN "addonVersion", DROP COLUMN "versionReportedAt";
+
+-- AlterTable
+ALTER TABLE "DesktopDevice" ADD COLUMN     "addonVersion" VARCHAR(64),
+ADD COLUMN     "desktopVersion" VARCHAR(64),
+ADD COLUMN     "providerVersion" VARCHAR(64),
+ADD COLUMN     "versionReportedAt" TIMESTAMP(3);
+
+COMMIT;
+## db execute
+Loaded Prisma config from prisma.config.ts.
+Script executed successfully.
+db execute exit=0
+## migrate resolve --applied
+Loaded Prisma config from prisma.config.ts.
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "postgres", schema "public" at "<supabase-direct-host>:5432"
+Migration 20261205120000_es_release_management_01_p2_desktop_device_version marked as applied.
+resolve exit=0
+# finished 2026-12-21T17:18:11Z

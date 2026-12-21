@@ -54,6 +54,11 @@
     "database": "keep the four nullable DesktopDevice columns; no DROP; old code never reads or writes them"
   },
   "releaseAuthority": false,
-  "productionMigrationAuthorized": false,
-  "fieldVerified": false
+  "productionMigrationAuthorized": true,
+  "fieldVerified": false,
+  "productionMigrationApplied": {
+    "appliedAt": "2026-12-21T17:18:11Z",
+    "authorizationSource": "Founder instruction 2026-12-22",
+    "evidence": "docs/releases/evidence/ES-RELEASE-MANAGEMENT-01-P2-CLOUD/production-migration-apply.log"
+  }
 }

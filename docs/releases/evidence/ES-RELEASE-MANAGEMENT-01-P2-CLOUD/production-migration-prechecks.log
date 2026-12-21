@@ -1,0 +1,44 @@
+# Pre-checks (read-only) before the Production migration — 2026-12-21T17:1xZ / 2026-12-22 00:1x +07
+
+## Production baseline: GET https://elifekh.com/api/version
+webSha d43e83f5178950b93f7f138bfe73225379bdb0f6 (release), releaseId ES-RELEASE-MANAGEMENT-01-P1, components.desktop.rc = null
+
+## prisma migrate status (from release candidate 8cedd77cd checkout, 85 local migrations)
+Loaded Prisma config from prisma.config.ts.
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "postgres", schema "public" at "<supabase-direct-host>:5432"
+85 migrations found in prisma/migrations
+Your local migration history and the migrations table from your database are different:
+The last common migration is: 20261202150000_es_fnb_order_print_enhancement_01
+The migration have not yet been applied:
+20261205120000_es_release_management_01_p2_desktop_device_version
+The migration from the database are not found locally in prisma/migrations:
+20261116130000_diamond_native_sales_phase2
+
+### Assessment of the DB-only migration 20261116130000_diamond_native_sales_phase2
+Applied to Production from commit b0aa38a1d (Diamond native sales phase 2), which is an ancestor of both origin/release and origin/main; the folder was later removed from the tree by the Production-history reconciliation merges (fec001110, 82d170842, 99ac06b03, 7f83e1e43, 83841922b) while its change-gate record docs/change-gates/ES-NATIVE-INVENTORY-DIAMOND-AB.json still lists it. It is unrelated to DesktopDevice; prisma migrate deploy ignores applied migrations that are missing locally. Not a blocker; recorded as a pre-existing history gap.
+
+## prisma migrate diff: Production DB -> release candidate schema
+Loaded Prisma config from prisma.config.ts.
+-- AlterTable
+ALTER TABLE "DesktopDevice" ADD COLUMN     "addonVersion" VARCHAR(64),
+ADD COLUMN     "desktopVersion" VARCHAR(64),
+ADD COLUMN     "providerVersion" VARCHAR(64),
+ADD COLUMN     "versionReportedAt" TIMESTAMP(3);
+-- AlterTable
+ALTER TABLE "SupportSession" ALTER COLUMN "updatedAt" DROP DEFAULT;
+
+### Assessment: the four DesktopDevice ADD COLUMN statements are exactly the P2 migration. The SupportSession.updatedAt DROP DEFAULT is pre-existing drift (Production has a default the schema does not declare), unrelated to P2 and not touched by this migration.
+
+## Session timeout mechanism tests (read-only pg_sleep)
+Loaded Prisma config from prisma.config.ts.
+Script executed successfully.
+Loaded Prisma config from prisma.config.ts.
+Script executed successfully.
+Loaded Prisma config from prisma.config.ts.
+Error: ERROR: canceling statement due to statement timeout
+
+### Assessment: the '?options=' URL parameter is not honoured through the Supabase pooler (pg_sleep(3) succeeded with statement_timeout=1000), so prisma migrate deploy could not carry a lock timeout. SET LOCAL inside an explicit transaction is honoured (pg_sleep(3) cancelled). The migration was therefore applied as one transaction via prisma db execute with SET LOCAL lock_timeout='5s', statement_timeout='60s', then recorded with prisma migrate resolve --applied.
+
+## Low-traffic window
+Local time 00:16–00:18 (+07, Cambodia). Vercel runtime logs for the previous 30 minutes: no request log records; runtime errors in the previous 2h: only the known pg DeprecationWarning on /api/es-tray-02/device/v3-reprints. Last sale 16:59:35Z (23:59 local).
