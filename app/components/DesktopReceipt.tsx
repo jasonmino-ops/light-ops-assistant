@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react'
 import type { Lang } from '@/app/components/LangProvider'
 import { formatMoney } from '@/lib/currency'
+import { diningText } from '@/lib/dine-in/i18n'
 import {
   desktopReceiptAppearance,
   receiptAppearance,
@@ -143,8 +144,21 @@ function paymentLabel(method: string, lang: Lang) {
   return method
 }
 
-function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance | null) {
+type ReprintHeader = { tableName?: string | null; status: string }
+
+function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance | null, reprint?: ReprintHeader) {
   const labels = LABELS[lang]
+  // Checkout already supplies the paid meal's table in its labelled metadata.
+  // For a reprint only the original opening snapshot can identify that table.
+  const tableLine = style && !reprint
+    ? data.extraLines?.find(line => line.label === diningText(lang).receiptTable)
+    : undefined
+  const table = (reprint ? reprint.tableName : tableLine?.value)?.trim()
+  // Promote the existing row rather than adding a second copy. Keep long
+  // names compact so a multi-batch order still fits the V3 bitmap budget.
+  const extraLines = table && tableLine ? data.extraLines?.filter(line => line !== tableLine) : data.extraLines
+  const reprintLabel = lang === 'zh' ? '补打' : lang === 'km' ? 'បោះពុម្ពឡើងវិញ' : 'Reprint'
+  const marker = reprint ? `<div class="center"><strong>${reprintLabel} · ${escapeHtml(reprint.status)}</strong></div>` : ''
   const isKhmer = lang === 'km'
   const total = money(data.totalAmount, data.currencyCode)
   const totalSize = receiptTotalSize(total)
@@ -155,6 +169,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppeara
     : ''
   const profileCss = style ? `
     .receipt { padding: ${style.paddingTopMm}mm 0 ${style.paddingBottomMm}mm; }
+    .title.table { font-size: ${table && table.length > 12 ? 15 : 20}px; line-height: ${isKhmer ? '1.4' : '1.2'}; overflow-wrap: anywhere; }
     .item-line.long { display: flex; flex-wrap: wrap; gap: 0 2mm; padding-left: 0; justify-content: flex-end; }
     .long .item-calc, .long .item-amount { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
     .total, .reference { align-items: baseline; flex-wrap: wrap; gap: 0 2mm; }
@@ -166,7 +181,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppeara
       body { padding: 0; }
       .receipt { box-shadow: none; }
     }` : ''
-  const extraLinesHtml = (data.extraLines ?? []).map((line) => `
+  const extraLinesHtml = (extraLines ?? []).map((line) => `
       <div class="row"><span>${escapeHtml(line.label)}</span><span>${escapeHtml(line.value)}</span></div>
   `).join('')
   const itemsHtml = data.items.map((item) => {
@@ -188,7 +203,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppeara
 <html lang="${lang === 'zh' ? 'zh-CN' : lang}">
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(labels.title)}</title>
+  <title>${escapeHtml(table || labels.title)}</title>
   <style>
     @page { size: 80mm auto; margin: 3mm; }
     * { box-sizing: border-box; }
@@ -292,7 +307,7 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppeara
 <body>
   <div class="receipt">
     ${logo}<div class="center store">${escapeHtml(data.storeName || 'Store')}</div>
-    <div class="center title">${escapeHtml(labels.title)}</div>
+    <div class="center title${table ? ' table' : ''}">${escapeHtml(table || labels.title)}</div>${marker}
     <div class="divider"></div>
     <div class="meta">
       <div class="row"><span>${escapeHtml(labels.orderNo)}</span><span>${escapeHtml(data.orderNo || '-')}</span></div>
@@ -317,6 +332,10 @@ function receiptHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppeara
  */
 export function renderDesktopReceiptHtml(data: DesktopReceiptData & { legacyWindow?: boolean }, lang: Lang): string {
   return receiptHtml(data, lang, data.legacyWindow ? null : desktopReceiptAppearance(data))
+}
+
+export function renderFrontReprintHtml(data: DesktopReceiptData, lang: Lang, style: ReceiptAppearance, header: ReprintHeader) {
+  return receiptHtml(data, lang, style, header)
 }
 
 export function renderReceiptSample(data: DesktopReceiptData, lang: Lang, profile: ReceiptProfile | null, rate: number) {

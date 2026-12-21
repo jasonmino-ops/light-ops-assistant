@@ -1,7 +1,5 @@
 'use client'
 
-import { receiptBodyWidthMm, receiptLogoHtml, receiptTotalSize, type ReceiptAppearance } from '@/lib/receipt-profile'
-
 import React from 'react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -173,11 +171,7 @@ function CardRow({ label, value, mono, last }: { label: string; value: string; m
 
 // ─── Print HTML builder ───────────────────────────────────────────────────────
 
-export function buildPrintHTML(
-  data: ShareData,
-  labels: ShareLabels & { title: string; subtotal: string },
-  appearance: ReceiptAppearance | null = null,
-): string {
+export function buildPrintHTML(data: ShareData, labels: ShareLabels & { title: string; subtotal: string }): string {
   const st = resolveStatus(data, labels)
   const pmLabel = data.paymentMethod === 'KHQR' ? 'KHQR' : data.paymentMethod === 'CASH' ? labels.cash : labels.noPayment
   const psLabel = data.paymentStatus === 'PAID' ? labels.paid : st.isDeferred ? labels.pending : data.paymentStatus === 'CANCELLED' ? labels.cancelled : '-'
@@ -186,15 +180,6 @@ export function buildPrintHTML(
     : st.isDeferred
     ? 'background:#fff7e6;color:#fa8c16;border:1px solid #ffd591'
     : 'background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f'
-
-  const total = `$${Math.abs(data.totalAmount).toFixed(2)}`
-  const personalizedCss = appearance ? `
-  body{max-width:none;padding:0;background:#fff}
-  [data-receipt-root]{width:${receiptBodyWidthMm}mm;margin:0 auto;padding:${appearance.paddingTopMm}mm 0 ${appearance.paddingBottomMm}mm}
-  h1{font-size:16px;font-weight:900;line-height:1.28;overflow-wrap:anywhere;color:#000}
-  .total-row{align-items:baseline;flex-wrap:wrap;gap:0 2mm}
-  .total-value{margin-left:auto;font-size:${appearance.largeTotal ? receiptTotalSize(total) : 16}px;line-height:1.22;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#000}
-  .footer{color:#000}` : ''
 
   const itemsHtml = data.items.map(item => `
     <tr>
@@ -224,9 +209,9 @@ export function buildPrintHTML(
   .total-value{font-size:22px;font-weight:800;color:#1677ff}
   .pay-box{background:#f7f8fa;border-radius:6px;padding:8px 10px;margin-top:10px}
   .footer{text-align:center;font-size:10px;color:#ccc;margin-top:14px}
-  @media print{@page{margin:8mm}body{padding:0}}${personalizedCss}
+  @media print{@page{margin:8mm}body{padding:0}}
 </style></head><body><div data-receipt-root>
-${receiptLogoHtml(appearance?.logo ?? null)}<h1>${escHtml(data.storeName)}</h1>
+<h1>${escHtml(data.storeName)}</h1>
 <div class="sub">E-Shop 店小二助手</div>
 <div class="badge-row">
   <span class="badge">${escHtml(st.text)}</span>
@@ -247,7 +232,7 @@ ${receiptLogoHtml(appearance?.logo ?? null)}<h1>${escHtml(data.storeName)}</h1>
 </table>
 <div class="total-row">
   <span class="total-label">${escHtml(labels.total)}</span>
-  <span class="total-value">${total}</span>
+  <span class="total-value">$${Math.abs(data.totalAmount).toFixed(2)}</span>
 </div>
 <div class="pay-box">
   <div class="meta"><span>${escHtml(labels.payMethod)}</span><span>${escHtml(pmLabel)}</span></div>
