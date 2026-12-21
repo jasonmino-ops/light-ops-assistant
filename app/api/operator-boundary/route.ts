@@ -1,12 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   authorizeDesktopPosAccount,
+  authorizeDesktopPosDevice,
   authorizeDesktopPosRequest,
   getDesktopOperatorSource,
   isDesktopOperatorBoundaryEnabled,
   verifyPosDeviceRequest,
+  type DesktopPosAuthorization,
+  type DesktopPosStoreScope,
 } from '@/lib/desktop-pos-auth'
+import { getContext } from '@/lib/context'
 import { prisma } from '@/lib/prisma'
+import { isSameDesktopOperator } from '@/app/desktop/pos/operator-autoselect'
+
+/**
+ * ES-DESKTOP-OPERATOR-AUTOSELECT-01: read-only "same person, same store, same
+ * role" signal. True only when the account cookie, the managed device session
+ * and the store's single ACTIVE OWNER all resolve to one user in this store.
+ * Any doubt or failure answers false, which keeps the explicit dialog.
+ */
+async function resolveSameAsDevice(
+  req: NextRequest,
+  expected: DesktopPosStoreScope,
+  accountAuth: DesktopPosAuthorization | null,
+  deviceVerified: boolean,
+): Promise<boolean> {
+  if (!accountAuth || accountAuth.role !== 'OWNER' || !deviceVerified) return false
+  try {
+    const [ctx, device, activeOwners] = await Promise.all([
+      getContext(req),
+      authorizeDesktopPosDevice(req, expected),
+      prisma.userStoreRole.findMany({
+        where: {
+          tenantId: expected.tenantId,
+          storeId: expected.storeId,
+          role: 'OWNER',
+          status: 'ACTIVE',
+        },
+        select: { userId: true },
+        take: 2,
+      }),
+    ])
+    return isSameDesktopOperator({
+      storeId: expected.storeId,
+      tenantId: expected.tenantId,
+      account: {
+        userId: accountAuth.operatorUserId,
+        role: accountAuth.role,
+        contextUserId: ctx?.userId ?? null,
+        contextTenantId: ctx?.tenantId ?? null,
+        contextStoreId: ctx?.storeId ?? null,
+        contextRole: ctx?.role ?? null,
+      },
+      device: device.ok
+        ? { userId: device.authorization.operatorUserId, role: device.authorization.role }
+        : null,
+      activeOwnerUserIds: activeOwners.map((row: { userId: string }) => row.userId),
+    })
+  } catch {
+    return false
+  }
+}
 
 export async function GET(req: NextRequest) {
   const storeCode = req.nextUrl.searchParams.get('storeCode')?.trim()
@@ -39,11 +93,14 @@ export async function GET(req: NextRequest) {
     authorizeDesktopPosRequest(req, expected, { allowStoreCodeFallback: false }),
   ])
 
+  const sameAsDevice = await resolveSameAsDevice(req, expected, accountAuth, Boolean(deviceAuth))
+
   return NextResponse.json({
     enabled: true,
     selectedSource: getDesktopOperatorSource(req) ?? 'DEVICE',
     deviceAvailable: Boolean(deviceAuth),
     account: accountAuth ? { role: accountAuth.role } : null,
     active: activeAuth ? { source: activeAuth.source, role: activeAuth.role } : null,
+    sameAsDevice,
   }, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -13,10 +13,18 @@ import UsbCustomerDisplayBridge from './UsbCustomerDisplayBridge'
 import DesktopOwnerWebSession from './DesktopOwnerWebSession'
 import {
   getDesktopOperatorSelection,
+  getPosDeviceToken,
   posDeviceHeaders,
   saveDesktopOperatorSelection,
   type DesktopOperatorSelection,
 } from '@/lib/desktop-pos-client'
+import {
+  fingerprintToken,
+  parseSessionHandoffMarker,
+  resolveSessionHandoff,
+  resolveStartupAutoSelection,
+  type SessionHandoffState,
+} from './operator-autoselect'
 
 type DesktopLang = 'zh' | 'en' | 'km'
 
@@ -25,6 +33,42 @@ type OperatorBoundaryState = {
   deviceAvailable: boolean
   account: { role: 'OWNER' | 'STAFF' } | null
   active: { source: 'ACCOUNT' | 'DEVICE' | 'STORE_CODE'; role: 'OWNER' | 'STAFF' } | null
+  selectedSource?: 'ACCOUNT' | 'DEVICE'
+  sameAsDevice?: boolean
+}
+
+const SESSION_HANDOFF_KEY_PREFIX = 'cashier:desktopOperatorHandoff:'
+// Set once this window has had any operator selection (chosen, kept or
+// auto-selected). Auto-selection is a startup-only step and never runs again.
+const AUTOSELECT_SPENT_KEY_PREFIX = 'cashier:desktopOperatorAutoselectSpent:'
+
+function isDesktopEmployeeWindow() {
+  const runtime = window.eshopDesktopRuntime
+  return runtime?.isDesktop === true && runtime.windowRole === 'employee'
+}
+
+function readNavigationType(): string | null {
+  try {
+    const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    return entry?.type ?? null
+  } catch {
+    return null
+  }
+}
+
+function isAutoselectSpent(storeCode: string) {
+  try {
+    return sessionStorage.getItem(`${AUTOSELECT_SPENT_KEY_PREFIX}${storeCode}`) === '1'
+  } catch {
+    // Storage that cannot be read cannot prove this is the first selection.
+    return true
+  }
+}
+
+function markAutoselectSpent(storeCode: string) {
+  try {
+    sessionStorage.setItem(`${AUTOSELECT_SPENT_KEY_PREFIX}${storeCode}`, '1')
+  } catch {}
 }
 
 function resolveDesktopLang(raw: string | null): DesktopLang {
@@ -39,6 +83,7 @@ function OperatorBoundary() {
   const [selected, setSelected] = useState<DesktopOperatorSelection | null>(null)
   const [open, setOpen] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
+  const [handoff, setHandoff] = useState<SessionHandoffState | null>(null)
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine)
@@ -80,10 +125,55 @@ function OperatorBoundary() {
     }
   }, [])
 
+  // Wait for this run's POS session handoff before the boundary asks or
+  // selects, so a stale first-load credential can neither flash the dialog nor
+  // drive an automatic choice.
+  useEffect(() => {
+    if (!storeCode) return
+    const key = `${SESSION_HANDOFF_KEY_PREFIX}${storeCode}`
+    const desktopEmployee = isDesktopEmployeeWindow()
+    const navigationType = readNavigationType()
+    let timer: number | null = null
+    let cancelled = false
+
+    const evaluate = () => {
+      if (cancelled) return
+      let marker = null
+      try {
+        marker = parseSessionHandoffMarker(sessionStorage.getItem(key))
+      } catch {}
+      const result = resolveSessionHandoff({
+        isDesktopEmployeeWindow: desktopEmployee,
+        navigationType,
+        marker,
+        fingerprint: fingerprintToken(getPosDeviceToken(storeCode)),
+        now: Date.now(),
+      })
+      if (result.marker) {
+        try {
+          sessionStorage.setItem(key, JSON.stringify(result.marker))
+        } catch {}
+      }
+      setHandoff(result.phase)
+      if (result.phase === 'awaiting') timer = window.setTimeout(evaluate, result.remainingMs)
+    }
+
+    evaluate()
+    return () => {
+      cancelled = true
+      if (timer !== null) window.clearTimeout(timer)
+    }
+  }, [storeCode])
+
   useEffect(() => {
     if (!online || !storeCode) return
     const existing = getDesktopOperatorSelection(storeCode)
     setSelected(existing)
+    if (existing) markAutoselectSpent(storeCode)
+    // With no selection yet, nothing is asked or chosen until the handoff has
+    // settled or timed out. A timed-out handoff never auto-selects.
+    if (!existing && handoff !== 'settled' && handoff !== 'timed_out') return
+    const autoSelectAllowed = !existing && handoff === 'settled' && !isAutoselectSpent(storeCode)
     let cancelled = false
     let retryTimer: number | null = null
     const retryIfUnselected = () => {
@@ -102,6 +192,19 @@ function OperatorBoundary() {
         if (!body.deviceAvailable && !body.account) {
           retryIfUnselected()
           return
+        }
+        if (autoSelectAllowed && !getDesktopOperatorSelection(storeCode) && !isAutoselectSpent(storeCode)) {
+          // Only DEVICE can come back, and only for a clear identity: device
+          // authority with no account, or the same OWNER in the same store.
+          const autoSelection = resolveStartupAutoSelection(body)
+          markAutoselectSpent(storeCode)
+          if (autoSelection) {
+            saveDesktopOperatorSelection(storeCode, autoSelection)
+            window.dispatchEvent(new Event('desktop-operator-selection-changed'))
+            setSelected(autoSelection)
+            setOpen(false)
+            return
+          }
         }
         const existingStillAvailable = existing === 'ACCOUNT'
           ? Boolean(body.account)
@@ -127,13 +230,14 @@ function OperatorBoundary() {
       cancelled = true
       if (retryTimer !== null) window.clearTimeout(retryTimer)
     }
-  }, [online, retryNonce, storeCode])
+  }, [handoff, online, retryNonce, storeCode])
 
   if (!online || !state?.enabled || (!state.deviceAvailable && !state.account)) return null
 
   const choose = (next: DesktopOperatorSelection) => {
     if (!online || (next === 'DEVICE' && !state.deviceAvailable) || (next === 'ACCOUNT' && !state.account)) return
     saveDesktopOperatorSelection(storeCode, next)
+    markAutoselectSpent(storeCode)
     window.dispatchEvent(new Event('desktop-operator-selection-changed'))
     setSelected(next)
     setOpen(false)
