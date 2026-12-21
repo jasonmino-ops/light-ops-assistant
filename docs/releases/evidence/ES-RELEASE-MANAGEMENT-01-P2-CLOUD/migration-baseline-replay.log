@@ -1,0 +1,32 @@
+# Production baseline replay on isolated PostgreSQL 17 (docker postgres:17-alpine, 127.0.0.1:55433)
+# Migration set: origin/release d43e83f51 prisma/migrations (84 folders). Run as non-superuser owner role eshop_migrator (Supabase-like: CREATEDB CREATEROLE BYPASSRLS NOSUPERUSER).
+# Prerequisite roles created before replay (Supabase/managed-role equivalents required by existing migrations): anon, authenticated, service_role, authenticator, eshop_native_inventory_app (LOGIN), eshop_app_runtime (LOGIN), eshop_native_inventory_access (NOLOGIN, granted to eshop_app_runtime WITH INHERIT TRUE, SET FALSE, ADMIN FALSE).
+# Earlier attempts without these roles failed at 20260819083000 / 20261112132000 / 20261112133000 with the migrations' own guard exceptions and were resolved with prisma migrate resolve --rolled-back before re-running; final run below.
+Loaded Prisma config from prisma.config.ts.
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "p2cloud", schema "public" at "127.0.0.1:55433"
+84 migrations found in prisma/migrations
+Applying migration `20261112133000_isolate_native_inventory_capability`
+Applying migration `20261115120000_separate_native_inventory_sales`
+Applying migration `20261125120000_diamond_sales_control`
+Applying migration `20261130013000_es_tablet_order_01`
+Applying migration `20261202150000_es_fnb_order_print_enhancement_01`
+Applying migration `20261213090000_es_fnb_settlement_01`
+Applying migration `20261214120000_es_dine_in_floorplan_01`
+The following migration(s) have been applied:
+migrations/
+  └─ 20261112133000_isolate_native_inventory_capability/
+    └─ migration.sql
+  └─ 20261115120000_separate_native_inventory_sales/
+    └─ migration.sql
+  └─ 20261125120000_diamond_sales_control/
+    └─ migration.sql
+  └─ 20261130013000_es_tablet_order_01/
+    └─ migration.sql
+  └─ 20261202150000_es_fnb_order_print_enhancement_01/
+    └─ migration.sql
+  └─ 20261213090000_es_fnb_settlement_01/
+    └─ migration.sql
+  └─ 20261214120000_es_dine_in_floorplan_01/
+    └─ migration.sql
+All migrations have been successfully applied.

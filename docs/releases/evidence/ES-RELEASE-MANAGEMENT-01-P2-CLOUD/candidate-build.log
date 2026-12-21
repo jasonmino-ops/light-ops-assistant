@@ -1,0 +1,61 @@
+# Candidate tree build (release candidate 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd, worktree with npm ci + prisma generate)
+├ ƒ /e-life/me                                                           6.25 kB         112 kB
+├ ƒ /e-life/membership                                                   3.58 kB         110 kB
+├ ƒ /e-life/orders                                                       6.13 kB         112 kB
+├ ƒ /electronic-menu                                                     8.22 kB         117 kB
+├ ƒ /home                                                                  16 kB         193 kB
+├ ƒ /home/computer-client                                                10.5 kB         193 kB
+├ ƒ /inventory                                                           8.23 kB         176 kB
+├ ƒ /invite                                                              6.23 kB         177 kB
+├ ƒ /lead/[code]                                                         3.25 kB         168 kB
+├ ƒ /m/[storeCode]                                                       6.87 kB         113 kB
+├ ƒ /management                                                          14.6 kB         183 kB
+├ ƒ /me                                                                  6.54 kB         113 kB
+├ ƒ /me/coupons                                                          4.53 kB         111 kB
+├ ƒ /members                                                             7.13 kB         175 kB
+├ ƒ /members/[id]                                                        5.18 kB         173 kB
+├ ƒ /menu                                                                28.8 kB         135 kB
+├ ƒ /menu/orders                                                         6.82 kB         110 kB
+├ ƒ /mino-bos/assets-check                                               8.35 kB         111 kB
+├ ƒ /my-stores                                                            7.8 kB         173 kB
+├ ƒ /native-inventory                                                      168 B         123 kB
+├ ƒ /network-print/jobs                                                  7.67 kB         176 kB
+├ ƒ /open                                                                3.46 kB         168 kB
+├ ƒ /ops                                                                 12.5 kB         119 kB
+├ ƒ /ops/[tenantId]                                                      25.9 kB         158 kB
+├ ƒ /ops/acquisition-invites                                             3.08 kB         115 kB
+├ ƒ /ops/admins                                                          3.78 kB         110 kB
+├ ƒ /ops/device-center                                                   2.69 kB         109 kB
+├ ƒ /ops/health                                                          4.66 kB         111 kB
+├ ƒ /ops/login                                                           1.51 kB         104 kB
+├ ƒ /ops/overview                                                        3.77 kB         110 kB
+├ ƒ /ops/release-status                                                  3.05 kB         109 kB
+├ ƒ /ops/sales                                                           7.91 kB         179 kB
+├ ƒ /ops/sales-leads                                                     2.05 kB         108 kB
+├ ƒ /ops/sales-leads/[id]                                                2.32 kB         109 kB
+├ ƒ /ops/stores/[storeId]/customers                                      2.64 kB         109 kB
+├ ƒ /ops/stores/[storeId]/delegate                                         784 B         104 kB
+├ ƒ /ops/stores/[storeId]/delegate/clear                                   784 B         104 kB
+├ ƒ /p/[slug]                                                            18.1 kB         121 kB
+├ ƒ /privacy                                                               784 B         104 kB
+├ ƒ /product-sales                                                       17.2 kB         190 kB
+├ ƒ /products                                                            41.2 kB         209 kB
+├ ƒ /records                                                             10.4 kB         230 kB
+├ ƒ /refund                                                              7.76 kB         173 kB
+├ ƒ /relogin                                                             1.75 kB         105 kB
+├ ƒ /sale                                                                20.3 kB         194 kB
+├ ƒ /sales-profit                                                        3.76 kB         172 kB
+├ ƒ /settings                                                            11.1 kB         207 kB
+├ ƒ /start                                                                  1 kB         146 kB
+├ ƒ /system                                                              2.17 kB         108 kB
+├ ƒ /table-qrcodes                                                       3.63 kB         112 kB
+├ ƒ /tablet                                                               131 kB         234 kB
+├ ƒ /terms                                                                 784 B         104 kB
+└ ƒ /v/[code]                                                            3.57 kB         106 kB
++ First Load JS shared by all                                             103 kB
+  ├ chunks/3636-e2ef31a668a3bb81.js                                      45.8 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js                                  54.2 kB
+  └ other shared chunks (total)                                          2.82 kB
+ƒ Middleware                                                             34.3 kB
+ƒ  (Dynamic)  server-rendered on demand
+build exit=0
