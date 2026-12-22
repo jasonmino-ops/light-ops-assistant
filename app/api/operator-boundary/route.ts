@@ -8,12 +8,26 @@ import {
   verifyPosDeviceRequest,
   type DesktopPosAuthorization,
   type DesktopPosStoreScope,
+  type PosDeviceTokenPayload,
 } from '@/lib/desktop-pos-auth'
 import { getContext } from '@/lib/context'
 import { prisma } from '@/lib/prisma'
 import { isSameDesktopOperator } from '@/app/desktop/pos/operator-autoselect'
 
 type AccountContext = Awaited<ReturnType<typeof getContext>>
+
+/** Issuer that POST /api/pos-session/desktop signs into a managed Desktop session. */
+const DESKTOP_SESSION_ISSUER = 'DESKTOP_DEVICE'
+
+/**
+ * ES-DESKTOP-OPERATOR-AUTOSELECT-01: how long ago the server issued the
+ * verified Desktop session, so the page can recognise the one issued for its
+ * current app run. Null for a browser authorization or an unverified token.
+ */
+function desktopSessionAgeMs(device: PosDeviceTokenPayload | null): number | null {
+  if (!device || device.issuedBy !== DESKTOP_SESSION_ISSUER || !device.browserPosSessionId) return null
+  return Math.max(0, Date.now() - device.iat)
+}
 
 /**
  * ES-DESKTOP-OPERATOR-AUTOSELECT-01: whether getContext resolves an identity
@@ -123,5 +137,6 @@ export async function GET(req: NextRequest) {
     active: activeAuth ? { source: activeAuth.source, role: activeAuth.role } : null,
     sameAsDevice,
     accountPresent: accountContext.present,
+    desktopSessionAgeMs: desktopSessionAgeMs(deviceAuth),
   }, { headers: { 'Cache-Control': 'no-store' } })
 }

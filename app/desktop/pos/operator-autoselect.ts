@@ -82,108 +82,81 @@ export function resolveStartupAutoSelection(body: OperatorBoundarySnapshot | nul
 }
 
 /**
- * Startup session handoff. In the Desktop employee window the preload swaps in
- * this run's POS session token and reloads the page once. Until that has been
- * observed, the boundary neither asks nor selects; if it is not observed in
- * time, auto-selection stays off until a new credential appears.
+ * Startup session confirmation. When the Desktop employee window first loads
+ * in an app run, the preload asks the main process for this run's POS session.
+ * The server issues it on that request (revoking the previous one), the
+ * preload writes it and reloads the page at once. That happens once per run,
+ * and never before the run's first page has started.
  *
- * A reload alone never proves the handoff: a manual reload looks the same. It
- * settles only when the credential differs from the one first seen in this
- * window, or when the credential first seen in this window already differed
- * from the last one this device's page observed (the preload wrote it before
- * the page mounted). Without that earlier observation nothing is proven.
+ * So a page may treat its credential as this run's session only when
+ * - this app run has already confirmed exactly this credential, or
+ * - the page came from a reload, the server says it issued this Desktop
+ *   session no more than a few seconds before that page started, and the run's
+ *   first page did not already find it there.
+ * A manual reload, a credential left by an earlier run and a browser
+ * authorization written by the cashier do not meet this.
+ *
+ * The age is measured by the server and the page's own time by its monotonic
+ * clock, so a wrong or jumping device clock cannot confirm anything.
  */
 export const DESKTOP_SESSION_HANDOFF_WAIT_MS = 10_000
+export const DESKTOP_SESSION_HANDOFF_LEAD_MS = 5_000
+/** Allowance for the clocks of two server instances (issuing and answering). */
+export const DESKTOP_SERVER_CLOCK_TOLERANCE_MS = 500
 
-export type SessionHandoffState = 'awaiting' | 'settled' | 'timed_out'
+/** App-run record: this run's handoff wait is over, nothing confirmed. */
+export const DESKTOP_RUN_SESSION_WAITED = 'waited'
+/** App-run record prefix: this credential was issued before the run started. */
+export const DESKTOP_RUN_SESSION_EARLIER_PREFIX = 'earlier.'
 
-export type SessionHandoffMarker = {
-  v: 2
-  state: SessionHandoffState
-  fingerprint: string
-  /** The credential first seen in this window was newer than the last one observed on this device. */
-  fresh: boolean
-  firstSeenAt: number
-}
-
-export type SessionHandoffInput = {
+export type StartupSessionInput = {
   isDesktopEmployeeWindow: boolean
   navigationType: string | null
-  marker: SessionHandoffMarker | null
-  fingerprint: string
-  /** Credential fingerprint this device's page last observed (earlier window or run); null when unknown. */
-  lastSeenFingerprint: string | null
-  now: number
-  waitMs?: number
+  /** Fingerprint of the credential the boundary was asked with. */
+  askedWith: string
+  /** Fingerprint of the credential the page holds when the answer arrives. */
+  current: string
+  /** What this app run has recorded: a confirmed fingerprint, one of the records above, or null. */
+  runRecord: string | null
+  /** Server-measured age of the Desktop-issued session; null for any other credential. */
+  sessionAgeMs: unknown
+  /** Monotonic time since this page started: when asked, and when answered. */
+  askedAtMs: number
+  answeredAtMs: number
 }
 
-export type SessionHandoffResult = {
-  phase: SessionHandoffState
-  /** Marker to persist for this window, or null when nothing needs storing. */
-  marker: SessionHandoffMarker | null
-  /** For 'awaiting': how long until the wait ends. */
+export type StartupSession = {
+  /** pending: this run's handoff may still arrive, for remainingMs at most. */
+  state: 'confirmed' | 'pending' | 'unconfirmed'
   remainingMs: number
+  /** App-run record to write, or null to leave it as it is. */
+  record: string | null
 }
 
-export function parseSessionHandoffMarker(raw: string | null): SessionHandoffMarker | null {
-  if (!raw) return null
-  try {
-    const value = JSON.parse(raw) as Partial<SessionHandoffMarker>
-    if (
-      value?.v === 2 &&
-      (value.state === 'awaiting' || value.state === 'settled' || value.state === 'timed_out') &&
-      typeof value.fingerprint === 'string' &&
-      typeof value.fresh === 'boolean' &&
-      typeof value.firstSeenAt === 'number' &&
-      Number.isFinite(value.firstSeenAt)
-    ) {
-      return value as SessionHandoffMarker
-    }
-  } catch {}
-  return null
-}
-
-export function resolveSessionHandoff(input: SessionHandoffInput): SessionHandoffResult {
-  const waitMs = input.waitMs ?? DESKTOP_SESSION_HANDOFF_WAIT_MS
-  // Outside the Desktop employee window there is no startup token handoff.
-  if (!input.isDesktopEmployeeWindow) return { phase: 'settled', marker: null, remainingMs: 0 }
-
-  const { marker, fingerprint, now } = input
-  const reload = input.navigationType === 'reload'
-  const settled = (fresh: boolean): SessionHandoffResult => ({
-    phase: 'settled',
-    marker: { v: 2, state: 'settled', fingerprint, fresh, firstSeenAt: marker?.firstSeenAt ?? now },
-    remainingMs: 0,
-  })
-  const timedOut = (current: SessionHandoffMarker): SessionHandoffResult => ({
-    phase: 'timed_out',
-    marker: { ...current, state: 'timed_out' },
-    remainingMs: 0,
-  })
-
-  if (!marker) {
-    const fresh = input.lastSeenFingerprint !== null && fingerprint !== '' && fingerprint !== input.lastSeenFingerprint
-    // The preload's handoff reload landed before the first load mounted, and
-    // the credential is provably not the one this device saw last.
-    if (reload && fresh) return settled(true)
-    return {
-      phase: 'awaiting',
-      marker: { v: 2, state: 'awaiting', fingerprint, fresh, firstSeenAt: now },
-      remainingMs: waitMs,
-    }
+export function resolveStartupSession(input: StartupSessionInput): StartupSession {
+  // Outside the Desktop employee window there is no startup handoff.
+  if (!input.isDesktopEmployeeWindow) return { state: 'confirmed', remainingMs: 0, record: null }
+  const { askedWith, runRecord, askedAtMs, answeredAtMs } = input
+  const earlierRecord = `${DESKTOP_RUN_SESSION_EARLIER_PREFIX}${askedWith}`
+  // An answer about a credential the page no longer holds says nothing about the current one.
+  const answersCurrent = askedWith !== '' && askedWith === input.current
+  if (answersCurrent && runRecord === askedWith) return { state: 'confirmed', remainingMs: 0, record: null }
+  const age = typeof input.sessionAgeMs === 'number' && input.sessionAgeMs >= 0 ? input.sessionAgeMs : null
+  if (
+    answersCurrent && age !== null && input.navigationType === 'reload' && runRecord !== earlierRecord &&
+    // Network time counts against the session, never for it.
+    askedAtMs >= 0 && age - askedAtMs <= DESKTOP_SESSION_HANDOFF_LEAD_MS
+  ) {
+    return { state: 'confirmed', remainingMs: 0, record: askedWith }
   }
-  if (marker.state === 'settled') return { phase: 'settled', marker: null, remainingMs: 0 }
-  // A different credential than the one first seen in this window: the handoff wrote it.
-  if (fingerprint !== '' && fingerprint !== marker.fingerprint) return settled(true)
-  // Timed out earlier in this window and still no new credential: stay without auto-selection.
-  if (marker.state === 'timed_out') return { phase: 'timed_out', marker: null, remainingMs: 0 }
-  // The first load already held this run's credential; this is the handoff reload.
-  if (reload && marker.fresh) return settled(true)
-  // A clock that moved backwards can no longer measure the wait: end it without auto-selection.
-  if (!Number.isFinite(now) || now < marker.firstSeenAt) return timedOut(marker)
-  const elapsed = now - marker.firstSeenAt
-  if (elapsed >= waitMs) return timedOut(marker)
-  return { phase: 'awaiting', marker: null, remainingMs: waitMs - elapsed }
+  const waitIsOver = runRecord !== null && !runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX)
+  if (waitIsOver) return { state: 'unconfirmed', remainingMs: 0, record: null }
+  const remainingMs = DESKTOP_SESSION_HANDOFF_WAIT_MS - answeredAtMs
+  if (!(remainingMs > 0)) return { state: 'unconfirmed', remainingMs: 0, record: DESKTOP_RUN_SESSION_WAITED }
+  // Older than the run's first page itself, even counting the whole answer time in its favour.
+  const issuedEarlier = answersCurrent && age !== null && runRecord === null &&
+    input.navigationType === 'navigate' && age - answeredAtMs > DESKTOP_SERVER_CLOCK_TOLERANCE_MS
+  return { state: 'pending', remainingMs, record: issuedEarlier ? earlierRecord : null }
 }
 
 /** Non-reversible short fingerprint so the raw token is never copied anywhere. */
@@ -198,8 +171,8 @@ export function fingerprintToken(token: string): string {
 }
 
 /**
- * Fingerprint of the Desktop credential pair the preload hands over (the same
- * pair its change check compares). Empty when there is no token.
+ * Fingerprint of the Desktop credential pair the preload hands over. Empty
+ * when there is no token.
  */
 export function fingerprintHandoffCredential(deviceId: string, token: string): string {
   if (!token) return ''

@@ -20,10 +20,8 @@ import {
 } from '@/lib/desktop-pos-client'
 import {
   fingerprintHandoffCredential,
-  parseSessionHandoffMarker,
-  resolveSessionHandoff,
   resolveStartupAutoSelection,
-  type SessionHandoffState,
+  resolveStartupSession,
 } from './operator-autoselect'
 
 type DesktopLang = 'zh' | 'en' | 'km'
@@ -36,12 +34,13 @@ type OperatorBoundaryState = {
   selectedSource?: 'ACCOUNT' | 'DEVICE'
   sameAsDevice?: boolean
   accountPresent?: boolean
+  desktopSessionAgeMs?: number | null
 }
 
-const SESSION_HANDOFF_KEY_PREFIX = 'cashier:desktopOperatorHandoff:'
-// Device-wide (localStorage): fingerprint of the credential this page last
-// observed, so the next window can tell this run's credential from the last one.
-const HANDOFF_SEEN_KEY_PREFIX = 'cashier:desktopOperatorHandoffSeen:'
+// What this app run knows about its POS session. A cookie without an expiry is
+// the one store Electron shares between windows of one app run (a window
+// reopened from the tray) and drops when the app ends, even if it is killed.
+const RUN_SESSION_COOKIE = 'eshop-desktop-run-session'
 // Set once this window has had any operator selection (chosen, kept or
 // auto-selected). Auto-selection is a startup-only step and never runs again.
 const AUTOSELECT_SPENT_KEY_PREFIX = 'cashier:desktopOperatorAutoselectSpent:'
@@ -68,19 +67,19 @@ function readCredentialFingerprint(storeCode: string) {
   return fingerprintHandoffCredential(deviceId, getPosDeviceToken(storeCode))
 }
 
-function readLastSeenFingerprint(storeCode: string): string | null {
+function readRunSessionRecord(): string | null {
   try {
-    return localStorage.getItem(`${HANDOFF_SEEN_KEY_PREFIX}${storeCode}`) || null
+    const prefix = `${RUN_SESSION_COOKIE}=`
+    return document.cookie.split('; ').find((part) => part.startsWith(prefix))?.slice(prefix.length) || null
   } catch {
     return null
   }
 }
 
-function recordSeenFingerprint(storeCode: string) {
-  const fingerprint = readCredentialFingerprint(storeCode)
-  if (!fingerprint) return
+function writeRunSessionRecord(value: string) {
   try {
-    localStorage.setItem(`${HANDOFF_SEEN_KEY_PREFIX}${storeCode}`, fingerprint)
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${RUN_SESSION_COOKIE}=${value}; path=/desktop/pos; SameSite=Strict${secure}`
   } catch {}
 }
 
@@ -111,7 +110,6 @@ function OperatorBoundary() {
   const [selected, setSelected] = useState<DesktopOperatorSelection | null>(null)
   const [open, setOpen] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
-  const [handoff, setHandoff] = useState<SessionHandoffState | null>(null)
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine)
@@ -153,72 +151,22 @@ function OperatorBoundary() {
     }
   }, [])
 
-  // Track this run's POS session handoff, so that a credential this run has
-  // not confirmed can never drive an automatic choice.
-  useEffect(() => {
-    if (!storeCode) return
-    const key = `${SESSION_HANDOFF_KEY_PREFIX}${storeCode}`
-    const desktopEmployee = isDesktopEmployeeWindow()
-    const navigationType = readNavigationType()
-    let timer: number | null = null
-    let cancelled = false
-
-    const evaluate = () => {
-      if (cancelled) return
-      let marker = null
-      try {
-        marker = parseSessionHandoffMarker(sessionStorage.getItem(key))
-      } catch {}
-      const result = resolveSessionHandoff({
-        isDesktopEmployeeWindow: desktopEmployee,
-        navigationType,
-        marker,
-        fingerprint: readCredentialFingerprint(storeCode),
-        lastSeenFingerprint: readLastSeenFingerprint(storeCode),
-        now: Date.now(),
-      })
-      if (result.marker) {
-        try {
-          sessionStorage.setItem(key, JSON.stringify(result.marker))
-        } catch {
-          // A window that cannot record the handoff cannot prove it.
-          setHandoff('timed_out')
-          return
-        }
-      }
-      if (desktopEmployee && result.phase !== 'awaiting') recordSeenFingerprint(storeCode)
-      setHandoff(result.phase)
-      if (result.phase === 'awaiting') timer = window.setTimeout(evaluate, result.remainingMs)
-    }
-
-    // Whatever this page held when it goes away has been seen on this device.
-    const onPageHide = () => recordSeenFingerprint(storeCode)
-    if (desktopEmployee) window.addEventListener('pagehide', onPageHide)
-    evaluate()
-    return () => {
-      cancelled = true
-      if (timer !== null) window.clearTimeout(timer)
-      if (desktopEmployee) window.removeEventListener('pagehide', onPageHide)
-    }
-  }, [storeCode])
-
   useEffect(() => {
     if (!online || !storeCode) return
     const existing = getDesktopOperatorSelection(storeCode)
     setSelected(existing)
     if (existing) markAutoselectSpent(storeCode)
-    if (!existing && handoff === null) return
-    // While the handoff is pending the boundary still asks at once, as before,
-    // and opens the dialog for every answer except one that would select
-    // DEVICE automatically: that answer waits for this run's credential.
-    // A timed-out handoff never auto-selects.
-    const awaitingHandoff = !existing && handoff === 'awaiting'
-    const autoSelectAllowed = !existing && handoff === 'settled' && !isAutoselectSpent(storeCode)
+    const desktopEmployee = isDesktopEmployeeWindow()
+    const askedWith = readCredentialFingerprint(storeCode)
+    const askedAtMs = performance.now()
     let cancelled = false
     let retryTimer: number | null = null
+    const askAgainIn = (delayMs: number) => {
+      retryTimer = window.setTimeout(() => setRetryNonce((value) => value + 1), delayMs)
+    }
     const retryIfUnselected = () => {
       if (existing || getDesktopOperatorSelection(storeCode) || cancelled) return
-      retryTimer = window.setTimeout(() => setRetryNonce((value) => value + 1), 2000)
+      askAgainIn(2000)
     }
     fetch(`/api/operator-boundary?storeCode=${encodeURIComponent(storeCode)}`, {
       cache: 'no-store',
@@ -227,14 +175,31 @@ function OperatorBoundary() {
       .then(async (response) => {
         const body = await response.json().catch(() => null) as OperatorBoundaryState | null
         if (!response.ok || !body || cancelled) return
-        if (awaitingHandoff && resolveStartupAutoSelection(body)) return
+        const session = resolveStartupSession({
+          isDesktopEmployeeWindow: desktopEmployee,
+          navigationType: readNavigationType(),
+          askedWith,
+          current: readCredentialFingerprint(storeCode),
+          runRecord: desktopEmployee ? readRunSessionRecord() : null,
+          sessionAgeMs: body.desktopSessionAgeMs,
+          askedAtMs,
+          answeredAtMs: performance.now(),
+        })
+        if (session.record !== null) writeRunSessionRecord(session.record)
+        // Only an answer that would select DEVICE waits for this run's session.
+        // Every other answer opens the dialog at once, as before.
+        if (!existing && session.state === 'pending' && resolveStartupAutoSelection(body)) {
+          askAgainIn(session.remainingMs)
+          return
+        }
         setState(body)
         if (!body.enabled) return
         if (!body.deviceAvailable && !body.account) {
           retryIfUnselected()
           return
         }
-        if (autoSelectAllowed && !getDesktopOperatorSelection(storeCode) && !isAutoselectSpent(storeCode)) {
+        const autoSelectAllowed = !existing && session.state === 'confirmed' && !isAutoselectSpent(storeCode)
+        if (autoSelectAllowed && !getDesktopOperatorSelection(storeCode)) {
           // Only DEVICE can come back, and only for a clear identity: device
           // authority with no signed-in identity at all, or the same OWNER in
           // the same store.
@@ -272,7 +237,7 @@ function OperatorBoundary() {
       cancelled = true
       if (retryTimer !== null) window.clearTimeout(retryTimer)
     }
-  }, [handoff, online, retryNonce, storeCode])
+  }, [online, retryNonce, storeCode])
 
   if (!online || !state?.enabled || (!state.deviceAvailable && !state.account)) return null
 
