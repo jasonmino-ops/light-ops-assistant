@@ -6,7 +6,7 @@
   "baseOriginMainSha": "d2170932818ce52510830cf1797461cbd52e580f",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/cashier/page.tsx",
     "scripts/test/fnb-frozen-continuity.test.cjs",
@@ -47,5 +47,8 @@
     "prisma/**",
     "tests/cashier-retail-regression.spec.ts",
     "tests/tablet-order-ui.spec.ts"
-  ]
+  ],
+  "closedAt": "2026-12-22T15:01:58.248Z",
+  "featureMergeCommitSha": "6b67f8c860a02d930d4d495bcfde18608bf12483",
+  "closeReason": "PR #239 merged the exact registered bytes: approved head 6651a9526f02115462b48cf91f7d4546d694d8de, reviewed candidate fdebbee4caba3025aa0ca8dc173ecd55fedb61be, merged tree 6f8cd0455640a1c2ddcca79c6357e2f6d1299270. This retires only the consumed implementation grant. The frozen successor record stays as it is, because the continuity reader still needs it. Production release and field verification are separate and were not done."
 }
