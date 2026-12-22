@@ -1,0 +1,24 @@
+--- a/app/cashier/page.tsx
++++ b/app/cashier/page.tsx
+@@ -1889,6 +1889,9 @@
+           setPosAccountAccess('authorized')
+           return
+         }
++        // The Desktop shell may have saved this start's session meanwhile. Keep it: the shell then reloads this page.
++        const storedDeviceToken = getPosDeviceToken(sc)
++        if (existingDeviceToken && storedDeviceToken && storedDeviceToken !== existingDeviceToken) return
+         if (existingDeviceToken) {
+           clearPosDeviceToken(sc)
+           setPosDeviceToken('')
+@@ -2302,8 +2305,9 @@
+ 
+   function handlePosUnauthorized(message?: string) {
+     const copy = posAuthCopy()
+-    if (storeCode) clearPosDeviceToken(storeCode)
+-    setPosDeviceToken('')
++    // Clear only the session this page was using. One saved meanwhile is kept and used from now on, so refusing it clears it.
++    if (storeCode && getPosDeviceToken(storeCode) === posDeviceToken) clearPosDeviceToken(storeCode)
++    setPosDeviceToken(getPosDeviceToken(storeCode))
+     setPosAuthChallenge(null)
+     setPosAuthError(message || copy.needAuth)
+     showToast(message || copy.needAuth)
