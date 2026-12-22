@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import CashierPage from '@/app/cashier/page'
 import DesktopModePage from '@/app/desktop/page'
 import UsbCustomerDisplayBridge from './UsbCustomerDisplayBridge'
-import DesktopOwnerWebSession from './DesktopOwnerWebSession'
+import OwnerWebSessionExchange from './DesktopOwnerWebSession'
 import {
   getDesktopOperatorSelection,
   getPosDeviceToken,
@@ -52,6 +52,8 @@ const AUTOSELECT_SPENT_KEY_PREFIX = 'cashier:desktopOperatorAutoselectSpent:'
 // Whether this window is the app run's first one or was reopened later.
 const WINDOW_ORDER_KEY = 'cashier:desktopOperatorWindow'
 const ASK_AGAIN_MS = 2_000
+// Nobody else is signed in, or the operator has chosen.
+const ACCOUNT_SETTLED_EVENT = 'desktop-operator-account-settled'
 
 function isDesktopEmployeeWindow() {
   const runtime = window.eshopDesktopRuntime
@@ -125,6 +127,26 @@ function resolveDesktopLang(raw: string | null): DesktopLang {
   return 'en'
 }
 
+function settleAccount() {
+  window.dispatchEvent(new Event(ACCOUNT_SETTLED_EVENT))
+}
+
+/**
+ * The owner web session replaces whoever is signed in, so it starts only once
+ * the boundary has found nobody else signed in, or the operator has chosen.
+ * Until then that identity stays for the next check: after a failed request, a
+ * reload, a reopened window or a restart.
+ */
+function DesktopOwnerWebSession() {
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const onSettled = () => setSettled(true)
+    window.addEventListener(ACCOUNT_SETTLED_EVENT, onSettled)
+    return () => window.removeEventListener(ACCOUNT_SETTLED_EVENT, onSettled)
+  }, [])
+  return settled ? <OwnerWebSessionExchange /> : null
+}
+
 function OperatorBoundary() {
   const [storeCode, setStoreCode] = useState('')
   const [online, setOnline] = useState(true)
@@ -180,7 +202,10 @@ function OperatorBoundary() {
     if (!online || !storeCode) return
     const existing = getDesktopOperatorSelection(storeCode)
     setSelected(existing)
-    if (existing) markAutoselectSpent(storeCode)
+    if (existing) {
+      markAutoselectSpent(storeCode)
+      settleAccount()
+    }
     const desktopEmployee = isDesktopEmployeeWindow()
     const reopenedWindow = desktopEmployee && isReopenedWindow()
     const navigationType = readNavigationType()
@@ -220,6 +245,7 @@ function OperatorBoundary() {
           if (response.status !== 400 && response.status !== 404) retryIfUnselected()
           return
         }
+        if (!body.enabled || body.accountPresent === false || body.accountIsSoleOwner === true) settleAccount()
         // Read now: the operator may have chosen while this was being asked.
         const chosen = getDesktopOperatorSelection(storeCode)
         const session = resolveStartupSession({
@@ -297,6 +323,7 @@ function OperatorBoundary() {
     saveDesktopOperatorSelection(storeCode, next)
     markAutoselectSpent(storeCode)
     window.dispatchEvent(new Event('desktop-operator-selection-changed'))
+    settleAccount()
     setSelected(next)
     setOpen(false)
   }

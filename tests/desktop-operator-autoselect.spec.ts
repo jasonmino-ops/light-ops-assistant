@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os'
 // OperatorBoundary and the real /api/operator-boundary GET handler with the
 // real lib/desktop-pos-auth, lib/context and lib/session. Only Prisma is an
 // in-memory fixture (any query outside the fixture fails the test), and the
-// cashier, Desktop mode page, USB bridge and owner web-session exchange are
-// inert stubs; the cashier stub only echoes the headers posDeviceHeaders()
-// sends. No server, no database, no production request, no FIELD claim.
+// cashier, Desktop mode page and USB bridge are inert stubs; the cashier stub
+// only echoes the headers posDeviceHeaders() sends. The owner web-session
+// component is real, its server is simulated: refused unless a test turns it on. No server, no database, no production request, no FIELD claim.
 const origin = 'http://127.0.0.1:55491'
 const STORE = 'AUTOSEL'
 const DEVICE_ID = 'desktop-device-1'
@@ -185,7 +185,11 @@ test.beforeAll(async () => {
     plugins: [{ name: 'inert-neighbours', setup(b) {
       b.onResolve({ filter: /^@\/app\/cashier\/page$/ }, () => ({ path: 'cashier', namespace: 'stub' }))
       b.onResolve({ filter: /^@\/app\/desktop\/page$/ }, () => ({ path: 'empty', namespace: 'stub' }))
-      b.onResolve({ filter: /^\.\/(UsbCustomerDisplayBridge|DesktopOwnerWebSession)$/ }, () => ({ path: 'empty', namespace: 'stub' }))
+      b.onResolve({ filter: /^\.\/UsbCustomerDisplayBridge$/ }, () => ({ path: 'empty', namespace: 'stub' }))
+      b.onResolve({ filter: /^(next\/navigation|@\/app\/components\/WorkModeProvider)$/ }, () => ({ path: 'app-shell', namespace: 'stub' }))
+      b.onLoad({ filter: /^app-shell$/, namespace: 'stub' }, () => ({ loader: 'ts', contents: `
+        const shell = { refresh() {}, refreshStoreContext() {} };
+        export const useRouter = () => shell; export const useWorkMode = () => shell;` }))
       b.onLoad({ filter: /^cashier$/, namespace: 'stub' }, () => ({ resolveDir: root, loader: 'tsx', contents: `
         import { posDeviceHeaders } from './lib/desktop-pos-client';
         export default function CashierProbe() {
@@ -230,6 +234,8 @@ type Options = {
   fail?: () => number | 'hang' | null
   // Holds an answer back on its way to the page.
   transit?: () => Promise<void>
+  // The owner web-session exchange works: it replaces whoever is signed in with the store's OWNER.
+  exchange?: boolean
   // Lets a test emulate an older server response shape.
   respond?: (body: Record<string, unknown>) => Record<string, unknown>
 }
@@ -241,6 +247,8 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
   page.on('pageerror', (error) => { throw error })
   let releaseBundle = () => {}
   const bundleReady = ['fast', 'overlap', 'lost'].includes(options.handoff) ? new Promise<void>((done) => { releaseBundle = done }) : Promise.resolve()
+  // Boundary answers and exchange requests in the order the server saw them.
+  const order: ('answer' | 'exchange')[] = []
   let documents = 0
   let slowRunAnswer = options.firstRunAnswerDelayMs ?? 0
   await page.addInitScript(({ store, deviceId, handoff, desktop, presetSelection, dialog, stored, noCookies, clockSkewMs }) => {
@@ -311,6 +319,14 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
       probes.push(headers)
       return route.fulfill({ json: { ok: true } })
     }
+    if (url.pathname === '/api/pos-session/owner-web-session') {
+      order.push('exchange')
+      const accepted = options.exchange && db.browserPosDevice.some((row) =>
+        row.status === 'ACTIVE' && row.tokenHash === kit.hashPosDeviceToken(headers['x-pos-device-token'] ?? ''))
+      if (!accepted) return route.fulfill({ status: 403, json: { error: 'SYNTHETIC' } }).catch(() => {})
+      await page.context().addCookies([{ name: 'auth-session', value: kit.signSession(ownerSession()), url: origin }])
+      return route.fulfill({ json: { ok: true } }).catch(() => {})
+    }
     if (url.pathname === '/api/operator-boundary') {
       const token = headers['x-pos-device-token'] ?? ''
       const failure = options.fail?.() ?? null
@@ -327,6 +343,7 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
       const response = await kit.GET(new kit.NextRequest(url.toString(), { headers }))
       let body = await response.json() as Record<string, unknown>
       calls.push({ token, source: headers['x-pos-operator-source'] ?? '', status: response.status, body })
+      order.push('answer')
       if (options.respond) body = options.respond(body)
       await options.transit?.()
       return route.fulfill({ status: response.status, json: body }).catch(() => {})
@@ -337,6 +354,8 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
   await page.goto(`/desktop/pos?mode=pos&storeCode=${STORE}&lang=zh`)
   return {
     boundaryCalls: calls,
+    order,
+    exchanges: () => order.filter((entry) => entry === 'exchange').length,
     selection: () => page.evaluate((store) => sessionStorage.getItem('cashier:desktopOperatorSelection:' + store), STORE),
     dialogSeen: () => page.evaluate(() => sessionStorage.getItem('__test_dialog_seen') === '1'),
     selectedWith: () => page.evaluate(() => sessionStorage.getItem('__test_selected_with')),
@@ -846,6 +865,112 @@ test.describe('Desktop startup operator auto-select', () => {
     await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 3_000 })
     expect(await h.selection()).toBe('DEVICE')
     expect(await h.dialogSeen()).toBe(false)
+  })
+})
+
+// The owner web session replaces whoever is signed in. Sent at the same moment
+// as the identity check, it could arrive first and hide another identity.
+test.describe('another signed-in identity is not replaced before the operator has chosen', () => {
+  const staff = ownerSession({ userId: 'staff1', role: 'STAFF' })
+  const STAFF_CHOICES = ['OWNER · 本机授权', 'STAFF · 当前登录账号'] as const
+  const signedIn = async (context: BrowserContext) => (await context.cookies(origin)).find((cookie) => cookie.name === 'auth-session')?.value
+
+  for (const [name, session] of [['nobody signed in', undefined], ['the same OWNER', ownerSession()]] as const) {
+    test(`normal start, ${name}: the owner signs in right after the first answer, no dialog`, async ({ page, context }) => {
+      const h = await open(page, context, { handoff: 'slow', exchange: true, session })
+      await expect.poll(h.exchanges, { timeout: 1_200 }).toBe(1)
+      expect(h.order.slice(0, 2)).toEqual(['answer', 'exchange'])
+      await expectAutoDevice(page, h)
+      expect(h.boundaryCalls.at(-1)?.body).toMatchObject({ account: { role: 'OWNER' }, sameAsDevice: true })
+      expect(h.exchanges(), 'once per app run').toBe(1)
+      const again = await reopen(page, context, { exchange: true })
+      await expectAutoDevice(again.page, again.h)
+      await expect.poll(again.h.exchanges).toBe(1)
+    })
+  }
+
+  for (const [name, session, options] of [
+    ['STAFF of this store', staff, STAFF_CHOICES],
+    ['OWNER of another store in the tenant', ownerSession({ userId: 'owner2', storeId: 'store2' }), ['OWNER · 本机授权', 'OWNER · 当前登录账号']],
+    ['same OWNER, session scoped to another store', ownerSession({ storeId: 'store2' }), ['OWNER · 本机授权', 'OWNER · 当前登录账号']],
+    ['identity that cannot act in this store', ownerSession({ tenantId: 'tenant2', userId: 'owner9', storeId: 'elsewhere' }), ['OWNER · 本机授权']],
+  ] as const) {
+    test(`${name}: still signed in after the handoff reload, replaced only by the choice`, async ({ page, context }) => {
+      const h = await open(page, context, { handoff: 'slow', exchange: true, session })
+      const before = await signedIn(context)
+      await h.afterHandoff()
+      const dialog = await expectDialog(page, options)
+      await page.waitForTimeout(500)
+      expect(h.exchanges()).toBe(0)
+      expect(await signedIn(context)).toBe(before)
+      expect(await h.selection()).toBeNull()
+      await dialog.getByRole('button', { name: /OWNER · 本机授权/ }).click()
+      await expect.poll(h.exchanges).toBe(1)
+      expect(await h.selection()).toBe('DEVICE')
+    })
+  }
+
+  test('the first check fails: the identity is still there for the next one', async ({ page, context }) => {
+    let failures = 1
+    const h = await open(page, context, { handoff: 'fast', exchange: true, session: staff, fail: () => failures-- > 0 ? 503 : null })
+    await expectDialog(page, STAFF_CHOICES)
+    expect(h.boundaryCalls[0].status).toBe(503)
+    expect(h.exchanges()).toBe(0)
+    expect(await h.selection()).toBeNull()
+  })
+
+  for (const failure of [503, 404, 'hang'] as const) {
+    test(`no identity check succeeds (${failure}): the identity is left alone and nothing is chosen`, async ({ page, context }) => {
+      const h = await open(page, context, { handoff: 'fast', exchange: true, session: staff, fail: () => failure })
+      const before = await signedIn(context)
+      await expect.poll(() => h.boundaryCalls.length).toBeGreaterThan(0)
+      await page.waitForTimeout(2_500)
+      expect(h.exchanges()).toBe(0)
+      expect(await signedIn(context)).toBe(before)
+      expect(await h.selection()).toBeNull()
+    })
+  }
+
+  test('a dialog nobody answered: the window reopened from the tray, then a restart, still ask', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'slow', exchange: true, session: staff })
+    await h.afterHandoff()
+    await expectDialog(page, STAFF_CHOICES)
+    const again = await reopen(page, context, { exchange: true })
+    await expectDialog(again.page, STAFF_CHOICES, 3_000)
+    expect(again.h.exchanges()).toBe(0)
+    const next = await restart(again.page, context, { handoff: 'slow', exchange: true })
+    await next.h.afterHandoff()
+    await expectDialog(next.page, STAFF_CHOICES)
+    expect(next.h.exchanges()).toBe(0)
+    expect(await next.h.selection()).toBeNull()
+  })
+
+  test('tray reopen with STAFF signed in meanwhile: asks', async ({ page, context }) => {
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast', exchange: true }))
+    await context.addCookies([{ name: 'auth-session', value: kit.signSession(staff), url: origin }])
+    const again = await reopen(page, context, { exchange: true, transit: () => new Promise((done) => setTimeout(done, 400)) })
+    await expectDialog(again.page, STAFF_CHOICES, 3_000)
+    expect(again.h.exchanges()).toBe(0)
+  })
+
+  test('a choice kept from before a reload: the owner signs in although the check fails', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', exchange: true, presetSelection: 'DEVICE', fail: () => 503 })
+    await expect.poll(h.exchanges).toBe(1)
+    expect(await h.selection()).toBe('DEVICE')
+  })
+
+  test('boundary disabled: the owner still signs in', async ({ page, context }) => {
+    process.env.DESKTOP_OPERATOR_BOUNDARY_ENABLED = '0'
+    const h = await open(page, context, { handoff: 'fast', exchange: true, session: staff })
+    await expect.poll(h.exchanges).toBe(1)
+    expect(h.boundaryCalls.at(-1)?.body).toEqual({ enabled: false })
+  })
+
+  test('outside the Desktop employee window nobody is replaced', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', exchange: true, desktop: false })
+    await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 3_000 })
+    await page.waitForTimeout(500)
+    expect(h.exchanges()).toBe(0)
   })
 })
 

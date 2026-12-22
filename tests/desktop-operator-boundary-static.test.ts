@@ -70,6 +70,16 @@ assert.match(desktopPage, /if \(!chosen && session\.state === 'pending' && isHel
 // The end of the wait opens the dialog by itself; it does not depend on another request succeeding.
 assert.match(desktopPage, /writeRunSessionRecord\(waitedRecordFor\(firstCredential\)\)\n\s*if \(getDesktopOperatorSelection\(storeCode\)\) return\n\s*setState\(held\)\n\s*setOpen\(true\)\n\s*\}, Math\.max\(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance\.now\(\)\)\)/)
 assert.equal(desktopPage.match(/saveDesktopOperatorSelection\(/g)?.length, 2, 'the auto path and the explicit click only')
+// The owner web session replaces whoever is signed in: only after the boundary found nobody else
+// signed in, or the operator has chosen (now, or before a reload of this window).
+assert.match(desktopPage, /return settled \? <OwnerWebSessionExchange \/> : null/)
+assert.equal(desktopPage.match(/<OwnerWebSessionExchange \/>/g)?.length, 1)
+assert.match(desktopPage, /\n        if \(!body\.enabled \|\| body\.accountPresent === false \|\| body\.accountIsSoleOwner === true\) settleAccount\(\)\n/)
+assert.match(desktopPage, /if \(existing\) \{\n\s*markAutoselectSpent\(storeCode\)\n\s*settleAccount\(\)\n\s*\}/)
+assert.match(desktopPage, /saveDesktopOperatorSelection\(storeCode, next\)[^}]*settleAccount\(\)/)
+assert.equal(desktopPage.match(/settleAccount\(\)/g)?.length, 4, 'its definition and the three cases above only')
+// The end of the wait is measured from the credential this page asked with first, across its later requests.
+assert.match(desktopPage, /const firstCredential = firstAskedWith\.current \?\?= askedWith\n/)
 assert.match(desktopPage, /runtime\?\.isDesktop === true && runtime\.windowRole === 'employee'/)
 assert.match(desktopPage, /\}, \[online, retryNonce, storeCode\]\)/)
 assert.match(desktopPage, /if \(!online \|\| !storeCode\) return\n    const existing = getDesktopOperatorSelection\(storeCode\)/)
