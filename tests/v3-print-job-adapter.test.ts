@@ -103,16 +103,20 @@ function database(options: { rejectDeviceIdInPersistenceScope?: boolean; beforeR
     if (options.rejectDeviceIdInPersistenceScope) assert.equal(Object.hasOwn(value, 'deviceId'), false)
   }
   let transactionTail = Promise.resolve()
-  const db: any = { jobs, batch, batches, controlPlane,
+  let openTransactions = 0
+  const db: any = { jobs, batch, batches, controlPlane, stats: { transactions: 0, locks: 0 },
     operationLog: { findFirst: async () => null },
     $transaction: async (operation: (tx: any) => Promise<any>) => {
       const previous = transactionTail
       let release!: () => void
       transactionTail = new Promise<void>((resolve) => { release = resolve })
       await previous
-      try { return await operation(db) } finally { release() }
+      db.stats.transactions += 1
+      openTransactions += 1
+      try { return await operation(db) } finally { openTransactions -= 1; release() }
     },
     $queryRaw: async (_query: TemplateStringsArray, ...values: unknown[]) => {
+      db.stats.locks += 1
       const [id, tenantId, storeId] = values
       return id === controlPlane.id && tenantId === controlPlane.tenantId && storeId === controlPlane.storeId
         ? [{ id: controlPlane.id }]
@@ -150,7 +154,8 @@ function database(options: { rejectDeviceIdInPersistenceScope?: boolean; beforeR
       },
       findFirst: async ({ where }: any) => {
         assertPersistenceScope(where)
-        if (where.payload?.path && options.beforeRoleJobSelect) await options.beforeRoleJobSelect()
+        // The gate models the locked claim selection; the M2-0A E3 lock-free precheck reads outside it.
+        if (where.payload?.path && openTransactions > 0 && options.beforeRoleJobSelect) await options.beforeRoleJobSelect()
         return jobs.filter(job => matches(job, where)).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0] ?? null
       },
       findMany: async ({ where }: any) => {
@@ -516,6 +521,87 @@ test('authority rotation cannot interleave between batch validation and role cla
   await rotation
   assert.equal(rotationCompleted, true)
   assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+})
+
+test('E3: an empty poll answers from the lock-free precheck without a transaction or control-plane lock', async () => {
+  const db = database()
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 })
+  await enqueueV3PrintIntent(db, scope, intent({ role: 'KITCHEN', printJobId: 'job-kitchen-only' }), expiresAt)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null }, 'another role is not a candidate')
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 })
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const delivered = await deliverV3PrintIntent(db, identity, now)
+  assert.equal(delivered.ok && delivered.job?.printJobId, 'job-canonical-001')
+  assert.equal(db.stats.transactions, 1, 'a candidate is still claimed only inside the locked transaction')
+  assert.equal(db.stats.locks, 1)
+})
+
+test('E3: every refusal still comes from the locked transaction with the original error code', async () => {
+  const stale = database(); stale.batch.revokedAt = now
+  assert.deepEqual(await deliverV3PrintIntent(stale, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(stale.stats.transactions, 1, 'a stale device gets no precheck answer')
+  const otherDevice = database()
+  assert.deepEqual(await deliverV3PrintIntent(otherDevice, { ...identity, deviceId: 'device-b' }, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(otherDevice.stats.transactions, 1)
+  const noFence = database(); delete noFence.$queryRaw
+  assert.deepEqual(await deliverV3PrintIntent(noFence, identity, now), { ok: false, code: 'V3_CLAIM_FENCE_UNAVAILABLE' })
+  const badRole = database()
+  assert.deepEqual(await deliverV3PrintIntent(badRole, { ...identity, role: 'BAR' as any }, now), { ok: false, code: 'V3_ROLE_INVALID' })
+  assert.deepEqual(badRole.stats, { transactions: 0, locks: 0 })
+})
+
+test('E3: a rotation after the precheck saw a candidate is refused by the locked revalidation', async () => {
+  let rotate!: () => void
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const original = db.eshopTrayPrintJob.findFirst
+  rotate = () => {
+    db.controlPlane.ownerEpoch = 8
+    db.controlPlane.stateVersion = 5
+    db.controlPlane.leaseId = 'lease-b'
+    db.batch.revokedAt = now
+  }
+  let rotated = false
+  db.eshopTrayPrintJob.findFirst = async (args: any) => {
+    const found = await original(args)
+    if (!rotated && args.select?.id) { rotated = true; rotate() }
+    return found
+  }
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(db.jobs[0].claimTokenHash, null)
+  assert.equal(db.jobs[0].claimAttempt, 0)
+})
+
+test('E3: ES_V3_DELIVERY_PRECHECK=off restores the locked transaction on every poll', async () => {
+  process.env.ES_V3_DELIVERY_PRECHECK = 'off'
+  try {
+    const db = database()
+    assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+    assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  } finally {
+    delete process.env.ES_V3_DELIVERY_PRECHECK
+  }
+})
+
+test('E3: bounds the later locked clock could flip are evaluated ahead, so they fall through', async () => {
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  db.jobs[0].nextAttemptAt = new Date(now.getTime() + 60_000)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 }, 'a job due well after the margin is answered by the precheck')
+  db.jobs[0].nextAttemptAt = new Date(now.getTime() + 2_000)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 1, locks: 1 }, 'a job due within the margin is judged by the locked path')
+  assert.equal(db.jobs[0].status, 'PENDING')
+  assert.equal(db.jobs[0].claimTokenHash, null, 'the locked path does not claim a job before it is due')
+  for (const expire of [(d: any) => { d.batch.expiresAt = new Date(now.getTime() + 2_000) },
+    (d: any) => { d.controlPlane.leaseExpiresAt = new Date(now.getTime() + 2_000) }]) {
+    const empty = database()
+    expire(empty)
+    assert.deepEqual(await deliverV3PrintIntent(empty, identity, now), { ok: true, job: null })
+    assert.deepEqual(empty.stats, { transactions: 1, locks: 1 }, 'a batch or lease expiring within the margin is judged by the locked path')
+  }
 })
 
 test('a new owner epoch does not inherit or redeliver an outstanding V3 reservation', async () => {

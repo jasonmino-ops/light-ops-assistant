@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '../lib/prisma'
 import { createActivationPin, hashActivationPin, hashDesktopDeviceToken } from '../lib/desktop-activation/crypto'
 import { activateDesktopDevice } from '../lib/desktop-activation/service'
-import { getDesktopDeviceContext } from '../lib/desktop-activation/auth'
+import { getDesktopDeviceContext, HEARTBEAT_WRITE_INTERVAL_MS } from '../lib/desktop-activation/auth'
 import { POST as revokeDevice } from '../app/api/desktop/devices/[id]/revoke/route'
 import { POST as holdV3LocalPrint } from '../app/api/desktop/v3-print-jobs/route'
 import { GET as listOpsDesktopDevices } from '../app/api/ops/desktop-devices/route'
@@ -215,10 +215,79 @@ async function testSuccessfulActivationAndRotation() {
   assert.equal(revokedDevice.activeSlot, null)
   assert.equal(revokedDevice.tokenHash, hashDesktopDeviceToken(rotated.deviceToken))
 
-  const revokedVerify = await getDesktopDeviceContext(bearerRequest(rotated.deviceToken))
+  const revokedVerify = await getDesktopDeviceContext(bearerRequest(rotated.deviceToken), { updateLastSeen: true })
   assert.equal(revokedVerify.ok, false)
   assert.equal(revokedVerify.status, 403)
   assert.equal(revokedVerify.error, 'DESKTOP_DEVICE_REVOKED')
+}
+
+async function testHeartbeatPersistence() {
+  const { tenant, store, owner } = await seedTenant('rt-heartbeat')
+  const { pin } = await createPin({ tenantId: tenant.id, storeId: store.id, ownerId: owner.id })
+  const activated = await activateDesktopDevice({
+    req: activationRequest(),
+    store: { id: store.id, code: store.code, tenantId: tenant.id },
+    pin,
+    installationId: `installation-${randomUUID()}`,
+  })
+  assert.ok(activated.ok)
+  const request = () => getDesktopDeviceContext(bearerRequest(activated.deviceToken), { updateLastSeen: true })
+  const where = { id: activated.device.id }
+  async function persisted() {
+    const [row] = await prisma.$queryRaw<Array<{
+      version: string; lastSeenAt: Date | null; tokenLastUsedAt: Date | null; updatedAt: Date
+    }>>`SELECT xmin::text AS version, "lastSeenAt", "tokenLastUsedAt", "updatedAt"
+         FROM "DesktopDevice" WHERE id = ${where.id}`
+    assert.ok(row)
+    return row
+  }
+
+  const first = await request()
+  assert.ok(first.ok)
+  const initial = await persisted()
+  assert.ok(initial.lastSeenAt)
+  assert.equal(first.device.lastSeenAt, initial.lastSeenAt.toISOString())
+  assert.deepEqual(initial.tokenLastUsedAt, initial.lastSeenAt)
+
+  const warm = await Promise.all(Array.from({ length: 8 }, request))
+  for (const result of warm) {
+    assert.ok(result.ok)
+    assert.equal(result.device.lastSeenAt, result.device.tokenLastUsedAt)
+  }
+  assert.deepEqual(await persisted(), initial, 'fresh requests must not create a new row version')
+
+  const stale = new Date(Date.now() - HEARTBEAT_WRITE_INTERVAL_MS - 1_000)
+  await prisma.desktopDevice.update({ where, data: { lastSeenAt: stale, tokenLastUsedAt: stale } })
+  const reconnected = await Promise.all(Array.from({ length: 8 }, request))
+  assert.ok(reconnected.every((result) => result.ok))
+  const refreshed = await persisted()
+  assert.ok(refreshed.lastSeenAt && refreshed.lastSeenAt > stale)
+  assert.deepEqual(refreshed.lastSeenAt, refreshed.tokenLastUsedAt)
+
+  const future = new Date(Date.now() + 60_000)
+  await prisma.desktopDevice.update({ where, data: { lastSeenAt: future, tokenLastUsedAt: future } })
+  assert.ok((await request()).ok)
+  const corrected = await persisted()
+  assert.ok(corrected.lastSeenAt && corrected.lastSeenAt < future)
+  assert.deepEqual(corrected.lastSeenAt, corrected.tokenLastUsedAt)
+
+  // Kill switch: ES_DESKTOP_HEARTBEAT_THROTTLE=off restores one write per request.
+  process.env.ES_DESKTOP_HEARTBEAT_THROTTLE = 'off'
+  try {
+    assert.ok((await request()).ok)
+    const offFirst = await persisted()
+    assert.ok((await request()).ok)
+    assert.notEqual((await persisted()).version, offFirst.version, 'switch off must write on every request')
+  } finally {
+    delete process.env.ES_DESKTOP_HEARTBEAT_THROTTLE
+  }
+  const settled = await persisted()
+
+  await prisma.tenantSubscription.update({ where: { tenantId: tenant.id }, data: { status: 'EXPIRED' } })
+  const blocked = await request()
+  assert.ok(!blocked.ok)
+  assert.equal(blocked.error, 'SUBSCRIPTION_BLOCKED')
+  assert.deepEqual(await persisted(), settled, 'fresh heartbeats must still enforce subscription changes')
 }
 
 async function testConcurrentActivation() {
@@ -347,30 +416,57 @@ async function testDesktopVersionReportChangeOnlyWrite() {
     assert.equal(first.device.versionReportedAt, row.versionReportedAt!.toISOString())
   }
 
-  // 3. Same values again: versionReportedAt unchanged (change-only write), lastSeenAt advances.
+  // 3. Same values again: versionReportedAt unchanged (change-only write). Inside the
+  //    heartbeat window nothing is written (M2-0A E4); once the window has passed lastSeenAt advances.
+  const sameHeaders = { 'x-es-desktop-version': '0.4.0-rc.1', 'x-es-provider-version': '1.2.3', 'x-es-addon-version': '0.9.0+build.7' }
   await new Promise((resolve) => setTimeout(resolve, 15))
-  const same = await getDesktopDeviceContext(
-    bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.1', 'x-es-provider-version': '1.2.3', 'x-es-addon-version': '0.9.0+build.7' }),
-    { updateLastSeen: true },
-  )
+  const same = await getDesktopDeviceContext(bearerRequest(token, sameHeaders), { updateLastSeen: true })
   assert.equal(same.ok, true)
   row = await read()
   assert.equal(row.versionReportedAt!.getTime(), firstReportedAt, 'unchanged report must not rewrite versionReportedAt')
-  assert.ok(row.lastSeenAt!.getTime() > firstReportedAt, 'lastSeenAt must still advance')
+  assert.equal(row.lastSeenAt!.getTime(), firstReportedAt, 'a fresh heartbeat inside the window must not be rewritten')
+  const aged = new Date(Date.now() - HEARTBEAT_WRITE_INTERVAL_MS - 1_000)
+  await prisma.desktopDevice.update({ where: { id: deviceId }, data: { lastSeenAt: aged, tokenLastUsedAt: aged } })
+  assert.equal((await getDesktopDeviceContext(bearerRequest(token, sameHeaders), { updateLastSeen: true })).ok, true)
+  row = await read()
+  assert.equal(row.versionReportedAt!.getTime(), firstReportedAt, 'heartbeat refresh must not rewrite versionReportedAt')
+  assert.ok(row.lastSeenAt!.getTime() > aged.getTime(), 'lastSeenAt must advance once the window has passed')
 
-  // 4. Partial report (only desktop changes; provider omitted; addon malformed): change written,
-  //    omitted/malformed headers never clear stored values; versionReportedAt moves.
+  // 4. Partial report (only desktop changes; provider omitted; addon malformed): change written
+  //    immediately even inside the heartbeat window, while concurrent header-less heartbeats race
+  //    it; omitted/malformed headers never clear stored values; versionReportedAt moves.
   await new Promise((resolve) => setTimeout(resolve, 15))
-  const partial = await getDesktopDeviceContext(
-    bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.2', 'x-es-addon-version': 'bad value with spaces' }),
-    { updateLastSeen: true },
-  )
+  const staleHeartbeat = new Date(Date.now() - HEARTBEAT_WRITE_INTERVAL_MS - 1_000)
+  await prisma.desktopDevice.update({ where: { id: deviceId }, data: { lastSeenAt: staleHeartbeat, tokenLastUsedAt: staleHeartbeat } })
+  const [partial] = await Promise.all([
+    getDesktopDeviceContext(
+      bearerRequest(token, { 'x-es-desktop-version': '0.4.0-rc.2', 'x-es-addon-version': 'bad value with spaces' }),
+      { updateLastSeen: true },
+    ),
+    ...Array.from({ length: 6 }, () => getDesktopDeviceContext(bearerRequest(token), { updateLastSeen: true })),
+  ])
   assert.equal(partial.ok, true)
   row = await read()
   assert.equal(row.desktopVersion, '0.4.0-rc.2')
   assert.equal(row.providerVersion, '1.2.3', 'omitted header must not clear stored provider version')
   assert.equal(row.addonVersion, '0.9.0+build.7', 'malformed header must not clear stored addon version')
   assert.ok(row.versionReportedAt!.getTime() > firstReportedAt)
+
+  // 4b. Two concurrent reports of different versions inside the window: neither may be dropped
+  //     (the version write is keyed only on the credential, as before throttling).
+  const beforeConcurrentReports = row.versionReportedAt!.getTime()
+  await new Promise((resolve) => setTimeout(resolve, 15))
+  const [providerReport, addonReport] = await Promise.all([
+    getDesktopDeviceContext(bearerRequest(token, { 'x-es-provider-version': '1.2.4' }), { updateLastSeen: true }),
+    getDesktopDeviceContext(bearerRequest(token, { 'x-es-addon-version': '0.9.1' }), { updateLastSeen: true }),
+  ])
+  assert.equal(providerReport.ok, true)
+  assert.equal(addonReport.ok, true)
+  row = await read()
+  assert.equal(row.providerVersion, '1.2.4', 'a concurrent provider version report must be persisted')
+  assert.equal(row.addonVersion, '0.9.1', 'a concurrent addon version report must be persisted')
+  assert.equal(row.desktopVersion, '0.4.0-rc.2')
+  assert.ok(row.versionReportedAt!.getTime() > beforeConcurrentReports, 'versionReportedAt must move with the concurrent reports')
 
   // 5. Over-long value (65 chars) is rejected as malformed and does not overwrite.
   await getDesktopDeviceContext(bearerRequest(token, { 'x-es-desktop-version': 'v'.repeat(65) }), { updateLastSeen: true })
@@ -393,8 +489,8 @@ async function testDesktopVersionReportChangeOnlyWrite() {
   assert.equal(opsRow.deviceId, deviceId)
   assert.equal(opsRow.storeCode, store.code)
   assert.equal(opsRow.desktopVersion, '0.4.0-rc.2')
-  assert.equal(opsRow.providerVersion, '1.2.3')
-  assert.equal(opsRow.addonVersion, '0.9.0+build.7')
+  assert.equal(opsRow.providerVersion, '1.2.4')
+  assert.equal(opsRow.addonVersion, '0.9.1')
   assert.equal(opsRow.versionReportedAt, row.versionReportedAt!.toISOString())
   assert.doesNotMatch(JSON.stringify(opsBody), /tokenHash|edt_v1_|businessType/)
 
@@ -405,6 +501,7 @@ async function testDesktopVersionReportChangeOnlyWrite() {
 async function main() {
   await testSuccessfulActivationAndRotation()
   await testConcurrentActivation()
+  await testHeartbeatPersistence()
   await testNoBatchV3HoldLocalProjectsDesktopDeviceContext()
   await testDesktopVersionReportChangeOnlyWrite()
   console.log('desktop activation runtime database tests passed')
