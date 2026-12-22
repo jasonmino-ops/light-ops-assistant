@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-M1-RC5-PRINT-PREDECESSOR-SUCCESSOR",
+  "status": "ACTIVE",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-22",
+  "approvedAtNote": "Founder decision D date (local +07:00); the exact time of the chat decision was not recorded. Original RC5 re-cut authorization: 2026-12-21.",
+  "founderDecision": "批准所述五项测试修复及精确治理登记，允许提交仅含治理记录的 PR，遵守 CODEOWNER 审批及受保护合并流程。不得扩大豁免范围、削弱支付及授权安全检查，或通过修改测试掩盖真实产品缺陷。合并仍需遵守原有授权流程。",
+  "purpose": "Supply the unchanged ES-RESOURCE-EFFICIENCY-01 predecessor Cashier/Records/ShiftReportPrint digests to es-tray-device-print-contract and v3-reprint-recovery on the isolated M1 RC5 candidate line only. Inert for any checkout that contains trusted main.",
+  "releaseAuthority": false,
+  "fieldVerified": false,
+  "candidateBase": "5275324a0ceb20c7fe8dcdb7e4874417fdaeb6db",
+  "candidateProduct": "4a760ddbfd0d39efcf8d59bd7a4dce9b518baa3e",
+  "reRegistration": "b13b0295aa533e75e08d2e3f60dd241ffd9d1df1",
+  "m1ScopeSha256": "998c8c0ac2fbb8454913c7acb3557bf40613fda3e1b57b31cf392581d8dc6d10",
+  "printSha256": {
+    "app/cashier/page.tsx": "a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a",
+    "app/records/page.tsx": "ea5d384ef42d51668e4641a2f6be5e0dfd17f0a8c6f407f420bc9390b9ed664a",
+    "app/components/ShiftReportPrint.tsx": "29e62ad401e0019b09a142ab1f7fdbf186097053a0c15d8dad22573474ccaeae"
+  },
+  "executorSha256": "334bc0fb9823d256a970076bd674f5c3cf45a3ff487b087e632923e5473c2745",
+  "consumerSha256": {
+    "tests/es-tray-device-print-contract.test.ts": "7ea1c22185c4c61d98339817f91058a9e18de704c13741a533119447b09e1aef",
+    "tests/v3-reprint-recovery.test.ts": "e300bd27bae7781f1a370d513dfbc467cb1e34222c495b7de7b244d2997e017f"
+  }
+}
