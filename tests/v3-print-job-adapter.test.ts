@@ -604,6 +604,68 @@ test('E3: bounds the later locked clock could flip are evaluated ahead, so they 
   }
 })
 
+for (const precheck of ['on', 'off']) {
+  test(`E3: claim boundaries are those of the locked selector with the precheck ${precheck}`, async () => {
+    if (precheck === 'off') process.env.ES_V3_DELIVERY_PRECHECK = 'off'
+    try {
+      const at = (ms: number) => new Date(now.getTime() + ms)
+      for (const [dueMs, expiresMs, claimed] of [
+        [0, 2_000, true], [0, 1, true], [-60_000, 1, true], [0, 0, false], [0, -1, false], [1, 60_000, false],
+      ] as const) {
+        const db = database()
+        await enqueueV3PrintIntent(db, scope, intent(), at(expiresMs))
+        db.jobs[0].nextAttemptAt = at(dueMs)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, now))?.printJobId ?? null,
+          claimed ? 'job-canonical-001' : null, `due ${dueMs} ms, expires ${expiresMs} ms`)
+        assert.equal(db.jobs[0].claimAttempt, claimed ? 1 : 0)
+      }
+      // A job that is not due yet is only deferred: the first poll at its due time claims it, once.
+      for (const dueMs of [1, 5_000, 5_001, 60_000]) {
+        const db = database()
+        await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+        db.jobs[0].nextAttemptAt = at(dueMs)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs - 1))), null)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs)))?.printJobId, 'job-canonical-001')
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs))), null)
+        assert.equal(db.jobs[0].claimAttempt, 1)
+      }
+    } finally {
+      delete process.env.ES_V3_DELIVERY_PRECHECK
+    }
+  })
+}
+
+test('E3: a device the store was handed over from is refused by the locked transaction, never told the queue is empty', async () => {
+  const start = (deviceId: string, ownerEpoch: number) => ({ id: printStartId(scope, ownerEpoch), actionType: 'V3_PRINT_CONTROLLED_HANDOFF',
+    targetType: 'V3PrintControlPlane', message: 'HANDOFF_CONFIRMED', status: 'SUCCESS',
+    payloadSnapshot: { replacement: true, ownerEpoch, intendedOwnerDeviceId: deviceId, occurredAt: now.toISOString() } })
+  for (const row of [start('device-b', 7), start('device-a', 8)]) {
+    const db = database()
+    db.operationLog.findFirst = async () => row
+    assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_PRINT_START_DEVICE_MISMATCH' })
+    assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  }
+  const current = database()
+  current.operationLog.findFirst = async () => start('device-a', 7)
+  assert.deepEqual(await deliverV3PrintIntent(current, identity, now), { ok: true, job: null })
+  assert.deepEqual(current.stats, { transactions: 0, locks: 0 })
+})
+
+test('E3: a failing precheck read is never an answer: the locked transaction still claims', async () => {
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const original = db.eshopTrayPrintJob.findFirst
+  let failures = 0
+  db.eshopTrayPrintJob.findFirst = async (args: any) => {
+    if (args.select?.id) { failures += 1; throw new Error('synthetic read failure') }
+    return original(args)
+  }
+  assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, now))?.printJobId, 'job-canonical-001')
+  assert.equal(failures, 1)
+  assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  assert.equal(db.jobs[0].claimAttempt, 1)
+})
+
 test('a new owner epoch does not inherit or redeliver an outstanding V3 reservation', async () => {
   const db = database(); await enqueueV3PrintIntent(db, scope, intent(), expiresAt); await deliverV3PrintIntent(db, identity, now)
   db.controlPlane.ownerEpoch = 8
