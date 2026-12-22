@@ -211,7 +211,10 @@ type Options = {
   // When the simulated preload receives this run's session, relative to the page:
   // slow: after it mounted; fast: before it mounts; fast-mounted: just as it mounts; late: after the wait; never.
   // overlap: issued (the previous one is revoked) before the page asks, delivered after; lost: issued, never delivered.
-  handoff: 'slow' | 'fast' | 'fast-mounted' | 'overlap' | 'lost' | 'late' | 'never'
+  // last-moment: delivered 8 s into the wait.
+  handoff: 'slow' | 'fast' | 'fast-mounted' | 'overlap' | 'lost' | 'last-moment' | 'late' | 'never'
+  // How long the document takes to arrive after the first one.
+  reloadDelayMs?: number
   desktop?: boolean
   session?: Record<string, string>
   presetSelection?: 'ACCOUNT' | 'DEVICE'
@@ -238,6 +241,7 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
   page.on('pageerror', (error) => { throw error })
   let releaseBundle = () => {}
   const bundleReady = ['fast', 'overlap', 'lost'].includes(options.handoff) ? new Promise<void>((done) => { releaseBundle = done }) : Promise.resolve()
+  let documents = 0
   let slowRunAnswer = options.firstRunAnswerDelayMs ?? 0
   await page.addInitScript(({ store, deviceId, handoff, desktop, presetSelection, dialog, stored, noCookies, clockSkewMs }) => {
     const tokenKey = 'cashier:posDeviceToken:' + store
@@ -261,6 +265,7 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
         else location.reload()
       }
       if (handoff === 'slow') setTimeout(take, 1_500)
+      else if (handoff === 'last-moment') setTimeout(take, 8_000)
       else if (handoff === 'late') setTimeout(take, 11_500)
       else void take()
     }
@@ -298,6 +303,7 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
       return route.fulfill({ contentType: 'text/plain', body: token })
     }
     if (!url.pathname.startsWith('/api/')) {
+      if (documents++ > 0 && options.reloadDelayMs) await new Promise((done) => setTimeout(done, options.reloadDelayMs))
       return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><div id="root"></div><script type="module" src="/harness.js"></script></body></html>' })
     }
     const headers = await route.request().allHeaders()
@@ -800,6 +806,19 @@ test.describe('Desktop startup operator auto-select', () => {
     expect(await h.selection()).toBe('DEVICE')
     expect(h.boundaryCalls.filter((call) => call.token === tokens.run).length).toBeGreaterThan(0)
     expect((await h.probe())['x-pos-device-token']).toBe(tokens.run)
+  })
+
+  test('a handoff in the last moments of the wait with a slow reload is still confirmed, also from the tray', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const h = await open(page, context, { handoff: 'last-moment', reloadDelayMs: 3_500, session: ownerSession() })
+    await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 18_000 })
+    // The first page was still there when the wait ended, by then asking with this run's session.
+    expect(await h.dialogSeen()).toBe(true)
+    expect(h.boundaryCalls.filter((call) => call.token === tokens.run).length).toBeGreaterThan(1)
+    expect(await h.selectedWith()).toBe(tokens.run)
+    const again = await reopen(page, context)
+    await expect(again.page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 3_000 })
+    expect(await again.h.dialogSeen()).toBe(false)
   })
 
   test('an existing selection is kept and not rewritten', async ({ page, context }) => {

@@ -20,12 +20,12 @@ import {
 } from '@/lib/desktop-pos-client'
 import {
   DESKTOP_RUN_SESSION_STARTED,
-  DESKTOP_RUN_SESSION_WAITED_PREFIX,
   DESKTOP_SESSION_HANDOFF_WAIT_MS,
   fingerprintHandoffCredential,
   isHeldDuringHandoff,
   resolveStartupAutoSelection,
   resolveStartupSession,
+  waitedRecordFor,
 } from './operator-autoselect'
 
 type DesktopLang = 'zh' | 'en' | 'km'
@@ -133,7 +133,8 @@ function OperatorBoundary() {
   const [open, setOpen] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
   // The last answer held back while this run's session may still arrive.
-  const heldAnswer = useRef<{ body: OperatorBoundaryState; askedWith: string } | null>(null)
+  const heldAnswer = useRef<OperatorBoundaryState | null>(null)
+  const firstAskedWith = useRef<string | null>(null)
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine)
@@ -185,6 +186,7 @@ function OperatorBoundary() {
     const navigationType = readNavigationType()
     const askedWith = readCredentialFingerprint(storeCode)
     const askedAtMs = performance.now()
+    const firstCredential = firstAskedWith.current ??= askedWith
     let cancelled = false
     let retryTimer: number | null = null
     const askAgainIn = (delayMs: number) => {
@@ -200,9 +202,9 @@ function OperatorBoundary() {
       const held = heldAnswer.current
       heldAnswer.current = null
       if (!held) return
-      writeRunSessionRecord(`${DESKTOP_RUN_SESSION_WAITED_PREFIX}${held.askedWith}`)
+      writeRunSessionRecord(waitedRecordFor(firstCredential))
       if (getDesktopOperatorSelection(storeCode)) return
-      setState(held.body)
+      setState(held)
       setOpen(true)
     }, Math.max(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance.now()))
     fetch(`/api/operator-boundary?storeCode=${encodeURIComponent(storeCode)}`, {
@@ -224,6 +226,7 @@ function OperatorBoundary() {
           isDesktopEmployeeWindow: desktopEmployee,
           isReopenedWindow: reopenedWindow,
           navigationType,
+          firstAskedWith: firstCredential,
           askedWith,
           current: readCredentialFingerprint(storeCode),
           runRecord: desktopEmployee ? readRunSessionRecord() : null,
@@ -233,7 +236,7 @@ function OperatorBoundary() {
         })
         if (session.record !== null) writeRunSessionRecord(session.record)
         if (!chosen && session.state === 'pending' && isHeldDuringHandoff(body, navigationType)) {
-          heldAnswer.current = { body, askedWith }
+          heldAnswer.current = body
           // A dialog that is already open keeps offering the current choices.
           setState((shown) => shown ? body : shown)
           askAgainIn(ASK_AGAIN_MS)

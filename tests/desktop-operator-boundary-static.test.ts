@@ -66,9 +66,9 @@ assert.match(desktopPage, /saveDesktopOperatorSelection\(storeCode, autoSelectio
 assert.doesNotMatch(desktopPage, /saveDesktopOperatorSelection\(storeCode, 'ACCOUNT'\)/)
 assert.match(desktopPage, /if \(!chosen && session\.state === 'confirmed' && !isAutoselectSpent\(storeCode\)\) \{/)
 // During the handoff wait a held answer is only kept: nothing is saved from it, and no other answer is held.
-assert.match(desktopPage, /if \(!chosen && session\.state === 'pending' && isHeldDuringHandoff\(body, navigationType\)\) \{\n\s*heldAnswer\.current = \{ body, askedWith \}\n[^{}]*askAgainIn\(ASK_AGAIN_MS\)\n\s*return\n\s*\}\n\s*heldAnswer\.current = null\n\s*setState\(body\)/)
+assert.match(desktopPage, /if \(!chosen && session\.state === 'pending' && isHeldDuringHandoff\(body, navigationType\)\) \{\n\s*heldAnswer\.current = body\n[^{}]*askAgainIn\(ASK_AGAIN_MS\)\n\s*return\n\s*\}\n\s*heldAnswer\.current = null\n\s*setState\(body\)/)
 // The end of the wait opens the dialog by itself; it does not depend on another request succeeding.
-assert.match(desktopPage, /writeRunSessionRecord\(`\$\{DESKTOP_RUN_SESSION_WAITED_PREFIX\}\$\{held\.askedWith\}`\)\n\s*if \(getDesktopOperatorSelection\(storeCode\)\) return\n\s*setState\(held\.body\)\n\s*setOpen\(true\)\n\s*\}, Math\.max\(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance\.now\(\)\)\)/)
+assert.match(desktopPage, /writeRunSessionRecord\(waitedRecordFor\(firstCredential\)\)\n\s*if \(getDesktopOperatorSelection\(storeCode\)\) return\n\s*setState\(held\)\n\s*setOpen\(true\)\n\s*\}, Math\.max\(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance\.now\(\)\)\)/)
 assert.equal(desktopPage.match(/saveDesktopOperatorSelection\(/g)?.length, 2, 'the auto path and the explicit click only')
 assert.match(desktopPage, /runtime\?\.isDesktop === true && runtime\.windowRole === 'employee'/)
 assert.match(desktopPage, /\}, \[online, retryNonce, storeCode\]\)/)
@@ -207,7 +207,7 @@ async function autoselectMatrix() {
   const fpNew = fingerprintHandoffCredential('desktop-d1', 'new-token')
   type Input = Parameters<typeof resolveStartupSession>[0]
   const ask = (overrides: Partial<Input>) => resolveStartupSession({
-    isDesktopEmployeeWindow: true, isReopenedWindow: false, navigationType: 'navigate', askedWith: fpNew, current: fpNew, runRecord: null,
+    isDesktopEmployeeWindow: true, isReopenedWindow: false, navigationType: 'navigate', firstAskedWith: fpNew, askedWith: fpNew, current: fpNew, runRecord: null,
     sessionAgeMs: 900, askedAtMs: 400, answeredAtMs: 600, ...overrides,
   })
   const waited = (fingerprint: string) => DESKTOP_RUN_SESSION_WAITED_PREFIX + fingerprint
@@ -262,6 +262,7 @@ async function autoselectMatrix() {
     ['wait over in this run, no credential', { runRecord: waited(''), askedWith: '', current: '' }, unconfirmed],
     ['late handoff after the wait', { ...reload, runRecord: waited(fpOld) }, confirmed],
     ['wait elapses in this page', { sessionAgeMs: 60_000, answeredAtMs: wait }, waitEnds],
+    ['wait elapses while the session is being replaced', { firstAskedWith: fpOld, sessionAgeMs: 900, answeredAtMs: wait }, { ...unconfirmed, record: waited(fpOld) }],
     ['answer time unknown', { sessionAgeMs: 60_000, answeredAtMs: Number.NaN }, waitEnds],
     ['not the Desktop employee window', { isDesktopEmployeeWindow: false, sessionAgeMs: null }, known],
   ] as const) assert.deepEqual(ask(overrides), expected, label)
@@ -271,9 +272,10 @@ async function autoselectMatrix() {
     for (const askedWith of ['', fpOld, fpNew])
       for (const current of ['', fpOld, fpNew])
         for (const runRecord of [null, started, fpOld, fpNew, waited(''), waited(fpOld), waited(fpNew), earlier(fpOld), earlier(fpNew)])
+         for (const firstAskedWith of ['', fpOld, fpNew])
           for (const sessionAgeMs of [null, undefined, 0, 900, lead + 401, 60_000, Number.NaN])
             for (const [answeredAtMs, isReopenedWindow] of [[600, false], [600, true], [wait - 1, false], [wait, false], [60_000, true]] as const) {
-              const result = ask({ isReopenedWindow, navigationType, askedWith, current, runRecord, sessionAgeMs, answeredAtMs })
+              const result = ask({ isReopenedWindow, firstAskedWith, navigationType, askedWith, current, runRecord, sessionAgeMs, answeredAtMs })
               if (result.state === 'confirmed') {
                 assert.ok(askedWith !== '' && askedWith === current && runRecord !== earlier(askedWith) && runRecord !== waited(askedWith))
                 assert.ok(runRecord === askedWith || (navigationType === 'reload' && !isReopenedWindow && (sessionAgeMs === 0 || sessionAgeMs === 900)))
@@ -284,7 +286,7 @@ async function autoselectMatrix() {
                 assert.ok(runRecord === null || runRecord === started || runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX))
                 assert.ok(result.remainingMs > 0 && result.remainingMs <= wait)
               }
-              if (result.state === 'unconfirmed') assert.ok(result.record === null || result.record === waited(askedWith))
+              if (result.state === 'unconfirmed') assert.ok(result.record === null || result.record === waited(firstAskedWith))
             }
 
   assert.equal(fingerprintToken(''), '')

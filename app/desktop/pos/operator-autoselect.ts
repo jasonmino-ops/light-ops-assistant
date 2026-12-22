@@ -139,11 +139,22 @@ export const DESKTOP_RUN_SESSION_WAITED_PREFIX = 'waited.'
 /** App-run record prefix: this credential was issued before the run started. */
 export const DESKTOP_RUN_SESSION_EARLIER_PREFIX = 'earlier.'
 
+/**
+ * Record at the end of the wait. It names the credential the page started
+ * with: one that replaced it meanwhile may be this run's session, with the
+ * reload that confirms it already on its way.
+ */
+export function waitedRecordFor(firstAskedWith: string): string {
+  return `${DESKTOP_RUN_SESSION_WAITED_PREFIX}${firstAskedWith}`
+}
+
 export type StartupSessionInput = {
   isDesktopEmployeeWindow: boolean
   /** A window opened after the run's first one (from the tray). The handoff never comes here. */
   isReopenedWindow: boolean
   navigationType: string | null
+  /** Fingerprint of the credential this page asked with first. */
+  firstAskedWith: string
   /** Fingerprint of the credential the boundary was asked with. */
   askedWith: string
   /** Fingerprint of the credential the page holds when the answer arrives. */
@@ -170,13 +181,12 @@ export function resolveStartupSession(input: StartupSessionInput): StartupSessio
   if (!input.isDesktopEmployeeWindow) return { state: 'confirmed', remainingMs: 0, record: null }
   const { askedWith, runRecord, askedAtMs, answeredAtMs } = input
   const earlierRecord = `${DESKTOP_RUN_SESSION_EARLIER_PREFIX}${askedWith}`
-  const waitedRecord = `${DESKTOP_RUN_SESSION_WAITED_PREFIX}${askedWith}`
   // An answer about a credential the page no longer holds says nothing about the current one.
   const answersCurrent = askedWith !== '' && askedWith === input.current
   if (answersCurrent && runRecord === askedWith) return { state: 'confirmed', remainingMs: 0, record: null }
   const age = typeof input.sessionAgeMs === 'number' && input.sessionAgeMs >= 0 ? input.sessionAgeMs : null
   if (
-    answersCurrent && age !== null && runRecord !== earlierRecord && runRecord !== waitedRecord &&
+    answersCurrent && age !== null && runRecord !== earlierRecord && runRecord !== waitedRecordFor(askedWith) &&
     input.navigationType === 'reload' && !input.isReopenedWindow &&
     // Network time counts against the session, never for it.
     askedAtMs >= 0 && age - askedAtMs <= DESKTOP_SESSION_HANDOFF_LEAD_MS
@@ -188,7 +198,7 @@ export function resolveStartupSession(input: StartupSessionInput): StartupSessio
     (!nothingKnown && !runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX))
   if (waitIsOver) return { state: 'unconfirmed', remainingMs: 0, record: null }
   const remainingMs = DESKTOP_SESSION_HANDOFF_WAIT_MS - answeredAtMs
-  if (!(remainingMs > 0)) return { state: 'unconfirmed', remainingMs: 0, record: waitedRecord }
+  if (!(remainingMs > 0)) return { state: 'unconfirmed', remainingMs: 0, record: waitedRecordFor(input.firstAskedWith) }
   // Older than the run's first page itself, even counting the whole answer time in its favour.
   const issuedEarlier = answersCurrent && age !== null && nothingKnown &&
     input.navigationType === 'navigate' && age - answeredAtMs > DESKTOP_SERVER_CLOCK_TOLERANCE_MS
