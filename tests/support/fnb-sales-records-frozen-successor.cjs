@@ -174,7 +174,7 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
-    if (!matches('tests/support/fnb-frozen-continuity.cjs', 'ade635252fff0b6b21fdc44624a6ace4ae58405fdc822dc2fc63d2c023cfcb60')) return BLOCKED
+    if (!matches('tests/support/fnb-frozen-continuity.cjs', 'c9afda43db1d793cce8b78cd759fefd2de97df04386900b97ee86be6bca17206')) return BLOCKED
     const continuity = require('./fnb-frozen-continuity.cjs').proof({
       git, text, blob, parents, tree, changed, sha, main, current: head, matches,
     }, false)
@@ -256,7 +256,7 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
     }
     if (!tabletV2) return BLOCKED
     readerHash = continuity.expectedReader
-    const cashierHash = tabletV2?.cashierSha256 ?? variant[CASHIER]
+    const cashierHash = continuity.cashierHash
     const printBase = isRelease || isOrderingRelease ? PRODUCTION : MAIN_BASE
     if (!checkoutPaths.every(path => matches(path, path === CASHIER ? cashierHash : path === EXECUTOR ? readerHash : variant[path])) ||
         !matches(PRINT, sha(blob(printBase, PRINT)))) return BLOCKED
