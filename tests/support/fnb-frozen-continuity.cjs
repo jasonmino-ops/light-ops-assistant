@@ -9,6 +9,16 @@ const PROOF = 'tests/support/fnb-frozen-continuity.cjs'
 const VERIFY = [READER, PROOF]
 const BOOT = [...VERIFY, REG, 'scripts/test/fnb-frozen-continuity.test.cjs',
   'docs/skills/e-shop-engineering/references/release-and-field.md', 'docs/skills/e-shop-engineering/manifest.sha256']
+// One registered successor of one frozen page. The admitted V1 record and its history stay as they are.
+const CASHIER = 'app/cashier/page.tsx'
+const MOVED = [CASHIER, READER, PROOF]
+const NEXT = {
+  task: 'ES-DESKTOP-POS-SESSION-CLEAR-01',
+  record: 'docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json',
+  scope: 'docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json',
+  before: '402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511',
+  after: '2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1',
+}
 const oid = x => typeof x === 'string' && /^[0-9a-f]{40}$/.test(x)
 const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 const exact = (a, b) => same([...a].sort(), [...b].sort())
@@ -114,13 +124,52 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
   eq(regular(base, READER), r.previousMainReader)
   eq(regular(production, READER), r.previousProductionReader)
   eq(regular(connection, REG), sha(bytes))
-  const expectedReader = release ? projectionReader : mainFiles[READER]
-  ok(matches(PROOF, mainFiles[PROOF]) && matches(READER, expectedReader), 'verification files')
   ok(digest(r.inventory) && sha(JSON.stringify(inputs)) === r.inventory)
-  const locked = new Set([...inputs, ...Object.keys(receipts), PROOF, REG])
+  const locked = new Set([...inputs, ...Object.keys(receipts), PROOF, REG, NEXT.record])
+  // Main side only. A release needs its own registration and stays blocked once main has moved.
+  const next = registered && !release ? successor() : null
+  const files = next?.files ?? mainFiles
+  const expectedReader = release ? projectionReader : files[READER]
+  ok(matches(PROOF, files[PROOF]) && matches(READER, expectedReader), 'verification files')
   for (const [path, expected] of Object.entries(receipts)) {
     eq(regular(base, path), expected)
     eq(regular(main, path), expected)
+  }
+
+  // The exact bytes must already be registered on main by their own protected merge,
+  // and the page, reader and proof may land only together, once.
+  function successor() {
+    const record = blob(main, NEXT.record)
+    const s = JSON.parse(record)
+    same([s.taskId, s.status, s.approvedBy, s.releaseAuthority, s.fieldVerified],
+      [NEXT.task, 'APPROVED', 'Founder', false, false])
+    exact(Object.keys(s.successorSha256), MOVED)
+    ok(Object.values(s.successorSha256).every(digest))
+    eq(s.successorSha256[CASHIER], NEXT.after)
+    exact(Object.keys(s.predecessorSha256), MOVED)
+    same(MOVED.map(p => s.predecessorSha256[p]), [NEXT.before, mainFiles[READER], mainFiles[PROOF]])
+    const landed = (from, path) => {
+      const commit = text('log', '--reverse', '--first-parent', '--format=%H', from + '..' + main, '--', path).split('\n')[0]
+      if (!commit) return null
+      const [parent, feature, ...extra] = parents(commit).split(' ')
+      ok(oid(parent) && oid(feature) && !extra.length && tree(commit) === tree(feature), 'not an exact protected merge')
+      return { commit, paths: changed(parent, commit) }
+    }
+    const registration = landed(base, NEXT.record)
+    exact(registration.paths, [NEXT.record, NEXT.scope])
+    ok(record.equals(blob(registration.commit, NEXT.record)), 'successor rewritten')
+    const grantBytes = blob(registration.commit, NEXT.scope)
+    eq(sha(grantBytes), s.scopeSha256)
+    const grant = JSON.parse(grantBytes)
+    same([grant.taskId, grant.status, grant.approvedBy], [NEXT.task, 'ACTIVE', 'Founder'])
+    // The PR Scope Guard needs every file of the pull request sealed there. Of the frozen ones, only these three.
+    exact(grant.authorizedPaths.filter(p => locked.has(p)), MOVED)
+    exact(Object.keys(grant.authorizedPathSha256), grant.authorizedPaths)
+    for (const path of MOVED) eq(grant.authorizedPathSha256[path], s.successorSha256[path])
+    for (const path of MOVED) eq(regular(registration.commit, path), s.predecessorSha256[path])
+    const admission = landed(registration.commit, CASHIER)
+    if (admission) exact(admission.paths.filter(p => locked.has(p)), MOVED)
+    return { record, files: s.successorSha256, admitted: !!admission }
   }
 
   function inventory(ref) {
@@ -131,15 +180,20 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
     return list
   }
   const admitted = inventory(draft)
-  if (registered) ok(admitted.equals(inventory(main)), 'landed main input changed')
+  // Every other frozen path must still be the admitted object, mode and path.
+  const others = list => list.toString().split('\0').filter(row => !MOVED.some(p => row.endsWith('\t' + p))).join('\0')
+  const succeeded = ref => others(inventory(ref)) === others(admitted) && MOVED.every(p => regular(ref, p) === files[p])
+  if (registered) ok(next?.admitted ? succeeded(main) : admitted.equals(inventory(main)), 'landed main input changed')
   if (!release) {
-    ok(admitted.equals(inventory(current)), 'checkout input changed')
-    ok(matches(REG, sha(bytes)))
+    ok(next ? succeeded(current) : admitted.equals(inventory(current)), 'checkout input changed')
+    ok(matches(REG, sha(bytes)) && (!next || matches(NEXT.record, sha(next.record))))
     if (registered) {
       if (!ancestor(current, main)) {
         const head = trial(current) || current
         const check = (from, to) => {
-          for (const path of changed(from, to)) ok(!locked.has(path), 'protected path touched: ' + path)
+          for (const path of changed(from, to)) {
+            ok(!locked.has(path) || (!next.admitted && MOVED.includes(path)), 'protected path touched: ' + path)
+          }
         }
         const [previous, updated, ...others] = parents(head).split(' ')
         if (updated) {
@@ -154,7 +208,7 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
         }
       }
     }
-    if (registered) return { expectedReader, previous: r.previousMainReader }
+    if (registered) return { expectedReader, previous: r.previousMainReader, cashierHash: files[CASHIER] }
   }
 
   // Reconstruct the exact historical release. The original reader still proves
