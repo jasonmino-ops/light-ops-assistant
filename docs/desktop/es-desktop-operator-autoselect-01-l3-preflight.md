@@ -4,7 +4,7 @@
 | --- | --- |
 | Task ID | `ES-DESKTOP-OPERATOR-AUTOSELECT-01`（Founder D1 批准，2026-12-22） |
 | 性质 | ES-DESKTOP-UX-01 / P4-1 Minimal Operator Boundary（`P4-1 FINAL FROZEN = YES`）的 **L3 冻结后继** |
-| 状态 | `CANDIDATE — V727 自动化真机验证已执行；首轮身份冲突一项未通过，修复后重测通过；等待合并 Founder Gate`（第 0.9.9 节、第 13 节）。**当前候选以第 0.9 节为准**；第 0.7 节是首版候选 `3555fa503` 的历史记录。主动切换已由 Founder 暂缓（第 0.8 节）。**第 0 节优先于后文**，后文中被替代的内容只作背景保留 |
+| 状态 | `CANDIDATE — V727 自动化真机验证已执行；首轮身份冲突一项未通过，修复后重测通过；合并 PR 已获 Founder 授权，等待 CODEOWNER 审批`（第 0.9.9 节、第 13 节）。**当前候选以第 0.9 节为准**；第 0.7 节是首版候选 `3555fa503` 的历史记录。主动切换已由 Founder 暂缓（第 0.8 节）。**第 0 节优先于后文**，后文中被替代的内容只作背景保留 |
 | 起草日期 | 2026-12-22 |
 | 调查基线 | `origin/main@3e14cf7dc368e93a59884f4bd37e43e16df63b47`。任务简报给出的 `3efc6f17a` 是它的祖先，两者之间下列相关文件没有差异 |
 | 实施基线 | `origin/main@d2170932818ce52510830cf1797461cbd52e580f`。首版候选分支 `claude/es-desktop-operator-autoselect-01`（保留在 `3555fa503`，未改动）；当前候选分支 `claude/es-desktop-operator-autoselect-02` |
@@ -849,11 +849,13 @@ P4-1 FIELD（生产版本 `7615a233`）早于 OWNER-WEB-SESSION-01（`393b2f657`
 
 **已决定：** 身份冲突间歇不弹窗，「先修再合并」。已在 `2c5cc3f41` 修复，经独立复审，并在 V727 零售、餐饮重测通过。
 
+**Founder 决定（2026-12-22）：** 启动免选独立推进，不等待会话误删修复；全部满足既定验收标准后，允许按既有治理流程创建合并 PR，提交 CODEOWNER 审批；**暂不授权生产部署，不扩大修改范围。**
+
 剩余：
 
-1. **是否批准提交合并（D4）。** 由 eshop-engineer 建 PR；只需要 Web 发布，不需要新的 Desktop 安装包。生产发布另行批准。
-2. **会话误删是否先发或同发。** 它不属于本候选，正在单独的会话中处理。不修的话，启动免选在有延迟的网络下仍可能停在授权页。
-3. **是否需要人工补验。** 出纸、断电、拔网线需要有人在 V727 旁操作。候选没有改动打印代码。
+1. **CODEOWNER 审批并合并。** 只需要 Web 发布，不需要新的 Desktop 安装包。生产发布另行批准。
+2. **会话误删（`main` 既有）** 由 `ES-DESKTOP-POS-SESSION-CLEAR-01` 单独处理。修好之前，有网络延迟时重启仍可能停在授权页。
+3. **人工补验** 出纸、断电、拔网线，需要有人在 V727 旁操作，没有执行。候选没有改动打印代码。
 
 ---
 
@@ -867,13 +869,12 @@ Database Changed = NO
 desktop/src Changed = NO
 Commit = 8d9206c77, a4687ddeb, 43a8c9590, 37f483560, 5505b5f6f, 2c5cc3f41，及文档 commit
 Preserved Candidate = 3555fa503（分支 -01，未改动）
-Push = NONE
-PR = NONE
+Push / PR = Founder 已授权（2026-12-22），实际状态以 GitHub 为准
 Merge Main = NO
-Deployment = NO
+Deployment = NO（未授权）
 Migration = NO（只在一次性本地测试库执行过现有 migration）
 Production = 无访问
-Device Acceptance = EXECUTED（V727 自动化，零售 + 餐饮；身份冲突修复后重测通过）
+Device Acceptance = EXECUTED（V727 自动化，零售 + 餐饮；全部场景已在最终产品代码 2c5cc3f41 上通过；出纸、断电、拔网线未验）
 FIELD VERIFIED = NO
 CLOSED = NO
 RC5 / M2 / Diamond = 未接触（V727 上只使用独立数据目录，结束后已清理并核对基线）
