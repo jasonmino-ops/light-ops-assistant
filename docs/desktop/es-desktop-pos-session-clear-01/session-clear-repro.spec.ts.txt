@@ -1,0 +1,112 @@
+import { test, expect, type Page } from '@playwright/test'
+import { build } from 'esbuild'
+import { mkdtempSync, readFileSync, appendFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+
+// Local evidence only: the real, unmodified cashier component with synthetic HTTP. No server, database, store or hardware.
+// The shell's startup handoff (desktop/src/preload/employeePreload.ts) is reproduced as its two observable steps:
+// save the new session, then ask this page to reload.
+const origin = 'http://127.0.0.1:55474', key = 'cashier:posDeviceToken:SYNTHETIC'
+const modules = new Map<string, string>()
+test.use({ baseURL: origin, extraHTTPHeaders: {}, viewport: { width: 1440, height: 900 } })
+test.beforeAll(async () => {
+  const out = mkdtempSync(join(tmpdir(), 'session-clear-'))
+  const built = await build({ absWorkingDir: process.cwd(), nodePaths: [resolve('node_modules')],
+    stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
+      import Cashier from './app/cashier/page'; createRoot(document.getElementById('root')).render(<Cashier/>);` },
+    plugins: [{ name: 'nav', setup(b) {
+      // Candidate bytes are substituted in memory; no page.tsx is edited anywhere.
+      if (process.env.CASHIER_SOURCE) b.onLoad({ filter: /app\/cashier\/page\.tsx$/ }, (a) => ({ loader: 'tsx', resolveDir: join(process.cwd(), 'app/cashier'), contents: readFileSync(process.env.CASHIER_SOURCE!, 'utf8') }))
+      b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'synthetic' }))
+      b.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: `const router={push(){},replace(){},refresh(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);` }))
+    } }], bundle: true, splitting: true, format: 'esm', platform: 'browser', jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, outdir: out, entryNames: 'harness', chunkNames: 'chunks/[name]-[hash]', write: false, logLevel: 'silent' })
+  for (const f of built.outputFiles) modules.set('/' + relative(out, f.path).replaceAll('\\', '/'), f.text)
+})
+
+type Opt = { food?: boolean; access: (token: string) => number; refuseOn?: string; handoffDuring?: string; quietSwap?: string | null; noSession?: boolean; refuseAny?: boolean }
+async function open(page: Page, o: Opt) {
+  const seen: { path: string; token: string; status: number }[] = []
+  let docs = 0, handedOff = false
+  await page.addInitScript(([key, noSession]) => {
+    if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); if (!noSession) localStorage.setItem(key, 'old-session'); localStorage.setItem('cashier:shiftStart:SYNTHETIC', new Date(Date.now() - 3600000).toISOString()); localStorage.setItem('cashier:shiftOperator:SYNTHETIC', 'Test operator') }
+    ;(window as any).eshopDesktopRuntime = { isDesktop: true, windowRole: 'employee' }
+    const remove = Storage.prototype.removeItem
+    Storage.prototype.removeItem = function (k) { if (k === key) sessionStorage.setItem('__clears', JSON.stringify([...JSON.parse(sessionStorage.getItem('__clears') ?? '[]'), this.getItem(k)])); return remove.call(this, k) }
+  }, [key, !!o.noSession] as const)
+  // The shell saves the new session and asks for a reload; the new document is still on its way (600 ms).
+  const handoff = async () => { handedOff = true; if (o.quietSwap !== undefined) return page.evaluate(([key, v]) => { v === null ? Storage.prototype.removeItem.call(localStorage, key!) : localStorage.setItem(key!, v!); sessionStorage.removeItem('__clears') }, [key, o.quietSwap] as const); await page.evaluate((key) => { localStorage.setItem(key, 'new-session'); location.reload() }, key) }
+  await page.route('**/*', async (r) => {
+    const u = new URL(r.request().url()); if (u.origin !== origin) return r.abort()
+    const m = modules.get(u.pathname); if (m) return r.fulfill({ contentType: 'text/javascript', body: m })
+    if (!u.pathname.startsWith('/api/')) { docs++; if (handedOff && docs === 2) await new Promise((d) => setTimeout(d, 600))
+      return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script type="module" src="/harness.js"></script></body></html>' }) }
+    const token = r.request().headers()['x-pos-device-token'] ?? ''
+    if (u.pathname === o.handoffDuring && token === 'old-session' && !handedOff) await handoff()
+    if (u.pathname === '/api/cashier/access') { const status = o.access(token); seen.push({ path: 'access', token, status }); return r.fulfill({ status, json: status === 200 ? { ok: true } : { error: 'FORBIDDEN' } }) }
+    if (u.pathname === o.refuseOn && (o.refuseAny || token === 'old-session')) { seen.push({ path: u.pathname, token, status: 403 }); return r.fulfill({ status: 403, json: { error: 'POS_DEVICE_UNAUTHORIZED' } }) }
+    if (u.pathname === '/api/cashier/store') return r.fulfill({ json: { tenantId: 't', storeId: 's', storeCode: 'SYNTHETIC', storeName: 'Synthetic', currencyCode: 'USD', businessType: o.food ? 'FOOD' : 'RETAIL',
+      products: [{ id: 'p', name: 'Test item', barcode: '12345', sku: 'SKU', sellPrice: '10', status: 'ACTIVE', categoryId: 'c', updatedAt: new Date().toISOString() }], categories: [{ id: 'c', name: 'Cat', parentId: null, sortOrder: 0 }] } })
+    if (u.pathname === '/api/dine-in/eligibility') return r.fulfill({ json: { eligible: !!o.food, reasons: o.food ? [] : ['BUSINESS_TYPE_NOT_FOOD'], recoveryAvailable: true, hasActiveMeals: false, store: { code: 'SYNTHETIC', currencyCode: 'USD' } } })
+    if (u.pathname === '/api/records') return r.fulfill({ json: { items: [], total: 0 } })
+    if (u.pathname === '/api/cashier/device-authorization/start') { seen.push({ path: 'qr-start', token, status: 200 }); return r.fulfill({ json: { requestId: 'r', authorizeUrl: origin + '/x', storeName: 'Synthetic', deviceName: 'd' } }) }
+    if (u.pathname === '/api/cashier/device-authorization/status') return r.fulfill({ json: { status: 'PENDING' } })
+    if (/orders|pending/.test(u.pathname)) return r.fulfill({ json: [] })
+    return r.fulfill({ json: {} })
+  })
+  await page.goto('/desktop/pos?mode=pos&storeCode=SYNTHETIC&lang=zh')
+  return { seen, docs: () => docs }
+}
+const facts = (page: Page) => page.evaluate((key) => ({ stored: localStorage.getItem(key), cleared: JSON.parse(sessionStorage.getItem('__clears') ?? '[]') as string[], blocked: document.body.innerText.includes('本机尚未授权为收银机'), skeleton: !!document.querySelector('main[aria-busy="true"]'), cashier: document.body.innerText.includes('Test item') }), key)
+const log = (...a: unknown[]) => { const line = a.join(' '); console.log(line); if (process.env.OUT) appendFileSync(process.env.OUT, line + '\n') }
+const byToken = (t: string) => (t === 'new-session' ? 200 : t ? 403 : 401)
+
+for (const food of [false, true]) test(`startup check, ${food ? 'FOOD' : 'RETAIL'}: refusal of the previous session arrives after the new one was saved`, async ({ page }) => {
+  const s = await open(page, { food, access: byToken, handoffDuring: '/api/cashier/access' })
+  await expect.poll(s.docs).toBeGreaterThanOrEqual(2); await page.waitForTimeout(1500)
+  log('S1', food ? 'FOOD' : 'RETAIL', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+test('control: the checked session is really invalid and nothing replaced it', async ({ page }) => {
+  const s = await open(page, { access: byToken }); await page.waitForTimeout(1500)
+  log('S2 control', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+test('handlePosUnauthorized via shift report: refusal arrives after the new session was saved', async ({ page }) => {
+  const s = await open(page, { access: () => 200, refuseOn: '/api/records', handoffDuring: '/api/records' })
+  await page.getByRole('button', { name: '查看交班报表', exact: true }).click()
+  await expect.poll(s.docs).toBeGreaterThanOrEqual(2); await page.waitForTimeout(1500)
+  log('S3 shift report', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+test('handlePosUnauthorized via sale: refusal arrives after the new session was saved', async ({ page }) => {
+  const s = await open(page, { access: () => 200, refuseOn: '/api/cashier/sales', handoffDuring: '/api/cashier/sales' })
+  await page.getByRole('textbox', { name: 'Scanner input' }).pressSequentially('12345'); await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: '✓ 确认本单', exact: true }).click()
+  await page.getByRole('button', { name: '确认本单，选择收款方式' }).click()
+  await page.getByRole('button', { name: /现金|CASH/ }).first().click()
+  for (const digit of ['1', '0']) await page.getByRole('button', { name: digit, exact: true }).click()
+  await page.getByRole('button', { name: '确认现金已收款，完成销售' }).click()
+  await expect.poll(s.docs, { timeout: 8000 }).toBeGreaterThanOrEqual(2); await page.waitForTimeout(1500)
+  log('S4 sale', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+
+for (const [name, swap] of [['removed by another window, no reload', null], ['replaced by another window, no reload', 'new-session']] as const) test('during the check the session is ' + name, async ({ page }) => {
+  const s = await open(page, { access: byToken, handoffDuring: '/api/cashier/access', quietSwap: swap }); await page.waitForTimeout(1500)
+  log('S5', name, JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+test('normal start with a valid session', async ({ page }) => {
+  const s = await open(page, { access: () => 200 }); await expect(page.getByText('Test item').first()).toBeVisible(); log('S6 normal', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+test('handlePosUnauthorized: the session in use is really refused', async ({ page }) => {
+  const s = await open(page, { access: () => 200, refuseOn: '/api/records' })
+  await page.getByRole('button', { name: '查看交班报表', exact: true }).click(); await page.waitForTimeout(1200)
+  log('S7 real refusal', JSON.stringify({ ...(await facts(page)), pageLoads: s.docs(), seen: s.seen }))
+})
+
+for (const noSession of [false, true]) test(`a session saved by another window (${noSession ? 'page had none' : 'page had another'}) is itself refused repeatedly, no reload`, async ({ page }) => {
+  const s = await open(page, { access: () => 200, refuseOn: '/api/records', refuseAny: true, noSession })
+  const report = page.getByRole('button', { name: '查看交班报表', exact: true }); await expect(report).toBeVisible()
+  await page.evaluate((key) => localStorage.setItem(key, 'new-session'), key)
+  const storedAfterEachRefusal: (string | null)[] = []
+  for (let i = 0; i < 3; i++) { const before = s.seen.length; await report.click(); await expect.poll(() => s.seen.length).toBeGreaterThan(before); await page.waitForTimeout(300); storedAfterEachRefusal.push((await facts(page)).stored); await page.getByRole('button', { name: '关闭', exact: true }).first().click() }
+  log('S8', noSession ? 'page had none' : 'page had another', JSON.stringify({ storedAfterEachRefusal, seen: s.seen }))
+})
