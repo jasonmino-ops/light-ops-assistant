@@ -4,13 +4,13 @@
 | --- | --- |
 | Task ID | `ES-DESKTOP-OPERATOR-AUTOSELECT-01`（Founder D1 批准，2026-12-22） |
 | 性质 | ES-DESKTOP-UX-01 / P4-1 Minimal Operator Boundary（`P4-1 FINAL FROZEN = YES`）的 **L3 冻结后继** |
-| 状态 | `CANDIDATE — 启动免选已实施，等待合并与发布 Founder Gate（D4）`。D1–D5 已于 2026-12-22 正式决定（第 0.6 节）。主动切换按 Founder 的备用条款**未实施**，另行提交决策（第 0.8 节）。**第 0 节优先于后文**，后文中被替代的内容只作背景保留 |
+| 状态 | `CANDIDATE — 自动化验证完成，等待真机验收（D3）及合并与发布 Founder Gate（D4）`。**当前候选以第 0.9 节为准**；第 0.7 节是首版候选 `3555fa503` 的历史记录。主动切换已由 Founder 暂缓（第 0.8 节）。**第 0 节优先于后文**，后文中被替代的内容只作背景保留 |
 | 起草日期 | 2026-12-22 |
 | 调查基线 | `origin/main@3e14cf7dc368e93a59884f4bd37e43e16df63b47`。任务简报给出的 `3efc6f17a` 是它的祖先，两者之间下列相关文件没有差异 |
-| 实施基线 | `origin/main@d2170932818ce52510830cf1797461cbd52e580f`，分支 `claude/es-desktop-operator-autoselect-01` |
+| 实施基线 | `origin/main@d2170932818ce52510830cf1797461cbd52e580f`。首版候选分支 `claude/es-desktop-operator-autoselect-01`（保留在 `3555fa503`，未改动）；当前候选分支 `claude/es-desktop-operator-autoselect-02` |
 | Production | `8cedd77cd29b4ecffba6faaf0d549e15e13da4bd`。仓库记录 `docs/releases/ES-RELEASE-MANAGEMENT-01-P2-CLOUD.json`（`RELEASED`）；实施开线前另用公开只读接口 `GET https://elifekh.com/api/version` 读回 `webSha` 一致。Release Lineage `STRICT` PASS（Safe Development Base = YES） |
 | 相关文件与 Production 的差异 | 无：`app/desktop/pos/**`、`app/api/operator-boundary/**`、`lib/desktop-pos-auth.ts`、`lib/desktop-pos-client.ts`、`lib/desktop-owner-web-session.ts` 和静态测试在 `8cedd77cd` 与 `origin/main` 上内容相同 |
-| 产品代码改动 | 5 个文件，见第 0.7 节。commit 见第 0.7 节 |
+| 产品代码改动 | 3 个产品文件、3 个测试文件，见第 0.9 节。没有修改 `desktop/src` |
 | RC5 | 没有接触 RC5 候选分支、RC5 材料或 Diamond；Production 只做了一次公开版本接口的只读 GET |
 
 ---
@@ -169,7 +169,9 @@
 | D5 | 当前会话实施，独立上下文审查，eshop-engineer 按既有治理负责 PR |
 | 范围 | 批准第 0.4 节的 5 个文件。如果在该范围内无法可靠实现安全切换，优先完成启动免选，主动切换另行提交决策，不得降低安全标准 |
 
-### 0.7 实施结果（候选，2026-12-22）
+### 0.7 首版候选 `3555fa503` 的实施结果（2026-12-22，历史记录）
+
+> 本节的「会话初始化等待」（第 5 条）、残余风险 1–3 和 P1-2 小节已被第 0.9 节替代。`cashier:desktopOperatorHandoffSeen`、`pagehide` 锚点和 `resolveSessionHandoff` 在当前候选中已不存在。测试数字只对应当时的 commit。
 
 **交付范围。** 只实施启动免选。主动切换按第 0.8 节未实施，所以第 0.4 节计划的 `canSwitchOperator`、标签点击切换、「取消」按钮都没有做。纯函数模块实际导出的是 `resolveStartupAutoSelection`、`isSameDesktopOperator`、`resolveSessionHandoff`、`parseSessionHandoffMarker`、`fingerprintToken`、`fingerprintHandoffCredential`。
 
@@ -270,7 +272,9 @@
 6. 自动选择后会派发现有的 `desktop-operator-selection-changed` 事件，收银台据此重置平板接单资格状态并重新读取堂食入口（`app/cashier/page.tsx:2084-2090`），不涉及购物车。离线启动后上线时，这个判断可能发生在会话中途；请求头前后都是 DEVICE，归属不变。
 7. 第二轮审查指出一个范围外的既有问题：`take()` 尚未返回时页面被刷新，交付结果会丢给已销毁的上下文，而服务端已经吊销了旧会话（`desktop/src/main/posSessionBridge.ts:73-79` 加 preload）。新逻辑在这种情况下 fail closed，但等待期可能诱使操作员按刷新。FIELD 验收时应留意。
 
-### 0.8 主动切换：另行提交决策（本候选不含）
+### 0.8 主动切换：Founder 已决定暂缓（本候选不含）
+
+> Founder 2026-12-22 第二批决策第 3 条：暂缓运行中主动切换操作员，未来与员工 PIN 及交易身份绑定统一设计（即下表路线 S2）。以下保留当时的调查依据，供后续设计使用。
 
 **结论：在批准的 5 个文件内，无法可靠地确认「没有支付及结账流程」，所以按 Founder 的备用条款，本候选只交付启动免选。**
 
@@ -295,6 +299,125 @@
 | S3 | 暂不提供运行中切换；需要换人时重启 Desktop（即当前行为） | 无新增风险；体验不变 |
 
 新增提示的多语言：本候选没有新增任何用户可见文字（切换未实施），所以没有改动 i18n。将来的切换任务应复用收银台现有的 `lang === 'en' ? … : lang === 'km' ? … : …` 写法或 `lib/i18n` 键，覆盖中文、英文、高棉语。
+
+### 0.9 当前候选（`-02`，2026-12-22）
+
+**Founder 第二批决策（原文）：**
+
+1. 批准 P1-2 测试文件精确冻结后继，仅适配启动免选行为，保留原测试覆盖目的及安全断言。
+2. P2-A 不作为永久接受风险。要求可靠确认本次启动会话，避免旧会话或手动刷新被误判为初始化完成，同时解决托盘重新打开等待10秒的问题。优先评估最小解决方案。如必须修改 desktop/src，先提交精确范围和影响评估，纳入下一次统一 Desktop 交付，不单独发布安装包。
+3. 暂缓运行中主动切换操作员，未来与员工 PIN 及交易身份绑定统一设计。
+4. 完成剩余自动化测试及隔离真机验收，零售与餐饮分别验证。
+5. 保留当前候选 3555fa503 及有效证据，不干扰 RC5、M2 和其他并行任务。
+
+未经授权不得合并、部署或操作生产环境。
+
+#### 0.9.1 P2-A 评估结论：不需要修改 `desktop/src`
+
+依据是 Desktop 已有的三个事实（静态契约测试锁定，任一改变都会失败）：
+
+- 本次启动的 POS 会话由员工窗口 preload 请求时才签发，不会早于本次启动的首个页面。
+- 每次运行只交接一次，只交给第一个窗口；失败也不重试。
+- 写入凭据后立即 `location.reload()`。
+
+所以服务端只要告诉页面「这个会话是多久以前签发的」，页面就能判断它是不是本次启动的会话。没有新安装包，也没有版本依赖：已安装的 Desktop 直接适用。
+
+#### 0.9.2 规则
+
+| 情形 | 行为 |
+| --- | --- |
+| 本次运行已确认过这个凭据（托盘重开、刷新） | 立即可用，不等待 |
+| 第一个窗口的重载页面，且服务端确认会话在该页面开始前 5 秒内签发 | 确认为本次会话 |
+| 会话在本次运行的首页开始前就已存在，或已等满 10 秒仍未确认 | 本次运行内永远不再确认，包括手动刷新、断网重连 |
+| 重新打开的窗口，且会话未确认过 | 立即弹窗，不等待 |
+| 收银台「授权本机」写入的浏览器授权、旧版服务端响应 | 永不确认，由弹窗决定 |
+
+- **等待期只暂缓不影响归属的答案：** 会自动选 DEVICE 的答案；或首页上旧凭据刚被本次签发吊销，且账号是本店唯一 ACTIVE OWNER。STAFF、多 OWNER 及其他冲突立即弹窗。
+- **等待的结束不依赖服务器。** 页面自己的单调时钟到 10 秒就用暂缓的答案弹窗。请求失败（400、404 除外）每 2 秒重试。
+- **不读设备时钟。** 会话年龄由服务端计算，页面只用 `performance.now()`。
+- **运行记录**是无过期时间的 Cookie `eshop-desktop-run-session`（`path=/desktop/pos; SameSite=Strict`，HTTPS 下 Secure），只存短指纹，不含 token；应用结束即消失。
+- 边界接口新增两个只读字段：`desktopSessionAgeMs`、`accountIsSoleOwner`。响应仍不含任何 userId。
+- 自动选择仍然只会产出 DEVICE；ACCOUNT 永远需要点击。
+
+#### 0.9.3 提交与文件
+
+| Commit | 内容 |
+| --- | --- |
+| `8d9206c77` | 确认本次运行的会话；托盘重开不再等待 |
+| `a4687ddeb` | 对应测试 |
+| `43a8c9590` | P1-2 测试冻结后继 |
+| `37f483560` | 关闭第三轮独立复审的 1 个 P1、2 个 P2 |
+| `5505b5f6f` | 关闭复核提出的 P3 |
+
+相对 `origin/main`：`app/api/operator-boundary/route.ts`、`app/desktop/pos/operator-autoselect.ts`（新）、`app/desktop/pos/page.tsx`、`tests/desktop-operator-boundary-static.test.ts`、`tests/desktop-operator-autoselect.spec.ts`（新）、`tests/native-inventory-electron.test.ts`，以及 `docs/desktop/` 下两个文档。
+
+#### 0.9.4 P1-2 精确冻结后继记录
+
+- 文件：`tests/native-inventory-electron.test.ts`。
+- SHA-256：`cf2ced213539499ebcc4ef57f30e23405754af67c0e2767c62e57a314f5b4294` → `ec4c725b10684bdda7f71cbf45a879bd187f54b6007d157a3b7e19aef2eaef18`。
+- 差异：−2 / +4 行，只改启动时的操作员步骤。原来等弹窗并点击「OWNER · 本机授权」；现在断言标签为「当前操作人 · OWNER（本机授权）」且没有弹窗。配对、过期、吊销的断言一字未动。
+- 实证：原测试在 `-02` 构建上超时失败，在 `origin/main` 构建上通过；后继测试相反。P1-2 因此是真实问题，不再只是推断。
+- **更正：** 第 0.7 节和首版汇报称要同步更新 `scripts/governance/es-native-inventory-m1-manifest.json` 中的哈希，这是错的。该清单由 `es-native-inventory-m1-successor.cjs` 中的 `MANIFEST_SHA` 整体锁定，不得修改；它记录的本文件哈希（`260e6a77…`）自 `f59042d92` 起就与 `main` 不一致，属于历史封存。本次没有修改治理清单。
+
+#### 0.9.5 独立复审
+
+第三轮（fresh context，审 `43a8c9590`）无 P0，提出 1 个 P1、2 个 P2；同一审查人复核 `37f483560`，确认全部关闭，另提 1 个 P3。
+
+| 发现 | 处理 |
+| --- | --- |
+| P1-1 交接失败后，若第二次查询也失败，永远不弹窗，页面继续使用未确认的旧凭据 | 已修复：到时必定弹窗，不依赖后续请求 |
+| P2-1 当天重启时，旧凭据刚被吊销，会闪出只有账号的弹窗；此时误点会被保存 | 已修复（本店唯一 OWNER）。多 OWNER 门店仍立即弹窗，与 `main` 相同 |
+| P2-2 交接失败且先答过冲突弹窗后，托盘重开仍等 10 秒 | 已修复：重新打开的窗口一律不等待 |
+| N2 弹窗打开期间身份变化，选项不更新 | 已修复 |
+| P3-1 交接在最后时刻到达且重载很慢时，本次会话被误记为「已等过」 | 已修复（`5505b5f6f`） |
+
+修复 P1 时，自测又发现一个问题并一并关闭：等待结束后再次查询，可能把几秒前上一轮运行的会话误认为本次会话。`5505b5f6f` 的改动没有再经独立审查，由针对性用例和变异覆盖。
+
+#### 0.9.6 验证（本地自动化，不构成 FIELD；除注明外均在 `5505b5f6f` 上执行）
+
+| 检查 | 结果 |
+| --- | --- |
+| CORE（干净 worktree） | 117/117 PASS，OVERALL PASS |
+| `tests/desktop-operator-autoselect.spec.ts` | 70/70 PASS |
+| 真实 Electron + 真实 Next + PostgreSQL 端到端，零售、餐饮分别执行 | 各一遍 PASS（步骤见下） |
+| P1-2 后继测试（真实 Electron） | PASS |
+| `cashier-retail-regression` + `tablet-order-ui` | 53/53 PASS，**0 skipped**。首版记为未验证的 6 项需要运行时夹具，这次用本地合成门店补跑 |
+| `tablet-order-document`、静态契约、`tsc --noEmit`、`next build`、Scope Guard | 全部 PASS |
+| 变异：首版代码 / 取消「早于本次启动」记录 / 任何凭据都报告年龄 / 不记运行记录 / 去掉暂缓（`43a8c9590`） | 13 / 1 / 3 / 5 / 20 个用例失败 |
+| 变异：到时不弹窗 / 已等过仍可确认 / 旧凭据不暂缓 / 重开窗口仍等待（`37f483560`） | 3 / 1 / 2 / 2 个用例失败 |
+| 变异：P3-1 修复还原（`5505b5f6f`） | 1 个用例失败 |
+
+端到端实测（macOS，本机延迟）：
+
+| 场景 | 结果 |
+| --- | --- |
+| 首次激活 / 重启 / 结束进程后重启 | 不弹窗，约 1.7–2.2 秒 / 0.4 秒 / 0.4 秒 |
+| 托盘重开两次、手动刷新 | 不弹窗，约 0.2 秒 / 0.1 秒 |
+| 重启时会话应答慢 2.5 秒（旧凭据已吊销） | 不弹窗，没有闪现 |
+| 交接失败 + 手动刷新；交接失败 + 服务端持续 503；结束进程 + 交接失败 | 均不自动进入，到时弹窗 |
+| 交接失败后托盘重开；等待期关窗后托盘重开 | 约 0.2 秒弹窗 |
+| 登录账号为 STAFF | 立即弹窗，两个选项；选择 STAFF 后保留 |
+| 归属 | 零售现金销售、餐饮开台与下单批次均为 OWNER |
+
+餐饮的开台和下单使用窗口自身的请求头经接口完成，没有点击界面。
+
+#### 0.9.7 残余风险
+
+1. **极端时序（理论残余）：** 上一轮会话签发、应用退出重启、手动刷新都在约 5 秒内，首页的第一个应答在刷新前没有返回，且本次交接失败。此时可能把上一轮会话当作本次会话。归属不变，仍是同一门店的 DEVICE。彻底消除需要 `desktop/src` 的 preload 写入每次运行的标记；如要做，建议并入下一次统一 Desktop 交付。
+2. **Windows 尚未验证：** 运行记录依赖「应用结束后会话 Cookie 消失」。macOS 真实 Electron 已验证退出和强制结束；Windows 的退出、结束进程和断电由真机验收第 5–7、11 步确认。
+3. 设备会话在使用中被服务端真正吊销、且账号是唯一 OWNER 时，重启后最多 10 秒才弹窗（以前立即弹窗）。
+4. 边界请求既不成功也不失败（一直挂起）且此前没有任何应答时不弹窗，与 `main` 相同。
+5. 新 Playwright spec 不在任何 CI lane；CORE 只包含静态契约。
+
+#### 0.9.8 范围外的既有问题（只读代码得出，未修改）
+
+- `app/cashier/page.tsx:1887-1895`：访问检查收到 401 / 403 时，清除的是当时存储的凭据，不一定是用来检查的那个。旧凭据的检查结果若在新会话写入之后才返回，可能把新会话清掉，表现为重启后「POS 设备未授权」。该文件是 FORBIDDEN 路径，需要单独立项。
+- 打开网络打印设置会调用 `PosSessionBridge.issue()`，它会吊销收银页正在使用的会话。
+- `take()` 未返回时刷新页面，会丢失本次会话，随后由弹窗处理。
+
+#### 0.9.9 真机验收
+
+方案见 [es-desktop-operator-autoselect-02-device-acceptance.md](es-desktop-operator-autoselect-02-device-acceptance.md)：候选不部署，用已安装的 Desktop 连接一次性隔离环境，零售与餐饮分别执行。**尚未执行。** 需要 Windows 真机和实际验收人；V727 的借用时间须先与 RC5 协调。
 
 ---
 
@@ -685,38 +808,12 @@ P4-1 FIELD（生产版本 `7615a233`）早于 OWNER-WEB-SESSION-01（`393b2f657`
 
 ---
 
-## 13. 需要 Founder 回答的问题（候选交付时，2026-12-22）
+## 13. 待 Founder 处理（2026-12-22，当前候选）
 
-D1–D5 已决（第 0.6 节）。原 13 节的决策请求已被替代，这里只保留候选交付后仍需决定的事项。
+首版的三项问题（P1-2、P2-A、主动切换）已由第二批决策解决，见第 0.9 节。剩余：
 
-```text
-FOUNDER DECISION REQUIRED
-
-当前状态：启动免选候选已在本地完成（9e747f5da、222ebb693、eb520bb4d，以及本文档 commit）；两轮 fresh-context 独立审查无 P0、无运行时 P1；未推送，未建 PR，未合入，未部署，无 FIELD。
-已经通过：第 0.7 节验证表。
-真实阻断：
-  1. 首轮独立审查 P1-2：tests/native-inventory-electron.test.ts 不再必然看到弹窗，会按时序失败。
-     该文件不在批准的 5 个文件内，且 sha256 绑定在 ES-NATIVE-INVENTORY-M1 治理清单。AC-15 要求没有未关闭的 P1。
-  2. 合入和 Production 发布：D4 规定另行提交 Founder Gate。
-影响：P1-2 决定之前，不建议由 eshop-engineer 建 PR 合入。
-可选方案：
-  P1-2：
-    推荐：授权一个测试专用的冻结后继，只改该测试 :73-74（弹窗出现就点，否则断言 DEVICE 胶囊）
-          和 M1 清单中该文件的哈希；按 M1 后继规则重新验证。
-    替代：合入时把该测试登记为已知失败。代价：INTEGRATION 失去这一段覆盖，留下待还的债。
-  P2-A（第 0.7 节残余风险 2，形式上触碰「超时不得用未经确认的旧身份自动进入」，无提权或错误归属）：
-    推荐：接受为已登记残余，另立 desktop/src 后继任务（preload 为每次运行写入交接标记），同时根治残余风险 3。
-    替代：把该后继任务作为本候选发布的前提。
-  主动切换（第 0.8 节）：S1（推荐，单独立项）/ S2（并入员工 PIN）/ S3（不做）。
-  等待期遮罩：P2-B 修复后已不需要（第 0.7 节残余风险 1）。
-推荐方案：P1-2 用测试专用冻结后继；P2-A 接受并另立 desktop/src 后继；切换走 S1；RC5 现场验收关闭后再提交合入与发布 Gate。
-需要Founder批准：
-  - P1-2 的处理方式；
-  - P2-A 是否接受为残余，以及 desktop/src 交接标记后继是否立项、是否作为发布前提；
-  - 主动切换走哪条路线；
-  - 之后：eshop-engineer 建 PR、合入 main、Production 部署（D4 Gate）；
-  - D3 真机验收：V727 零售和独立餐饮测试设备，隔离 QA 交易，由实际验收人执行并确认。
-```
+1. **真机验收（D3）：** 指定零售和餐饮的验收人，并确认 V727 何时可以借用而不影响 RC5。
+2. **合并与发布（D4）：** 真机验收通过后另行提交。由 eshop-engineer 建 PR；本次改动只需要 Web 发布，不需要新的 Desktop 安装包。
 
 ---
 
@@ -725,18 +822,20 @@ FOUNDER DECISION REQUIRED
 ```text
 STOP POINT
 Task Level = L3
-Business Code Changed = YES（5 个文件，候选，未合入）
+Business Code Changed = YES（3 个产品文件，候选，未合入）
 Database Changed = NO
-Commit = 9e747f5da, 222ebb693, eb520bb4d, 本文档 commit
+desktop/src Changed = NO
+Commit = 8d9206c77, a4687ddeb, 43a8c9590, 37f483560, 5505b5f6f，本文档 commit
+Preserved Candidate = 3555fa503（分支 -01，未改动）
 Push = NONE
 PR = NONE
 Merge Main = NO
 Deployment = NO
-Migration = NO
-Production = 只读 GET /api/version 一次，无写入
+Migration = NO（只在一次性本地测试库执行过现有 migration）
+Production = 无访问
+Device Acceptance = NOT EXECUTED
 FIELD VERIFIED = NO
 CLOSED = NO
-RC5 / Diamond = 未接触
-Other Worktrees Modified = NO（另建过一个只用于干净 CORE 验证的临时 worktree，位于会话 scratchpad，结束时移除）
-Worktree = /Users/jason/light-ops-assistant/.claude/worktrees/dreamy-babbage-be010c（分支 claude/es-desktop-operator-autoselect-01，基于 origin/main d2170932，未设上游）
+RC5 / M2 / Diamond = 未接触
+Worktree = /Users/jason/light-ops-assistant/.claude/worktrees/dreamy-babbage-be010c（分支 claude/es-desktop-operator-autoselect-02，未设上游）
 ```
