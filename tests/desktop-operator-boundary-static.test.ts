@@ -30,12 +30,12 @@ assert.match(boundaryRoute, /authorizeDesktopPosDevice\(req, expected\)/)
 assert.match(boundaryRoute, /getContext\(req\)/)
 assert.match(boundaryRoute, /role: 'OWNER',\s*status: 'ACTIVE',\s*\},\s*select: \{ userId: true \},\s*take: 2,/)
 assert.match(boundaryRoute, /isSameDesktopOperator\(/)
-assert.match(boundaryRoute, /\} catch \{\s*return false\s*\}/)
+assert.match(boundaryRoute, /const NO_ACCOUNT_MATCH = \{ sameAsDevice: false, accountIsSoleOwner: false \}/)
+assert.match(boundaryRoute, /\} catch \{\s*return NO_ACCOUNT_MATCH\s*\}/)
 assert.match(boundaryRoute, /const ctx = await getContext\(req\)\s*return \{ present: ctx !== null, ctx \}\s*\} catch \{\s*return \{ present: true, ctx: null \}/)
-assert.match(boundaryRoute, /    sameAsDevice,\n    accountPresent: accountContext\.present,\n    desktopSessionAgeMs: desktopSessionAgeMs\(deviceAuth\),\n  \}, \{ headers: \{ 'Cache-Control': 'no-store' \} \}\)/)
+assert.match(boundaryRoute, /    sameAsDevice: accountMatch\.sameAsDevice,\n    accountPresent: accountContext\.present,\n    accountIsSoleOwner: accountMatch\.accountIsSoleOwner,\n    desktopSessionAgeMs: desktopSessionAgeMs\(deviceAuth\),\n  \}, \{ headers: \{ 'Cache-Control': 'no-store' \} \}\)/)
 const boundaryResponse = boundaryRoute.match(/return NextResponse\.json\(\{\n    enabled: true,[\s\S]*?\n  \}, \{ headers/)?.[0] ?? ''
-assert.ok(boundaryResponse.includes('sameAsDevice,'), 'response carries the boolean')
-assert.doesNotMatch(boundaryResponse, /userId|operatorUserId|sameAsDevice: |ctx/, 'response must not expose user ids or the context')
+assert.doesNotMatch(boundaryResponse, /userId|operatorUserId|ctx/, 'response must not expose user ids or the context')
 
 // The session age is reported only for sessions the Desktop route issues, under the issuer it signs.
 assert.match(boundaryRoute, /const DESKTOP_SESSION_ISSUER = 'DESKTOP_DEVICE'/)
@@ -47,6 +47,8 @@ const preload = fs.readFileSync('desktop/src/preload/employeePreload.ts', 'utf8'
 const sessionBridge = fs.readFileSync('desktop/src/main/posSessionBridge.ts', 'utf8')
 assert.match(preload, /localStorage\.setItem\(tokenKey, value\.token\)\n(?:\s*\/\/[^\n]*\n)*\s*window\.location\.reload\(\)/)
 assert.match(sessionBridge, /if \(this\.delivered\) return null\s*const payload = await this\.prepare\(\)/)
+// A failed request is not repeated in the same run either, so a reopened window has nothing to wait for.
+assert.match(sessionBridge, /if \(!this\.pending\) this\.pending = this\.requestSession\(\)\s*return this\.pending/)
 assert.equal(fs.readFileSync('desktop/src/main/ipcRouter.ts', 'utf8').match(/posSessionBridge\.(?:take|prepare)\(/g)?.length, 1)
 
 // Pure module: no I/O, no ACCOUNT auto-selection.
@@ -62,9 +64,12 @@ assert.match(desktopPage, /当前操作人 · OWNER（本机授权）/)
 assert.match(desktopPage, /resolveStartupAutoSelection\(body\)/)
 assert.match(desktopPage, /saveDesktopOperatorSelection\(storeCode, autoSelection\)/)
 assert.doesNotMatch(desktopPage, /saveDesktopOperatorSelection\(storeCode, 'ACCOUNT'\)/)
-assert.match(desktopPage, /const autoSelectAllowed = !existing && session\.state === 'confirmed' && !isAutoselectSpent\(storeCode\)/)
-// During the handoff wait only an answer that would auto-select is held back; nothing is saved from it.
-assert.match(desktopPage, /if \(!existing && session\.state === 'pending' && resolveStartupAutoSelection\(body\)\) \{\n\s*askAgainIn\(session\.remainingMs\)\n\s*return\n\s*\}\n\s*setState\(body\)/)
+assert.match(desktopPage, /if \(!chosen && session\.state === 'confirmed' && !isAutoselectSpent\(storeCode\)\) \{/)
+// During the handoff wait a held answer is only kept: nothing is saved from it, and no other answer is held.
+assert.match(desktopPage, /if \(!chosen && session\.state === 'pending' && isHeldDuringHandoff\(body, navigationType\)\) \{\n\s*heldAnswer\.current = \{ body, askedWith \}\n[^{}]*askAgainIn\(ASK_AGAIN_MS\)\n\s*return\n\s*\}\n\s*heldAnswer\.current = null\n\s*setState\(body\)/)
+// The end of the wait opens the dialog by itself; it does not depend on another request succeeding.
+assert.match(desktopPage, /writeRunSessionRecord\(`\$\{DESKTOP_RUN_SESSION_WAITED_PREFIX\}\$\{held\.askedWith\}`\)\n\s*if \(getDesktopOperatorSelection\(storeCode\)\) return\n\s*setState\(held\.body\)\n\s*setOpen\(true\)\n\s*\}, Math\.max\(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance\.now\(\)\)\)/)
+assert.equal(desktopPage.match(/saveDesktopOperatorSelection\(/g)?.length, 2, 'the auto path and the explicit click only')
 assert.match(desktopPage, /runtime\?\.isDesktop === true && runtime\.windowRole === 'employee'/)
 assert.match(desktopPage, /\}, \[online, retryNonce, storeCode\]\)/)
 assert.match(desktopPage, /if \(!online \|\| !storeCode\) return\n    const existing = getDesktopOperatorSelection\(storeCode\)/)
@@ -82,13 +87,16 @@ assert.doesNotMatch(desktopPage, /lib\/desktop-pos-auth|getContext|prisma/)
 async function autoselectMatrix() {
   const {
     DESKTOP_RUN_SESSION_EARLIER_PREFIX,
-    DESKTOP_RUN_SESSION_WAITED,
+    DESKTOP_RUN_SESSION_STARTED,
+    DESKTOP_RUN_SESSION_WAITED_PREFIX,
     DESKTOP_SERVER_CLOCK_TOLERANCE_MS,
     DESKTOP_SESSION_HANDOFF_LEAD_MS,
     DESKTOP_SESSION_HANDOFF_WAIT_MS,
     fingerprintHandoffCredential,
     fingerprintToken,
+    isHeldDuringHandoff,
     isSameDesktopOperator,
+    isSoleOwnerAccount,
     resolveStartupAutoSelection,
     resolveStartupSession,
   } = await import('../app/desktop/pos/operator-autoselect')
@@ -141,6 +149,24 @@ async function autoselectMatrix() {
                 }
               }
 
+  // isHeldDuringHandoff: only answers whose every choice belongs to the same OWNER.
+  const replaced = { enabled: true, selectedSource: 'DEVICE', deviceAvailable: false, active: null, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true, accountIsSoleOwner: true }
+  for (const type of ['navigate', 'reload', null]) {
+    assert.equal(isHeldDuringHandoff({ ...base, account: null, accountPresent: false }, type), true, 'would auto-select')
+    assert.equal(isHeldDuringHandoff(replaced, type), type === 'navigate', 'replaced device credential, sole OWNER')
+    for (const [label, body] of [
+      ['another OWNER or several', { ...replaced, accountIsSoleOwner: false }],
+      ['older server', { ...replaced, accountIsSoleOwner: undefined }],
+      ['not a boolean', { ...replaced, accountIsSoleOwner: 'true' }],
+      ['STAFF', { ...replaced, account: { role: 'STAFF' }, accountIsSoleOwner: false }],
+      ['device works, STAFF', { ...base, account: { role: 'STAFF' }, sameAsDevice: false, accountPresent: true, accountIsSoleOwner: false }],
+      ['device works, not the same', { ...base, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true, accountIsSoleOwner: true }],
+      ['device state missing', { ...replaced, deviceAvailable: undefined }],
+      ['disabled', { ...replaced, enabled: false }],
+      ['nothing', null],
+    ] as const) assert.equal(isHeldDuringHandoff(body, type), false, label)
+  }
+
   // isSameDesktopOperator: same person, same store, same role, single ACTIVE OWNER
   const same = {
     tenantId: 't1', storeId: 's1',
@@ -166,7 +192,11 @@ async function autoselectMatrix() {
     ['empty store', { ...same, storeId: '', account: { ...same.account, contextStoreId: '' } }],
   ] as const) {
     assert.equal(isSameDesktopOperator(input), false, label)
+    // Without its device part the same input is a sole OWNER only where the device alone was wrong.
+    const { device: _device, ...accountOnly } = input
+    assert.equal(isSoleOwnerAccount(accountOnly), label === 'device invalid' || label === 'device resolves STAFF', label)
   }
+  assert.equal(isSoleOwnerAccount(same), true)
 
   // resolveStartupSession
   const wait = DESKTOP_SESSION_HANDOFF_WAIT_MS
@@ -177,17 +207,18 @@ async function autoselectMatrix() {
   const fpNew = fingerprintHandoffCredential('desktop-d1', 'new-token')
   type Input = Parameters<typeof resolveStartupSession>[0]
   const ask = (overrides: Partial<Input>) => resolveStartupSession({
-    isDesktopEmployeeWindow: true, navigationType: 'navigate', askedWith: fpNew, current: fpNew, runRecord: null,
+    isDesktopEmployeeWindow: true, isReopenedWindow: false, navigationType: 'navigate', askedWith: fpNew, current: fpNew, runRecord: null,
     sessionAgeMs: 900, askedAtMs: 400, answeredAtMs: 600, ...overrides,
   })
-  const waited = DESKTOP_RUN_SESSION_WAITED
+  const waited = (fingerprint: string) => DESKTOP_RUN_SESSION_WAITED_PREFIX + fingerprint
+  const started = DESKTOP_RUN_SESSION_STARTED
   const earlier = (fingerprint: string) => DESKTOP_RUN_SESSION_EARLIER_PREFIX + fingerprint
   const known = { state: 'confirmed', remainingMs: 0, record: null }
   const confirmed = { state: 'confirmed', remainingMs: 0, record: fpNew }
   const pending = { state: 'pending', remainingMs: wait - 600, record: null }
   const pendingEarlier = { ...pending, record: earlier(fpNew) }
   const unconfirmed = { state: 'unconfirmed', remainingMs: 0, record: null }
-  const waitEnds = { ...unconfirmed, record: waited }
+  const waitEnds = { ...unconfirmed, record: waited(fpNew) }
   const reload = { navigationType: 'reload' }
   const tolerance = DESKTOP_SERVER_CLOCK_TOLERANCE_MS
   for (const [label, overrides, expected] of [
@@ -204,6 +235,9 @@ async function autoselectMatrix() {
     ['credential replaced while asking', { ...reload, current: fpOld }, pending],
     ['no credential', { ...reload, askedWith: '', current: '' }, pending],
     // The run's first page: this run's session is younger than the page, an earlier one is older.
+    ['handoff reload after the first page', { ...reload, runRecord: started }, confirmed],
+    ['first page, only started', { sessionAgeMs: 300, runRecord: started }, pending],
+    ['first page, only started, older session', { sessionAgeMs: 60_000, runRecord: started }, pendingEarlier],
     ['first page, session issued after it started', { sessionAgeMs: 300 }, pending],
     ['first page, within the server clock tolerance', { sessionAgeMs: 600 + tolerance }, pending],
     ['first page, session older than the page', { sessionAgeMs: 600 + tolerance + 1 }, pendingEarlier],
@@ -215,36 +249,42 @@ async function autoselectMatrix() {
     ['reload within seconds, but the first page found it already there', { ...reload, runRecord: earlier(fpNew) }, pending],
     ['handoff replaced the earlier session', { ...reload, runRecord: earlier(fpOld) }, confirmed],
     ['earlier session, wait elapses', { runRecord: earlier(fpNew), sessionAgeMs: 60_000, answeredAtMs: wait }, waitEnds],
+    ['reopened window, only started', { isReopenedWindow: true, runRecord: started }, unconfirmed],
+    ['reopened window, earlier session', { isReopenedWindow: true, runRecord: earlier(fpNew), sessionAgeMs: 60_000 }, unconfirmed],
+    ['reopened window, manual reload within seconds', { ...reload, isReopenedWindow: true, runRecord: started }, unconfirmed],
+    ['reopened window, confirmed session', { isReopenedWindow: true, runRecord: fpNew, sessionAgeMs: 8 * 3_600_000 }, known],
     ['window reopened in the same run', { runRecord: fpNew, sessionAgeMs: 8 * 3_600_000, answeredAtMs: 60_000 }, known],
     ['run confirmed another credential', { runRecord: fpOld, sessionAgeMs: null }, unconfirmed],
     ['run record does not cover a credential replaced while asking', { runRecord: fpNew, current: fpOld }, unconfirmed],
-    ['wait already over in this run', { runRecord: waited, sessionAgeMs: 60_000 }, unconfirmed],
-    ['wait over in this run, manual reload', { ...reload, runRecord: waited, sessionAgeMs: 60_000 }, unconfirmed],
-    ['wait over in this run, no credential', { runRecord: waited, askedWith: '', current: '' }, unconfirmed],
-    ['late handoff after the wait', { ...reload, runRecord: waited }, confirmed],
+    ['wait already over in this run', { runRecord: waited(fpNew), sessionAgeMs: 60_000 }, unconfirmed],
+    ['wait over in this run, manual reload', { ...reload, runRecord: waited(fpNew), sessionAgeMs: 60_000 }, unconfirmed],
+    ['waited in vain with this credential, however recent it is', { ...reload, runRecord: waited(fpNew) }, unconfirmed],
+    ['wait over in this run, no credential', { runRecord: waited(''), askedWith: '', current: '' }, unconfirmed],
+    ['late handoff after the wait', { ...reload, runRecord: waited(fpOld) }, confirmed],
     ['wait elapses in this page', { sessionAgeMs: 60_000, answeredAtMs: wait }, waitEnds],
     ['answer time unknown', { sessionAgeMs: 60_000, answeredAtMs: Number.NaN }, waitEnds],
     ['not the Desktop employee window', { isDesktopEmployeeWindow: false, sessionAgeMs: null }, known],
   ] as const) assert.deepEqual(ask(overrides), expected, label)
-  assert.ok(![waited, earlier('')].some((record) => record === fpNew || fpNew.startsWith(record)))
+  assert.ok(![waited(''), started, earlier('')].some((record) => record === fpNew || fpNew.startsWith(record)))
   // Exhaustive: in the Desktop window a session is confirmed only by this run's record or the handoff reload.
   for (const navigationType of ['navigate', 'reload', null])
     for (const askedWith of ['', fpOld, fpNew])
       for (const current of ['', fpOld, fpNew])
-        for (const runRecord of [null, fpOld, fpNew, waited, earlier(fpOld), earlier(fpNew)])
+        for (const runRecord of [null, started, fpOld, fpNew, waited(''), waited(fpOld), waited(fpNew), earlier(fpOld), earlier(fpNew)])
           for (const sessionAgeMs of [null, undefined, 0, 900, lead + 401, 60_000, Number.NaN])
-            for (const answeredAtMs of [600, wait - 1, wait, 60_000]) {
-              const result = ask({ navigationType, askedWith, current, runRecord, sessionAgeMs, answeredAtMs })
+            for (const [answeredAtMs, isReopenedWindow] of [[600, false], [600, true], [wait - 1, false], [wait, false], [60_000, true]] as const) {
+              const result = ask({ isReopenedWindow, navigationType, askedWith, current, runRecord, sessionAgeMs, answeredAtMs })
               if (result.state === 'confirmed') {
-                assert.ok(askedWith !== '' && askedWith === current && runRecord !== earlier(askedWith))
-                assert.ok(runRecord === askedWith || (navigationType === 'reload' && (sessionAgeMs === 0 || sessionAgeMs === 900)))
+                assert.ok(askedWith !== '' && askedWith === current && runRecord !== earlier(askedWith) && runRecord !== waited(askedWith))
+                assert.ok(runRecord === askedWith || (navigationType === 'reload' && !isReopenedWindow && (sessionAgeMs === 0 || sessionAgeMs === 900)))
                 assert.equal(result.record, runRecord === askedWith ? null : askedWith)
               }
               if (result.state === 'pending') {
-                assert.ok(runRecord === null || runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX))
+                assert.ok(!isReopenedWindow)
+                assert.ok(runRecord === null || runRecord === started || runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX))
                 assert.ok(result.remainingMs > 0 && result.remainingMs <= wait)
               }
-              if (result.state === 'unconfirmed') assert.ok(result.record === null || result.record === waited)
+              if (result.state === 'unconfirmed') assert.ok(result.record === null || result.record === waited(askedWith))
             }
 
   assert.equal(fingerprintToken(''), '')

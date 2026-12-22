@@ -22,6 +22,7 @@ export type OperatorBoundarySnapshot = {
   active?: unknown
   sameAsDevice?: unknown
   accountPresent?: unknown
+  accountIsSoleOwner?: unknown
 }
 
 /** Server side: same person, same store, same role (OWNER). */
@@ -44,20 +45,26 @@ function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+/**
+ * The account session belongs to this store's single ACTIVE OWNER and is
+ * currently scoped to this store. Every DEVICE request of the store resolves
+ * to that same user. Two or more ACTIVE OWNERs make the device principal
+ * ambiguous and answer false.
+ */
+export function isSoleOwnerAccount(input: Omit<SameDesktopOperatorInput, 'device'>): boolean {
+  const { account } = input
+  if (!nonEmpty(input.tenantId) || !nonEmpty(input.storeId) || !nonEmpty(account.userId)) return false
+  if (account.role !== 'OWNER' || account.contextRole !== 'OWNER') return false
+  if (account.contextUserId !== account.userId) return false
+  if (input.activeOwnerUserIds.length !== 1 || input.activeOwnerUserIds[0] !== account.userId) return false
+  return account.contextTenantId === input.tenantId && account.contextStoreId === input.storeId
+}
+
+/** The above, and the device authority is that same OWNER too. */
 export function isSameDesktopOperator(input: SameDesktopOperatorInput): boolean {
   const { account, device } = input
-  if (!nonEmpty(input.tenantId) || !nonEmpty(input.storeId)) return false
-  if (!nonEmpty(account.userId) || !device || !nonEmpty(device.userId)) return false
-  // Same role: both sides are the store OWNER.
-  if (account.role !== 'OWNER' || account.contextRole !== 'OWNER' || device.role !== 'OWNER') return false
-  // Same person: the account session, the device authority and the store's
-  // single ACTIVE OWNER are one user. Two or more ACTIVE OWNERs make the device
-  // principal ambiguous, so the dialog stays.
-  if (account.contextUserId !== account.userId || device.userId !== account.userId) return false
-  if (input.activeOwnerUserIds.length !== 1 || input.activeOwnerUserIds[0] !== account.userId) return false
-  // Same store: the account session is currently scoped to this store.
-  if (account.contextTenantId !== input.tenantId || account.contextStoreId !== input.storeId) return false
-  return true
+  if (!device || !nonEmpty(device.userId)) return false
+  return device.role === 'OWNER' && device.userId === account.userId && isSoleOwnerAccount(input)
 }
 
 /**
@@ -82,17 +89,35 @@ export function resolveStartupAutoSelection(body: OperatorBoundarySnapshot | nul
 }
 
 /**
+ * While this run's handoff may still arrive, an answer is held back only when
+ * no choice in the dialog could change who a sale belongs to:
+ * - it would auto-select DEVICE; or
+ * - on the first page, the device credential no longer works (issuing this
+ *   run's session revokes the previous one) and the account is the store's
+ *   only OWNER, to whom the default DEVICE requests are attributed as well.
+ * Every other answer opens the dialog at once.
+ */
+export function isHeldDuringHandoff(
+  body: OperatorBoundarySnapshot | null | undefined,
+  navigationType: string | null,
+): boolean {
+  if (resolveStartupAutoSelection(body)) return true
+  return navigationType === 'navigate' && body?.enabled === true &&
+    body.deviceAvailable === false && body.accountIsSoleOwner === true
+}
+
+/**
  * Startup session confirmation. When the Desktop employee window first loads
  * in an app run, the preload asks the main process for this run's POS session.
  * The server issues it on that request (revoking the previous one), the
  * preload writes it and reloads the page at once. That happens once per run,
- * and never before the run's first page has started.
+ * in the run's first window only, and never before its first page has started.
  *
  * So a page may treat its credential as this run's session only when
  * - this app run has already confirmed exactly this credential, or
- * - the page came from a reload, the server says it issued this Desktop
- *   session no more than a few seconds before that page started, and the run's
- *   first page did not already find it there.
+ * - in the run's first window, the page came from a reload, the server says it issued this Desktop
+ *   session no more than a few seconds before that page started, and this run
+ *   has not already found it there or waited in vain with it.
  * A manual reload, a credential left by an earlier run and a browser
  * authorization written by the cashier do not meet this.
  *
@@ -104,13 +129,20 @@ export const DESKTOP_SESSION_HANDOFF_LEAD_MS = 5_000
 /** Allowance for the clocks of two server instances (issuing and answering). */
 export const DESKTOP_SERVER_CLOCK_TOLERANCE_MS = 500
 
-/** App-run record: this run's handoff wait is over, nothing confirmed. */
-export const DESKTOP_RUN_SESSION_WAITED = 'waited'
+/** App-run record: the run's first window has opened, nothing else is known yet. */
+export const DESKTOP_RUN_SESSION_STARTED = 'started'
+/**
+ * App-run record prefix: this run's handoff wait is over and this credential
+ * was not confirmed. It never will be; a late handoff brings another one.
+ */
+export const DESKTOP_RUN_SESSION_WAITED_PREFIX = 'waited.'
 /** App-run record prefix: this credential was issued before the run started. */
 export const DESKTOP_RUN_SESSION_EARLIER_PREFIX = 'earlier.'
 
 export type StartupSessionInput = {
   isDesktopEmployeeWindow: boolean
+  /** A window opened after the run's first one (from the tray). The handoff never comes here. */
+  isReopenedWindow: boolean
   navigationType: string | null
   /** Fingerprint of the credential the boundary was asked with. */
   askedWith: string
@@ -138,23 +170,27 @@ export function resolveStartupSession(input: StartupSessionInput): StartupSessio
   if (!input.isDesktopEmployeeWindow) return { state: 'confirmed', remainingMs: 0, record: null }
   const { askedWith, runRecord, askedAtMs, answeredAtMs } = input
   const earlierRecord = `${DESKTOP_RUN_SESSION_EARLIER_PREFIX}${askedWith}`
+  const waitedRecord = `${DESKTOP_RUN_SESSION_WAITED_PREFIX}${askedWith}`
   // An answer about a credential the page no longer holds says nothing about the current one.
   const answersCurrent = askedWith !== '' && askedWith === input.current
   if (answersCurrent && runRecord === askedWith) return { state: 'confirmed', remainingMs: 0, record: null }
   const age = typeof input.sessionAgeMs === 'number' && input.sessionAgeMs >= 0 ? input.sessionAgeMs : null
   if (
-    answersCurrent && age !== null && input.navigationType === 'reload' && runRecord !== earlierRecord &&
+    answersCurrent && age !== null && runRecord !== earlierRecord && runRecord !== waitedRecord &&
+    input.navigationType === 'reload' && !input.isReopenedWindow &&
     // Network time counts against the session, never for it.
     askedAtMs >= 0 && age - askedAtMs <= DESKTOP_SESSION_HANDOFF_LEAD_MS
   ) {
     return { state: 'confirmed', remainingMs: 0, record: askedWith }
   }
-  const waitIsOver = runRecord !== null && !runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX)
+  const nothingKnown = runRecord === null || runRecord === DESKTOP_RUN_SESSION_STARTED
+  const waitIsOver = input.isReopenedWindow ||
+    (!nothingKnown && !runRecord.startsWith(DESKTOP_RUN_SESSION_EARLIER_PREFIX))
   if (waitIsOver) return { state: 'unconfirmed', remainingMs: 0, record: null }
   const remainingMs = DESKTOP_SESSION_HANDOFF_WAIT_MS - answeredAtMs
-  if (!(remainingMs > 0)) return { state: 'unconfirmed', remainingMs: 0, record: DESKTOP_RUN_SESSION_WAITED }
+  if (!(remainingMs > 0)) return { state: 'unconfirmed', remainingMs: 0, record: waitedRecord }
   // Older than the run's first page itself, even counting the whole answer time in its favour.
-  const issuedEarlier = answersCurrent && age !== null && runRecord === null &&
+  const issuedEarlier = answersCurrent && age !== null && nothingKnown &&
     input.navigationType === 'navigate' && age - answeredAtMs > DESKTOP_SERVER_CLOCK_TOLERANCE_MS
   return { state: 'pending', remainingMs, record: issuedEarlier ? earlierRecord : null }
 }

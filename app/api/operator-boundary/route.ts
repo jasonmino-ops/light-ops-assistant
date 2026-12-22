@@ -12,7 +12,7 @@ import {
 } from '@/lib/desktop-pos-auth'
 import { getContext } from '@/lib/context'
 import { prisma } from '@/lib/prisma'
-import { isSameDesktopOperator } from '@/app/desktop/pos/operator-autoselect'
+import { isSameDesktopOperator, isSoleOwnerAccount } from '@/app/desktop/pos/operator-autoselect'
 
 type AccountContext = Awaited<ReturnType<typeof getContext>>
 
@@ -46,23 +46,26 @@ async function readAccountContext(req: NextRequest): Promise<{ present: boolean;
   }
 }
 
+const NO_ACCOUNT_MATCH = { sameAsDevice: false, accountIsSoleOwner: false }
+
 /**
- * ES-DESKTOP-OPERATOR-AUTOSELECT-01: read-only "same person, same store, same
- * role" signal. True only when the account cookie, the managed device session
- * and the store's single ACTIVE OWNER all resolve to one user in this store.
+ * ES-DESKTOP-OPERATOR-AUTOSELECT-01: two read-only signals about the account.
+ * accountIsSoleOwner: the account cookie is the store's single ACTIVE OWNER,
+ * in this store. sameAsDevice ("same person, same store, same role"): the
+ * managed device session resolves to that same user as well.
  * Any doubt or failure answers false, which keeps the explicit dialog.
  */
-async function resolveSameAsDevice(
+async function resolveAccountMatch(
   req: NextRequest,
   expected: DesktopPosStoreScope,
   accountAuth: DesktopPosAuthorization | null,
   deviceVerified: boolean,
   ctx: AccountContext,
-): Promise<boolean> {
-  if (!accountAuth || accountAuth.role !== 'OWNER' || !deviceVerified || !ctx) return false
+): Promise<typeof NO_ACCOUNT_MATCH> {
+  if (!accountAuth || accountAuth.role !== 'OWNER' || !ctx) return NO_ACCOUNT_MATCH
   try {
     const [device, activeOwners] = await Promise.all([
-      authorizeDesktopPosDevice(req, expected),
+      deviceVerified ? authorizeDesktopPosDevice(req, expected) : null,
       prisma.userStoreRole.findMany({
         where: {
           tenantId: expected.tenantId,
@@ -74,7 +77,7 @@ async function resolveSameAsDevice(
         take: 2,
       }),
     ])
-    return isSameDesktopOperator({
+    const operator = {
       storeId: expected.storeId,
       tenantId: expected.tenantId,
       account: {
@@ -85,13 +88,14 @@ async function resolveSameAsDevice(
         contextStoreId: ctx.storeId,
         contextRole: ctx.role,
       },
-      device: device.ok
+      device: device?.ok
         ? { userId: device.authorization.operatorUserId, role: device.authorization.role }
         : null,
       activeOwnerUserIds: activeOwners.map((row: { userId: string }) => row.userId),
-    })
+    }
+    return { sameAsDevice: isSameDesktopOperator(operator), accountIsSoleOwner: isSoleOwnerAccount(operator) }
   } catch {
-    return false
+    return NO_ACCOUNT_MATCH
   }
 }
 
@@ -127,7 +131,7 @@ export async function GET(req: NextRequest) {
   ])
 
   const accountContext = await readAccountContext(req)
-  const sameAsDevice = await resolveSameAsDevice(req, expected, accountAuth, Boolean(deviceAuth), accountContext.ctx)
+  const accountMatch = await resolveAccountMatch(req, expected, accountAuth, Boolean(deviceAuth), accountContext.ctx)
 
   return NextResponse.json({
     enabled: true,
@@ -135,8 +139,9 @@ export async function GET(req: NextRequest) {
     deviceAvailable: Boolean(deviceAuth),
     account: accountAuth ? { role: accountAuth.role } : null,
     active: activeAuth ? { source: activeAuth.source, role: activeAuth.role } : null,
-    sameAsDevice,
+    sameAsDevice: accountMatch.sameAsDevice,
     accountPresent: accountContext.present,
+    accountIsSoleOwner: accountMatch.accountIsSoleOwner,
     desktopSessionAgeMs: desktopSessionAgeMs(deviceAuth),
   }, { headers: { 'Cache-Control': 'no-store' } })
 }

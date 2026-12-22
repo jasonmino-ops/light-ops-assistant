@@ -210,7 +210,8 @@ test.afterEach(() => {
 type Options = {
   // When the simulated preload receives this run's session, relative to the page:
   // slow: after it mounted; fast: before it mounts; fast-mounted: just as it mounts; late: after the wait; never.
-  handoff: 'slow' | 'fast' | 'fast-mounted' | 'late' | 'never'
+  // overlap: issued (the previous one is revoked) before the page asks, delivered after; lost: issued, never delivered.
+  handoff: 'slow' | 'fast' | 'fast-mounted' | 'overlap' | 'lost' | 'late' | 'never'
   desktop?: boolean
   session?: Record<string, string>
   presetSelection?: 'ACCOUNT' | 'DEVICE'
@@ -222,6 +223,10 @@ type Options = {
   revokeRun?: boolean
   // Server processing delay for the first answer to this run's session.
   firstRunAnswerDelayMs?: number
+  // Fails a boundary request: an HTTP status, or 'hang' for one that is never answered.
+  fail?: () => number | 'hang' | null
+  // Holds an answer back on its way to the page.
+  transit?: () => Promise<void>
   // Lets a test emulate an older server response shape.
   respond?: (body: Record<string, unknown>) => Record<string, unknown>
 }
@@ -232,7 +237,7 @@ type Call = { token: string; source: string; status: number; body: Record<string
 async function openWindow(page: Page, calls: Call[], probes: Record<string, string>[], options: Options) {
   page.on('pageerror', (error) => { throw error })
   let releaseBundle = () => {}
-  const bundleReady = options.handoff === 'fast' ? new Promise<void>((done) => { releaseBundle = done }) : Promise.resolve()
+  const bundleReady = ['fast', 'overlap', 'lost'].includes(options.handoff) ? new Promise<void>((done) => { releaseBundle = done }) : Promise.resolve()
   let slowRunAnswer = options.firstRunAnswerDelayMs ?? 0
   await page.addInitScript(({ store, deviceId, handoff, desktop, presetSelection, dialog, stored, noCookies, clockSkewMs }) => {
     const tokenKey = 'cashier:posDeviceToken:' + store
@@ -248,6 +253,8 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
     if (!localStorage.getItem('__test_run') && desktop && handoff !== 'never') {
       const take = async () => {
         const token = await (await fetch('/api/test/pos-session')).text()
+        if (handoff === 'lost') return
+        if (handoff === 'overlap') await new Promise((done) => setTimeout(done, 1_800))
         localStorage.setItem('cashier:deviceId', deviceId)
         localStorage.setItem(tokenKey, token)
         if (handoff === 'fast-mounted') setTimeout(() => location.reload(), 600)
@@ -300,6 +307,12 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
     }
     if (url.pathname === '/api/operator-boundary') {
       const token = headers['x-pos-device-token'] ?? ''
+      const failure = options.fail?.() ?? null
+      if (failure !== null) {
+        calls.push({ token, source: headers['x-pos-operator-source'] ?? '', status: failure === 'hang' ? 0 : failure, body: {} })
+        if (failure === 'hang') return
+        return route.fulfill({ status: failure, json: { error: 'SYNTHETIC' } }).catch(() => {})
+      }
       if (slowRunAnswer && token === tokens.run) {
         const delay = slowRunAnswer
         slowRunAnswer = 0
@@ -309,6 +322,7 @@ async function openWindow(page: Page, calls: Call[], probes: Record<string, stri
       let body = await response.json() as Record<string, unknown>
       calls.push({ token, source: headers['x-pos-operator-source'] ?? '', status: response.status, body })
       if (options.respond) body = options.respond(body)
+      await options.transit?.()
       return route.fulfill({ status: response.status, json: body }).catch(() => {})
     }
     return route.fulfill({ json: {} })
@@ -525,7 +539,7 @@ test.describe('Desktop startup operator auto-select', () => {
     test.setTimeout(60_000)
     const h = await open(page, context, { handoff: 'never' })
     const dialog = await expectDialog(page, ['OWNER · 本机授权'], 13_000)
-    expect((await runRecord(context))?.value).toBe('waited')
+    expect((await runRecord(context))?.value).toMatch(/^waited\../)
     await h.storeToken(issue({ issuedBy: 'owner1' }))
     await page.reload()
     await expect(dialog).toBeVisible({ timeout: 3_000 })
@@ -590,7 +604,15 @@ test.describe('Desktop startup operator auto-select', () => {
     await next.page.waitForTimeout(3_000)
     expect(await next.h.selection()).toBeNull()
     expect(await next.h.dialogSeen()).toBe(false)
-    await expectDialog(next.page, ['OWNER · 本机授权'], 9_000)
+    const dialog = await expectDialog(next.page, ['OWNER · 本机授权'], 9_000)
+    // Asked again after a reconnect: still not this run's session.
+    await next.page.waitForTimeout(2_500)
+    const calls = next.h.boundaryCalls.length
+    await context.setOffline(true)
+    await context.setOffline(false)
+    await expect.poll(() => next.h.boundaryCalls.length).toBeGreaterThan(calls)
+    await next.page.waitForTimeout(500)
+    await expect(dialog).toBeVisible()
     expect(await next.h.selection()).toBeNull()
   })
 
@@ -655,6 +677,121 @@ test.describe('Desktop startup operator auto-select', () => {
     expect(await h.selection()).toBeNull()
   })
 
+  // Third review P1-1: the end of the wait must not depend on another request succeeding.
+  for (const [name, failure] of [['fails with 503', 503], ['fails with 404', 404], ['is never answered', 'hang']] as const) {
+    test(`failed handoff, then every later check ${name}: the dialog still opens when the wait ends`, async ({ page, context }) => {
+      test.setTimeout(60_000)
+      let calls = 0
+      const h = await open(page, context, { handoff: 'never', session: ownerSession(), fail: () => (calls += 1) > 1 ? failure : null })
+      await expect.poll(() => h.boundaryCalls.some((call) => call.status !== 200), { timeout: 6_000 }).toBe(true)
+      expect(await h.dialogSeen()).toBe(false)
+      const dialog = await expectDialog(page, ['OWNER · 本机授权', 'OWNER · 当前登录账号'], 11_000)
+      expect(await h.selection()).toBeNull()
+      expect((await runRecord(context))?.value).toMatch(/^waited\../)
+      await dialog.getByRole('button', { name: /OWNER · 本机授权/ }).click()
+      await expect(dialog).toHaveCount(0)
+      expect(await h.selection()).toBe('DEVICE')
+    })
+  }
+
+  test('no usable answer until after the wait: asked again, then the dialog, never an automatic entry', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    let failing = true
+    const h = await open(page, context, { handoff: 'never', fail: () => failing ? 503 : null })
+    await page.waitForTimeout(10_500)
+    expect(h.boundaryCalls.length).toBeGreaterThan(3)
+    failing = false
+    await expectDialog(page, ['OWNER · 本机授权'], 4_000)
+    expect(await h.selection()).toBeNull()
+  })
+
+  test('a store the server does not know is not asked about again', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', fail: () => 404 })
+    await page.waitForTimeout(5_000)
+    expect(h.boundaryCalls.length).toBe(1)
+    expect(await h.dialogSeen()).toBe(false)
+  })
+
+  // Third review P2-1: issuing this run's session revokes the previous one before the page has the new one.
+  test('restart while still signed in: the credential being replaced does not flash an ACCOUNT dialog', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'overlap', session: ownerSession() })
+    await expectAutoDevice(page, h)
+    expect(h.boundaryCalls[0]).toMatchObject({ token: tokens.previous, body: { deviceAvailable: false, account: { role: 'OWNER' }, accountIsSoleOwner: true } })
+  })
+
+  test('credential replaced but never delivered: the dialog opens when the wait ends', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const h = await open(page, context, { handoff: 'lost', session: ownerSession() })
+    await page.waitForTimeout(6_000)
+    expect(await h.dialogSeen()).toBe(false)
+    await expectDialog(page, ['OWNER · 当前登录账号'], 6_000)
+    expect(await h.selection()).toBeNull()
+  })
+
+  for (const [name, session, secondOwner, button] of [
+    ['a STAFF account', { userId: 'staff1', role: 'STAFF' }, false, 'STAFF · 当前登录账号'],
+    ['a store with two OWNERs', {}, true, 'OWNER · 当前登录账号'],
+  ] as const) {
+    test(`credential being replaced, ${name}: the dialog opens at once`, async ({ page, context }) => {
+      if (secondOwner) db.userStoreRole.push({ tenantId: 'tenant1', storeId: 'store1', userId: 'owner2', role: 'OWNER', status: 'ACTIVE' })
+      const h = await open(page, context, { handoff: 'lost', session: ownerSession(session) })
+      await expectDialog(page, [button], 3_000)
+      expect(await h.selection()).toBeNull()
+    })
+  }
+
+  // Third review P2-2: the handoff goes to the run's first window only.
+  test('tray reopen after a conflict was answered: asks at once, no second wait', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
+    const dialog = await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'], 3_000)
+    await dialog.getByRole('button', { name: /OWNER · 本机授权/ }).click()
+    expect(await h.selection()).toBe('DEVICE')
+    await context.addCookies([{ name: 'auth-session', value: kit.signSession(ownerSession()), url: origin }])
+    const again = await reopen(page, context)
+    await expectDialog(again.page, ['OWNER · 本机授权', 'OWNER · 当前登录账号'], 3_000)
+    expect(await again.h.selection()).toBeNull()
+  })
+
+  test('window closed during the wait and reopened: asks at once, and a reload there confirms nothing', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', stored: issue({ id: 'session-recent', ageMs: 500 }) })
+    await expect.poll(() => h.boundaryCalls.length).toBeGreaterThan(0)
+    const again = await reopen(page, context)
+    await expectDialog(again.page, ['OWNER · 本机授权'], 3_000)
+    await again.page.reload()
+    await expectDialog(again.page, ['OWNER · 本机授权'], 3_000)
+    expect(await again.h.selection()).toBeNull()
+  })
+
+  test('an open dialog follows the current identity even while the answer is held', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'never', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
+    await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'], 3_000)
+    await context.addCookies([{ name: 'auth-session', value: kit.signSession(ownerSession()), url: origin }])
+    await context.setOffline(true)
+    await context.setOffline(false)
+    await expectDialog(page, ['OWNER · 本机授权', 'OWNER · 当前登录账号'], 3_000)
+    expect(await h.selection()).toBeNull()
+  })
+
+  test('a choice made while a check is on its way is kept', async ({ page, context }) => {
+    let release: (() => void) | null = null
+    let hold = false
+    const h = await open(page, context, {
+      handoff: 'never', session: ownerSession({ userId: 'staff1', role: 'STAFF' }),
+      transit: () => hold ? new Promise((done) => { release = done }) : Promise.resolve(),
+    })
+    const dialog = await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'], 3_000)
+    hold = true
+    await context.setOffline(true)
+    await context.setOffline(false)
+    await expect.poll(() => release !== null).toBe(true)
+    await dialog.getByRole('button', { name: /STAFF · 当前登录账号/ }).click()
+    release!()
+    await page.waitForTimeout(800)
+    await expect(dialog).toHaveCount(0)
+    expect(await h.selection()).toBe('ACCOUNT')
+    expect((await h.probe())['x-pos-operator-source']).toBe('ACCOUNT')
+  })
+
   test('a handoff that arrives after the timeout is confirmed by its new credential', async ({ page, context }) => {
     test.setTimeout(60_000)
     const h = await open(page, context, { handoff: 'late' })
@@ -713,7 +850,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
     expect(status).toBe(200)
     expect(body).toEqual({
       enabled: true, selectedSource: 'DEVICE', deviceAvailable: true, account: { role: 'OWNER' },
-      active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: true, accountPresent: true,
+      active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: true, accountPresent: true, accountIsSoleOwner: true,
       desktopSessionAgeMs: expect.any(Number),
     })
     expect(JSON.stringify(body)).not.toMatch(/owner1|tenant1|store1/)
@@ -722,7 +859,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
   test('no signed-in identity: account null, accountPresent false', async () => {
     expect((await call()).body).toEqual({
       enabled: true, selectedSource: 'DEVICE', deviceAvailable: true, account: null,
-      active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: false, accountPresent: false,
+      active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: false, accountPresent: false, accountIsSoleOwner: false,
       desktopSessionAgeMs: expect.any(Number),
     })
   })
@@ -755,14 +892,13 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
     test(`${name}: not the same operator, identity present`, async () => {
       const { body } = await call({ session })
       expect(body.account).toEqual(account)
-      expect(body.sameAsDevice).toBe(false)
-      expect(body.accountPresent).toBe(true)
+      expect(body).toMatchObject({ sameAsDevice: false, accountIsSoleOwner: false, accountPresent: true })
     })
   }
 
   test('two ACTIVE OWNERs in the store: the device principal is ambiguous', async () => {
     db.userStoreRole.push({ tenantId: 'tenant1', storeId: 'store1', userId: 'owner2', role: 'OWNER', status: 'ACTIVE' })
-    expect((await call({ session: ownerSession() })).body.sameAsDevice).toBe(false)
+    expect((await call({ session: ownerSession() })).body).toMatchObject({ sameAsDevice: false, accountIsSoleOwner: false })
   })
 
   test('the store has no ACTIVE OWNER', async () => {
@@ -773,7 +909,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
   test('revoked device session: no device authority, not the same operator', async () => {
     deviceSession('session-run').status = 'REVOKED'
     const { body } = await call({ session: ownerSession() })
-    expect(body).toMatchObject({ deviceAvailable: false, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true, desktopSessionAgeMs: null })
+    expect(body).toMatchObject({ deviceAvailable: false, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true, accountIsSoleOwner: true, desktopSessionAgeMs: null })
   })
 
   test('inactive account user: no usable identity', async () => {
@@ -802,7 +938,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
     db.failFindMany = true
     const { status, body } = await call({ session: ownerSession() })
     expect(status).toBe(200)
-    expect(body).toMatchObject({ sameAsDevice: false, deviceAvailable: true })
+    expect(body).toMatchObject({ sameAsDevice: false, accountIsSoleOwner: false, deviceAvailable: true })
   })
 
   test('the ACCOUNT header does not change the same-person answer', async () => {

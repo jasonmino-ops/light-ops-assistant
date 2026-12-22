@@ -6,7 +6,7 @@
  * 复用现有 /cashier 页面，避免复制或重构收银主流程。
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CashierPage from '@/app/cashier/page'
 import DesktopModePage from '@/app/desktop/page'
 import UsbCustomerDisplayBridge from './UsbCustomerDisplayBridge'
@@ -19,7 +19,11 @@ import {
   type DesktopOperatorSelection,
 } from '@/lib/desktop-pos-client'
 import {
+  DESKTOP_RUN_SESSION_STARTED,
+  DESKTOP_RUN_SESSION_WAITED_PREFIX,
+  DESKTOP_SESSION_HANDOFF_WAIT_MS,
   fingerprintHandoffCredential,
+  isHeldDuringHandoff,
   resolveStartupAutoSelection,
   resolveStartupSession,
 } from './operator-autoselect'
@@ -34,6 +38,7 @@ type OperatorBoundaryState = {
   selectedSource?: 'ACCOUNT' | 'DEVICE'
   sameAsDevice?: boolean
   accountPresent?: boolean
+  accountIsSoleOwner?: boolean
   desktopSessionAgeMs?: number | null
 }
 
@@ -44,6 +49,9 @@ const RUN_SESSION_COOKIE = 'eshop-desktop-run-session'
 // Set once this window has had any operator selection (chosen, kept or
 // auto-selected). Auto-selection is a startup-only step and never runs again.
 const AUTOSELECT_SPENT_KEY_PREFIX = 'cashier:desktopOperatorAutoselectSpent:'
+// Whether this window is the app run's first one or was reopened later.
+const WINDOW_ORDER_KEY = 'cashier:desktopOperatorWindow'
+const ASK_AGAIN_MS = 2_000
 
 function isDesktopEmployeeWindow() {
   const runtime = window.eshopDesktopRuntime
@@ -83,6 +91,20 @@ function writeRunSessionRecord(value: string) {
   } catch {}
 }
 
+/** Must run before this window writes any other app-run record. */
+function isReopenedWindow() {
+  const nothingRecorded = readRunSessionRecord() === null
+  if (nothingRecorded) writeRunSessionRecord(DESKTOP_RUN_SESSION_STARTED)
+  try {
+    const known = sessionStorage.getItem(WINDOW_ORDER_KEY)
+    if (known === null) sessionStorage.setItem(WINDOW_ORDER_KEY, nothingRecorded ? 'first' : 'reopened')
+    return (known ?? (nothingRecorded ? 'first' : 'reopened')) === 'reopened'
+  } catch {
+    // Unknown: wait as in a first window, then the dialog decides.
+    return false
+  }
+}
+
 function isAutoselectSpent(storeCode: string) {
   try {
     return sessionStorage.getItem(`${AUTOSELECT_SPENT_KEY_PREFIX}${storeCode}`) === '1'
@@ -110,6 +132,8 @@ function OperatorBoundary() {
   const [selected, setSelected] = useState<DesktopOperatorSelection | null>(null)
   const [open, setOpen] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
+  // The last answer held back while this run's session may still arrive.
+  const heldAnswer = useRef<{ body: OperatorBoundaryState; askedWith: string } | null>(null)
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine)
@@ -157,6 +181,8 @@ function OperatorBoundary() {
     setSelected(existing)
     if (existing) markAutoselectSpent(storeCode)
     const desktopEmployee = isDesktopEmployeeWindow()
+    const reopenedWindow = desktopEmployee && isReopenedWindow()
+    const navigationType = readNavigationType()
     const askedWith = readCredentialFingerprint(storeCode)
     const askedAtMs = performance.now()
     let cancelled = false
@@ -166,18 +192,38 @@ function OperatorBoundary() {
     }
     const retryIfUnselected = () => {
       if (existing || getDesktopOperatorSelection(storeCode) || cancelled) return
-      askAgainIn(2000)
+      askAgainIn(ASK_AGAIN_MS)
     }
+    // The wait ends on this page's clock, whatever happens to later requests:
+    // an answer still held then opens the dialog.
+    const waitTimer = window.setTimeout(() => {
+      const held = heldAnswer.current
+      heldAnswer.current = null
+      if (!held) return
+      writeRunSessionRecord(`${DESKTOP_RUN_SESSION_WAITED_PREFIX}${held.askedWith}`)
+      if (getDesktopOperatorSelection(storeCode)) return
+      setState(held.body)
+      setOpen(true)
+    }, Math.max(0, DESKTOP_SESSION_HANDOFF_WAIT_MS - performance.now()))
     fetch(`/api/operator-boundary?storeCode=${encodeURIComponent(storeCode)}`, {
       cache: 'no-store',
       headers: posDeviceHeaders(storeCode),
     })
       .then(async (response) => {
         const body = await response.json().catch(() => null) as OperatorBoundaryState | null
-        if (!response.ok || !body || cancelled) return
+        if (cancelled) return
+        if (!response.ok || !body) {
+          // 400 and 404 are answers about the store. Anything else is a failed
+          // request, asked again like a network failure.
+          if (response.status !== 400 && response.status !== 404) retryIfUnselected()
+          return
+        }
+        // Read now: the operator may have chosen while this was being asked.
+        const chosen = getDesktopOperatorSelection(storeCode)
         const session = resolveStartupSession({
           isDesktopEmployeeWindow: desktopEmployee,
-          navigationType: readNavigationType(),
+          isReopenedWindow: reopenedWindow,
+          navigationType,
           askedWith,
           current: readCredentialFingerprint(storeCode),
           runRecord: desktopEmployee ? readRunSessionRecord() : null,
@@ -186,20 +232,21 @@ function OperatorBoundary() {
           answeredAtMs: performance.now(),
         })
         if (session.record !== null) writeRunSessionRecord(session.record)
-        // Only an answer that would select DEVICE waits for this run's session.
-        // Every other answer opens the dialog at once, as before.
-        if (!existing && session.state === 'pending' && resolveStartupAutoSelection(body)) {
-          askAgainIn(session.remainingMs)
+        if (!chosen && session.state === 'pending' && isHeldDuringHandoff(body, navigationType)) {
+          heldAnswer.current = { body, askedWith }
+          // A dialog that is already open keeps offering the current choices.
+          setState((shown) => shown ? body : shown)
+          askAgainIn(ASK_AGAIN_MS)
           return
         }
+        heldAnswer.current = null
         setState(body)
         if (!body.enabled) return
         if (!body.deviceAvailable && !body.account) {
           retryIfUnselected()
           return
         }
-        const autoSelectAllowed = !existing && session.state === 'confirmed' && !isAutoselectSpent(storeCode)
-        if (autoSelectAllowed && !getDesktopOperatorSelection(storeCode)) {
+        if (!chosen && session.state === 'confirmed' && !isAutoselectSpent(storeCode)) {
           // Only DEVICE can come back, and only for a clear identity: device
           // authority with no signed-in identity at all, or the same OWNER in
           // the same store.
@@ -213,16 +260,16 @@ function OperatorBoundary() {
             return
           }
         }
-        const existingStillAvailable = existing === 'ACCOUNT'
+        const chosenStillAvailable = chosen === 'ACCOUNT'
           ? Boolean(body.account)
-          : existing === 'DEVICE'
+          : chosen === 'DEVICE'
             ? body.deviceAvailable
             : false
-        if (!existingStillAvailable) {
+        if (!chosenStillAvailable) {
           try {
             sessionStorage.removeItem(`cashier:desktopOperatorSelection:${storeCode}`)
           } catch {}
-          if (existing) window.dispatchEvent(new Event('desktop-operator-selection-changed'))
+          if (chosen) window.dispatchEvent(new Event('desktop-operator-selection-changed'))
           setSelected(null)
           setOpen(Boolean(body.deviceAvailable || body.account))
         } else {
@@ -235,6 +282,7 @@ function OperatorBoundary() {
       })
     return () => {
       cancelled = true
+      window.clearTimeout(waitTimer)
       if (retryTimer !== null) window.clearTimeout(retryTimer)
     }
   }, [online, retryNonce, storeCode])
