@@ -70,8 +70,10 @@ test('activated Electron pairs an actual employee renderer and rejects expired a
     })
     await employee.waitForURL('**/desktop/pos?**')
     await expect.poll(() => employee.evaluate(() => Object.hasOwn(window, 'eshopDesktopRuntime'))).toBe(true)
-    const posOperator = employee.getByRole('dialog', { name: '选择 Desktop 操作人' })
-    await posOperator.getByRole('button', { name: /OWNER · 本机授权/ }).click()
+    // ES-DESKTOP-OPERATOR-AUTOSELECT-02: a device with no signed-in account starts as
+    // the authorized device operator, without the startup dialog.
+    await expect(employee.getByLabel('当前 Desktop 操作人')).toHaveText('当前操作人 · OWNER（本机授权）', { timeout: 15000 })
+    await expect(employee.getByRole('dialog', { name: '选择 Desktop 操作人' })).toHaveCount(0)
     const entry = employee.getByRole('button', { name: '库存与采购' })
     await expect(entry).toBeVisible({ timeout: 15000 })
     // Follow the employee window's same-origin inventory entry without changing
