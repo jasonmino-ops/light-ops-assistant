@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DESKTOP-POS-SESSION-CLEAR-01",
+  "status": "APPROVED",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-22T06:05:55.007Z",
+  "approvalSource": {
+    "statement": "批准同时修复启动检查及店员操作被拒绝时误清除新 POS 会话的问题。优先独立办理本次冻结后继登记，后续 M2-0A 的连续性登记方式由治理负责人核实，不放宽既有保护。必须保证旧请求不能清除新会话，同时避免永久加载、错误授权、无限重试及交易身份错误。",
+    "context": "Founder decision on the ES-DESKTOP-POS-SESSION-CLEAR-01 Readiness package. That package showed cashier page candidate 86796ad832a04db52a09be3bb1a776ac6b776b92a8c8b4dabc186df407b8f5d2, whose startup check returned without clearing and could stay on the loading screen when another window had saved the newer session. It also listed, and did not recommend, a variant that reloads the page itself (a9cba106...), because the Desktop could then load the page three times instead of two. The decision then required no permanent loading, so the startup check now reloads; that gives the hash registered here. A browser simulation with a delayed document does load three times; on the V727 test terminal every restart loaded the page at most twice. The statement quotes items 1 and 3 of the decision and the requirement that follows its items.",
+    "approvedAtMeaning": "Time the Founder decision was received. The exact hashes registered here were sealed afterwards; the owner approving and merging this registration is the confirmation of these bytes."
+  },
+  "baseOriginMainSha": "d2170932818ce52510830cf1797461cbd52e580f",
+  "productionBase": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+  "reviewedCandidateSha": "fdebbee4caba3025aa0ca8dc173ecd55fedb61be",
+  "reviewedCandidateTree": "4eeb43bf622f0cf1b6e3ef28cf78e1326f817e15",
+  "scopeRegistration": "docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json",
+  "scopeSha256": "d02c1d676f778cd430fbc74b814a27ecae63839e2875d8a7d3674d79dcfe6c1f",
+  "releaseAuthority": false,
+  "fieldVerified": false,
+  "predecessorSha256": {
+    "app/cashier/page.tsx": "402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "f64c0fcaafcca44770cf1c0f33c4ea8ea9b8a9c6f67eafe754b94cc759e89ca7",
+    "tests/support/fnb-frozen-continuity.cjs": "ade635252fff0b6b21fdc44624a6ace4ae58405fdc822dc2fc63d2c023cfcb60"
+  },
+  "successorSha256": {
+    "app/cashier/page.tsx": "2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "077b92d4c870f50574e309967522c9430a5779c6c94896ce97654419f499606e",
+    "tests/support/fnb-frozen-continuity.cjs": "c9afda43db1d793cce8b78cd759fefd2de97df04386900b97ee86be6bca17206"
+  },
+  "registry": {
+    "path": "docs/change-gates/FNB-FROZEN-CONTINUITY-V1.json",
+    "sha256": "4442bfb104e61f2adfa16ee1da03b210c800d49515499589fc911fa2e7546623"
+  },
+  "consumers": [
+    "tests/browser-print-readiness.test.ts",
+    "tests/es-tray-desktop-pos-entry.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts"
+  ],
+  "activation": "Merged to main first and alone, by a protected merge that changes only this record and its scope registration. The cashier page, reader and proof then land together in one protected merge with exactly these hashes. Both pull requests must be up to date with main and merged with a merge commit: a squash, a rebase or a merge onto a moved main leaves the check blocked. Any other frozen input, and any later change to these files, stays blocked and needs its own successor.",
+  "semantics": "After a 401/403 only the refused session may be cleared; when a newer one was saved during the startup check, the page reloads to check it. No change to sign-in, operator identity, sale, settlement, printing, customer display, dining, API, database or Desktop shell.",
+  "releaseEffect": "Main side only. The release line keeps its own reader and proof. Its four consumers already report BLOCKED at 8cedd77cd (requires new release registration) before this change, and stay blocked until a separate release registration, which must also cover this successor, is approved.",
+  "notAuthorized": [
+    "Production release",
+    "release-line registration",
+    "migration",
+    "FIELD",
+    "Desktop installation",
+    "RC5",
+    "ES-LOCAL-FIRST-M2-0A",
+    "ES-DESKTOP-IDLE-AUTH-RECOVERY-01"
+  ]
+}

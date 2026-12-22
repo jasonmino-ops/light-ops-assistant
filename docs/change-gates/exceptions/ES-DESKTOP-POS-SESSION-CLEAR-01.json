@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "taskId": "ES-DESKTOP-POS-SESSION-CLEAR-01",
+  "featureBranch": "claude/es-desktop-pos-session-clear-01",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "d2170932818ce52510830cf1797461cbd52e580f",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "CLOSED",
+  "authorizedPaths": [
+    "app/cashier/page.tsx",
+    "scripts/test/fnb-frozen-continuity.test.cjs",
+    "tests/desktop-pos-session-clear.spec.ts",
+    "tests/support/fnb-frozen-continuity.cjs",
+    "tests/support/fnb-sales-records-frozen-successor.cjs"
+  ],
+  "authorizedPathSha256": {
+    "app/cashier/page.tsx": "2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1",
+    "scripts/test/fnb-frozen-continuity.test.cjs": "892a1021800c7b64f515bb9ed65f3d56ca313fc24ffe6e11b35dcb3dfb0aad9c",
+    "tests/desktop-pos-session-clear.spec.ts": "97293a259aab0312dd121f6824d97cdad0db8776bb574018af67c22c005c83a2",
+    "tests/support/fnb-frozen-continuity.cjs": "c9afda43db1d793cce8b78cd759fefd2de97df04386900b97ee86be6bca17206",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "077b92d4c870f50574e309967522c9430a5779c6c94896ce97654419f499606e"
+  },
+  "createdAt": "2026-12-22T06:05:55.007Z",
+  "approvedAt": "2026-12-22T06:05:55.007Z",
+  "approvedBy": "Founder",
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "A refused POS session check must clear only the session it checked, never a newer one the Desktop shell saved meanwhile. app/cashier/page.tsx is the only product file and the only forbidden path: the startup access check keeps a newer session and reloads the page to check it, and handlePosUnauthorized clears only the session in use. A refused session that is still the saved one is cleared as before. The other four paths are test and verification files; they are listed because the PR Scope Guard requires every file of a registered branch to be sealed.",
+  "approvalSource": {
+    "statement": "批准同时修复启动检查及店员操作被拒绝时误清除新 POS 会话的问题。优先独立办理本次冻结后继登记，后续 M2-0A 的连续性登记方式由治理负责人核实，不放宽既有保护。必须保证旧请求不能清除新会话，同时避免永久加载、错误授权、无限重试及交易身份错误。",
+    "context": "Founder decision on the ES-DESKTOP-POS-SESSION-CLEAR-01 Readiness package. That package showed cashier page candidate 86796ad832a04db52a09be3bb1a776ac6b776b92a8c8b4dabc186df407b8f5d2, whose startup check returned without clearing and could stay on the loading screen when another window had saved the newer session. It also listed, and did not recommend, a variant that reloads the page itself (a9cba106...), because the Desktop could then load the page three times instead of two. The decision then required no permanent loading, so the startup check now reloads; that gives the hash registered here. A browser simulation with a delayed document does load three times; on the V727 test terminal every restart loaded the page at most twice. The statement quotes items 1 and 3 of the decision and the requirement that follows its items.",
+    "approvedAtMeaning": "Time the Founder decision was received. The exact hashes registered here were sealed afterwards; the owner approving and merging this registration is the confirmation of these bytes."
+  },
+  "reviewedCandidateSha": "fdebbee4caba3025aa0ca8dc173ecd55fedb61be",
+  "reviewedCandidateTree": "4eeb43bf622f0cf1b6e3ef28cf78e1326f817e15",
+  "productionBase": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+  "productCommitSha": "d0d668c314446900df76e2053f1fd170a31dc5cd",
+  "frozenSuccessorRecord": "docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json",
+  "releaseAuthority": false,
+  "fieldVerified": false,
+  "prohibitedChanges": [
+    "lib/desktop-pos-client.ts",
+    "lib/desktop-pos-auth.ts",
+    "scripts/governance/es-native-inventory-m1-manifest.json",
+    "desktop/**",
+    "app/api/**",
+    "prisma/**",
+    "tests/cashier-retail-regression.spec.ts",
+    "tests/tablet-order-ui.spec.ts"
+  ],
+  "closedAt": "2026-12-22T15:01:58.248Z",
+  "featureMergeCommitSha": "6b67f8c860a02d930d4d495bcfde18608bf12483",
+  "closeReason": "PR #239 merged the exact registered bytes: approved head 6651a9526f02115462b48cf91f7d4546d694d8de, reviewed candidate fdebbee4caba3025aa0ca8dc173ecd55fedb61be, merged tree 6f8cd0455640a1c2ddcca79c6357e2f6d1299270. This retires only the consumed implementation grant. The frozen successor record stays as it is, because the continuity reader still needs it. Production release and field verification are separate and were not done."
+}

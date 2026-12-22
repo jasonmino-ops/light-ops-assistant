@@ -1,0 +1,12 @@
+--- a/app/cashier/page.tsx
++++ b/app/cashier/page.tsx
+@@ -1889,6 +1889,9 @@
+           setPosAccountAccess('authorized')
+           return
+         }
++        // The Desktop shell may have saved this start's session meanwhile. Keep it: the shell then reloads this page.
++        const storedDeviceToken = getPosDeviceToken(sc)
++        if (existingDeviceToken && storedDeviceToken && storedDeviceToken !== existingDeviceToken) return
+         if (existingDeviceToken) {
+           clearPosDeviceToken(sc)
+           setPosDeviceToken('')

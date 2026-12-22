@@ -1889,6 +1889,13 @@ export default function CashierPage() {
           setPosAccountAccess('authorized')
           return
         }
+        // A newer session was saved while this one was being checked: keep it and start over with it.
+        // A refused session that is still the saved one is cleared below, so this cannot loop.
+        const savedDeviceToken = getPosDeviceToken(sc)
+        if (existingDeviceToken && savedDeviceToken && savedDeviceToken !== existingDeviceToken) {
+          window.location.reload()
+          return
+        }
         if (existingDeviceToken) {
           clearPosDeviceToken(sc)
           setPosDeviceToken('')
@@ -2302,8 +2309,9 @@ export default function CashierPage() {
 
   function handlePosUnauthorized(message?: string) {
     const copy = posAuthCopy()
-    if (storeCode) clearPosDeviceToken(storeCode)
-    setPosDeviceToken('')
+    // Clear only the session this page was using. A newer one is kept and used from now on, so refusing it clears it.
+    if (storeCode && getPosDeviceToken(storeCode) === posDeviceToken) clearPosDeviceToken(storeCode)
+    setPosDeviceToken(getPosDeviceToken(storeCode))
     setPosAuthChallenge(null)
     setPosAuthError(message || copy.needAuth)
     showToast(message || copy.needAuth)
