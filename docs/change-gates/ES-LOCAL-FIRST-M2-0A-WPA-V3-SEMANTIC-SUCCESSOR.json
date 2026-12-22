@@ -12,9 +12,9 @@
   },
   "baseOriginMainSha": "45fd26a2aaa2253d163834c444f2bec0fc779dd5",
   "productionBase": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
-  "codeCommit": "0b8e360902af7f1682de53535cc14e58da81c171",
-  "codeTree": "c1ee505670862b9e31517345c6c01d152a471a80",
-  "codeCommitNote": "The commit that adds this record sits directly on codeCommit and changes nothing else.",
+  "codeCommit": "d1c8cce915ab43b1d9dc5d1f4ec91692cb433b82",
+  "codeTree": "f59c6894ce8e279c233c95c2e5722b20a549d5d4",
+  "codeCommitNote": "The commit that updates this record sits directly on codeCommit and changes nothing else. codeCommit only adds tests to 0b8e360902af7f1682de53535cc14e58da81c171; the product files are byte-identical in both.",
   "reviewedCandidateSha": "8724d7085441b02c4269812dfda458de45a12d47",
   "reviewedCandidateTree": "e90c423311acaa48234acaee374094b1e451233b",
   "releaseAuthority": false,
@@ -26,18 +26,18 @@
     "lib/v3-print-job-adapter.ts": "a633eea686a2da893b515eedb5a10f7235adbcdd48204fbb63c4e2f75853f407"
   },
   "testSha256": {
-    "tests/v3-print-job-adapter.test.ts": "00cf239c31d5f54e16e92980a44a3a5a7fc74fd296eb2e1cf4d86a3a2b917ef4"
+    "tests/v3-print-job-adapter.test.ts": "52a391a386d261f3f3ddf7c9beb2618471434a1ec114ac0ea0ffa69aeb5eec9f"
   },
   "otherFilesInThisChange": {
     "note": "Listed so that every file has its final hash. They are not part of this print adapter successor.",
     "sha256": {
       "lib/desktop-activation/auth.ts": "d1e52330e030566e6388f987921af22b8fe756108abaa06b03eb2b049b6b3140",
-      "tests/desktop-activation-runtime.test.ts": "088cb03ffaf645ea078d1f15cbe769ecc3cd0dae370f4d299167ac80f4ba8505"
+      "tests/desktop-activation-runtime.test.ts": "6ef6f0dff109a8914dc8889a01c7947dde4f556aa0b2ea3d088aa5f6db35d68a"
     }
   },
   "freezeDocument": "docs/designs/ES-PRINT-LOCAL-FIRST-SHARED-CORE-01_DESIGN_FREEZE_V1.4.md",
   "freezeDocumentSha256": "75250490b72c825ab9e80bff30ebe38a0a5a4ed9773e12dd1879b97a87aa5533",
-  "change": "E3 lock-free empty-poll precheck before deliverV3PrintIntent's locked claim transaction; kill switch ES_V3_DELIVERY_PRECHECK=off restores the predecessor path on every poll.",
+  "change": "E3 lock-free empty-poll precheck before deliverV3PrintIntent's locked claim transaction. ES_V3_DELIVERY_PRECHECK=off restores the predecessor path on every poll; it is an environment variable, so it takes effect only after a separately authorized redeployment.",
   "preservedInvariants": [
     "Claims happen only inside the control-plane FOR UPDATE transaction with claimNow read inside the lock",
     "Every refusal code (V3_BATCH_STALE, V3_CLEAN_START_UNVERIFIED, V3_PRINT_START_DEVICE_MISMATCH, V3_CLAIM_FENCE_UNAVAILABLE, role/quarantine/race codes) still comes from the locked path",
@@ -46,14 +46,16 @@
     "§4 execution boundary, ledger, ownership (R-P1..R-P4) and V2 invariance unchanged; jobSchemaVersion queue isolation unchanged"
   ],
   "timingDifferences": [
-    "A job that arrives while a poll is reading the empty queue is picked up by the next poll. The same holds for a job that becomes due while the predecessor would have waited more than 5 s for its lock.",
-    "A device that is replaced while its poll is being answered can get one \"no job\" before V3_BATCH_STALE. It cannot get a job."
+    "A job that arrives while a poll is reading the empty queue is picked up by the next poll.",
+    "A job that becomes due more than 5 s after a poll began is left to the next poll. A predecessor poll that waited more than 5 s for its lock did not claim it either: its transaction timed out with an error. Only a predecessor poll that waited first for a database connection and then for the lock, each within its own limit, could still claim such a job.",
+    "When the authority changes while a poll is being answered (device replacement, release, mode change or lease renewal), that poll can get one \"no job\" for the old batch before V3_BATCH_STALE. It cannot get a job.",
+    "When no database connection is available, a poll fails after about 7 s instead of about 2 s, with the same error."
   ],
   "edBoundaries53": "not crossed",
   "escalationTriggers": "ESC-1..ESC-5 not triggered: no V2 code or behaviour change, no business scope expansion, no CROSSING_UNKNOWN handling change, no idempotency change, no identity/tenant/device binding relaxation",
   "evidence52": {
-    "E-1": "Independent review in three rounds on the M2-0A candidate, each PASS WITH NITS; the adapter is byte-identical to the reviewed one. The four tests added afterwards had not been independently reviewed when this record was written.",
-    "E-2": "tests/v3-print-job-adapter.test.ts 67/67. The predecessor's own unmodified adapter tests: 58/58 with the switch off, 57/58 with it on. The one that differs, \"authority rotation cannot interleave between batch validation and role claim\", holds the first queue read with a test gate and assumes that read is inside the lock; with the precheck the first read is outside it. The successor's version of that test gates the read inside the locked transaction and passes. Comparison of codeCommit with the predecessor adapter at baseOriginMainSha on PostgreSQL 17: 9772 single polls, 879 job life cycles, 7440 concurrent deliveries and 852 concurrent device handovers, 0 differences or double deliveries.",
+    "E-1": "Independent review of the M2-0A candidate in three rounds, each PASS WITH NITS. A separate independent review of WP-A found no P0 or P1 (PASS); the product files are byte-identical to the ones it read. The tests added afterwards for its findings await an incremental review, and this entry is completed after it.",
+    "E-2": "tests/v3-print-job-adapter.test.ts 70/70. The predecessor's own unmodified adapter tests: 58/58 with the switch off, 57/58 with it on. The one that differs, \"authority rotation cannot interleave between batch validation and role claim\", holds the first queue read with a test gate and assumes that read is inside the lock; with the precheck the first read is outside it. The successor's version of that test gates the read inside the locked transaction and passes. Comparison of 0b8e36090 (same product bytes) with the predecessor adapter at baseOriginMainSha on PostgreSQL 17: 9772 single polls, 879 job life cycles, 7440 concurrent deliveries and 852 concurrent device handovers, 0 differences or double deliveries.",
     "E-3": "NOT AVAILABLE. No real-device evidence exists for this change; it is due with the separately authorized release and FIELD milestone.",
     "E-4": {
       "parameter": "DELIVERY_PRECHECK_DUE_MARGIN_MS",
@@ -61,12 +63,15 @@
       "after": "5000 ms",
       "reason": "answer an empty delivery poll without the control-plane lock",
       "scope": "V3 delivery polls",
-      "switch": "ES_V3_DELIVERY_PRECHECK=off restores the predecessor path",
+      "switch": "ES_V3_DELIVERY_PRECHECK=off restores the predecessor path after a redeployment",
       "effective": "not in effect until a separately authorized Production release"
     }
   },
   "openNits": [
-    "comment wording and margin constant name"
+    "lib/v3-print-job-adapter.ts: comment wording and margin constant name",
+    "lib/v3-print-job-adapter.ts: a failing precheck read falls back to the locked transaction without a log entry",
+    "lib/desktop-activation/auth.ts: the comment that calls the version write \"exactly like the unthrottled write\" is inaccurate; the unthrottled write is keyed on the device id only",
+    "All three wait for the next product change, so that the reviewed product bytes stay as they are."
   ],
   "enforcement": "Record only. No guard or test reads this file, and WP-A needs no path exception: none of its four files is a forbidden path or an FNB-FROZEN-CONTINUITY-V1 input.",
   "notAuthorized": [
