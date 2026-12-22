@@ -4,7 +4,6 @@ import Module from 'node:module'
 import { mkdtempSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fingerprintHandoffCredential } from '../app/desktop/pos/operator-autoselect'
 
 // ES-DESKTOP-OPERATOR-AUTOSELECT-01 — real /desktop/pos page, real
 // OperatorBoundary and the real /api/operator-boundary GET handler with the
@@ -98,6 +97,30 @@ const fakePrisma = new Proxy({
 })
 
 let tokens: { previous: string; run: string }
+/** A credential issued `ageMs` ago, with its ACTIVE server session when it is Desktop-managed. */
+function issue(options: { id?: string; ageMs?: number; issuedBy?: string }) {
+  const now = Date.now
+  try {
+    Date.now = () => now() - (options.ageMs ?? 0)
+    const token = kit.signPosDeviceToken({
+      tenantId: 'tenant1', storeId: 'store1', storeCode: STORE, deviceId: DEVICE_ID, issuedBy: options.issuedBy ?? 'DESKTOP_DEVICE',
+      ...(options.id ? { browserPosSessionId: options.id } : {}),
+    })
+    if (options.id) db.browserPosDevice.push({
+      id: options.id, tenantId: 'tenant1', storeId: 'store1', browserDeviceId: DEVICE_ID, tokenHash: kit.hashPosDeviceToken(token),
+      status: 'ACTIVE', activeSlot: 'ACTIVE', tokenExpiresAt: new Date(now() + DAY),
+    })
+    return token
+  } finally {
+    Date.now = now
+  }
+}
+/** What POST /api/pos-session/desktop does: replace the active session with a new one. */
+function issueRunSession() {
+  for (const row of db.browserPosDevice) Object.assign(row, { status: 'REVOKED', activeSlot: null })
+  tokens.run = issue({ id: 'session-run' })
+  return tokens.run
+}
 function resetFixture() {
   for (const key of ['store', 'browserPosDevice', 'userStoreRole', 'tenant', 'user'] as const) db[key].length = 0
   db.failFindMany = false
@@ -118,11 +141,7 @@ function resetFixture() {
     { tenantId: 'tenant1', storeId: 'store1', userId: 'staff1', role: 'STAFF', status: 'ACTIVE' },
     { tenantId: 'tenant1', storeId: 'store2', userId: 'owner2', role: 'OWNER', status: 'ACTIVE' },
   )
-  const session = (id: string, token: string, status: string) => ({
-    id, tenantId: 'tenant1', storeId: 'store1', browserDeviceId: DEVICE_ID, tokenHash: kit.hashPosDeviceToken(token),
-    status, activeSlot: 'ACTIVE', tokenExpiresAt: new Date(Date.now() + DAY),
-  })
-  db.browserPosDevice.push(session('session-previous', tokens.previous, 'ACTIVE'), session('session-run', tokens.run, 'ACTIVE'))
+  tokens = { previous: issue({ id: 'session-previous', ageMs: 3 * 3_600_000 }), run: '' }
 }
 const deviceSession = (id: 'session-previous' | 'session-run') => db.browserPosDevice.find((row) => row.id === id)!
 
@@ -155,10 +174,6 @@ test.beforeAll(async () => {
   loaded.paths = (Module as unknown as { _nodeModulePaths(dir: string): string[] })._nodeModulePaths(join(root, 'tests'))
   loaded._compile(server.outputFiles[0].text, filename)
   kit = loaded.exports as Kit
-  const sign = (id: string) => kit.signPosDeviceToken({
-    tenantId: 'tenant1', storeId: 'store1', storeCode: STORE, deviceId: DEVICE_ID, issuedBy: 'DESKTOP_DEVICE', browserPosSessionId: id,
-  })
-  tokens = { previous: sign('session-previous'), run: sign('session-run') }
 
   const out = mkdtempSync(join(tmpdir(), 'operator-autoselect-'))
   const built = await build({
@@ -193,47 +208,56 @@ test.afterEach(() => {
 })
 
 type Options = {
-  // How the simulated preload hands this run's credential over in the window.
-  handoff: 'slow' | 'fast' | 'fast-mounted' | 'late' | 'never' | 'none'
+  // When the simulated preload receives this run's session, relative to the page:
+  // slow: after it mounted; fast: before it mounts; fast-mounted: just as it mounts; late: after the wait; never.
+  handoff: 'slow' | 'fast' | 'fast-mounted' | 'late' | 'never'
   desktop?: boolean
   session?: Record<string, string>
   presetSelection?: 'ACCOUNT' | 'DEVICE'
-  // The device has observed the previous credential before (any earlier run). Default true.
-  anchor?: boolean
-  failMarkerStorage?: boolean
+  // The credential an earlier run left on the device; null for a first activation. Default: three hours old.
+  stored?: string | null
+  noCookies?: boolean
+  // A device clock this far off (Date only; the page's monotonic clock is untouched).
+  clockSkewMs?: number
+  revokeRun?: boolean
+  // Server processing delay for the first answer to this run's session.
+  firstRunAnswerDelayMs?: number
   // Lets a test emulate an older server response shape.
   respond?: (body: Record<string, unknown>) => Record<string, unknown>
 }
 
-async function open(page: Page, context: BrowserContext, options: Options) {
+type Call = { token: string; source: string; status: number; body: Record<string, unknown> }
+
+/** One Desktop window. Windows of the same context share localStorage and the app-run cookie. */
+async function openWindow(page: Page, calls: Call[], probes: Record<string, string>[], options: Options) {
   page.on('pageerror', (error) => { throw error })
-  const boundaryCalls: { token: string; source: string; status: number; body: Record<string, unknown> }[] = []
-  const probes: Record<string, string>[] = []
-  if (options.session) {
-    await context.addCookies([{ name: 'auth-session', value: kit.signSession(options.session), url: origin }])
-  }
-  await page.addInitScript(({ store, deviceId, handoff, desktop, presetSelection, dialog, previous, run, anchor, failMarkerStorage }) => {
+  let releaseBundle = () => {}
+  const bundleReady = options.handoff === 'fast' ? new Promise<void>((done) => { releaseBundle = done }) : Promise.resolve()
+  let slowRunAnswer = options.firstRunAnswerDelayMs ?? 0
+  await page.addInitScript(({ store, deviceId, handoff, desktop, presetSelection, dialog, stored, noCookies, clockSkewMs }) => {
     const tokenKey = 'cashier:posDeviceToken:' + store
+    if (clockSkewMs) { const now = Date.now; Date.now = () => now() + clockSkewMs }
     if (desktop) (window as any).eshopDesktopRuntime = { isDesktop: true, windowRole: 'employee' }
-    if (failMarkerStorage) {
-      const setItem = Storage.prototype.setItem
-      Storage.prototype.setItem = function (key: string, value: string) {
-        if (String(key).startsWith('cashier:desktopOperatorHandoff:')) throw new Error('synthetic storage failure')
-        return setItem.call(this, key, value)
-      }
-    }
-    if (!sessionStorage.getItem('__test_window')) {
-      sessionStorage.setItem('__test_window', '1')
+    if (noCookies) Object.defineProperty(document, 'cookie', { get() { throw new Error('no cookies') }, set() { throw new Error('no cookies') } })
+    if (!localStorage.getItem('__test_run')) {
       localStorage.setItem('cashier:deviceId', deviceId)
-      localStorage.setItem(tokenKey, previous)
-      if (anchor) localStorage.setItem('cashier:desktopOperatorHandoffSeen:' + store, anchor)
+      if (stored) localStorage.setItem(tokenKey, stored)
       if (presetSelection) sessionStorage.setItem('cashier:desktopOperatorSelection:' + store, presetSelection)
-      const handOver = () => { localStorage.setItem(tokenKey, run); location.reload() }
-      if (handoff === 'fast') handOver()
-      else if (handoff === 'fast-mounted') { localStorage.setItem(tokenKey, run); setTimeout(() => location.reload(), 600) }
-      else if (handoff === 'slow') setTimeout(handOver, 1500)
-      else if (handoff === 'late') setTimeout(handOver, 11_500)
     }
+    // take() hands the session over once per app run, to the first window that asks.
+    if (!localStorage.getItem('__test_run') && desktop && handoff !== 'never') {
+      const take = async () => {
+        const token = await (await fetch('/api/test/pos-session')).text()
+        localStorage.setItem('cashier:deviceId', deviceId)
+        localStorage.setItem(tokenKey, token)
+        if (handoff === 'fast-mounted') setTimeout(() => location.reload(), 600)
+        else location.reload()
+      }
+      if (handoff === 'slow') setTimeout(take, 1_500)
+      else if (handoff === 'late') setTimeout(take, 11_500)
+      else void take()
+    }
+    localStorage.setItem('__test_run', '1')
     new MutationObserver(() => {
       if (document.querySelector('[aria-label="' + dialog + '"]')) sessionStorage.setItem('__test_dialog_seen', '1')
     }).observe(document, { subtree: true, childList: true })
@@ -247,16 +271,25 @@ async function open(page: Page, context: BrowserContext, options: Options) {
     }
   }, {
     store: STORE, deviceId: DEVICE_ID, handoff: options.handoff, desktop: options.desktop ?? true,
-    presetSelection: options.presetSelection ?? null, dialog: DIALOG, previous: tokens.previous, run: tokens.run,
-    anchor: options.anchor === false ? null : fingerprintHandoffCredential(DEVICE_ID, tokens.previous),
-    failMarkerStorage: options.failMarkerStorage ?? false,
+    presetSelection: options.presetSelection ?? null, dialog: DIALOG, noCookies: options.noCookies ?? false,
+    stored: options.stored === undefined ? tokens.previous : options.stored, clockSkewMs: options.clockSkewMs ?? 0,
   })
 
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.origin !== origin) return route.abort()
     const module = browserModules.get(url.pathname)
-    if (module) return route.fulfill({ contentType: 'text/javascript', body: module })
+    if (module) {
+      await bundleReady
+      return route.fulfill({ contentType: 'text/javascript', body: module }).catch(() => {})
+    }
+    if (url.pathname === '/api/test/pos-session') {
+      const token = issueRunSession()
+      if (options.revokeRun) deviceSession('session-run').status = 'REVOKED'
+      // fast: the page bundle arrives only after the preload has written the session and reloaded.
+      setTimeout(releaseBundle, 400)
+      return route.fulfill({ contentType: 'text/plain', body: token })
+    }
     if (!url.pathname.startsWith('/api/')) {
       return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><div id="root"></div><script type="module" src="/harness.js"></script></body></html>' })
     }
@@ -266,23 +299,31 @@ async function open(page: Page, context: BrowserContext, options: Options) {
       return route.fulfill({ json: { ok: true } })
     }
     if (url.pathname === '/api/operator-boundary') {
+      const token = headers['x-pos-device-token'] ?? ''
+      if (slowRunAnswer && token === tokens.run) {
+        const delay = slowRunAnswer
+        slowRunAnswer = 0
+        await new Promise((done) => setTimeout(done, delay))
+      }
       const response = await kit.GET(new kit.NextRequest(url.toString(), { headers }))
       let body = await response.json() as Record<string, unknown>
-      boundaryCalls.push({ token: headers['x-pos-device-token'] ?? '', source: headers['x-pos-operator-source'] ?? '', status: response.status, body })
+      calls.push({ token, source: headers['x-pos-operator-source'] ?? '', status: response.status, body })
       if (options.respond) body = options.respond(body)
-      return route.fulfill({ status: response.status, json: body })
+      return route.fulfill({ status: response.status, json: body }).catch(() => {})
     }
     return route.fulfill({ json: {} })
   })
 
   await page.goto(`/desktop/pos?mode=pos&storeCode=${STORE}&lang=zh`)
   return {
-    boundaryCalls,
+    boundaryCalls: calls,
     selection: () => page.evaluate((store) => sessionStorage.getItem('cashier:desktopOperatorSelection:' + store), STORE),
     dialogSeen: () => page.evaluate(() => sessionStorage.getItem('__test_dialog_seen') === '1'),
     selectedWith: () => page.evaluate(() => sessionStorage.getItem('__test_selected_with')),
+    // What the cashier's own "authorize this device" flow does: write a browser authorization.
+    storeToken: (token: string) => page.evaluate(([store, value]) => localStorage.setItem('cashier:posDeviceToken:' + store, value), [STORE, token]),
     // Resolves once the boundary has asked with this run's credential (after the handoff reload).
-    afterHandoff: () => expect.poll(() => boundaryCalls.some((call) => call.token === tokens.run)).toBe(true),
+    afterHandoff: () => expect.poll(() => tokens.run !== '' && calls.some((call) => call.token === tokens.run)).toBe(true),
     probe: async () => {
       const before = probes.length
       await page.getByRole('button', { name: 'probe' }).click()
@@ -291,6 +332,29 @@ async function open(page: Page, context: BrowserContext, options: Options) {
     },
   }
 }
+async function open(page: Page, context: BrowserContext, options: Options) {
+  if (options.session) {
+    await context.addCookies([{ name: 'auth-session', value: kit.signSession(options.session), url: origin }])
+  }
+  return openWindow(page, [], [], options)
+}
+/** The employee window closed and reopened from the tray: same app run, new window, nothing left to hand over. */
+async function reopen(page: Page, context: BrowserContext, options: Omit<Options, 'handoff'> = {}) {
+  await page.close()
+  const next = await context.newPage()
+  return { page: next, h: await openWindow(next, [], [], { ...options, handoff: 'never' }) }
+}
+/** The app ended and started again: the app-run cookie is gone, localStorage stays. */
+async function restart(page: Page, context: BrowserContext, options: Options) {
+  await page.evaluate(() => localStorage.removeItem('__test_run'))
+  const stored = await page.evaluate((store) => localStorage.getItem('cashier:posDeviceToken:' + store), STORE)
+  await page.close()
+  await context.clearCookies({ name: 'eshop-desktop-run-session' })
+  const next = await context.newPage()
+  return { page: next, h: await openWindow(next, [], [], { ...options, stored }) }
+}
+const runRecord = async (context: BrowserContext) =>
+  (await context.cookies(origin + '/desktop/pos')).find((cookie) => cookie.name === 'eshop-desktop-run-session')
 type Harness = Awaited<ReturnType<typeof open>>
 
 async function expectAutoDevice(page: Page, h: Harness) {
@@ -317,7 +381,6 @@ async function expectDialog(page: Page, options: readonly string[], timeout?: nu
 
 test.describe('Desktop startup operator auto-select', () => {
   test('(a) no signed-in identity: DEVICE after the handoff reload, no dialog', async ({ page, context }) => {
-    deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'slow' })
     // During the handoff wait the boundary may ask, but nothing is shown or chosen.
     await page.waitForTimeout(800)
@@ -326,19 +389,27 @@ test.describe('Desktop startup operator auto-select', () => {
     expect(await h.dialogSeen()).toBe(false)
     await expectAutoDevice(page, h)
     expect(h.boundaryCalls.at(-1)?.body).toMatchObject({ account: null, accountPresent: false, sameAsDevice: false })
+    // Recorded for this app run only: no expiry, and nothing of the token itself.
+    const record = (await runRecord(context))!
+    expect(record).toMatchObject({ expires: -1, path: '/desktop/pos', sameSite: 'Strict' })
+    expect(record.value.length).toBeLessThan(16)
   })
 
   test('(a) handoff reload that lands before the first load mounts', async ({ page, context }) => {
-    deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'fast' })
     await expectAutoDevice(page, h)
+    expect(h.boundaryCalls.every((call) => call.token === tokens.run)).toBe(true)
   })
 
   test('(a) first load already holds this run\'s credential, then the handoff reload', async ({ page, context }) => {
-    deviceSession('session-previous').status = 'REVOKED'
-    const h = await open(page, context, { handoff: 'fast-mounted' })
-    await expectAutoDevice(page, h)
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast-mounted' }))
   })
+
+  for (const handoff of ['slow', 'fast', 'fast-mounted'] as const) {
+    test(`first activation on this device, ${handoff} handoff: DEVICE, no dialog`, async ({ page, context }) => {
+      await expectAutoDevice(page, await open(page, context, { handoff, stored: null }))
+    })
+  }
 
   test('(b) same OWNER, same store: DEVICE, not ACCOUNT', async ({ page, context }) => {
     // The previous run's session still works until this run's handoff lands.
@@ -363,13 +434,11 @@ test.describe('Desktop startup operator auto-select', () => {
     ['older server without the new fields', { session: ownerSession(), legacy: true }, ['OWNER · 本机授权', 'OWNER · 当前登录账号']],
   ] as const) {
     test(`conflict keeps the dialog: ${name}`, async ({ page, context }) => {
-      deviceSession('session-previous').status = 'REVOKED'
       if ('secondOwner' in setup) db.userStoreRole.push({ tenantId: 'tenant1', storeId: 'store1', userId: 'owner2', role: 'OWNER', status: 'ACTIVE' })
-      if ('revokeRun' in setup) deviceSession('session-run').status = 'REVOKED'
       const legacy = 'legacy' in setup
       const h = await open(page, context, {
-        handoff: 'slow', session: setup.session,
-        respond: legacy ? ({ sameAsDevice: _same, accountPresent: _present, ...rest }) => rest : undefined,
+        handoff: 'slow', session: setup.session, revokeRun: 'revokeRun' in setup,
+        respond: legacy ? ({ sameAsDevice: _same, accountPresent: _present, desktopSessionAgeMs: _age, ...rest }) => rest : undefined,
       })
       await h.afterHandoff()
       const dialog = await expectDialog(page, options)
@@ -387,7 +456,6 @@ test.describe('Desktop startup operator auto-select', () => {
   }
 
   test('auto-select runs once per window: a later re-check never auto-selects', async ({ page, context }) => {
-    deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'slow', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
     await h.afterHandoff()
     const dialog = await expectDialog(page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'])
@@ -426,24 +494,141 @@ test.describe('Desktop startup operator auto-select', () => {
     await page.waitForTimeout(3_000)
     await page.reload()
     await page.waitForTimeout(4_000)
-    // Still waiting on the first load's clock: nothing shown or chosen.
-    expect(await h.dialogSeen()).toBe(false)
-    expect(await h.selection()).toBeNull()
-    await expectDialog(page, ['OWNER · 本机授权'], 6_000)
-    expect(await h.selection()).toBeNull()
-    expect(h.boundaryCalls.every((call) => call.token === tokens.previous)).toBe(true)
-  })
-
-  test('first run without an earlier observation on this device: no auto-selection', async ({ page, context }) => {
-    test.setTimeout(60_000)
-    deviceSession('session-previous').status = 'REVOKED'
-    const h = await open(page, context, { handoff: 'fast-mounted', anchor: false })
-    await page.waitForTimeout(5_000)
     expect(await h.dialogSeen()).toBe(false)
     expect(await h.selection()).toBeNull()
     await expectDialog(page, ['OWNER · 本机授权'], 8_000)
     expect(await h.selection()).toBeNull()
-    expect(h.boundaryCalls.every((call) => call.token === tokens.run)).toBe(true)
+    expect(h.boundaryCalls.every((call) => call.token === tokens.previous)).toBe(true)
+  })
+
+  // Second review P2-A: a credential this device has not seen before is still not this run's session.
+  for (const [name, stored] of [
+    ['a Desktop session issued by an earlier run a minute ago', () => issue({ id: 'session-earlier', ageMs: 60_000 })],
+    ['a browser authorization written before a power loss', () => issue({ issuedBy: 'owner1', ageMs: 60_000 })],
+    ['a browser authorization written just now', () => issue({ issuedBy: 'owner1' })],
+  ] as const) {
+    test(`stale credential plus a manual reload is never confirmed: ${name}`, async ({ page, context }) => {
+      test.setTimeout(60_000)
+      const h = await open(page, context, { handoff: 'never', stored: stored() })
+      await page.waitForTimeout(1_000)
+      await page.reload()
+      await page.waitForTimeout(5_000)
+      expect(h.boundaryCalls.at(-1)?.body).toMatchObject({ deviceAvailable: true, account: null, accountPresent: false })
+      expect(await h.selection()).toBeNull()
+      expect(await h.dialogSeen()).toBe(false)
+      await expectDialog(page, ['OWNER · 本机授权'], 8_000)
+      expect(await h.selection()).toBeNull()
+    })
+  }
+
+  test('a browser authorization written after the wait, then a reload, still asks', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const h = await open(page, context, { handoff: 'never' })
+    const dialog = await expectDialog(page, ['OWNER · 本机授权'], 13_000)
+    expect((await runRecord(context))?.value).toBe('waited')
+    await h.storeToken(issue({ issuedBy: 'owner1' }))
+    await page.reload()
+    await expect(dialog).toBeVisible({ timeout: 3_000 })
+    expect(await h.selection()).toBeNull()
+  })
+
+  test('tray reopen: the session this run confirmed is used at once, no wait and no dialog', async ({ page, context }) => {
+    await expectAutoDevice(page, await open(page, context, { handoff: 'slow', session: ownerSession() }))
+    const again = await reopen(page, context)
+    await expect(again.page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 3_000 })
+    await expectAutoDevice(again.page, again.h)
+  })
+
+  test('tray reopen: a conflict still asks at once', async ({ page, context }) => {
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast', session: ownerSession() }))
+    await context.addCookies([{ name: 'auth-session', value: kit.signSession(ownerSession({ userId: 'staff1', role: 'STAFF' })), url: origin }])
+    const again = await reopen(page, context)
+    await expectDialog(again.page, ['OWNER · 本机授权', 'STAFF · 当前登录账号'], 3_000)
+    expect(await again.h.selection()).toBeNull()
+  })
+
+  test('tray reopen after a run whose handoff never came: asks at once, no second wait', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    await open(page, context, { handoff: 'never' })
+    await expectDialog(page, ['OWNER · 本机授权'], 13_000)
+    const again = await reopen(page, context)
+    await expectDialog(again.page, ['OWNER · 本机授权'], 3_000)
+    expect(await again.h.selection()).toBeNull()
+  })
+
+  test('tray reopen after the credential changed in this run: asks at once', async ({ page, context }) => {
+    const h = await open(page, context, { handoff: 'fast' })
+    await expectAutoDevice(page, h)
+    await h.storeToken(issue({ issuedBy: 'owner1' }))
+    const again = await reopen(page, context)
+    await expectDialog(again.page, ['OWNER · 本机授权'], 3_000)
+    expect(await again.h.selection()).toBeNull()
+  })
+
+  test('app restart: the last run\'s confirmation does not carry over', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast' }))
+    const next = await restart(page, context, { handoff: 'never' })
+    await next.page.waitForTimeout(5_000)
+    expect(next.h.boundaryCalls.length).toBeGreaterThan(0)
+    expect(await next.h.dialogSeen()).toBe(false)
+    expect(await next.h.selection()).toBeNull()
+    await expectDialog(next.page, ['OWNER · 本机授权'], 8_000)
+    expect(await next.h.selection()).toBeNull()
+  })
+
+  // Found with the real Desktop shell: the last run's session is only seconds old when the app restarts.
+  test('app restarted within seconds, failed handoff and a manual reload: the last session is not this run\'s', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast' }))
+    await page.waitForTimeout(700)
+    const next = await restart(page, context, { handoff: 'never' })
+    await expect.poll(() => next.h.boundaryCalls.length).toBeGreaterThan(0)
+    await expect.poll(async () => (await runRecord(context))?.value ?? '').toMatch(/^earlier\./)
+    expect(next.h.boundaryCalls.at(-1)?.body.desktopSessionAgeMs).toBeLessThan(4_000)
+    await next.page.reload()
+    await next.page.waitForTimeout(3_000)
+    expect(await next.h.selection()).toBeNull()
+    expect(await next.h.dialogSeen()).toBe(false)
+    await expectDialog(next.page, ['OWNER · 本机授权'], 9_000)
+    expect(await next.h.selection()).toBeNull()
+  })
+
+  test('app restart with a working handoff: the new session is confirmed, no dialog', async ({ page, context }) => {
+    await expectAutoDevice(page, await open(page, context, { handoff: 'fast' }))
+    const next = await restart(page, context, { handoff: 'slow' })
+    await expectAutoDevice(next.page, next.h)
+  })
+
+  for (const [name, clockSkewMs] of [['a year fast', 365 * DAY], ['a year slow', -365 * DAY]] as const) {
+    test(`device clock ${name}: a real handoff is confirmed, an old session is not`, async ({ page, context }) => {
+      test.setTimeout(60_000)
+      await expectAutoDevice(page, await open(page, context, { handoff: 'slow', clockSkewMs }))
+      const next = await restart(page, context, { handoff: 'never', clockSkewMs })
+      deviceSession('session-run').status = 'REVOKED'
+      await next.h.storeToken(issue({ id: 'session-old', ageMs: 60_000 }))
+      await next.page.reload()
+      await next.page.waitForTimeout(3_000)
+      expect(await next.h.selection()).toBeNull()
+      await expectDialog(next.page, ['OWNER · 本机授权'], 9_000)
+    })
+  }
+
+  test('a very slow answer is not proof: held, asked again, then confirmed without a dialog', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    const h = await open(page, context, { handoff: 'fast', firstRunAnswerDelayMs: 6_000 })
+    await page.waitForTimeout(7_500)
+    expect(await h.selection()).toBeNull()
+    await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 6_000 })
+    await expectAutoDevice(page, h)
+  })
+
+  test('without cookies the handoff is still confirmed; a reopened window falls back to the dialog', async ({ page, context }) => {
+    test.setTimeout(60_000)
+    await expectAutoDevice(page, await open(page, context, { handoff: 'slow', noCookies: true }))
+    const again = await reopen(page, context, { noCookies: true })
+    await expectDialog(again.page, ['OWNER · 本机授权'], 13_000)
+    expect(await again.h.selection()).toBeNull()
   })
 
   test('a conflict during the handoff wait opens the dialog at once, as before', async ({ page, context }) => {
@@ -480,14 +665,8 @@ test.describe('Desktop startup operator auto-select', () => {
     expect((await h.probe())['x-pos-device-token']).toBe(tokens.run)
   })
 
-  test('a window that cannot record the handoff never auto-selects', async ({ page, context }) => {
-    const h = await open(page, context, { handoff: 'never', failMarkerStorage: true })
-    await expectDialog(page, ['OWNER · 本机授权'], 5_000)
-    expect(await h.selection()).toBeNull()
-  })
-
   test('an existing selection is kept and not rewritten', async ({ page, context }) => {
-    const h = await open(page, context, { handoff: 'none', presetSelection: 'ACCOUNT', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
+    const h = await open(page, context, { handoff: 'never', presetSelection: 'ACCOUNT', session: ownerSession({ userId: 'staff1', role: 'STAFF' }) })
     await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText('当前操作人 · STAFF')
     expect(await h.selection()).toBe('ACCOUNT')
     expect(await h.dialogSeen()).toBe(false)
@@ -496,7 +675,6 @@ test.describe('Desktop startup operator auto-select', () => {
 
   test('boundary disabled: nothing shown, nothing selected', async ({ page, context }) => {
     process.env.DESKTOP_OPERATOR_BOUNDARY_ENABLED = '0'
-    deviceSession('session-previous').status = 'REVOKED'
     const h = await open(page, context, { handoff: 'slow' })
     await expect.poll(() => h.boundaryCalls.length).toBeGreaterThan(0)
     expect(h.boundaryCalls.at(-1)?.body).toEqual({ enabled: false })
@@ -508,7 +686,7 @@ test.describe('Desktop startup operator auto-select', () => {
   })
 
   test('outside the Desktop employee window there is no handoff wait', async ({ page, context }) => {
-    const h = await open(page, context, { handoff: 'none', desktop: false })
+    const h = await open(page, context, { handoff: 'never', desktop: false })
     await expect(page.getByLabel('当前 Desktop 操作人')).toHaveText(DEVICE_LABEL, { timeout: 3_000 })
     expect(await h.selection()).toBe('DEVICE')
     expect(await h.dialogSeen()).toBe(false)
@@ -516,9 +694,11 @@ test.describe('Desktop startup operator auto-select', () => {
 })
 
 test.describe('operator-boundary route (real handler, in-memory data)', () => {
-  async function call(options: { session?: Record<string, string>; desktop?: boolean; source?: string } = {}) {
+  test.beforeEach(() => { issueRunSession() })
+
+  async function call(options: { session?: Record<string, string>; desktop?: boolean; source?: string; token?: string } = {}) {
     const headers: Record<string, string> = {
-      'x-pos-device-token': tokens.run, 'x-pos-device-id': DEVICE_ID,
+      'x-pos-device-token': options.token ?? tokens.run, 'x-pos-device-id': DEVICE_ID,
       'x-pos-operator-source': options.source ?? 'DEVICE',
     }
     if (options.desktop !== false) headers['x-lightops-client'] = 'desktop-pos'
@@ -534,6 +714,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
     expect(body).toEqual({
       enabled: true, selectedSource: 'DEVICE', deviceAvailable: true, account: { role: 'OWNER' },
       active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: true, accountPresent: true,
+      desktopSessionAgeMs: expect.any(Number),
     })
     expect(JSON.stringify(body)).not.toMatch(/owner1|tenant1|store1/)
   })
@@ -542,7 +723,26 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
     expect((await call()).body).toEqual({
       enabled: true, selectedSource: 'DEVICE', deviceAvailable: true, account: null,
       active: { source: 'DEVICE', role: 'OWNER' }, sameAsDevice: false, accountPresent: false,
+      desktopSessionAgeMs: expect.any(Number),
     })
+  })
+
+  test('session age: measured from the signed issue time, only for a verified Desktop-issued session', async () => {
+    expect((await call()).body.desktopSessionAgeMs).toBeLessThan(5_000)
+    const old = issue({ id: 'session-old', ageMs: 60_000 })
+    const age = (await call({ token: old })).body.desktopSessionAgeMs as number
+    expect(age).toBeGreaterThanOrEqual(60_000)
+    expect(age).toBeLessThan(65_000)
+    // Issued by a server whose clock is slightly ahead: never negative.
+    expect((await call({ token: issue({ id: 'session-ahead', ageMs: -2_000 }) })).body.desktopSessionAgeMs).toBe(0)
+    // A browser authorization works as a device credential but is not a Desktop session.
+    expect((await call({ token: issue({ issuedBy: 'owner1' }) })).body).toMatchObject({ deviceAvailable: true, desktopSessionAgeMs: null })
+    // Issuer alone, without a managed session, or a managed session of another issuer.
+    expect((await call({ token: issue({}) })).body.desktopSessionAgeMs).toBeNull()
+    expect((await call({ token: issue({ id: 'session-browser', issuedBy: 'owner1' }) })).body.desktopSessionAgeMs).toBeNull()
+    // The previous session was revoked when this run's was issued; a forged one never verifies.
+    expect((await call({ token: tokens.previous })).body).toMatchObject({ deviceAvailable: false, desktopSessionAgeMs: null })
+    expect((await call({ token: tokens.run + 'x' })).body).toMatchObject({ deviceAvailable: false, desktopSessionAgeMs: null })
   })
 
   for (const [name, session, account] of [
@@ -573,7 +773,7 @@ test.describe('operator-boundary route (real handler, in-memory data)', () => {
   test('revoked device session: no device authority, not the same operator', async () => {
     deviceSession('session-run').status = 'REVOKED'
     const { body } = await call({ session: ownerSession() })
-    expect(body).toMatchObject({ deviceAvailable: false, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true })
+    expect(body).toMatchObject({ deviceAvailable: false, account: { role: 'OWNER' }, sameAsDevice: false, accountPresent: true, desktopSessionAgeMs: null })
   })
 
   test('inactive account user: no usable identity', async () => {
