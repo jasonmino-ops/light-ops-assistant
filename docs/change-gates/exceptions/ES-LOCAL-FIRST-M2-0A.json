@@ -6,7 +6,7 @@
   "baseOriginMainSha": "f29e7ff6bf594dbc6e621ad94ae83d010734989a",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/desktop/display-config/route.ts",
     "app/api/pos/session/current/route.ts",
@@ -72,5 +72,8 @@
   "approvalSource": {
     "statement": "批准",
     "context": "Reply to the request to approve the 17 listed WP-B file hashes, seal the two registration documents, push the branches and create the four pull requests. Merging, Production release, deployment and database migration were not included."
-  }
+  },
+  "closedAt": "2026-12-23T21:42:38.144Z",
+  "featureMergeCommitSha": "232887fdba60bc9a9d95bb2f98ca95b3a06b579f",
+  "closeReason": "PR #245 merged the exact registered bytes: approved head 5b2301f5eed9edcfc7c3cebf98fa647d63c854ae, reviewed candidate 5b39ed877c2d00ceb2b461043c0528613c725ab5, merged tree 6ece178cc6b497e998d84e37b15ef4961daea600. This retires only the used implementation grant. The frozen successor record stays as it is, because the continuity reader still needs it. Production release and field verification are separate and were not done."
 }
