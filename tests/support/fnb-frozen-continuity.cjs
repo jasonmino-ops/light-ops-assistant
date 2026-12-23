@@ -24,7 +24,7 @@ const NEXT = [{
   record: 'docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json',
   scope: 'docs/change-gates/exceptions/ES-LOCAL-FIRST-M2-0A.json',
   before: '2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1',
-  after: 'bad01b42e01bd45cff5f9b4e3805560ece54b80bf5f3174900859e7c39f400e8',
+  after: '1a94dfaf7fede8e506b849674e1abdf3c745e761b4f7d1583d02961daeba4989',
 }]
 const oid = x => typeof x === 'string' && /^[0-9a-f]{40}$/.test(x)
 const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
