@@ -19,9 +19,9 @@ const localDisplayTask = 'ES-LOCAL-FIRST-M2-0A'
 const localDisplayBranch = 'claude/es-local-first-m2-0a-wpb'
 const localDisplayFiles = new Map([
   ['lib/customer-display-products.ts', 'db62aa73a8ecb96bfecaf13dec97c9973f46217f63e76bbce965210224243147'],
-  ['lib/customer-display-realtime-channel.ts', '5fcf7227ed65130633471632930eca95acb8f599ba623e5ae077707e549c318d'],
-  ['tests/customer-display-local-first/config-runtime.test.ts', '4d0ee1062c8a646d80d185527807a5e8a4b148cde97b9dcace46d279030c7edd'],
-  ['tests/customer-display-realtime-channel.test.ts', '0cfc9297a570f036ee50e9844a8f46552b9281e217265e3a3abe57775f203da1'],
+  ['lib/customer-display-realtime-channel.ts', '8db460109b853516c0489b39f51f3eecccafa70887ba8de3ef1b71d4c7823dbb'],
+  ['tests/customer-display-local-first/config-runtime.test.ts', '3731ff117a2eea4de0590452eaf537382a90fcb9426970381ba81cf17046e252'],
+  ['tests/customer-display-realtime-channel.test.ts', '592c53492e2747ea45c0d613a5bc75dc42c7256eb5e46c192ed585777c88a57e'],
   ['tests/customer-display-session-current-static.test.ts', 'a7876a05e36e6861357ca47ed5b084fe7e6bc54f2a20e380f31c534954cdd1f0'],
 ])
 
