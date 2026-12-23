@@ -22,34 +22,46 @@ function real(...args) {
 const V1 = '5a13350be965efa74ddd24dc691e5505aa5899ae'
 const CASHIER = 'app/cashier/page.tsx'
 const MOVED = [CASHIER, 'tests/support/fnb-sales-records-frozen-successor.cjs', 'tests/support/fnb-frozen-continuity.cjs']
-const NEXT = 'docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json'
-const SCOPE = 'docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json'
-const before = path => real('cat-file', 'blob', V1 + ':' + path)
+// The first successor is real: its registration and landing merges are on main and its bytes come from there.
+const FIRST = { granted: '70e53ff6490f0ff254ac3cbdae5ca78424d8d666', landed: '6b67f8c860a02d930d4d495bcfde18608bf12483',
+  record: 'docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json',
+  scope: 'docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json' }
+// The second is the one these files belong to. Every graph below varies it on top of the real first.
+const NEXT = 'docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json'
+const SCOPE = 'docs/change-gates/exceptions/ES-LOCAL-FIRST-M2-0A.json'
+const v1File = path => real('cat-file', 'blob', V1 + ':' + path)
+const before = path => real('cat-file', 'blob', FIRST.landed + ':' + path)
 const hashes = read => Object.fromEntries(MOVED.map(path => [path, sha(read(path))]))
-const scope = { taskId: 'ES-DESKTOP-POS-SESSION-CLEAR-01', status: 'ACTIVE', approvedBy: 'Founder',
+const scope = { taskId: 'ES-LOCAL-FIRST-M2-0A', status: 'ACTIVE', approvedBy: 'Founder',
   authorizedPaths: [...MOVED, 'tests/ordinary.spec.ts'],
   authorizedPathSha256: { ...hashes(path => readFileSync(path)), 'tests/ordinary.spec.ts': sha('x') } }
 const successor = { taskId: scope.taskId, status: 'APPROVED', approvedBy: 'Founder', releaseAuthority: false,
   fieldVerified: false, predecessorSha256: hashes(before), successorSha256: hashes(path => readFileSync(path)) }
 const ids = ('draft connection trial registration projection grant granted early fix linear landed topic late sync ' +
-  'candidate part partial touch back slip').split(' ')
+  'candidate part partial touch back slip firstGrant firstGranted firstFix firstLanded detour returned').split(' ')
 const [draft, connection, trial, registered, release, grant, granted, early, fix, linearFix, landed, feature, late, sync,
-  candidate, part, partial, touch, back, slip] = ids.map(s => sha('unit:' + s).slice(0, 40))
+  candidate, part, partial, touch, back, slip, firstGrant, firstGranted, firstFix, firstLanded, detour, returned] = ids.map(s => sha('unit:' + s).slice(0, 40))
 
 function check(head, options = {}) {
   const main = options.bootstrap ? base : options.main ?? landed
-  const open = options.slip ? slip : registered
+  const open = options.slip ? slip : options.detour ? returned : options.firstOpen ? firstGranted : firstLanded
   const parents = new Map([[draft, base], [connection, draft + ' ' + source], [trial, base + ' ' + connection],
-    [registered, base + ' ' + connection], [release, production], [slip, registered], [grant, open],
-    [granted, options.squash ? open : open + ' ' + grant], [early, registered],
+    [registered, base + ' ' + connection], [release, production], [slip, firstLanded], [grant, open],
+    [firstGrant, registered], [firstGranted, registered + ' ' + firstGrant], [firstFix, firstGranted],
+    [firstLanded, firstGranted + ' ' + firstFix], [detour, firstLanded], [returned, detour],
+    [granted, options.squash ? open : open + ' ' + grant], [early, firstLanded],
     [part, granted], [partial, granted + ' ' + part], [fix, options.split ? partial : early + ' ' + granted],
     [linearFix, granted], [landed, options.squashFix ? granted : (options.split ? partial : granted) + ' ' + fix],
     [touch, landed], [back, touch], [feature, landed], [late, granted], [sync, late + ' ' + landed],
     [candidate, main + ' ' + fix]])
   // Files of each unit commit, as a delta from the real base commit.
   const file = (path, value) => [path, Buffer.isBuffer(value) ? value : Buffer.from(value)]
-  const v1 = new Map([file(REG, options.blob || bytes), ...Object.keys(record.mainFiles).map(p => file(p, before(p)))])
-  const old = options.slip ? new Map([...v1, file(CASHIER, 'slip')]) : v1
+  const v1 = new Map([file(REG, options.blob || bytes), ...Object.keys(record.mainFiles).map(p => file(p, v1File(p)))])
+  const firstScope = options.firstScope || real('cat-file', 'blob', FIRST.granted + ':' + FIRST.scope)
+  const firstRecord = options.firstRecord || real('cat-file', 'blob', FIRST.granted + ':' + FIRST.record)
+  const firstNext = new Map([...v1, file(FIRST.scope, firstScope), file(FIRST.record, firstRecord)])
+  const firstDone = new Map([...firstNext, ...MOVED.map(path => file(path, before(path))), ...(options.firstExtra || []).map(p => file(p, 'x'))])
+  const old = options.slip ? new Map([...firstDone, file(CASHIER, 'slip')]) : options.firstOpen ? firstNext : firstDone
   const scopeBytes = JSON.stringify({ ...scope, ...options.scope })
   const next = new Map([...old, file(SCOPE, scopeBytes), file(NEXT, JSON.stringify(
     { ...successor, scopeSha256: sha(scopeBytes), ...options.successor })), ...(options.grantExtra || []).map(p => file(p, 'x'))])
@@ -57,8 +69,10 @@ function check(head, options = {}) {
   const done = new Map([...next, ...moved, ...(options.fixExtra || []).map(p => file(p, 'x'))])
   const topic = file(options.topic || 'app/ordinary.ts', 'topic')
   const files = new Map([[base, new Map()], [draft, new Map([...v1, ...(options.extraPaths || []).map(p => file(p, 'x'))])],
-    [registered, v1], [slip, old], [grant, next], [part, new Map([...next, moved[0]])], [partial, new Map([...next, moved[0]])],
-    [touch, new Map([...done, file(CASHIER, 'touch')])], [back, done], [granted, next], [early, new Map([...v1, ...moved])], [fix, done], [linearFix, done],
+    [registered, v1], [firstGrant, firstNext], [firstGranted, firstNext], [firstFix, firstDone], [firstLanded, firstDone],
+    [detour, new Map([...firstDone, file(options.detour || CASHIER, 'detour')])], [returned, firstDone],
+    [slip, old], [grant, next], [part, new Map([...next, moved[0]])], [partial, new Map([...next, moved[0]])],
+    [touch, new Map([...done, file(options.touch || CASHIER, 'touch')])], [back, done], [granted, next], [early, new Map([...firstDone, ...moved])], [fix, done], [linearFix, done],
     [landed, options.landedEdit ? new Map([...done, file('app/other.ts', 'edit')]) : done], [feature, new Map([...done, topic])], [late, new Map([...next, topic])],
     [sync, new Map([...done, topic, ...(options.syncEdit ? [file('app/other.ts', 'edit')] : [])])], [candidate, done]])
   files.set(connection, files.get(draft))
@@ -66,6 +80,7 @@ function check(head, options = {}) {
   if (options.wrongTree) files.set(connection, new Map([...v1, file('app/other.ts', 'x')]))
   if (options.drift) files.set(options.drift, new Map([...files.get(options.drift) ?? v1, file(record.inputs[0], 'drift')]))
   if (options.rewrite) files.set(landed, new Map([...done, file(NEXT, JSON.stringify(successor))]))
+  if (options.firstRewrite) files.set(landed, new Map([...done, file(FIRST.record, firstRecord + '\n')]))
 
   const unit = id => files.has(id)
   const at = (id, path) => files.get(id).get(path) ??
@@ -158,7 +173,7 @@ test('admitted main, linear topic and clean sync preserve the original protected
     assert.equal(check(id).previous, record.previousMainReader)
     assert.equal(check(id).cashierHash, sha(readFileSync(CASHIER)))
   }
-  for (const topic of [...record.inputs, REG, NEXT, ...MOVED, ...Object.keys(record.receipts)])
+  for (const topic of [...record.inputs, REG, FIRST.record, NEXT, ...MOVED, ...Object.keys(record.receipts)])
     assert.throws(() => check(feature, { topic }), topic)
   assert.throws(() => check(feature, { topic: Object.keys(record.receipts)[0] }), /protected path/)
   // A later main commit that changes any protected file, the admitted ones included, is refused.
@@ -166,7 +181,7 @@ test('admitted main, linear topic and clean sync preserve the original protected
     assert.throws(() => check(feature, { main: feature, topic }), /landed main|verification files/)
   assert.throws(() => check(feature, { drift: feature }), /checkout input/)
   assert.throws(() => check(sync, { syncEdit: true }), /sync edits/)
-  for (const dirty of [REG, NEXT, ...MOVED.slice(1)]) assert.throws(() => check(landed, { dirty }))
+  for (const dirty of [REG, FIRST.record, NEXT, ...MOVED.slice(1)]) assert.throws(() => check(landed, { dirty }))
 })
 
 test('the registered successor admits its exact files once and nothing else', () => {
@@ -174,7 +189,7 @@ test('the registered successor admits its exact files once and nothing else', ()
   for (const id of [fix, linearFix, candidate]) {
     assert.equal(check(id, open).cashierHash, sha(readFileSync(CASHIER)))
     // Without its own record on main, the same bytes stay blocked.
-    assert.throws(() => check(id, { main: registered }), /missing/)
+    for (const main of [registered, firstLanded]) assert.throws(() => check(id, { main }), /missing/)
   }
   // The page, the reader and the proof move together or not at all.
   for (const path of MOVED) assert.throws(() => check(linearFix, { ...open, moved: MOVED.filter(p => p !== path) }))
@@ -195,7 +210,30 @@ test('the registered successor admits its exact files once and nothing else', ()
   assert.throws(() => check(landed, { page: 'page', successor: { successorSha256: { ...successor.successorSha256, ...page } },
     scope: { authorizedPathSha256: { ...scope.authorizedPathSha256, ...page } } }), /strictly equal/)
   // After landing, a change that is undone again is still a change.
-  assert.throws(() => check(back), /protected path/)
+  for (const touch of [CASHIER, REG, FIRST.record, NEXT]) assert.throws(() => check(back, { touch }), /protected path/)
+})
+
+test('the first successor stays registered, exact and unchanged under the second', () => {
+  const open = { main: granted }
+  for (const [head, main] of [[fix, open], [landed, {}]]) assert.equal(check(head, main).cashierHash, sha(readFileSync(CASHIER)))
+  // The second starts only from the landed first.
+  assert.throws(() => check(fix, { ...open, firstOpen: true }), /has not landed/)
+  const firstRecord = JSON.parse(real('cat-file', 'blob', FIRST.granted + ':' + FIRST.record))
+  const firstScope = JSON.parse(real('cat-file', 'blob', FIRST.granted + ':' + FIRST.scope))
+  for (const [head, main] of [[fix, open], [landed, {}]]) {
+    for (const override of [{ status: 'DRAFT' }, { approvedBy: 'Claude' }, { releaseAuthority: true }, { scopeSha256: '0'.repeat(64) },
+      { successorSha256: { ...firstRecord.successorSha256, [CASHIER]: '0'.repeat(64) } },
+      { predecessorSha256: { ...firstRecord.predecessorSha256, [CASHIER]: '0'.repeat(64) } }])
+      assert.throws(() => check(head, { ...main, firstRecord: JSON.stringify({ ...firstRecord, ...override }) }), JSON.stringify(override))
+    assert.throws(() => check(head, { ...main, firstScope: JSON.stringify({ ...firstScope, status: 'CLOSED' }) }))
+    assert.throws(() => check(head, { ...main, firstExtra: [record.inputs.find(path => !MOVED.includes(path))] }))
+    // A frozen file that left the registered bytes between the two, and came back, was still changed.
+    for (const detour of MOVED) assert.throws(() => check(head, { ...main, detour }), /moved outside/)
+  }
+  assert.throws(() => check(landed, { firstRewrite: true }), /rewritten|exact protected merge/)
+  // The second record must continue from the first, not from the V1 page.
+  assert.throws(() => check(fix, { ...open, successor: { predecessorSha256: { ...successor.predecessorSha256,
+    [CASHIER]: sha(v1File(CASHIER)) } } }), /deep-equal/)
 })
 
 test('the successor record needs an exact Founder approval and its own protected merge', () => {

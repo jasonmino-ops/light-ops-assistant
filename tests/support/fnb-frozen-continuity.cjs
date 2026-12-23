@@ -9,16 +9,23 @@ const PROOF = 'tests/support/fnb-frozen-continuity.cjs'
 const VERIFY = [READER, PROOF]
 const BOOT = [...VERIFY, REG, 'scripts/test/fnb-frozen-continuity.test.cjs',
   'docs/skills/e-shop-engineering/references/release-and-field.md', 'docs/skills/e-shop-engineering/manifest.sha256']
-// One registered successor of one frozen page. The admitted V1 record and its history stay as they are.
+// The registered successors of one frozen page, in order. Each starts from the exact files the one before
+// it landed. The admitted V1 record, its history and every earlier successor record stay as they are.
 const CASHIER = 'app/cashier/page.tsx'
 const MOVED = [CASHIER, READER, PROOF]
-const NEXT = {
+const NEXT = [{
   task: 'ES-DESKTOP-POS-SESSION-CLEAR-01',
   record: 'docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json',
   scope: 'docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json',
   before: '402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511',
   after: '2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1',
-}
+}, {
+  task: 'ES-LOCAL-FIRST-M2-0A',
+  record: 'docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json',
+  scope: 'docs/change-gates/exceptions/ES-LOCAL-FIRST-M2-0A.json',
+  before: '2fff20a3ebb7b55cb40a7cf1494745154139a341f96f8211bff4955ba756f6b1',
+  after: 'bad01b42e01bd45cff5f9b4e3805560ece54b80bf5f3174900859e7c39f400e8',
+}]
 const oid = x => typeof x === 'string' && /^[0-9a-f]{40}$/.test(x)
 const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 const exact = (a, b) => same([...a].sort(), [...b].sort())
@@ -125,9 +132,9 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
   eq(regular(production, READER), r.previousProductionReader)
   eq(regular(connection, REG), sha(bytes))
   ok(digest(r.inventory) && sha(JSON.stringify(inputs)) === r.inventory)
-  const locked = new Set([...inputs, ...Object.keys(receipts), PROOF, REG, NEXT.record])
+  const locked = new Set([...inputs, ...Object.keys(receipts), PROOF, REG, ...NEXT.map(s => s.record)])
   // Main side only. A release needs its own registration and stays blocked once main has moved.
-  const next = registered && !release ? successor() : null
+  const next = registered && !release ? successors() : null
   const files = next?.files ?? mainFiles
   const expectedReader = release ? projectionReader : files[READER]
   ok(matches(PROOF, files[PROOF]) && matches(READER, expectedReader), 'verification files')
@@ -136,32 +143,52 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
     eq(regular(main, path), expected)
   }
 
+  // Only the last successor may still be waiting for its merge; until then main holds the files before it.
+  function successors() {
+    const records = new Map(), admissions = []
+    let last = { files: { ...mainFiles, [CASHIER]: NEXT[0].before }, admitted: base }, first, onMain
+    for (const step of NEXT) {
+      ok(last.admitted, 'an earlier successor has not landed')
+      onMain = last.files
+      last = successor(step, last)
+      if (last.admitted) onMain = last.files
+      first ??= last.registered
+      records.set(step.record, sha(last.record))
+      if (last.admitted) admissions.push(last.admitted)
+    }
+    return { records, files: last.files, onMain, admitted: !!last.admitted, first, admissions }
+  }
+  function touched(from, path) {
+    return text('log', '--reverse', '--first-parent', '--format=%H', from + '..' + main, '--', path).split('\n').filter(Boolean)
+  }
+
   // The exact bytes must already be registered on main by their own protected merge,
   // and the page, reader and proof may land only together, once.
-  function successor() {
-    const record = blob(main, NEXT.record)
+  function successor(step, previous) {
+    const record = blob(main, step.record)
     const s = JSON.parse(record)
     same([s.taskId, s.status, s.approvedBy, s.releaseAuthority, s.fieldVerified],
-      [NEXT.task, 'APPROVED', 'Founder', false, false])
+      [step.task, 'APPROVED', 'Founder', false, false])
     exact(Object.keys(s.successorSha256), MOVED)
     ok(Object.values(s.successorSha256).every(digest))
-    eq(s.successorSha256[CASHIER], NEXT.after)
+    eq(s.successorSha256[CASHIER], step.after)
     exact(Object.keys(s.predecessorSha256), MOVED)
-    same(MOVED.map(p => s.predecessorSha256[p]), [NEXT.before, mainFiles[READER], mainFiles[PROOF]])
+    eq(previous.files[CASHIER], step.before)
+    same(MOVED.map(p => s.predecessorSha256[p]), MOVED.map(p => previous.files[p]))
     const landed = (from, path) => {
-      const commit = text('log', '--reverse', '--first-parent', '--format=%H', from + '..' + main, '--', path).split('\n')[0]
+      const [commit] = touched(from, path)
       if (!commit) return null
       const [parent, feature, ...extra] = parents(commit).split(' ')
       ok(oid(parent) && oid(feature) && !extra.length && tree(commit) === tree(feature), 'not an exact protected merge')
       return { commit, paths: changed(parent, commit) }
     }
-    const registration = landed(base, NEXT.record)
-    exact(registration.paths, [NEXT.record, NEXT.scope])
-    ok(record.equals(blob(registration.commit, NEXT.record)), 'successor rewritten')
-    const grantBytes = blob(registration.commit, NEXT.scope)
+    const registration = landed(previous.admitted, step.record)
+    exact(registration.paths, [step.record, step.scope])
+    ok(record.equals(blob(registration.commit, step.record)), 'successor rewritten')
+    const grantBytes = blob(registration.commit, step.scope)
     eq(sha(grantBytes), s.scopeSha256)
     const grant = JSON.parse(grantBytes)
-    same([grant.taskId, grant.status, grant.approvedBy], [NEXT.task, 'ACTIVE', 'Founder'])
+    same([grant.taskId, grant.status, grant.approvedBy], [step.task, 'ACTIVE', 'Founder'])
     // The PR Scope Guard needs every file of the pull request sealed there. Of the frozen ones, only these three.
     exact(grant.authorizedPaths.filter(p => locked.has(p)), MOVED)
     exact(Object.keys(grant.authorizedPathSha256), grant.authorizedPaths)
@@ -169,7 +196,7 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
     for (const path of MOVED) eq(regular(registration.commit, path), s.predecessorSha256[path])
     const admission = landed(registration.commit, CASHIER)
     if (admission) exact(admission.paths.filter(p => locked.has(p)), MOVED)
-    return { record, files: s.successorSha256, admitted: !!admission }
+    return { record, files: s.successorSha256, registered: registration.commit, admitted: admission?.commit }
   }
 
   function inventory(ref) {
@@ -182,11 +209,13 @@ function proof({ git, text, blob, parents, tree, changed, sha, main, current, ma
   const admitted = inventory(draft)
   // Every other frozen path must still be the admitted object, mode and path.
   const others = list => list.toString().split('\0').filter(row => !MOVED.some(p => row.endsWith('\t' + p))).join('\0')
-  const succeeded = ref => others(inventory(ref)) === others(admitted) && MOVED.every(p => regular(ref, p) === files[p])
-  if (registered) ok(next?.admitted ? succeeded(main) : admitted.equals(inventory(main)), 'landed main input changed')
+  const succeeded = (ref, expected) => others(inventory(ref)) === others(admitted) && MOVED.every(p => regular(ref, p) === expected[p])
+  if (registered) ok(next ? succeeded(main, next.onMain) : admitted.equals(inventory(main)), 'landed main input changed')
+  // From the first registration on, main touches these files in the admitting merges and nowhere else.
+  if (next) for (const path of MOVED) same(touched(next.first, path), next.admissions, 'moved outside its registered merge: ' + path)
   if (!release) {
-    ok(next ? succeeded(current) : admitted.equals(inventory(current)), 'checkout input changed')
-    ok(matches(REG, sha(bytes)) && (!next || matches(NEXT.record, sha(next.record))))
+    ok(next ? succeeded(current, files) : admitted.equals(inventory(current)), 'checkout input changed')
+    ok(matches(REG, sha(bytes)) && (!next || [...next.records].every(([path, hash]) => matches(path, hash))))
     if (registered) {
       if (!ancestor(current, main)) {
         const head = trial(current) || current
