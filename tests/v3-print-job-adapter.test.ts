@@ -8,6 +8,7 @@ import { cancelPendingV3PrintIntent, cancelUnclaimedV3PrintReprints, deliverV3Pr
 import { canonicalV3PrintEffectKey } from '../lib/v3-print-identity'
 import { canonicalV3OriginalPrintJobId } from '../lib/v3-print-operator-status'
 import { printStartId } from '../lib/v3-print-execution-start'
+import legacyPlan from '../lib/v3-legacy-seven/admission.json'
 
 const now = new Date('2026-09-23T00:00:00.000Z')
 const expiresAt = new Date('2026-09-23T01:00:00.000Z')
@@ -103,16 +104,20 @@ function database(options: { rejectDeviceIdInPersistenceScope?: boolean; beforeR
     if (options.rejectDeviceIdInPersistenceScope) assert.equal(Object.hasOwn(value, 'deviceId'), false)
   }
   let transactionTail = Promise.resolve()
-  const db: any = { jobs, batch, batches, controlPlane,
+  let openTransactions = 0
+  const db: any = { jobs, batch, batches, controlPlane, stats: { transactions: 0, locks: 0 },
     operationLog: { findFirst: async () => null },
     $transaction: async (operation: (tx: any) => Promise<any>) => {
       const previous = transactionTail
       let release!: () => void
       transactionTail = new Promise<void>((resolve) => { release = resolve })
       await previous
-      try { return await operation(db) } finally { release() }
+      db.stats.transactions += 1
+      openTransactions += 1
+      try { return await operation(db) } finally { openTransactions -= 1; release() }
     },
     $queryRaw: async (_query: TemplateStringsArray, ...values: unknown[]) => {
+      db.stats.locks += 1
       const [id, tenantId, storeId] = values
       return id === controlPlane.id && tenantId === controlPlane.tenantId && storeId === controlPlane.storeId
         ? [{ id: controlPlane.id }]
@@ -150,7 +155,8 @@ function database(options: { rejectDeviceIdInPersistenceScope?: boolean; beforeR
       },
       findFirst: async ({ where }: any) => {
         assertPersistenceScope(where)
-        if (where.payload?.path && options.beforeRoleJobSelect) await options.beforeRoleJobSelect()
+        // The gate models the locked claim selection; the M2-0A E3 lock-free precheck reads outside it.
+        if (where.payload?.path && openTransactions > 0 && options.beforeRoleJobSelect) await options.beforeRoleJobSelect()
         return jobs.filter(job => matches(job, where)).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0] ?? null
       },
       findMany: async ({ where }: any) => {
@@ -516,6 +522,209 @@ test('authority rotation cannot interleave between batch validation and role cla
   await rotation
   assert.equal(rotationCompleted, true)
   assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+})
+
+test('E3: an empty poll answers from the lock-free precheck without a transaction or control-plane lock', async () => {
+  const db = database()
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 })
+  await enqueueV3PrintIntent(db, scope, intent({ role: 'KITCHEN', printJobId: 'job-kitchen-only' }), expiresAt)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null }, 'another role is not a candidate')
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 })
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const delivered = await deliverV3PrintIntent(db, identity, now)
+  assert.equal(delivered.ok && delivered.job?.printJobId, 'job-canonical-001')
+  assert.equal(db.stats.transactions, 1, 'a candidate is still claimed only inside the locked transaction')
+  assert.equal(db.stats.locks, 1)
+})
+
+test('E3: every refusal still comes from the locked transaction with the original error code', async () => {
+  const stale = database(); stale.batch.revokedAt = now
+  assert.deepEqual(await deliverV3PrintIntent(stale, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(stale.stats.transactions, 1, 'a stale device gets no precheck answer')
+  const otherDevice = database()
+  assert.deepEqual(await deliverV3PrintIntent(otherDevice, { ...identity, deviceId: 'device-b' }, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(otherDevice.stats.transactions, 1)
+  const noFence = database(); delete noFence.$queryRaw
+  assert.deepEqual(await deliverV3PrintIntent(noFence, identity, now), { ok: false, code: 'V3_CLAIM_FENCE_UNAVAILABLE' })
+  const badRole = database()
+  assert.deepEqual(await deliverV3PrintIntent(badRole, { ...identity, role: 'BAR' as any }, now), { ok: false, code: 'V3_ROLE_INVALID' })
+  assert.deepEqual(badRole.stats, { transactions: 0, locks: 0 })
+})
+
+test('E3: a rotation after the precheck saw a candidate is refused by the locked revalidation', async () => {
+  let rotate!: () => void
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const original = db.eshopTrayPrintJob.findFirst
+  rotate = () => {
+    db.controlPlane.ownerEpoch = 8
+    db.controlPlane.stateVersion = 5
+    db.controlPlane.leaseId = 'lease-b'
+    db.batch.revokedAt = now
+  }
+  let rotated = false
+  db.eshopTrayPrintJob.findFirst = async (args: any) => {
+    const found = await original(args)
+    if (!rotated && args.select?.id) { rotated = true; rotate() }
+    return found
+  }
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_BATCH_STALE' })
+  assert.equal(db.jobs[0].claimTokenHash, null)
+  assert.equal(db.jobs[0].claimAttempt, 0)
+})
+
+test('E3: ES_V3_DELIVERY_PRECHECK=off restores the locked transaction on every poll', async () => {
+  process.env.ES_V3_DELIVERY_PRECHECK = 'off'
+  try {
+    const db = database()
+    assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+    assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  } finally {
+    delete process.env.ES_V3_DELIVERY_PRECHECK
+  }
+})
+
+test('E3: bounds the later locked clock could flip are evaluated ahead, so they fall through', async () => {
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  db.jobs[0].nextAttemptAt = new Date(now.getTime() + 60_000)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 0, locks: 0 }, 'a job due well after the margin is answered by the precheck')
+  db.jobs[0].nextAttemptAt = new Date(now.getTime() + 2_000)
+  assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: true, job: null })
+  assert.deepEqual(db.stats, { transactions: 1, locks: 1 }, 'a job due within the margin is judged by the locked path')
+  assert.equal(db.jobs[0].status, 'PENDING')
+  assert.equal(db.jobs[0].claimTokenHash, null, 'the locked path does not claim a job before it is due')
+  for (const expire of [(d: any) => { d.batch.expiresAt = new Date(now.getTime() + 2_000) },
+    (d: any) => { d.controlPlane.leaseExpiresAt = new Date(now.getTime() + 2_000) }]) {
+    const empty = database()
+    expire(empty)
+    assert.deepEqual(await deliverV3PrintIntent(empty, identity, now), { ok: true, job: null })
+    assert.deepEqual(empty.stats, { transactions: 1, locks: 1 }, 'a batch or lease expiring within the margin is judged by the locked path')
+  }
+})
+
+for (const precheck of ['on', 'off']) {
+  test(`E3: claim boundaries are those of the locked selector with the precheck ${precheck}`, async () => {
+    if (precheck === 'off') process.env.ES_V3_DELIVERY_PRECHECK = 'off'
+    try {
+      const at = (ms: number) => new Date(now.getTime() + ms)
+      for (const [dueMs, expiresMs, claimed] of [
+        [0, 2_000, true], [0, 1, true], [-60_000, 1, true], [0, 0, false], [0, -1, false], [1, 60_000, false],
+      ] as const) {
+        const db = database()
+        await enqueueV3PrintIntent(db, scope, intent(), at(expiresMs))
+        db.jobs[0].nextAttemptAt = at(dueMs)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, now))?.printJobId ?? null,
+          claimed ? 'job-canonical-001' : null, `due ${dueMs} ms, expires ${expiresMs} ms`)
+        assert.equal(db.jobs[0].claimAttempt, claimed ? 1 : 0)
+      }
+      // A job that is not due yet is only deferred: the first poll at its due time claims it, once.
+      for (const dueMs of [1, 5_000, 5_001, 60_000]) {
+        const db = database()
+        await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+        db.jobs[0].nextAttemptAt = at(dueMs)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs - 1))), null)
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs)))?.printJobId, 'job-canonical-001')
+        assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, at(dueMs))), null)
+        assert.equal(db.jobs[0].claimAttempt, 1)
+      }
+    } finally {
+      delete process.env.ES_V3_DELIVERY_PRECHECK
+    }
+  })
+}
+
+test('E3: a device the store was handed over from is refused by the locked transaction, never told the queue is empty', async () => {
+  const start = (deviceId: string, ownerEpoch: number) => ({ id: printStartId(scope, ownerEpoch), actionType: 'V3_PRINT_CONTROLLED_HANDOFF',
+    targetType: 'V3PrintControlPlane', message: 'HANDOFF_CONFIRMED', status: 'SUCCESS',
+    payloadSnapshot: { replacement: true, ownerEpoch, intendedOwnerDeviceId: deviceId, occurredAt: now.toISOString() } })
+  for (const row of [start('device-b', 7), start('device-a', 8)]) {
+    const db = database()
+    db.operationLog.findFirst = async () => row
+    assert.deepEqual(await deliverV3PrintIntent(db, identity, now), { ok: false, code: 'V3_PRINT_START_DEVICE_MISMATCH' })
+    assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  }
+  const current = database()
+  current.operationLog.findFirst = async () => start('device-a', 7)
+  assert.deepEqual(await deliverV3PrintIntent(current, identity, now), { ok: true, job: null })
+  assert.deepEqual(current.stats, { transactions: 0, locks: 0 })
+})
+
+for (const precheck of ['on', 'off']) {
+  test(`E3: after a device replacement only work from after the start is delivered, once, with the precheck ${precheck}`, async () => {
+    if (precheck === 'off') process.env.ES_V3_DELIVERY_PRECHECK = 'off'
+    try {
+      const startedAt = new Date(now.getTime() - 600_000), afterStart = (ms: number) => new Date(startedAt.getTime() + ms)
+      const replaced = async (rows: Array<{ id: string; rowMs: number; requestMs: number }>) => {
+        const db = database()
+        const start = { id: printStartId(scope, 7), actionType: 'V3_PRINT_CONTROLLED_HANDOFF', targetType: 'V3PrintControlPlane',
+          message: 'HANDOFF_CONFIRMED', status: 'SUCCESS',
+          payloadSnapshot: { replacement: true, ownerEpoch: 7, intendedOwnerDeviceId: 'device-a', occurredAt: startedAt.toISOString() } }
+        db.operationLog.findFirst = async ({ where }: any) => {
+          if (where.actionType !== 'V3_PRINT_MANUAL_REPRINT_REQUESTED') return start
+          const row = rows.find(value => `v3-reprint:front:${value.id}` === where.requestId && `ORDER-${value.id}` === where.targetId)
+          return row && afterStart(row.requestMs) > where.createdAt.gt ? { id: `audit-${row.id}` } : null
+        }
+        for (const [index, row] of rows.entries()) {
+          await enqueueV3PrintIntent(db, scope, intent({ printJobId: `v3-reprint:front:${row.id}`, source: 'CLOUD_REMOTE_REPRINT', orderNo: `ORDER-${row.id}` }), expiresAt)
+          db.jobs[index].createdAt = afterStart(row.rowMs)
+        }
+        return db
+      }
+      const poll = async (db: any) => deliveredJob(await deliverV3PrintIntent(db, identity, now))?.printJobId ?? null
+      const earlier = [{ id: 'before-start', rowMs: -60_000, requestMs: 1_000 }, { id: 'at-start', rowMs: 0, requestMs: 1_000 }]
+      const later = { id: 'after-start', rowMs: 1, requestMs: 1 }
+
+      const onlyLater = await replaced([later])
+      assert.equal(await poll(onlyLater), 'v3-reprint:front:after-start', 'a job from after the start is never reported as an empty queue')
+      assert.equal(await poll(onlyLater), null)
+      assert.equal(onlyLater.jobs[0].claimAttempt, 1)
+
+      const onlyEarlier = await replaced(earlier)
+      assert.equal(await poll(onlyEarlier), null)
+      assert.deepEqual(onlyEarlier.jobs.map((job: any) => job.claimAttempt), [0, 0])
+      if (precheck === 'on') assert.deepEqual(onlyEarlier.stats, { transactions: 0, locks: 0 }, 'work from before the start is not a candidate')
+
+      // 'late-row' was queued after the start for a request made before it; only the locked path can tell.
+      const mixed = await replaced([...earlier, { id: 'late-row', rowMs: 1, requestMs: -1 }, later])
+      assert.deepEqual([await poll(mixed), await poll(mixed), await poll(mixed)], ['v3-reprint:front:after-start', null, null])
+      assert.deepEqual(mixed.jobs.map((job: any) => job.claimAttempt), [0, 0, 0, 1])
+    } finally {
+      delete process.env.ES_V3_DELIVERY_PRECHECK
+    }
+  })
+}
+
+test('E3: an unverified clean start is refused by the locked transaction, never answered as an empty queue', async () => {
+  const legacyScope = { tenantId: legacyPlan.scope.tenantId, storeId: legacyPlan.scope.storeId }
+  const legacyIdentity = { ...legacyScope, deviceId: 'device-not-registered', batchId: 'batch-a', role: 'FRONT' as const }
+  for (const queued of [false, true]) {
+    const db = database()
+    Object.assign(db.controlPlane, legacyScope, { ownerDeviceId: legacyIdentity.deviceId })
+    Object.assign(db.batch, legacyScope, { ownerDeviceId: legacyIdentity.deviceId })
+    db.operationLog = { findUnique: async () => null, findFirst: async ({ where }: any) => where.OR ? { id: 'legacy-disposition' } : null }
+    if (queued) await enqueueV3PrintIntent(db, legacyScope, intent(), expiresAt)
+    assert.deepEqual(await deliverV3PrintIntent(db, legacyIdentity, now), { ok: false, code: 'V3_CLEAN_START_UNVERIFIED' })
+    assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+    assert.ok(db.jobs.every((job: any) => job.claimAttempt === 0))
+  }
+})
+
+test('E3: a failing precheck read is never an answer: the locked transaction still claims', async () => {
+  const db = database()
+  await enqueueV3PrintIntent(db, scope, intent(), expiresAt)
+  const original = db.eshopTrayPrintJob.findFirst
+  let failures = 0
+  db.eshopTrayPrintJob.findFirst = async (args: any) => {
+    if (args.select?.id) { failures += 1; throw new Error('synthetic read failure') }
+    return original(args)
+  }
+  assert.equal(deliveredJob(await deliverV3PrintIntent(db, identity, now))?.printJobId, 'job-canonical-001')
+  assert.equal(failures, 1)
+  assert.deepEqual(db.stats, { transactions: 1, locks: 1 })
+  assert.equal(db.jobs[0].claimAttempt, 1)
 })
 
 test('a new owner epoch does not inherit or redeliver an outstanding V3 reservation', async () => {
