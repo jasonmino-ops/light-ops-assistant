@@ -8,6 +8,7 @@ const { tmpdir } = require('node:os');
 const { dirname, join } = require('node:path');
 const test = require('node:test');
 const { checkPullRequest } = require('./check-pr-scope.js');
+const guardSource = readFileSync(join(__dirname, 'check-pr-scope.js'), 'utf8');
 
 const configPath = 'docs/change-gates/gate-config.json';
 const config = readFileSync(join(__dirname, '../..', configPath));
@@ -53,7 +54,7 @@ function setup(t, grant, { alreadySealed = false, overlapping = false } = {}) {
       ])),
       ...grant,
     };
-    save('docs/change-gates/exceptions/ES-SCOPE-PROOF.json', JSON.stringify(record));
+    save(`docs/change-gates/exceptions/${record.taskId}.json`, JSON.stringify(record));
     if (overlapping) {
       save('docs/change-gates/exceptions/ES-SCOPE-SECOND.json',
         JSON.stringify({ ...record, taskId: 'ES-SCOPE-SECOND' }));
@@ -183,4 +184,128 @@ test('a CLOSED grant, candidate policy edit, rename or symlink cannot authorize 
   })), /forbidden_paths/);
   assert.throws(() => checkPullRequest(...candidate(({ git }) => git('mv', protectedPath, ordinaryPath))), /forbidden_paths/);
   assert.throws(() => checkPullRequest(...candidate(({ repo }) => symlinkSync('/etc/passwd', join(repo, 'link')))), /unsupported PR path or mode/);
+});
+
+// The bytes the M2-0A WP-B rule admits, written out again so that a change to either list fails here.
+const displayBranch = 'claude/es-local-first-m2-0a-wpb';
+const displayTask = 'ES-LOCAL-FIRST-M2-0A';
+const displayHashes = {
+  'lib/customer-display-products.ts': 'db62aa73a8ecb96bfecaf13dec97c9973f46217f63e76bbce965210224243147',
+  'lib/customer-display-realtime-channel.ts': '8db460109b853516c0489b39f51f3eecccafa70887ba8de3ef1b71d4c7823dbb',
+  'tests/customer-display-local-first/config-runtime.test.ts': '3731ff117a2eea4de0590452eaf537382a90fcb9426970381ba81cf17046e252',
+  'tests/customer-display-realtime-channel.test.ts': '592c53492e2747ea45c0d613a5bc75dc42c7256eb5e46c192ed585777c88a57e',
+  'tests/customer-display-session-current-static.test.ts': 'a7876a05e36e6861357ca47ed5b084fe7e6bc54f2a20e380f31c534954cdd1f0',
+};
+const displayFiles = Object.keys(displayHashes);
+const hash = contents => createHash('sha256').update(contents).digest('hex');
+const reviewed = file => `reviewed ${file}`;
+
+// The product bytes are not on this branch. Run the real guard source with only its five hashes
+// replaced by those of the fixture files; every replacement must hit exactly once.
+function displayGuard(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'eshop-pr-guard-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let source = guardSource;
+  for (const file of displayFiles) {
+    assert.equal(source.split(displayHashes[file]).length, 2, file);
+    source = source.replace(displayHashes[file], hash(reviewed(file)));
+  }
+  writeFileSync(join(dir, 'check-pr-scope.js'), source);
+  writeFileSync(join(dir, 'check-change-scope.js'), readFileSync(join(__dirname, 'check-change-scope.js')));
+  return require(join(dir, 'check-pr-scope.js')).checkPullRequest;
+}
+
+const displayGrant = (extra = {}, files = displayFiles) => ({
+  taskId: displayTask, featureBranch: displayBranch, authorizedPaths: files,
+  authorizedPathSha256: Object.fromEntries(files.map(file => [file, hash(reviewed(file))])), ...extra,
+});
+const saveDisplay = (save, change = {}) => {
+  for (const file of displayFiles) save(file, change[file] ?? reviewed(file));
+};
+
+test('the M2-0A WP-B rule names exactly five files and leaves the exclusion pattern alone', () => {
+  const table = /const localDisplayFiles = new Map\(\[\n([\s\S]*?)\n\]\)/.exec(guardSource)[1];
+  const entries = [...table.matchAll(/\['([^']+)', '([0-9a-f]{64})'\]/g)].map(match => [match[1], match[2]]);
+  assert.equal(table.split('\n').length, 5);
+  assert.deepEqual(Object.fromEntries(entries), displayHashes);
+  assert.ok(guardSource.includes(String.raw`/(?:^app\/api\/cashier\/(?:orders|pending-orders)\/route\.ts$|customer-display|pos\/session\/update)/i`));
+});
+
+test('the five registered customer display files pass together from their own branch and grant', t => {
+  const { candidate } = setup(t, displayGrant());
+  const pr = candidate(({ save }) => saveDisplay(save), displayBranch);
+  assert.deepEqual(displayGuard(t)(...pr), [...displayFiles].sort());
+  // The unmodified guard knows only the reviewed product bytes, so the fixture stays blocked there.
+  assert.throws(() => checkPullRequest(...pr), /frozen exclusion/);
+});
+
+test('one different byte in any of the five files blocks the pull request', t => {
+  const guard = displayGuard(t);
+  const { candidate } = setup(t, displayGrant());
+  for (const file of displayFiles) {
+    const pr = candidate(({ save }) => saveDisplay(save, { [file]: `${reviewed(file)}.` }), displayBranch);
+    assert.throws(() => guard(...pr), /frozen exclusion/, file);
+  }
+  // Registering the different bytes as well does not help: the rule carries its own hashes.
+  const [file] = displayFiles;
+  const other = `${reviewed(file)}.`;
+  const grant = displayGrant();
+  grant.authorizedPathSha256 = { ...grant.authorizedPathSha256, [file]: hash(other) };
+  const registered = setup(t, grant);
+  assert.throws(() => guard(...registered.candidate(({ save }) => saveDisplay(save, { [file]: other }), displayBranch)),
+    /frozen exclusion/);
+  // Nor do the reviewed bytes pass on a registration of other bytes.
+  assert.throws(() => guard(...registered.candidate(({ save }) => saveDisplay(save), displayBranch)), /frozen exclusion/);
+  // Neither does leaving one of the five out.
+  assert.throws(() => guard(...candidate(({ save }) => displayFiles.slice(1).forEach(path => save(path, reviewed(path))),
+    displayBranch)), /expected regular file|frozen exclusion/);
+  const four = displayFiles.slice(1);
+  const partial = setup(t, displayGrant({}, four));
+  assert.throws(() => guard(...partial.candidate(({ save }) => four.forEach(path => save(path, reviewed(path))),
+    displayBranch)), /frozen exclusion/);
+});
+
+test('another branch or another task cannot use the five hashes', t => {
+  const guard = displayGuard(t);
+  const { candidate } = setup(t, displayGrant());
+  for (const source of ['codex/other', `${displayBranch}-2`, displayBranch.toUpperCase()]) {
+    assert.throws(() => guard(...candidate(({ save }) => saveDisplay(save), source)), /frozen exclusion/, source);
+  }
+  for (const source of ['codex/other', `${displayBranch}-2`]) {
+    const otherBranch = setup(t, displayGrant({ featureBranch: source }));
+    assert.throws(() => guard(...otherBranch.candidate(({ save }) => saveDisplay(save), source)), /frozen exclusion/, source);
+  }
+  const otherTask = setup(t, displayGrant({ taskId: 'ES-LOCAL-FIRST-M2-0B' }));
+  assert.throws(() => guard(...otherTask.candidate(({ save }) => saveDisplay(save), displayBranch)), /frozen exclusion/);
+});
+
+test('a missing, draft or closed registration keeps the five files blocked', t => {
+  const guard = displayGuard(t);
+  const missing = setup(t);
+  assert.throws(() => guard(...missing.candidate(({ save }) => saveDisplay(save), displayBranch)), /frozen exclusion/);
+  const draft = setup(t, displayGrant({ status: 'DRAFT_NOT_APPROVED', approvedBy: null, approvedAt: null }));
+  assert.throws(() => guard(...draft.candidate(({ save }) => saveDisplay(save), displayBranch)),
+    /status must be ACTIVE or CLOSED/);
+  const closed = setup(t, displayGrant({
+    status: 'CLOSED', closedAt: '2026-12-03T01:00:00.000Z', featureMergeCommitSha: 'a'.repeat(40),
+  }));
+  assert.throws(() => guard(...closed.candidate(({ save }) => saveDisplay(save), displayBranch)), /not ACTIVE/);
+  // A registration that arrives with the change itself is not one: only the protected base counts.
+  assert.throws(() => guard(...missing.candidate(({ save }) => {
+    saveDisplay(save);
+    save(`docs/change-gates/exceptions/${displayTask}.json`, JSON.stringify(displayGrant()));
+  }, displayBranch)), /frozen exclusion/);
+});
+
+test('no sixth customer display path passes, registered or not', t => {
+  const guard = displayGuard(t);
+  const { candidate } = setup(t, displayGrant());
+  const extra = 'lib/customer-display-extra.ts';
+  assert.throws(() => guard(...candidate(({ save }) => { saveDisplay(save); save(extra, reviewed(extra)); }, displayBranch)),
+    /outside the exact task-scoped/);
+  for (const path of [extra, 'app/api/pos/session/update/route.ts', excludedPath]) {
+    const registered = setup(t, displayGrant({}, [...displayFiles, path]));
+    assert.throws(() => guard(...registered.candidate(({ save }) => { saveDisplay(save); save(path, reviewed(path)); },
+      displayBranch)), new RegExp(`${path}: frozen exclusion`), path);
+  }
 });
