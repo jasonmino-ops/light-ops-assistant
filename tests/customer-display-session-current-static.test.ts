@@ -3,7 +3,7 @@ import fs from 'node:fs'
 
 const route = fs.readFileSync('app/api/pos/session/current/route.ts', 'utf8')
 const activeStart = route.indexOf('if (row && hasActiveItems)')
-const idleStart = route.indexOf('if (!hasActiveItems)')
+const idleStart = route.indexOf('const displayProducts = hasActiveItems ? []')
 assert.ok(activeStart > 0 && idleStart > activeStart, 'route should retain distinct active and idle paths')
 
 const preActive = route.slice(0, activeStart)
@@ -35,8 +35,13 @@ assert.match(activePath, /khqrPayload: row\.khqrPayload/)
 assert.match(activePath, /khqrImageUrl,/)
 
 // 未配置门店：现有清洗函数仍会将空值映射为 null，而不引入后备订单二维码。
-assert.match(route, /function cleanDisplayImageUrl\(raw: string \| null \| undefined\): string \| null \{[\s\S]*if \(!raw\) return null/)
+assert.match(fs.readFileSync('lib/customer-display-products.ts', 'utf8'), /function cleanDisplayImageUrl\(raw: string \| null \| undefined\): string \| null \{[\s\S]*if \(!raw\) return null/)
 assert.match(remainingPath, /const khqrImageUrl = sessionKhqrImageUrl \?\? \(row\?\.paymentMethod === 'KHQR' \? storeKhqrImageUrl : null\)/)
+
+// M2-0A WP-B：空闲商品与图片清洗为纯抽取，路由不再内联实现，也不得引入第二套 KHQR 查找。
+assert.match(route, /import \{ cleanDisplayImageUrl, getIdleDisplayProducts, parseImageUrls \} from '@\/lib\/customer-display-products'/)
+assert.match(remainingPath, /const displayProducts = hasActiveItems \? \[\] : await getIdleDisplayProducts\(store\)/)
+assert.doesNotMatch(route, /function cleanDisplayImageUrl|idleProductsCache|readStaticKhqrDisplay/)
 
 // 版本查询与完整查询必须使用相同的查找条件与优先级。
 const merchantConfig = fs.readFileSync('lib/merchant-config.ts', 'utf8')

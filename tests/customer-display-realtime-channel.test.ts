@@ -4,6 +4,7 @@ import {
   createCustomerDisplayRealtimeChannel,
   publishCustomerDisplayRealtimeMessage,
   shouldApplyCustomerDisplayRealtimeMessage,
+  shouldIgnoreCloudAfterLocalHandoff,
   shouldIgnoreServerSessionAfterRealtime,
   type CustomerDisplayRealtimeMessage,
 } from '../lib/customer-display-realtime-channel'
@@ -127,5 +128,17 @@ assert.equal(
 )
 
 assert.equal(createCustomerDisplayRealtimeChannel(), null, 'BroadcastChannel fallback should be inert without a browser window')
+
+const paidLocal = { ...snapshot, status: 'COMPLETED' as const, paymentStatus: 'PAID' as const }
+const paidAt = Date.parse(paidLocal.sentAt)
+const staleCloud = { status: 'AWAITING_PAYMENT', updatedAt: new Date(paidAt - 1).toISOString() }
+const lateMirror = { status: 'DRAFT', updatedAt: new Date(paidAt + 300).toISOString() }
+const nextOrder = { status: 'DRAFT', updatedAt: new Date(paidAt + 6000).toISOString() }
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, staleCloud, paidAt + 10_000), true)
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, lateMirror, paidAt + 10_000), true)
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, null, paidAt + 2500), true)
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, nextOrder, paidAt + 2500), true)
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, nextOrder, paidAt + 6500), false)
+assert.equal(shouldIgnoreCloudAfterLocalHandoff(null, staleCloud, paidAt + 6500), false)
 
 console.log('customer display realtime channel tests passed')

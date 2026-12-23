@@ -63,7 +63,7 @@ test.beforeAll(async () => {
   for (const file of built.outputFiles) browserModules.set('/' + relative(out, file.path).replaceAll('\\', '/'), file.text)
 })
 
-type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean; catalog?: (route: Route, url: URL) => Promise<void> } & {
+type Scenario = { food?: boolean; enabled?: boolean; work?: number; eligible?: boolean; recovery?: boolean; denied?: boolean; eligibilityFailure?: boolean; summaryFailure?: boolean; paginate?: boolean; catalog?: (route: Route, url: URL) => Promise<void>; business?: (route: Route, url: URL) => Promise<void> | undefined } & {
   noticeSummary?: () => { revision: string; oldestReceivedAt: string | null }
   noticeChunk?: (route: Route) => Promise<void>
   noticeRenderFault?: boolean
@@ -92,6 +92,8 @@ async function open(page: Page, scenario: Scenario = {}) {
     if (module) return r.fulfill({ contentType: 'text/javascript', body: module })
     if (!u.pathname.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0"><div id="root"></div><script type="module" src="/harness.js"></script></body></html>' })
     if (r.request().method() !== 'GET') writes.push(u.pathname)
+    const handled = scenario.business?.(r, u)
+    if (handled) return handled
     if (u.pathname === '/api/cashier/access') return r.fulfill({ json: { ok: true } })
     if (u.pathname === '/api/cashier/store' && scenario.catalog) return scenario.catalog(r, u)
     if (u.pathname === '/api/cashier/store') return r.fulfill({ json: {
@@ -487,4 +489,353 @@ test('new or failed tablet reminders leave an open cash payment and its focus in
   await expect(amount).toHaveValue('13')
   await expect(amount).toBeFocused()
   expect(state.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([])
+})
+
+async function injectBrokenCustomerDisplay(page: Page) {
+  await page.addInitScript(() => {
+    const evidence = { display: [] as Record<string, unknown>[], print: [] as Record<string, unknown>[], faults: [] as string[] }
+    const state = window as unknown as Record<string, unknown>
+    state.displayFailureEvidence = evidence
+    Object.defineProperty(window, 'eshopEmployeeCustomerDisplay', {
+      get() {
+        return {
+          watchConfigWarning() {
+            evidence.faults.push('warning')
+            throw new Error('synthetic configuration UI unavailable')
+          },
+          publish(snapshot: Record<string, unknown>) {
+            evidence.display.push(snapshot)
+            if (snapshot.status === 'COMPLETED') {
+              evidence.faults.push('committed-projection')
+              throw new Error('synthetic customer IPC failure after settlement')
+            }
+          },
+        }
+      },
+    })
+    state.eshopV3Printing = {
+      submit: async (intent: Record<string, unknown>) => {
+        evidence.print.push(intent)
+        return { admission: 'DURABLY_ACCEPTED' }
+      },
+    }
+  })
+}
+
+function readDisplayFailureEvidence(page: Page) {
+  return page.evaluate(() => (window as unknown as { displayFailureEvidence: {
+    display: { status: string; paymentStatus: string; totalAmount: number }[]
+    faults: string[]
+    print: { orderNo: string; role: string }[]
+  } }).displayFailureEvidence)
+}
+
+async function enterFixtureCheckout(page: Page) {
+  await page.getByRole('textbox', { name: 'Scanner input' }).pressSequentially('12345')
+  await page.getByRole('button', { name: '✓ 确认本单' }).click()
+  await page.getByRole('button', { name: '确认本单，选择收款方式', exact: true }).click()
+}
+
+test('only a locally opened external order enters the customer display and payment waits for the H5 result', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => {
+    const evidence: unknown[] = []
+    Object.assign(window, {
+      h5DisplayEvidence: evidence,
+      eshopEmployeeCustomerDisplay: { publish: (snapshot: unknown) => evidence.push(snapshot), watchConfigWarning: () => () => {} },
+    })
+  })
+  const id = 'external-order'
+  const order = { id, orderNo: 'H5-TRANSFER-41', storeCode: 'SYNTHETIC', status: 'CONFIRMED', paymentStatus: 'UNPAID',
+    paymentMethod: null, totalAmount: 7.5, tableNo: null, remark: null, createdAt: new Date().toISOString(),
+    items: [{ productId: 'item', name: 'Ordered tea', spec: null, quantity: 2, price: 3.75, lineAmount: 7.5 }] }
+  let settled = false
+  let submitted = false
+  let unblock!: () => void
+  const confirmation = new Promise<void>(resolve => { unblock = resolve })
+  const state = await open(page, {
+    business(route, url) {
+      if (url.pathname === '/api/customer-orders') {
+        if (!url.searchParams.has('id')) return route.fulfill({ json: [order] })
+        return route.fulfill({ json: settled ? { ...order, status: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'CASH' } : order })
+      }
+      if (url.pathname === `/api/customer-orders/${id}`) {
+        if (route.request().postDataJSON()?.paymentMethod === 'CASH') {
+          submitted = true
+          return confirmation.then(() => {
+            settled = true
+            return route.fulfill({ json: { id, businessStatus: 'SUCCEEDED', paymentStatus: 'PAID' } })
+          })
+        }
+        return route.fulfill({ json: { id, businessStatus: 'SUCCEEDED' } })
+      }
+    },
+  })
+  const projections = () => page.evaluate(() => (window as unknown as { h5DisplayEvidence: {
+    status: string; paymentStatus: string | null; totalAmount: number; localDisplay?: { orderNo: string }
+  }[] }).h5DisplayEvidence.filter(snapshot => snapshot.localDisplay?.orderNo === 'H5-TRANSFER-41'))
+  const take = page.getByTestId('desktop-h5-fulfillment')
+  await expect(take).toBeEnabled()
+  expect(await projections()).toEqual([])
+  await take.click()
+  await expect.poll(projections).toMatchObject([{ status: 'DRAFT', paymentStatus: null, totalAmount: 7.5 }])
+  await page.getByRole('button', { name: '完成订单并收款 CASH／手工KHQR', exact: true }).click()
+  await page.getByRole('button', { name: /sale\.paymentCash\s/ }).click()
+  // The cashier's original settlement result is still held by the fixture.
+  await expect.poll(() => submitted).toBe(true)
+  expect((await projections()).some(snapshot => snapshot.paymentStatus === 'PAID')).toBe(false)
+  unblock()
+  await expect.poll(async () => (await projections()).at(-1)).toMatchObject({
+    status: 'COMPLETED', paymentStatus: 'PAID', totalAmount: 7.5,
+  })
+  expect(state.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([
+    `/api/customer-orders/${id}`, `/api/customer-orders/${id}`,
+  ])
+})
+
+test('a phone hold is projected only during local checkout and after its authoritative read', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => {
+    const evidence: unknown[] = []
+    Object.assign(window, {
+      deferredDisplayEvidence: evidence,
+      eshopEmployeeCustomerDisplay: { publish: (snapshot: unknown) => evidence.push(snapshot), watchConfigWarning: () => () => {} },
+    })
+  })
+  const held = { orderNo: 'PHONE-HOLD-1', createdAt: new Date().toISOString(), totalAmount: 6, itemCount: 1,
+    items: [{ productId: 'blue', barcode: '98765', name: 'Blue tea', spec: null, unitPrice: 6, quantity: 1, lineAmount: 6 }] }
+  let paid = false
+  let submitted = false
+  let finish!: () => void
+  const result = new Promise<void>(resolve => { finish = resolve })
+  const state = await open(page, {
+    business(route, url) {
+      if (url.pathname === '/api/cashier/pending-orders') return route.fulfill({ json: [held] })
+      if (url.pathname === '/api/cloud-deferred-sales') {
+        if (route.request().method() === 'POST') {
+          submitted = true
+          return result.then(() => { paid = true; return route.fulfill({ json: { status: 'PAID' } }) })
+        }
+        return route.fulfill({ json: { ...held, state: paid ? 'PAID' : 'UNPAID', currencyCode: 'USD', currencyReview: false,
+          paymentMethod: paid ? 'CASH' : null, paymentIntentId: null, print: { state: 'PRINTED', jobId: 'fixture-print' } } })
+      }
+    },
+  })
+  const snapshots = () => page.evaluate(() => (window as unknown as { deferredDisplayEvidence: {
+    status: string; paymentStatus: string | null; totalAmount: number; localDisplay?: { orderNo: string }
+  }[] }).deferredDisplayEvidence.filter(snapshot => snapshot.localDisplay?.orderNo === 'PHONE-HOLD-1'))
+  const openHold = page.getByRole('button', { name: '查看明细', exact: true })
+  await expect(openHold).toBeEnabled()
+  expect(await snapshots()).toEqual([])
+  await openHold.click()
+  await expect.poll(snapshots).toMatchObject([{ status: 'DRAFT', paymentStatus: null, totalAmount: 6 }])
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'sale.paymentCash', exact: true }).click()
+  await expect.poll(() => submitted).toBe(true)
+  expect((await snapshots()).some(snapshot => snapshot.paymentStatus === 'PAID')).toBe(false)
+  finish()
+  await expect.poll(async () => (await snapshots()).at(-1)).toMatchObject({
+    status: 'COMPLETED', paymentStatus: 'PAID', totalAmount: 6,
+  })
+  expect(state.writes.filter(path => path !== '/api/cashier/display-session')).toEqual(['/api/cloud-deferred-sales'])
+})
+
+test('customer display failure does not interrupt committed KHQR sale or its existing V3 print handoff', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await injectBrokenCustomerDisplay(page)
+  let unblock!: () => void
+  const approval = new Promise<void>(resolve => { unblock = resolve })
+  const submitted: unknown[] = []
+  const mirrors: unknown[] = []
+  await open(page, {
+    business(route, url) {
+      if (url.pathname === '/api/cashier/sales') {
+        submitted.push(route.request().postDataJSON())
+        return approval.then(() => route.fulfill({ status: 201, json: {
+          orderNo: 'DISPLAY-INJECTION-1', totalAmount: 10, createdAt: new Date().toISOString(),
+        } }))
+      }
+      if (url.pathname === '/api/cashier/display-session') {
+        mirrors.push(route.request().postDataJSON())
+        return route.abort('failed')
+      }
+    },
+  })
+  await enterFixtureCheckout(page)
+  const khqr = page.getByRole('button', { name: /KHQR/ }).filter({ hasNotText: '确认' }).first()
+  await khqr.click()
+  const confirm = page.getByRole('button', { name: '确认 KHQR 已收款，完成销售', exact: true })
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+  await expect.poll(() => submitted.length).toBe(1)
+  const before = await readDisplayFailureEvidence(page)
+  expect(before.display.some(snapshot => snapshot.paymentStatus === 'PENDING')).toBe(true)
+  expect(before.display.some(snapshot => snapshot.paymentStatus === 'PAID' || snapshot.status === 'COMPLETED')).toBe(false)
+  expect(before.print).toHaveLength(0)
+  unblock()
+
+  await expect(page.getByText('单号：DISPLAY-INJECTION-1', { exact: true })).toBeVisible()
+  await expect(page.getByText('打印任务已安全接收，可继续收银', { exact: true })).toBeVisible()
+  const after = await readDisplayFailureEvidence(page)
+  expect(after.faults).toEqual(['warning', 'committed-projection'])
+  expect(after.print.map(print => [print.orderNo, print.role])).toEqual([['DISPLAY-INJECTION-1', 'FRONT']])
+  expect(after.display.filter(snapshot => snapshot.status === 'COMPLETED')).toMatchObject([{ paymentStatus: 'PAID', totalAmount: 10 }])
+  expect(submitted).toEqual([{
+    storeCode: 'SYNTHETIC', items: [{ barcode: '12345', quantity: 1 }],
+    paymentMethod: 'KHQR', displayedCurrency: 'USD', manualPaymentConfirmed: true,
+  }])
+  expect(mirrors.filter(body => (body as { status?: string }).status === 'COMPLETED')).toHaveLength(1)
+  await expect(page.getByText('提交失败，请重试', { exact: true })).toHaveCount(0)
+})
+
+test('customer display failure preserves a single durable offline cash sale', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await injectBrokenCustomerDisplay(page)
+  const identities = { tenantId: 'tenant', storeId: 'store', storeCode: 'SYNTHETIC' }
+  const categories = [{ id: 'cat79', name: 'Category 79', parentId: null }]
+  const product = { id: 'product', name: 'Test item', barcode: '12345', sellPrice: 10, status: 'ACTIVE', spec: null, imageUrl: null,
+    categoryId: 'cat79', updatedAt: '2026-01-01T00:00:00.000Z' }
+  const digest = (values: unknown[]) => createHash('sha256').update(JSON.stringify(values)).digest('hex')
+  const state = await open(page, {
+    catalog(route, url) {
+      if (url.searchParams.get('catalog') === 'revision') return route.fulfill({ json: { ...identities,
+        version: 'a'.repeat(64), categoryDigest: digest(['cat79', 'Category 79', null]) } })
+      return route.fulfill({ json: { ...identities, products: [product], categories, nextCursor: null,
+        proof: { totalCount: 1, digest: digest([product.id, product.updatedAt]), verifiedAt: Date.now() } } })
+    },
+  })
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true })
+    window.dispatchEvent(new Event('offline'))
+  })
+  await expect(page.getByText(/离线收银模式：仅支持 CASH/)).toBeVisible()
+  await enterFixtureCheckout(page)
+  await page.getByRole('button', { name: /现金收款 CASH/ }).click()
+  await page.getByRole('textbox', { name: '实收现金 (USD)', exact: true }).fill('10')
+  await page.getByRole('button', { name: '确认现金已收款，完成销售', exact: true }).click()
+  await expect(page.getByText('离线订单已保存，网络恢复后请同步', { exact: true })).toBeVisible()
+  const orders = await page.evaluate(() => new Promise<unknown[]>((resolve, reject) => {
+    const open = indexedDB.open('light_ops_cashier_offline')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const request = db.transaction('cashier_offline_orders').objectStore('cashier_offline_orders').getAll()
+      request.onerror = () => { db.close(); reject(request.error) }
+      request.onsuccess = () => { db.close(); resolve(request.result) }
+    }
+  }))
+  expect(orders).toHaveLength(1)
+  expect(orders[0]).toMatchObject({ ...identities, paymentStatus: 'PAID_OFFLINE', syncStatus: 'PENDING',
+    totalAmount: 10, paymentMethod: 'CASH', items: [{ productId: 'product', quantity: 1, lineTotal: 10 }] })
+  const after = await readDisplayFailureEvidence(page)
+  expect(after.faults).toEqual(['warning', 'committed-projection'])
+  expect(after.display.filter(snapshot => snapshot.status === 'COMPLETED')).toMatchObject([{ paymentStatus: 'PAID', totalAmount: 10 }])
+  expect(after.print).toHaveLength(0)
+  expect(state.writes.filter(path => path !== '/api/cashier/display-session')).toEqual([])
+})
+
+// M2-0A WP-B dormancy: without window.eshopEmployeeCustomerDisplay the browser cashier keeps
+// main's BroadcastChannel contract and re-runs its publication only on main's inputs.
+async function recordBrowserDisplayChannel(page: Page) {
+  await page.addInitScript(() => {
+    const seen: Record<string, unknown>[] = []
+    Object.assign(window, { browserDisplayEvidence: seen })
+    new BroadcastChannel('light-ops:customer-display:realtime:v1').onmessage = event => { seen.push(event.data) }
+  })
+  return () => page.evaluate(() => (window as unknown as { browserDisplayEvidence: Record<string, unknown>[] }).browserDisplayEvidence)
+}
+
+test('without the Desktop bridge the browser display publication keeps the main message contract', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const messages = await recordBrowserDisplayChannel(page)
+  await open(page)
+  expect(await page.evaluate(() => 'eshopEmployeeCustomerDisplay' in window)).toBe(false)
+  await page.getByRole('textbox', { name: 'Scanner input' }).pressSequentially('12345')
+  await expect.poll(async () => (await messages()).at(-1)).toMatchObject({
+    type: 'CART_SNAPSHOT', storeCode: 'SYNTHETIC', totalAmount: 10, itemCount: 1, status: 'DRAFT', paymentMethod: null,
+  })
+  for (const message of await messages()) {
+    expect(Object.keys(message).sort()).toEqual(['currencyCode', 'itemCount', 'items', 'paymentMethod', 'paymentStatus',
+      'sentAt', 'sequence', 'status', 'storeCode', 'totalAmount', 'type'])
+  }
+  const published = (await messages()).length
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true })
+    window.dispatchEvent(new Event('offline'))
+  })
+  const offline = page.getByText('当前无商品缓存，无法离线收银。', { exact: true })
+  await expect(offline).toBeVisible()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true })
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(offline).toHaveCount(0)
+  await page.waitForTimeout(500)
+  expect((await messages()).length).toBe(published)
+})
+
+test('without the Desktop bridge opening an external order does not re-run the browser display publication', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const messages = await recordBrowserDisplayChannel(page)
+  const id = 'external-order'
+  const order = { id, orderNo: 'H5-DORMANT-1', storeCode: 'SYNTHETIC', status: 'CONFIRMED', paymentStatus: 'UNPAID',
+    paymentMethod: null, totalAmount: 7.5, tableNo: null, remark: null, createdAt: new Date().toISOString(),
+    items: [{ productId: 'item', name: 'Ordered tea', spec: null, quantity: 2, price: 3.75, lineAmount: 7.5 }] }
+  await open(page, {
+    business(route, url) {
+      if (url.pathname === '/api/customer-orders') return route.fulfill({ json: url.searchParams.has('id') ? order : [order] })
+      if (url.pathname === `/api/customer-orders/${id}`) return route.fulfill({ json: { id, businessStatus: 'SUCCEEDED' } })
+    },
+  })
+  const take = page.getByTestId('desktop-h5-fulfillment')
+  await expect(take).toBeEnabled()
+  await page.waitForTimeout(500)
+  const published = (await messages()).length
+  await take.click()
+  await expect(page.getByRole('button', { name: '完成订单并收款 CASH／手工KHQR', exact: true })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect((await messages()).length).toBe(published)
+})
+
+test('without the Desktop bridge /desktop/display polls every 800 ms with the hosted KHQR version and follows the browser channel', async ({ page }) => {
+  const built = await build({ absWorkingDir: process.cwd(), nodePaths: [resolve('node_modules')],
+    stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+      import {createRoot} from 'react-dom/client'; import Display from './app/desktop/display/page';
+      createRoot(document.getElementById('root')).render(<Display/>);` },
+    bundle: true, format: 'esm', platform: 'browser', jsx: 'automatic', write: false, outdir: 'display-dormancy', logLevel: 'silent',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_PUBLIC_SITE_URL': JSON.stringify(origin),
+      'process.env.PUBLIC_SITE_URL': 'undefined', 'process.env.NEXT_PUBLIC_APP_URL': 'undefined' } })
+  const script = built.outputFiles.find(file => file.path.endsWith('.js'))!.text
+  const polls: string[] = []
+  await page.clock.install()
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname === '/display-dormancy.js') return route.fulfill({ contentType: 'text/javascript', body: script })
+    if (url.pathname === '/api/pos/session/current') {
+      polls.push(url.search)
+      return route.fulfill({ json: { storeCode: 'SYNTHETIC', storeName: 'Synthetic retail', storeBannerUrl: null,
+        storeKhqrVersion: 'cfg:1', ...(url.searchParams.get('khqrV') === 'cfg:1'
+          ? { storeKhqrImageUnchanged: true } : { storeKhqrImageUrl: null }),
+        displayProducts: [], serverNow: new Date().toISOString(), session: null } })
+    }
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 404, json: {} })
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="root"></div><script type="module" src="/display-dormancy.js"></script>' })
+  })
+  await page.goto('/desktop/display?storeCode=SYNTHETIC&lang=zh')
+  expect(await page.evaluate(() => 'eshopLocalCustomerDisplay' in window)).toBe(false)
+  await expect(page.getByText('● 已连接 · 0.8 秒同步', { exact: true })).toBeVisible()
+  await expect.poll(() => polls.length).toBeGreaterThanOrEqual(1)
+  await page.clock.runFor(800 * 3)
+  await expect.poll(() => polls.length).toBeGreaterThanOrEqual(4)
+  expect(polls[0]).toBe('?storeCode=SYNTHETIC')
+  expect(polls.slice(1)).toEqual(polls.slice(1).map(() => '?storeCode=SYNTHETIC&khqrV=cfg%3A1'))
+  await page.evaluate(() => {
+    const channel = new BroadcastChannel('light-ops:customer-display:realtime:v1')
+    channel.postMessage({ type: 'CART_SNAPSHOT', storeCode: 'SYNTHETIC', sentAt: new Date().toISOString(), sequence: 1,
+      items: [{ productId: 'product', name: 'Channel item', spec: null, imageUrl: null, price: 10, qty: 1, lineAmount: 10 }],
+      totalAmount: 10, itemCount: 1, currencyCode: 'USD', status: 'DRAFT', paymentMethod: null, paymentStatus: null })
+    channel.close()
+  })
+  await expect(page.getByText('Channel item').first()).toBeVisible()
 })

@@ -30,6 +30,12 @@ export type CustomerDisplayRealtimeMessage = {
   status: CustomerDisplayRealtimeStatus
   paymentMethod: CustomerDisplayRealtimePaymentMethod
   paymentStatus: CustomerDisplayRealtimePaymentStatus
+  localDisplay?: {
+    orderNo: string | null
+    completedAt: string | null
+    usdKhrRate?: number
+    message: string | null
+  }
 }
 
 export type CustomerDisplayRealtimeGuard = {
@@ -128,6 +134,26 @@ export function shouldIgnoreServerSessionAfterRealtime(
   if (next.status === 'DRAFT') return true
   if (!sessionHasRealtimeOrderContent(next)) return true
   return Number(next.totalAmount).toFixed(2) !== Number(current?.totalAmount ?? 0).toFixed(2)
+}
+
+/** On a same-store transport fallback, retain the last locally displayed sale
+ * until the cloud mirror has caught up. Mirror writes may finish out of order. */
+export function shouldIgnoreCloudAfterLocalHandoff(
+  local: Pick<CustomerDisplayRealtimeMessage, 'status' | 'sentAt' | 'type'> | null,
+  incoming: { status: string; updatedAt: string } | null,
+  nowMs = Date.now(),
+): boolean {
+  if (!local) return false
+  const localAt = Date.parse(local.sentAt)
+  if (!Number.isFinite(localAt)) return false
+  const clearedOrTerminal = local.type === 'CLEAR' || local.status === 'COMPLETED' || local.status === 'CANCELLED'
+  if (!incoming) return !clearedOrTerminal || nowMs < localAt + CUSTOMER_DISPLAY_REALTIME_PROTECT_MS
+  const incomingAt = Date.parse(incoming.updatedAt)
+  if (!Number.isFinite(incomingAt) || incomingAt <= localAt) return true
+  // A delayed DRAFT/PENDING write must not interrupt the existing terminal display window.
+  return clearedOrTerminal && (nowMs < localAt + CUSTOMER_DISPLAY_REALTIME_PROTECT_MS ||
+    (incoming.status !== 'COMPLETED' && incoming.status !== 'CANCELLED' &&
+      incomingAt <= localAt + CUSTOMER_DISPLAY_REALTIME_PROTECT_MS))
 }
 
 export function publishCustomerDisplayRealtimeMessage(
