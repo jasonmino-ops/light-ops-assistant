@@ -12,6 +12,7 @@ import { CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
 import {
   buildCustomerDisplayRealtimeGuard,
+  cloudSessionOnDeviceClock,
   createCustomerDisplayRealtimeChannel,
   isCustomerDisplayRealtimeMessage,
   shouldApplyCustomerDisplayRealtimeMessage,
@@ -109,6 +110,14 @@ declare global {
   }
 }
 
+function localDisplayBridge() {
+  try {
+    return window.eshopLocalCustomerDisplay
+  } catch {
+    console.warn('[desktop-display] local source unavailable')
+  }
+}
+
 export default function DesktopCustomerDisplayPage() {
   const [storeCode, setStoreCode] = useState<string | null>(null)
   const [lang, setLang] = useState<DesktopLang>('zh')
@@ -140,7 +149,7 @@ export default function DesktopCustomerDisplayPage() {
       setNoCode(true)
       return
     }
-    if (window.eshopLocalCustomerDisplay || window.location.protocol === 'file:') {
+    if (localDisplayBridge() || window.location.protocol === 'file:') {
       // Same-terminal Desktop only: hold both transports until its local profile decides the source.
       sourceRef.current = 'starting'
       setSource('starting')
@@ -163,7 +172,7 @@ export default function DesktopCustomerDisplayPage() {
       sourceRef.current = next
       setSource(next)
     }
-    const bridge = window.eshopLocalCustomerDisplay
+    const bridge = localDisplayBridge()
     if (!bridge) { chooseSource(packaged ? 'local' : 'cloud'); return }
 
     let latest: CustomerDisplayRealtimeMessage | null = null
@@ -178,11 +187,12 @@ export default function DesktopCustomerDisplayPage() {
       setLingerNow(Date.now())
       setData((current) => applyRealtimeMessageToDisplayData(current, message, true))
     }
-    const unsubscribe = bridge.subscribe((message) => {
+    const onCart = (message: unknown) => {
       if (!isCustomerDisplayRealtimeMessage(message) || message.storeCode !== storeCode || !message.localDisplay) return
       latest = message
       if (sourceRef.current === 'local') accept(message)
-    }, (profile) => {
+    }
+    const onProfile = (profile: DisplayProfile) => {
       if (!profile || profile.storeCode !== storeCode) return
       if (profile.authorized && profile.waitingForLocalProjection && !packaged && sourceRef.current === 'starting') return
       ready = true
@@ -232,11 +242,23 @@ export default function DesktopCustomerDisplayPage() {
         session: switched ? null : current?.session ?? null,
       }))
       if (latest) accept(latest)
-    })
+    }
+    let unsubscribe: (() => void) | undefined
+    try {
+      unsubscribe = bridge.subscribe(onCart, onProfile)
+    } catch {
+      // A missing or failing subscription leaves the display on the cloud, unless access was refused.
+      console.warn('[desktop-display] local source unavailable')
+      ready = true
+      if (!configDeniedRef.current) chooseSource(packaged ? 'local' : 'cloud')
+    }
     const timeout = window.setTimeout(() => {
       if (!ready) chooseSource(packaged ? 'local' : 'cloud')
     }, 1500)
-    return () => { window.clearTimeout(timeout); unsubscribe() }
+    return () => {
+      window.clearTimeout(timeout)
+      try { unsubscribe?.() } catch { console.warn('[desktop-display] local source unavailable') }
+    }
   }, [storeCode])
 
   useEffect(() => {
@@ -252,6 +274,7 @@ export default function DesktopCustomerDisplayPage() {
         const khqrParam = cachedKhqr && Date.now() - cachedKhqr.fetchedAt < STATIC_KHQR_FULL_REFRESH_MS
           ? `&khqrV=${encodeURIComponent(cachedKhqr.version)}`
           : ''
+        const requestedAt = Date.now()
         const res = await fetch(`/api/pos/session/current?storeCode=${encodeURIComponent(storeCode!)}${khqrParam}`, { cache: 'no-store' })
         if (aborted || !stillUsingCloud()) return
         if (!res.ok) {
@@ -270,12 +293,17 @@ export default function DesktopCustomerDisplayPage() {
             : null
         }
         if (staticOnly) return
-        setData((current) => (
-          shouldIgnoreCloudAfterLocalHandoff(localHandoffRef.current, body.session) ||
-            shouldIgnoreStaleDisplayResponse(current?.session ?? null, body.session, realtimeGuardRef.current)
+        setData((current) => {
+          // Only a locally fed screen carries this computer's clock; two cloud rows compare as they are.
+          const local = current?.session?.fromLocalProjection ? current.session : null
+          const session = local || localHandoffRef.current
+            ? cloudSessionOnDeviceClock(body.session, body.serverNow, requestedAt) : body.session
+          return shouldIgnoreCloudAfterLocalHandoff(localHandoffRef.current, session) || (local
+            ? shouldIgnoreStaleDisplayResponse(local, session, realtimeGuardRef.current)
+            : shouldIgnoreStaleDisplayResponse(current?.session ?? null, body.session, realtimeGuardRef.current))
             ? current
             : body
-        ))
+        })
         setLoadError(null)
       } catch {
         if (!aborted && !staticOnly) setLoadError(displayCopy[lang].networkRetry)
@@ -326,7 +354,7 @@ export default function DesktopCustomerDisplayPage() {
         : { status: message.status, updatedAt: message.sentAt })) return
       realtimeGuardRef.current = buildCustomerDisplayRealtimeGuard(message)
       setData((current) => current?.session?.diningBillNo && current.session.status === 'AWAITING_PAYMENT'
-        ? current : applyRealtimeMessageToDisplayData(current, message))
+        ? current : applyRealtimeMessageToDisplayData(current, message, Boolean(message.localDisplay)))
       setLoadError(null)
     }
     return () => {

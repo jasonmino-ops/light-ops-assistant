@@ -170,7 +170,7 @@ const QZ_BUSINESS_RAW_PREVIEW_ACTIVE =
 declare global {
   interface Window {
     eshopEmployeeCustomerDisplay?: {
-      publish: (message: CustomerDisplayRealtimeMessage) => void
+      publish: (message: CustomerDisplayRealtimeMessage) => void | Promise<unknown>
       watchConfigWarning: (notify: (warn: boolean) => void) => () => void
     }
   }
@@ -1637,6 +1637,7 @@ export default function CashierPage() {
   const customerDisplayRealtimeSequenceRef = useRef(0)
   const localDisplayTerminalRef = useRef(false)
   const previousLocalDisplayHasItems = useRef(false)
+  const localDisplayOpenOrderNo = useRef<string | null>(null)
   const [displayConfigWarning, setDisplayConfigWarning] = useState(false)
   useEffect(() => {
     const stop = tryCustomerDisplay(() => window.eshopEmployeeCustomerDisplay?.watchConfigWarning(setDisplayConfigWarning))
@@ -1645,6 +1646,7 @@ export default function CashierPage() {
   useEffect(() => {
     localDisplayTerminalRef.current = false
     previousLocalDisplayHasItems.current = false
+    localDisplayOpenOrderNo.current = null
   }, [storeCode])
 
   const autoPrintedReceiptKeyRef = useRef('')
@@ -3729,30 +3731,36 @@ export default function CashierPage() {
         paymentMethod: input.paymentMethod,
         paymentStatus: input.paymentStatus,
       }
-      if (desktopDisplay) {
-        try {
-          desktopDisplay.publish({
-            ...snapshot,
-            items: snapshot.items.map((item) => ({
-              ...item,
-              imageUrl: item.imageUrl?.startsWith('/') && !item.imageUrl.startsWith('//')
-                ? `${window.location.origin}${item.imageUrl}`
-                : item.imageUrl,
-            })),
-            localDisplay: {
-              orderNo: input.orderNo ?? null,
-              completedAt: input.reason === 'terminal' ? sentAt : null,
-              usdKhrRate: localDisplayUsdKhrRate,
-              message: input.message ?? null,
-            },
-          })
-          return
-        } catch {
-          console.warn('[cashier:display] local projection unavailable')
-        }
+      if (!desktopDisplay) {
+        if (input.reason !== 'terminal') publishCustomerDisplayRealtimeMessage(customerDisplayRealtimeChannelRef.current, snapshot)
+        return
       }
-      if (!('localOrder' in input) && input.reason !== 'terminal') {
-        publishCustomerDisplayRealtimeMessage(customerDisplayRealtimeChannelRef.current, snapshot)
+      const localDisplay = {
+        orderNo: input.orderNo ?? null,
+        completedAt: input.reason === 'terminal' ? sentAt : null,
+        usdKhrRate: localDisplayUsdKhrRate,
+        message: input.message ?? null,
+      }
+      // The interface may fail at once or later. Either way the browser channel carries the
+      // message, results included, unless a newer one has already taken its place.
+      const fallBackToBrowserChannel = () => {
+        console.warn('[cashier:display] local projection unavailable')
+        if (customerDisplayRealtimeSequenceRef.current !== snapshot.sequence) return
+        publishCustomerDisplayRealtimeMessage(customerDisplayRealtimeChannelRef.current, { ...snapshot, localDisplay })
+      }
+      try {
+        void Promise.resolve(desktopDisplay.publish({
+          ...snapshot,
+          items: snapshot.items.map((item) => ({
+            ...item,
+            imageUrl: item.imageUrl?.startsWith('/') && !item.imageUrl.startsWith('//')
+              ? `${window.location.origin}${item.imageUrl}`
+              : item.imageUrl,
+          })),
+          localDisplay,
+        })).catch(fallBackToBrowserChannel)
+      } catch {
+        fallBackToBrowserChannel()
       }
     })
   }, [currencyCode, isRestoringCashierStore, isUsbCustomerDisplayEventSource, noCodeError, storeCode, localDisplayUsdKhrRate])
@@ -3786,10 +3794,19 @@ export default function CashierPage() {
   useEffect(() => {
     if (!isUsbCustomerDisplayEventSource || !storeCode || noCodeError || isRestoringCashierStore || saleResult) return
     const localDisplay = tryCustomerDisplay(() => window.eshopEmployeeCustomerDisplay)
+    // An opened order replaces the cart on the customer display, so closing it unpaid is not a
+    // cancelled cart. Its result is announced once, and only if the customer saw it open here.
+    const enterOrder = (orderNo: string, finished: boolean) => {
+      if (finished && localDisplayOpenOrderNo.current !== orderNo) return false
+      localDisplayOpenOrderNo.current = finished ? null : orderNo
+      localDisplayTerminalRef.current = finished
+      previousLocalDisplayHasItems.current = false
+      return true
+    }
     if (localDisplay && localDisplayH5Order?.storeCode === storeCode) {
       const paid = localDisplayH5Order.status === 'COMPLETED' && localDisplayH5Order.paymentStatus === 'PAID'
       const cancelled = localDisplayH5Order.status === 'CANCELLED'
-      localDisplayTerminalRef.current = paid || cancelled
+      if (!enterOrder(localDisplayH5Order.orderNo, paid || cancelled)) return
       publishCustomerDisplayRealtimeSnapshot({
         reason: paid || cancelled ? 'terminal' : 'cart',
         localOrder: localDisplayH5Order, orderNo: localDisplayH5Order.orderNo,
@@ -3802,13 +3819,16 @@ export default function CashierPage() {
     if (localDisplay && localDisplayPendingOrder && localDisplayPending?.storeCode === storeCode) {
       const paid = localDisplayPendingState === 'PAID'
       const cancelled = localDisplayPendingState === 'CANCELLED'
-      localDisplayTerminalRef.current = paid || cancelled
+      const awaiting = localDisplayPendingState === 'PAYMENT_PENDING' && localDisplayOnline
+      const method = localDisplayPending.paymentMethod
+      if (!enterOrder(localDisplayPendingOrder.orderNo, paid || cancelled)) return
       publishCustomerDisplayRealtimeSnapshot({
         reason: paid || cancelled ? 'terminal' : 'cart',
         localOrder: localDisplayPendingOrder, orderNo: localDisplayPendingOrder.orderNo, completedTotal: localDisplayPending.totalAmount,
-        paymentMethod: localDisplayPending.paymentMethod === 'CASH' || localDisplayPending.paymentMethod === 'KHQR' ? localDisplayPending.paymentMethod : null,
-        paymentStatus: paid ? 'PAID' : localDisplayPendingState === 'PAYMENT_PENDING' ? 'PENDING' : null,
-        status: paid ? 'COMPLETED' : cancelled ? 'CANCELLED' : localDisplayPendingState === 'PAYMENT_PENDING' ? 'AWAITING_PAYMENT' : 'DRAFT',
+        // As for a cart: KHQR is not offered to the customer while the cashier is offline.
+        paymentMethod: method === 'CASH' || (method === 'KHQR' && (paid || cancelled || localDisplayOnline)) ? method : null,
+        paymentStatus: paid ? 'PAID' : awaiting ? 'PENDING' : null,
+        status: paid ? 'COMPLETED' : cancelled ? 'CANCELLED' : awaiting ? 'AWAITING_PAYMENT' : 'DRAFT',
       })
       return
     }
@@ -3822,6 +3842,7 @@ export default function CashierPage() {
       reason: cart.length > 0 ? 'cart' : 'clear',
     })
     if (localDisplay) {
+      localDisplayOpenOrderNo.current = null
       if (cart.length === 0 && localDisplayTerminalRef.current) return
       const cancelled = cart.length === 0 && previousLocalDisplayHasItems.current
       previousLocalDisplayHasItems.current = cart.length > 0
@@ -5266,9 +5287,13 @@ export default function CashierPage() {
                                 </div>
                                 <div style={s.sideEventActions}>
                                   <button type="button" style={s.holdRestoreBtn} onClick={() => {
+                                    if (localDisplayPresent) {
+                                      // Focus stays here behind the window: a stray Enter or scan is not a new opening.
+                                      if (viewPendingOrder?.orderNo === order.orderNo) return
+                                      setViewPendingDisplay(null)
+                                      setPendingDisplayEpoch(epoch => epoch + 1)
+                                    }
                                     setViewPendingState('UNPAID')
-                                    setViewPendingDisplay(null)
-                                    setPendingDisplayEpoch(epoch => epoch + 1)
                                     setViewPendingOrder(order)
                                   }}>
                                     {d.serverPendingView}
@@ -6049,7 +6074,7 @@ export default function CashierPage() {
               <span>{lang === 'en' ? 'Total' : lang === 'km' ? 'សរុប' : '合计'}</span>
               <span style={{ fontWeight: 900, color: '#111827' }}>{money(viewPendingOrder.totalAmount)}</span>
             </div>
-            <CloudDeferredSalesPanel key={`${storeCode}:${viewPendingOrder.orderNo}:${pendingDisplayEpoch}`} storeCode={storeCode ?? undefined} orderNo={viewPendingOrder.orderNo}
+            <CloudDeferredSalesPanel key={`${storeCode}:${viewPendingOrder.orderNo}`} storeCode={storeCode ?? undefined} orderNo={viewPendingOrder.orderNo}
               onSettled={(state, paymentMethod, order) => {
                 if (!localDisplayPresent) { setViewPendingState(state); return }
                 if (pendingDisplayOwner.current.order !== viewPendingOrder || pendingDisplayOwner.current.storeCode !== storeCode ||

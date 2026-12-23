@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   buildCustomerDisplayRealtimeGuard,
+  cloudSessionOnDeviceClock,
   createCustomerDisplayRealtimeChannel,
   publishCustomerDisplayRealtimeMessage,
   shouldApplyCustomerDisplayRealtimeMessage,
@@ -140,5 +141,17 @@ assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, null, paidAt + 2500),
 assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, nextOrder, paidAt + 2500), true)
 assert.equal(shouldIgnoreCloudAfterLocalHandoff(paidLocal, nextOrder, paidAt + 6500), false)
 assert.equal(shouldIgnoreCloudAfterLocalHandoff(null, staleCloud, paidAt + 6500), false)
+
+// Server and computer clocks differ: only a row's age at the time of the request can be compared.
+for (const deviceAheadMs of [0, 300_000, -300_000]) {
+  const serverNow = paidAt - deviceAheadMs + 10_000
+  const row = (ageMs: number) => ({ status: 'DRAFT', updatedAt: new Date(serverNow - ageMs).toISOString() })
+  const restated = (ageMs: number) => cloudSessionOnDeviceClock(row(ageMs), new Date(serverNow).toISOString(), paidAt + 10_000)
+  assert.equal(restated(0)?.updatedAt, new Date(paidAt + 10_000).toISOString())
+  assert.equal(shouldIgnoreCloudAfterLocalHandoff(snapshot, restated(9_000), paidAt + 10_000), false, 'a row written after the local cart replaces it')
+  assert.equal(shouldIgnoreCloudAfterLocalHandoff(snapshot, restated(11_000), paidAt + 10_000), true, 'a row written before the local cart does not')
+}
+assert.equal(cloudSessionOnDeviceClock(null, snapshot.sentAt, paidAt), null)
+assert.deepEqual(cloudSessionOnDeviceClock(staleCloud, 'unreadable', paidAt), staleCloud, 'without a server time the row stays as it is')
 
 console.log('customer display realtime channel tests passed')

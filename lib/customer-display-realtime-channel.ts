@@ -136,8 +136,22 @@ export function shouldIgnoreServerSessionAfterRealtime(
   return Number(next.totalAmount).toFixed(2) !== Number(current?.totalAmount ?? 0).toFixed(2)
 }
 
+/** Cloud rows carry the server's clock, local messages this computer's. Restates the row's time
+ * on this computer's clock, using the server time of the same response and the moment the request
+ * was sent: that dates the row no later than it was, so network delay never makes it look newer. */
+export function cloudSessionOnDeviceClock<T extends { updatedAt: string }>(
+  session: T | null,
+  serverNow: string,
+  requestedAtMs: number,
+): T | null {
+  if (!session) return null
+  const ageMs = Date.parse(serverNow) - Date.parse(session.updatedAt)
+  return Number.isFinite(ageMs) ? { ...session, updatedAt: new Date(requestedAtMs - ageMs).toISOString() } : session
+}
+
 /** On a same-store transport fallback, retain the last locally displayed sale
- * until the cloud mirror has caught up. Mirror writes may finish out of order. */
+ * until the cloud mirror has caught up. Mirror writes may finish out of order.
+ * Both times must be on the same clock: see cloudSessionOnDeviceClock. */
 export function shouldIgnoreCloudAfterLocalHandoff(
   local: Pick<CustomerDisplayRealtimeMessage, 'status' | 'sentAt' | 'type'> | null,
   incoming: { status: string; updatedAt: string } | null,
