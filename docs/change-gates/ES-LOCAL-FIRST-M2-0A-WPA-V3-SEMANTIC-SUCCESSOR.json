@@ -3,18 +3,33 @@
   "taskId": "ES-LOCAL-FIRST-M2-0A",
   "part": "WP-A",
   "authorization": "A3",
-  "status": "DRAFT_NOT_APPROVED",
-  "approvedBy": null,
-  "approvedAt": null,
+  "status": "APPROVED",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-23",
   "approvalSource": {
-    "state": "No approval of these bytes is claimed. The Founder decides on the final hashes once.",
-    "earlierDecision": "The Founder accepted the A3 direction for this adapter hash on an earlier baseline, and later that WP-A is split out to merge first. Neither decision approves the final hashes."
+    "founderDecision": "批准",
+    "answeredRequest": "Approve the final hashes of the four code and test files below; record the approval, push the branch and have eshop-engineer open the pull request.",
+    "approvedSha256": {
+      "lib/desktop-activation/auth.ts": "d1e52330e030566e6388f987921af22b8fe756108abaa06b03eb2b049b6b3140",
+      "lib/v3-print-job-adapter.ts": "a633eea686a2da893b515eedb5a10f7235adbcdd48204fbb63c4e2f75853f407",
+      "tests/desktop-activation-runtime.test.ts": "6ef6f0dff109a8914dc8889a01c7947dde4f556aa0b2ea3d088aa5f6db35d68a",
+      "tests/v3-print-job-adapter.test.ts": "52a391a386d261f3f3ddf7c9beb2618471434a1ec114ac0ea0ffa69aeb5eec9f"
+    },
+    "notIncluded": [
+      "merge",
+      "Production release",
+      "deployment",
+      "database migration",
+      "WP-B"
+    ],
+    "validity": "The approval covers exactly these bytes. Any change to one of the four files voids it.",
+    "approvedAtNote": "Only the date is recorded; the exact time of the decision was not."
   },
   "baseOriginMainSha": "45fd26a2aaa2253d163834c444f2bec0fc779dd5",
   "productionBase": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
   "codeCommit": "d1c8cce915ab43b1d9dc5d1f4ec91692cb433b82",
   "codeTree": "f59c6894ce8e279c233c95c2e5722b20a549d5d4",
-  "codeCommitNote": "The commit that updates this record sits directly on codeCommit and changes nothing else. codeCommit only adds tests to 0b8e360902af7f1682de53535cc14e58da81c171; the product files are byte-identical in both.",
+  "codeCommitNote": "Every commit after codeCommit changes only this record. codeCommit only adds tests to 0b8e360902af7f1682de53535cc14e58da81c171; the product files are byte-identical in both.",
   "reviewedCandidateSha": "8724d7085441b02c4269812dfda458de45a12d47",
   "reviewedCandidateTree": "e90c423311acaa48234acaee374094b1e451233b",
   "releaseAuthority": false,
@@ -54,7 +69,7 @@
   "edBoundaries53": "not crossed",
   "escalationTriggers": "ESC-1..ESC-5 not triggered: no V2 code or behaviour change, no business scope expansion, no CROSSING_UNKNOWN handling change, no idempotency change, no identity/tenant/device binding relaxation",
   "evidence52": {
-    "E-1": "Independent review of the M2-0A candidate in three rounds, each PASS WITH NITS. A separate independent review of WP-A found no P0 or P1 (PASS); the product files are byte-identical to the ones it read. The tests added afterwards for its findings await an incremental review, and this entry is completed after it.",
+    "E-1": "Independent review of the M2-0A candidate in three rounds, each PASS WITH NITS. WP-A then had two rounds by a separate reviewer who took no part in the implementation. Round one (5166483e4): PASS, no P0 or P1; one P2 and several P3 findings, mainly test gaps. Round two (99bb87c9b..a761efa0f, the tests added for them): PASS, no P0, P1 or P2, the gaps closed, and all 15 broken variants written by the reviewer caught. The product files are byte-identical to the ones read in both rounds. The reviewer did not run CORE, the build, the type check or the Scope Guard.",
     "E-2": "tests/v3-print-job-adapter.test.ts 70/70. The predecessor's own unmodified adapter tests: 58/58 with the switch off, 57/58 with it on. The one that differs, \"authority rotation cannot interleave between batch validation and role claim\", holds the first queue read with a test gate and assumes that read is inside the lock; with the precheck the first read is outside it. The successor's version of that test gates the read inside the locked transaction and passes. Comparison of 0b8e36090 (same product bytes) with the predecessor adapter at baseOriginMainSha on PostgreSQL 17: 9772 single polls, 879 job life cycles, 7440 concurrent deliveries and 852 concurrent device handovers, 0 differences or double deliveries.",
     "E-3": "NOT AVAILABLE. No real-device evidence exists for this change; it is due with the separately authorized release and FIELD milestone.",
     "E-4": {
@@ -73,8 +88,9 @@
     "lib/desktop-activation/auth.ts: the comment that calls the version write \"exactly like the unthrottled write\" is inaccurate; the unthrottled write is keyed on the device id only",
     "All three wait for the next product change, so that the reviewed product bytes stay as they are."
   ],
-  "enforcement": "Record only. No guard or test reads this file, and WP-A needs no path exception: none of its four files is a forbidden path or an FNB-FROZEN-CONTINUITY-V1 input.",
+  "enforcement": "Record only. No guard or test reads this file, and WP-A needs no path exception: none of its four code and test files is a forbidden path or an FNB-FROZEN-CONTINUITY-V1 input.",
   "notAuthorized": [
+    "Merge: needs separate approval on the pull request",
     "A1 and A2 (WP-B)",
     "A4 Production release",
     "A5 E9 disposition",
