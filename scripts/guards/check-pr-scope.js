@@ -14,6 +14,16 @@ const records = 'docs/change-gates/exceptions'
 const cashierExcludedPath = /(?:^app\/api\/cashier\/(?:orders|pending-orders)\/route\.ts$|customer-display|pos\/session\/update)/i
 const webP1Test = 'tests/customer-display-session-current-static.test.ts'
 const webP1TestHash = '45c4dd7f33fd9559c2066a6c6fafd317974a344563186920346a2c49ac210107'
+// The only customer display files, and the only bytes, that M2-0A WP-B may land.
+const localDisplayTask = 'ES-LOCAL-FIRST-M2-0A'
+const localDisplayBranch = 'claude/es-local-first-m2-0a-wpb'
+const localDisplayFiles = new Map([
+  ['lib/customer-display-products.ts', 'db62aa73a8ecb96bfecaf13dec97c9973f46217f63e76bbce965210224243147'],
+  ['lib/customer-display-realtime-channel.ts', '5fcf7227ed65130633471632930eca95acb8f599ba623e5ae077707e549c318d'],
+  ['tests/customer-display-local-first/config-runtime.test.ts', '4d0ee1062c8a646d80d185527807a5e8a4b148cde97b9dcace46d279030c7edd'],
+  ['tests/customer-display-realtime-channel.test.ts', '0cfc9297a570f036ee50e9844a8f46552b9281e217265e3a3abe57775f203da1'],
+  ['tests/customer-display-session-current-static.test.ts', 'a7876a05e36e6861357ca47ed5b084fe7e6bc54f2a20e380f31c534954cdd1f0'],
+])
 
 
 function git(repo, ...args) {
@@ -90,6 +100,14 @@ function settlementPosSuccessor(repo, base, merge, branch, file, bound) {
     fileHash(repo, merge, pos) === rule.mainPostimageSha256
 }
 
+// All five files must be registered and merged with exactly these bytes, or none of them passes.
+function localDisplaySuccessor(repo, merge, branch, file, bound) {
+  if (!localDisplayFiles.has(file) || branch !== localDisplayBranch ||
+      bound?.exception.taskId !== localDisplayTask) return false
+  return [...localDisplayFiles].every(([path, hash]) =>
+    bound.grant.authorizedPathSha256[path] === hash && fileHash(repo, merge, path) === hash)
+}
+
 function checkPullRequest(repo, base, head, branch, merge, approvedPaths = null) {
   if (![base, head, merge].every(value => SHA.test(value ?? '')) || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch ?? '') ||
       spawnSync('git', ['check-ref-format', `refs/heads/${branch}`], { stdio: 'ignore' }).status !== 0) {
@@ -137,7 +155,8 @@ function checkPullRequest(repo, base, head, branch, merge, approvedPaths = null)
       bound.grant.authorizedPathSha256[file] === webP1TestHash &&
       fileHash(repo, merge, file) === webP1TestHash
     if (cashierExcludedPath.test(file) && !webP1TestSuccessor &&
-        !settlementPosSuccessor(repo, base, merge, branch, file, bound)) {
+        !settlementPosSuccessor(repo, base, merge, branch, file, bound) &&
+        !localDisplaySuccessor(repo, merge, branch, file, bound)) {
       throw new Error(`${file}: frozen exclusion requires an independent policy successor`)
     }
     const result = evaluateFile({ filePath: file, repoRoot: repo, config,
