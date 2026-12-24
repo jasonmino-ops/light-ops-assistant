@@ -55,6 +55,19 @@ describe('activation file move when the Windows helper cannot run', () => {
     expect(await store.readMetadata()).toEqual({ schemaVersion: 1 })
   })
 
+  it('resolves Add-Type by module, so a cold module analysis cache cannot stall the helper', async () => {
+    helper.mockImplementation((...args: unknown[]) => { (args.at(-1) as (error: null) => void)(null) })
+    await durableMove(join(dir, 'next'), join(dir, 'current'))
+    const [file, args, options] = helper.mock.calls[0] as [string, string[], { timeout: number }]
+    expect(file.toLowerCase()).toMatch(/\\windowspowershell\\v1\.0\\powershell\.exe$/)
+    expect(args.slice(0, 3)).toEqual(['-NoLogo', '-NoProfile', '-NonInteractive'])
+    const script = Buffer.from(args[args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le')
+    expect(script).toContain("$ProgressPreference = 'SilentlyContinue'")
+    expect(script).toMatch(/^Microsoft\.PowerShell\.Utility\\Add-Type /m)
+    expect(script).not.toMatch(/^Add-Type /m)
+    expect(options.timeout).toBe(15_000)
+  })
+
   it('uses only the helper while it works', async () => {
     helper.mockImplementation((...args: unknown[]) => { (args.at(-1) as (error: null) => void)(null) })
     await durableMove(join(dir, 'next'), join(dir, 'current'))

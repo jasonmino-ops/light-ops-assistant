@@ -4,9 +4,14 @@ import { dirname, win32 } from 'node:path'
 import { promisify } from 'node:util'
 import { logger } from '../logger'
 
+// Add-Type is named with its module on purpose. A bare Add-Type makes Windows PowerShell analyse every
+// installed module when the account's module analysis cache is cold, which took 10-15 s per call on
+// Windows Server 2025 and is what a cashier account that never ran PowerShell would see. The qualified
+// name imports only Microsoft.PowerShell.Utility.
 const moveOnWindows = String.raw`
 $ErrorActionPreference = 'Stop'
-Add-Type -Namespace EShop -Name DurableFile -MemberDefinition @'
+$ProgressPreference = 'SilentlyContinue'
+Microsoft.PowerShell.Utility\Add-Type -Namespace EShop -Name DurableFile -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true, ExactSpelling=true)]
 private static extern bool MoveFileExW(string source, string target, uint flags);
 public static int Move(string source, string target, uint flags) {
