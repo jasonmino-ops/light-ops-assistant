@@ -5,13 +5,12 @@ import {
   mkdir,
   open,
   readFile,
-  rename,
   rm,
   readdir,
   stat,
 } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { durableMove, syncDirectory } from './durableMove'
+import { durableMove, renameWithRetry, syncDirectory } from './durableMove'
 import type {
   ActivationCredentialV1,
   ActivationMetadataV1,
@@ -146,26 +145,7 @@ async function bestEffortChmod(path: string, mode: number) {
   }
 }
 
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-async function renameWithRetry(from: string, to: string) {
-  const delays = process.platform === 'win32' ? [25, 75, 150, 300] : [0]
-  let lastError: unknown
-  for (const delay of delays) {
-    if (delay) await wait(delay)
-    try {
-      await rename(from, to)
-      return
-    } catch (error) {
-      lastError = error
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('rename failed')
-}
-
-async function atomicWriteJson(path: string, value: unknown, durable = false) {
+async function atomicWriteJson(path: string, value: unknown, durable: boolean | 'strict' = false) {
   const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`
   const serialized = `${JSON.stringify(value, null, 2)}\n`
   const handle = await open(tmp, 'w', 0o600)
@@ -176,7 +156,7 @@ async function atomicWriteJson(path: string, value: unknown, durable = false) {
     await handle.close()
   }
   await bestEffortChmod(tmp, 0o600)
-  if (durable) await durableMove(tmp, path)
+  if (durable) await durableMove(tmp, path, true, durable === 'strict')
   else await renameWithRetry(tmp, path)
 }
 
@@ -219,16 +199,11 @@ export class CredentialStore {
     if (raw !== null) {
       const existing = parseInstallation(raw)
       if (existing) return existing
-      throw new Error('INSTALLATION_IDENTITY_UNREADABLE')
-    }
-    // An existing activation without its identity is not a fresh installation.
-    if (await readIfPresent(this.credentialPath) !== null || await readIfPresent(this.metadataPath) !== null ||
-        (await readdir(this.dir)).some(name => pendingName.test(name))) {
-      throw new Error('INSTALLATION_IDENTITY_MISSING')
+      await this.setAsideDamaged(this.installationPath)
     }
     const record: InstallationRecordV1 = {
       schemaVersion: 1,
-      installationId: randomUUID(),
+      installationId: await this.recordedInstallationId() ?? randomUUID(),
       createdAt: new Date().toISOString(),
     }
     await atomicWriteJson(this.installationPath, record, true)
@@ -240,8 +215,23 @@ export class CredentialStore {
     const raw = await readIfPresent(this.metadataPath)
     if (raw === null) return null
     const metadata = parseMetadata(raw)
-    if (!metadata) throw new Error('ACTIVATION_METADATA_UNREADABLE')
+    // Only a verified response rebuilds it. Until then offline use stays refused.
+    if (!metadata) await this.setAsideDamaged(this.metadataPath)
     return metadata
+  }
+
+  // Read errors are thrown before this point. These bytes were readable and can never become valid.
+  private async setAsideDamaged(path: string) {
+    await renameWithRetry(path, path + '.damaged-' + Date.now())
+  }
+
+  // A reserved credential or the storage proof still names the identity of a lost installation file.
+  private async recordedInstallationId(): Promise<string | null> {
+    const reserved = new Set((await readdir(this.dir)).filter(name => pendingName.test(name))
+      .map(name => name.slice(PENDING_PREFIX.length, PENDING_PREFIX.length + 36)))
+    if (reserved.size > 1) throw new Error('INSTALLATION_IDENTITY_AMBIGUOUS')
+    const [id = parseJsonRecord(await readIfPresent(join(this.dir, PROBE_FILE)) ?? '')?.installationId] = reserved
+    return typeof id === 'string' && isUuid(id) ? id : null
   }
 
   private pendingPath(installationId: string, predecessor: string) {
@@ -455,7 +445,7 @@ export class CredentialStore {
   async setOfflineBlocked(blocked: boolean) {
     const metadata = await this.readMetadata()
     if (metadata && Boolean(metadata.offlineBlocked) !== blocked) {
-      await atomicWriteJson(this.metadataPath, { ...metadata, offlineBlocked: blocked }, true)
+      await atomicWriteJson(this.metadataPath, { ...metadata, offlineBlocked: blocked }, 'strict')
     }
   }
 

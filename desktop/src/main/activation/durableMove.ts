@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { link, open, rename, unlink } from 'node:fs/promises'
 import { dirname, win32 } from 'node:path'
 import { promisify } from 'node:util'
+import { logger } from '../logger'
 
 const moveOnWindows = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -24,8 +25,25 @@ export async function syncDirectory(directory: string) {
   try { await handle.sync() } finally { await handle.close() }
 }
 
+export async function renameWithRetry(from: string, to: string) {
+  const delays = process.platform === 'win32' ? [25, 75, 150, 300] : [0]
+  let lastError: unknown
+  for (const delay of delays) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('rename failed')
+}
+
 // Both names belong to our private activation directory. No secret payload is sent to the helper.
-export async function durableMove(source: string, target: string, replace = true) {
+// Where Windows policy or antivirus stops the helper, activation must still work: fall back to an ordinary
+// atomic rename, which gives up only the write-through guarantee. `strict` callers accept no fallback.
+export async function durableMove(source: string, target: string, replace = true, strict = false) {
   if (dirname(source) !== dirname(target)) throw new Error('ACTIVATION_MOVE_DIRECTORY_MISMATCH')
   if (process.platform !== 'win32') {
     if (replace) {
@@ -38,6 +56,21 @@ export async function durableMove(source: string, target: string, replace = true
     return
   }
 
+  try {
+    await moveWithHelper(source, target, replace)
+  } catch (error) {
+    if (strict) throw error
+    logger.warn('activation.durable-move-fallback', {})
+    if (replace) {
+      await renameWithRetry(source, target)
+    } else {
+      await link(source, target)
+      await unlink(source)
+    }
+  }
+}
+
+async function moveWithHelper(source: string, target: string, replace: boolean) {
   const root = process.env.SystemRoot
   if (!root || !/^[a-z]:\\/i.test(root)) throw new Error('WINDOWS_DURABLE_MOVE_UNAVAILABLE')
   const system = win32.join(root, 'System32')

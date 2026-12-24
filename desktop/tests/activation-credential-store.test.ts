@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it, vi } from 'vitest'
@@ -70,13 +70,22 @@ describe('activation credential store', () => {
     expect(await store.readCredential()).toEqual({ ok: false, reason: 'missing' })
   })
 
-  it.each(['{', JSON.stringify({ schemaVersion: 2 })])('preserves unsupported metadata bytes (%s)', async (raw) => {
+  it.each(['', '{', JSON.stringify({ schemaVersion: 2 })])('sets unsupported metadata bytes aside unchanged (%s)', async (raw) => {
     const { store } = await tempStore()
     expect(await store.readMetadata()).toBeNull()
-    const path = join(store.dir, 'metadata.json')
-    await writeFile(path, raw)
-    await expect(store.readMetadata()).rejects.toThrow('ACTIVATION_METADATA_UNREADABLE')
-    expect(await readFile(path, 'utf8')).toBe(raw)
+    await writeFile(join(store.dir, 'metadata.json'), raw)
+    expect(await store.readMetadata()).toBeNull()
+    const kept = (await readdir(store.dir)).filter(name => name.startsWith('metadata.json'))
+    expect(kept).toEqual([expect.stringMatching(/^metadata\.json\.damaged-\d+$/)])
+    expect(await readFile(join(store.dir, kept[0]), 'utf8')).toBe(raw)
+  })
+
+  it('still reports metadata that cannot be read at all, and moves nothing', async () => {
+    const { store } = await tempStore()
+    await store.ensureReady()
+    await mkdir(join(store.dir, 'metadata.json'))
+    await expect(store.readMetadata()).rejects.toMatchObject({ code: 'EISDIR' })
+    expect(await readdir(store.dir)).toEqual(['metadata.json'])
   })
 
   it('encrypts and decrypts credential files through safeStorage only', async () => {
@@ -169,13 +178,49 @@ describe('activation credential store', () => {
     expect((await readdir(store.dir)).some(name => name.includes('quarantine'))).toBe(false)
   })
 
-  it('does not replace an unreadable installation identity or consume malformed ciphertext on read', async () => {
+  it.each(['damaged', 'missing'])('reopens an activated shop whose installation file is %s', async kind => {
+    const { store } = await tempStore()
+    const credential = { schemaVersion: 1 as const, deviceToken: 'fixture-approved-original-token-0001' }
+    await store.writeCredential(credential, { schemaVersion: 1, storeCodeHint: 'LAB' })
+    const path = join(store.dir, 'installation.json')
+    if (kind === 'damaged') await writeFile(path, '{')
+    else await rm(path)
+    const next = await store.ensureInstallation()
+    expect(await store.ensureInstallation()).toEqual(next)
+    expect(await store.readCredential(next.installationId)).toEqual({ ok: true, credential })
+    const kept = (await readdir(store.dir)).filter(name => name.startsWith('installation.json.damaged-'))
+    expect(kept).toHaveLength(kind === 'damaged' ? 1 : 0)
+    if (kept.length) expect(await readFile(join(store.dir, kept[0]), 'utf8')).toBe('{')
+  })
+
+  it('keeps the recorded identity, so an interrupted rotation survives a damaged installation file', async () => {
+    const { store } = await tempStore()
+    const { installationId } = await store.ensureInstallation()
+    const slot = await store.prepareCredentialWrite(installationId)
+    const next = { schemaVersion: 1 as const, deviceToken: 'fixture-rotated-device-token-0002' }
+    await writeFile(join(store.dir, 'credential.next-' + installationId + '-' + slot.predecessor), JSON.stringify({
+      schemaVersion: 1, encryption: 'electron.safeStorage', updatedAt: new Date().toISOString(),
+      ciphertextBase64: adapter().encryptString(JSON.stringify(next)).toString('base64') }))
+    await writeFile(join(store.dir, 'installation.json'), '{')
+    expect((await store.ensureInstallation()).installationId).toBe(installationId)
+    expect(await store.readCredential(installationId)).toMatchObject({ ok: true, credential: next, pending: { disposition: 'promote' } })
+    await writeFile(join(store.dir, 'credential.next-22222222-2222-4222-8222-222222222222-new'), '')
+    await rm(join(store.dir, 'installation.json'))
+    await expect(store.ensureInstallation()).rejects.toThrow('INSTALLATION_IDENTITY_AMBIGUOUS')
+  })
+
+  it('takes a lost identity back from the storage proof', async () => {
+    const { dir } = await tempStore()
+    const store = new CredentialStore(dir, adapter(), 'first-main')
+    const { installationId } = await store.ensureInstallation()
+    await store.checkEnrollmentStorage(installationId)
+    await rm(join(store.dir, 'installation.json'))
+    expect((await store.ensureInstallation()).installationId).toBe(installationId)
+  })
+
+  it('does not consume malformed ciphertext on read', async () => {
     const { dir, store } = await tempStore()
     await store.ensureReady()
-    const path = join(dir, 'activation', 'installation.json')
-    await writeFile(path, '{')
-    await expect(store.ensureInstallation()).rejects.toThrow('INSTALLATION_IDENTITY_UNREADABLE')
-    expect(await readFile(path, 'utf8')).toBe('{')
     const invalid = JSON.stringify({ schemaVersion: 1, encryption: 'electron.safeStorage',
       ciphertextBase64: '????', updatedAt: new Date().toISOString() })
     const credential = join(dir, 'activation', 'credential.json')

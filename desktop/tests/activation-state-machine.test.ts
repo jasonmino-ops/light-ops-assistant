@@ -303,6 +303,36 @@ describe('activation runtime state machine', () => {
     expect(startAuthorizedRuntime).not.toHaveBeenCalled()
   })
 
+  it('shows the refusal and its PIN form when offline cash is off and the refusal could not be remembered', async () => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), verifyResult:
+      { ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    store.setOfflineBlocked.mockRejectedValue(new Error('helper blocked'))
+    expect(await runtime.initialize()).toMatchObject({ kind: 'DEVICE_REVOKED', canActivate: true, canResetLocal: true })
+  })
+
+  it('offers the confirmed reset for a lost key only after a retry, then accepts a new PIN', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    const lost = { ok: false as const, reason: 'decrypt-failed' as const }
+    store.readCredential.mockResolvedValueOnce(lost as never).mockResolvedValueOnce(lost as never)
+    expect(await runtime.initialize()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canRetryVerify: true, canResetLocal: false })
+    const confirm = vi.fn(async () => true)
+    await runtime.resetLocalActivation(confirm)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(await runtime.retryVerification()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canActivate: false, canResetLocal: true })
+    expect(store.resetLocalActivation).not.toHaveBeenCalled()
+    expect(await runtime.resetLocalActivation(confirm)).toMatchObject({ kind: 'UNACTIVATED', canActivate: true })
+    expect(store.auditReset.mock.calls.map(args => (args as unknown[])[1])).toEqual(['requested', 'denied', 'requested', 'confirmed', 'completed'])
+    await runtime.activate({ storeCode: 'STORE-A', pin: '123456' })
+    expect(api.activate).toHaveBeenCalledOnce()
+    expect(startAuthorizedRuntime).toHaveBeenCalledOnce()
+  })
+
+  it('never offers the reset while Windows secure storage itself is unavailable', async () => {
+    const { runtime } = makeRuntime({ storedCredential: credential(), encryptionAvailable: false })
+    await runtime.initialize()
+    expect(await runtime.retryVerification()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canResetLocal: false })
+  })
+
   it('fences before a credentialed request and stops if refusal could not be remembered', async () => {
     const { runtime, store, api } = makeRuntime({ storedCredential: credential(), protectOfflineGrant: true })
     store.setOfflineBlocked.mockRejectedValueOnce(new Error('read-only fixture'))

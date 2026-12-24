@@ -340,7 +340,13 @@ export class ActivationRuntime {
       if (!result.ok) {
         const reason = result.reason
         if (reason === 'safe-storage-unavailable' || reason === 'decrypt-failed') {
-          this.setState(state('SAFE_STORAGE_UNAVAILABLE', { storeCodeHint, errorCode: reason }))
+          this.setState(state('SAFE_STORAGE_UNAVAILABLE', {
+            storeCodeHint,
+            errorCode: reason,
+            // The key may only be late after a Windows start, so offer a retry first. If it is really lost,
+            // the confirmed reset is the only way back to a working cashier.
+            canResetLocal: reason === 'decrypt-failed' && stage === 'VERIFYING',
+          }))
         } else if (reason === 'missing') {
           stageName = 'prepare-first-enrollment'
           await this.prepareEnrollment(this.installationId, storeCodeHint)
@@ -483,7 +489,10 @@ export class ActivationRuntime {
       try {
         if (refused && !armed) await store.setOfflineBlocked(true)
         else if (armed && !refused) await store.setOfflineBlocked(false)
-      } catch (error) { return this.localStorageUnavailable('record-verification-result', error) }
+      } catch (error) {
+        // Without offline cash this mark guards nothing, so it must not hide the refusal and its PIN form.
+        if (this.options.protectOfflineGrant) return this.localStorageUnavailable('record-verification-result', error)
+      }
       this.setState(failure)
       return this.getPublicState()
     }

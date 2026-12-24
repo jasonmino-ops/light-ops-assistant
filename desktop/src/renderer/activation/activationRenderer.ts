@@ -97,7 +97,9 @@ function applyState(state: ActivationState) {
   const retryAfter = state.retryAfterSeconds ? ` 请约 ${state.retryAfterSeconds} 秒后重试。` : ''
   const description = state.errorCode === 'STORAGE_RESTART_REQUIRED'
     ? '请完全退出并重新打开 E-Shop 客户端，以完成本机安全存储检查。'
-    : detailByState[state.kind] ?? ''
+    : state.errorCode === 'decrypt-failed' && state.canResetLocal
+      ? '重试后仍无法读取本机激活凭据。请先确认使用原 Windows 用户；仍失败时，可清除本机激活后重新输入新的 PIN。'
+      : detailByState[state.kind] ?? ''
   must(detail).textContent = `${description}${retryAfter}`
   must(statusCode).textContent = state.errorCode ? `状态: ${state.errorCode}` : ''
   must(busy).hidden = !state.isBusy
