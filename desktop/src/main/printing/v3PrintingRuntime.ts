@@ -26,6 +26,11 @@ import { createTcpDiagnosticBoundary, executeTcpPrinterTest, makeTcpTestIdentity
 import { logger } from '../logger'
 import type { PrintSettingsEndpoint, PrintSettingsReply, PrintSettingsRequest, PrintRoleTestRequest } from '../../shared/v3PrintSettings'
 
+import type { RetailFrontPermit } from '../local-engine/retailFrontPermit'
+import type { CashFact } from '../../shared/cashTransaction'
+import { canonicalV3PrintEffectKey } from '../../shared/v3PrintEffectKey'
+import { retailFrontReportKey } from './retailFrontReportKey'
+
 const PRINT_ROLES: readonly PrinterRole[] = ['FRONT', 'KITCHEN']
 const SETTINGS_DRAIN_TIMEOUT_MS = 30_000
 type RunUsbFrontTest = (request: UsbFrontTestRequest, endpointKey: string, validate: ExecutionSafetyCheck) => Promise<SharedExecutionResult>
@@ -133,6 +138,8 @@ export class V3PrintingRuntime {
     private readonly tcpTest?: RunTcpTest,
     private readonly proveTcpTarget: ProveTcpDiagnosticTarget = proveTcpDiagnosticTarget,
     private readonly claimEvidence?: ClaimEvidence,
+    private readonly retailFront?: { core: SharedPrintingCore<Uint8Array>; storeId: string; deviceId: string },
+
   ) {}
 
   public static async open(options: {
@@ -204,7 +211,8 @@ export class V3PrintingRuntime {
       options.cloud ?? null, options.cloudPollIntervalMs ?? 2_000, new V3NetworkRenderer(), releaseBlocked,
       new NoPayloadEndpointReadiness(undefined, undefined, (key) => usb.isReady(key)), undefined,
       usbFrontTest, options.storeCode, undefined, tcpTest, undefined,
-      new ClaimEvidence(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }))
+      new ClaimEvidence(options.userDataPath, { storeId: options.storeId, deviceId: options.deviceId }),
+      { core: shared, storeId: options.storeId, deviceId: options.deviceId })
     return runtime
   }
 
@@ -507,6 +515,93 @@ export class V3PrintingRuntime {
     } catch (error) {
       const code = error instanceof Error ? error.message : ''
       return rejectSettings(SAFE_SETTINGS_ERRORS.has(code) ? code : 'PRINT_SETTINGS_CHANGE_FAILED')
+    }
+  }
+
+  public async onlineRetailFrontEndpoint(): Promise<string | undefined> {
+    const plane = this.controlPlane.current()
+    if (!this.running || this.releaseBlocked || this.settingsPromise ||
+      plane.controlPlane?.mode !== 'V3_ACTIVE' || plane.batch?.ownerDeviceId !== this.retailFront?.deviceId) return
+    const endpoint = await this.proveRoleReadiness('FRONT', this.lifecycleGeneration)
+    return endpoint?.endpointKey
+  }
+
+  public async retailFrontStatus(orderNo: string): Promise<string | undefined> {
+    const printJobId = 'network:' + createHash('sha256').update(canonicalV3PrintEffectKey(orderNo, 'FRONT')).digest('hex')
+    const known = await this.ledger.get(printJobId)
+    if (!known.ok) return 'CROSSING_UNKNOWN'
+    return known.value.found ? known.value.record.state : undefined
+  }
+
+  /** Only the Main checkout may call this, with a committed fact and a freshly
+   * verified, dedicated permit. The shared ledger/mutex own the paper effect. */
+  public async executeRetailFront(
+    fact: CashFact, storeCode: string, readPermit: () => RetailFrontPermit | null,
+    recordLocalHandoff: () => void,
+  ): Promise<string> {
+    const authority = this.retailFront
+    const permit = readPermit()
+    if (!authority || !permit || this.releaseBlocked || this.settingsPromise ||
+      authority.storeId !== fact.storeId || authority.deviceId !== fact.deviceId ||
+      permit.storeId !== fact.storeId || permit.deviceId !== fact.deviceId ||
+      !/^m1-[a-f0-9-]{36}$/.test(fact.receiptNo)) return 'PENDING'
+
+    const printJobId = 'network:' + createHash('sha256')
+      .update(canonicalV3PrintEffectKey(fact.receiptNo, 'FRONT')).digest('hex')
+    const request = {
+      profile: 'network-v2', requestId: printJobId, role: 'FRONT', mode: 'FRONT_ONLY', rendererVersion: 1,
+      order: { storeCode, storeName: storeCode, orderNo: fact.receiptNo, createdAt: fact.occurredAt,
+        cashierName: fact.operatorId, paymentMethod: 'CASH', currencyCode: fact.currency,
+        totalAmount: fact.totalMinor / 100, lang: 'zh',
+        items: fact.lines.map(line => ({ name: line.name, spec: line.spec, qty: line.quantityHundredths / 100,
+          price: line.unitPriceMinor / 100, lineAmount: line.lineTotalMinor / 100 })),
+      },
+    }
+    const identity: SharedPrintIdentity = {
+      printJobId, requestHash: createHash('sha256').update(JSON.stringify(request)).digest('hex'),
+      rendererVersion: 'network-1', expiresAt: new Date(permit.notAfter).toISOString(),
+    }
+    const reportReference = retailFrontReportKey(permit.permitId, fact.receiptNo)
+    this.localExecutions++
+    try {
+      const payload = await this.networkRenderer.render(request)
+      const result = await authority.core.execute({
+        identity, payload, endpointKey: permit.endpointKey,
+        validateExecution: async () => {
+          const current = readPermit()
+          const endpoint = await this.endpoints.resolve('FRONT')
+          if (!current || current.permitId !== permit.permitId || current.ownerEpoch !== permit.ownerEpoch ||
+            this.releaseBlocked || this.settingsPromise || !endpoint.ok || endpoint.endpointKey !== permit.endpointKey) {
+            return { ok: false, error: { code: 'M1_FRONT_FENCED', message: 'Retail FRONT permit unavailable' } }
+          }
+          return { ok: true, value: undefined }
+        },
+        onDurableBarrier: async record => {
+          try {
+            recordLocalHandoff()
+            // The persisted reference is tagged as an M1 permit, never accepted
+            // by the normal V3 batch reporting route.
+            await this.outbox.enqueue({ batchId: reportReference, executionId: record.executionId, printJobId,
+              ownerEpoch: permit.ownerEpoch, role: 'FRONT', source: 'LOCAL_DESKTOP',
+              outcome: 'CROSSING_UNKNOWN', reportable: true })
+            return { ok: true, value: undefined }
+          } catch {
+            return { ok: false, error: { code: 'M1_FRONT_HANDOFF_NOT_DURABLE', message: 'Local handoff could not be preserved' } }
+          }
+        },
+      })
+      if (result.status === 'CROSSED' || result.status === 'FAILED_NOT_CROSSED' || result.status === 'CROSSING_UNKNOWN') {
+        if (result.status === 'CROSSING_UNKNOWN') this.releaseBlocked = true
+        const entry = this.outbox.list().find(item => item.executionId === result.record.executionId)
+        if (entry) {
+          await this.outbox.enqueue({ batchId: reportReference, executionId: result.record.executionId, printJobId,
+            ownerEpoch: permit.ownerEpoch, role: 'FRONT', source: 'LOCAL_DESKTOP',
+            outcome: result.status, reportable: true })
+        }
+      }
+      return result.status
+    } finally {
+      if (--this.localExecutions === 0) for (const idle of this.localExecutionIdle) idle()
     }
   }
 

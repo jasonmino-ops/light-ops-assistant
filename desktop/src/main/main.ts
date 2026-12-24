@@ -27,11 +27,12 @@ import {
 } from './activation/activationRuntime'
 import { ActivationWindowController } from './activation/activationWindowController'
 import { registerActivationIpcHandlers } from './activation/activationIpc'
-import type { AuthorizedDesktopContext } from './activation/activationTypes'
+import type { ActivationPublicState, AuthorizedDesktopContext } from './activation/activationTypes'
 import { V3ControlPlaneClient } from './printing/controlPlaneClient'
 import { V3ControlPlaneRuntime } from './printing/controlPlaneRuntime'
 import { V3PrintingRuntime } from './printing/v3PrintingRuntime'
 import { V3PrintJobClient } from './printing/v3PrintJobClient'
+import { RetailCashDesktop } from './local-engine/retailCashDesktop'
 import { applyAuthorizedEndpointProvisioning } from './printing/localEndpointProvisioning'
 
 // ── 单实例（A4）────────────────────────────────────────────────────────────
@@ -40,10 +41,26 @@ if (!gotLock) {
   // 已有实例运行：本实例直接退出；日志由已有实例的 second-instance 事件记录
   app.quit()
 } else {
+  const startupId = randomUUID()
+  let focusPending = false
+  let selectingWindow = true
+  function focusForCurrentState() {
+    const state = activationRuntime?.getPublicState()
+    if (quitting || state?.kind === 'QUITTING') return
+    if (selectingWindow || !state || state.isBusy) {
+      focusPending = true
+      return
+    }
+    focusPending = false
+    if (state.kind === 'AUTHORIZED_RUNNING') windowManager.focusEmployeeWindow()
+    else if (!retailCashDesktop?.focusOfflineWindow()) {
+      logger.info('activation.window-focus', { startupId, reason: 'second-instance', kind: state.kind })
+      activationWindowController?.focus()
+    }
+  }
   app.on('second-instance', () => {
-    logger.warn('single-instance.conflict', { note: 'second launch detected' })
-    if (activationRuntime?.isAuthorized()) windowManager.focusEmployeeWindow()
-    else activationWindowController?.focus()
+    logger.warn('single-instance.conflict', { startupId, pid: process.pid, state: activationRuntime?.getPublicState().kind ?? 'BOOTING' })
+    focusForCurrentState()
   })
 
   let quitting = false
@@ -58,6 +75,8 @@ if (!gotLock) {
   let providerStartAttempted = false
   let v3RuntimeStarted = false
   let credentialStore: CredentialStore | null = null
+  let retailCashDesktop: RetailCashDesktop | null = null
+  let retailCashTimer: ReturnType<typeof setInterval> | undefined
   let v3ControlPlaneRuntime: V3ControlPlaneRuntime | null = null
   let v3PrintingRuntime: V3PrintingRuntime | null = null
   const authorizedRuntimeStages = new AuthorizedRuntimeStartupStageRunner(
@@ -67,6 +86,7 @@ if (!gotLock) {
   async function quitApp() {
     if (quitting) return
     quitting = true
+    if (retailCashTimer) clearInterval(retailCashTimer)
     activationRuntime?.markQuitting()
     windowManager.setQuitting()
     try { await providerSupervisor?.stop() } catch (error) {
@@ -191,6 +211,39 @@ if (!gotLock) {
         createTray(windowManager, () => { void quitApp() })
       })
       authorizedRuntimeStarted = true
+      const cashierWindow = windowManager.getEmployeeWindow()
+      if (retailCashDesktop && cashierWindow) {
+        const tryCashProvision = () => {
+          if (cashierWindow.isDestroyed() || !cashierWindow.webContents.getURL()) return
+          const current = new URL(cashierWindow.webContents.getURL())
+          if ((current.pathname === '/desktop/pos' || current.pathname === '/cashier') &&
+              current.origin === new URL(getConfig().baseUrl).origin) {
+            void (async () => {
+              const input = await cashierWindow.webContents.executeJavaScript(
+                `(() => ({ origin: location.origin, pathname: location.pathname,
+                  rate: localStorage.getItem('cashier:usdKhrRate'),
+                  shiftStart: localStorage.getItem(${JSON.stringify('cashier:shiftStart:' + context.device.storeCode)}) }))()`,
+              )
+              if (input?.origin !== current.origin || input.pathname !== current.pathname) return
+              if (typeof input.shiftStart !== 'string') {
+                await retailCashDesktop?.provisionAndSync(context.device)
+                return
+              }
+              const candidateRate = Number(input.rate)
+              const rate = Number.isFinite(candidateRate) && candidateRate >= 1000 && candidateRate <= 10_000
+                ? Math.round(candidateRate) : 4100
+              const endpoint = await v3PrintingRuntime?.onlineRetailFrontEndpoint()
+              await retailCashDesktop?.provisionAndSync(context.device, { rate, shiftStart: input.shiftStart }, endpoint)
+            })().catch(() => {
+              recordHealthError('retail-cash', 'isolated retail enrollment or sync was unavailable')
+            })
+          }
+        }
+        cashierWindow.webContents.on('did-finish-load', tryCashProvision)
+        tryCashProvision()
+        retailCashTimer = setInterval(tryCashProvision, 60_000)
+        cashierWindow.once('closed', () => { if (retailCashTimer) clearInterval(retailCashTimer) })
+      }
     })().catch((error) => {
       authorizedRuntimeStartPromise = null
       throw error
@@ -218,26 +271,68 @@ if (!gotLock) {
     })
 
     credentialStore = new CredentialStore(app.getPath('userData'))
+    try { retailCashDesktop = RetailCashDesktop.fromPackagedPolicy(config.baseUrl, credentialStore) }
+    catch { recordHealthError('retail-cash', 'isolated package policy was invalid') }
     activationRuntime = new ActivationRuntime({
+      startupId,
       credentialStore,
+      protectOfflineGrant: Boolean(retailCashDesktop),
+      restartForStorage: () => {
+        const marker = '--eshop-storage-restarted'
+        if (quitting || process.argv.includes(marker)) return
+        app.relaunch({ args: [...process.argv.slice(1), marker] })
+        void quitApp()
+      },
       apiClient: new ActivationApiClient({ baseUrl: config.baseUrl }),
       initialStoreCodeHint: config.storeCode || undefined,
       startAuthorizedRuntime: startAuthorizedDesktopRuntime,
     })
 
+    const runtime = activationRuntime
+    const activationWindow = activationWindowController
+    let selection: Promise<ActivationPublicState> | null = null
+    function selectWindow(initial = false): Promise<ActivationPublicState> {
+      if (selection) return selection
+      selectingWindow = true
+      selection = (async () => {
+        const state = await (initial ? runtime.initialize() : runtime.retryVerification())
+        if (quitting || runtime.isAuthorized()) return state
+        if (state.kind === 'NETWORK_ERROR' && retailCashDesktop) {
+          try {
+            const opened = await retailCashDesktop.openOffline(() => { void quitApp() }, () => {
+              void selectWindow().catch(() => recordHealthError('retail-cash', 'online verification could not finish'))
+            })
+            if (opened) {
+              activationWindow.closeForCashier()
+              return state
+            }
+          } catch { recordHealthError('retail-cash', 'isolated offline checkout could not prove readiness') }
+        }
+        if (!quitting) activationWindow.show()
+        return state
+      })().finally(() => {
+        selection = null
+        selectingWindow = false
+        if (focusPending) focusForCurrentState()
+      })
+      return selection
+    }
+
     registerActivationIpcHandlers({
       runtime: activationRuntime,
       windowController: activationWindowController,
+      retryVerification: () => selectWindow(),
       onQuit: () => { void quitApp() },
     })
 
     activationRuntime.onStateChanged((state) => {
+      logger.info('activation.state', { startupId, pid: process.pid, kind: state.kind })
       activationWindowController?.sendState(state)
-      if (state.kind === 'AUTHORIZED_RUNNING') activationWindowController?.closeAfterAuthorization()
+      if (state.kind === 'AUTHORIZED_RUNNING') activationWindowController?.closeForCashier()
+      if (focusPending && !state.isBusy) focusForCurrentState()
     })
 
-    await activationRuntime.initialize()
-    if (!activationRuntime.isAuthorized()) activationWindowController.show()
+    await selectWindow(true)
   }
 
   app.whenReady().then(() => initializeApplication()).catch((error) => {
@@ -260,6 +355,7 @@ if (!gotLock) {
   })
 
   app.on('before-quit', () => {
+    quitting = true
     activationRuntime?.markQuitting()
     windowManager.setQuitting()
   })

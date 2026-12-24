@@ -202,7 +202,8 @@ export class WindowManager {
       },
     })
     this.employeeWindow = win
-    this.roleByWebContentsId.set(win.webContents.id, 'employee')
+    const webContentsId = win.webContents.id
+    this.roleByWebContentsId.set(webContentsId, 'employee')
     this.hardenWebContents(win, 'employee')
     updateHealth({ employeeWindow: 'starting' }, 'employee-window.creating')
 
@@ -231,8 +232,8 @@ export class WindowManager {
     win.on('moved', () => this.saveEmployeeState())
     win.on('resized', () => this.saveEmployeeState())
     win.on('closed', () => {
-      this.roleByWebContentsId.delete(win.webContents.id)
-      this.employeeWindow = null
+      this.roleByWebContentsId.delete(webContentsId)
+      if (this.employeeWindow === win) this.employeeWindow = null
       updateHealth({ employeeWindow: 'closed' }, 'employee-window.closed')
       // 误关闭保护：Runtime 常驻 Tray，不随员工窗口退出
     })
@@ -302,7 +303,8 @@ export class WindowManager {
       },
     })
     this.customerWindow = win
-    this.roleByWebContentsId.set(win.webContents.id, 'customer')
+    const webContentsId = win.webContents.id
+    this.roleByWebContentsId.set(webContentsId, 'customer')
     this.hardenWebContents(win, 'customer')
     updateHealth({ customerWindow: 'starting' }, 'customer-window.creating')
 
@@ -333,7 +335,7 @@ export class WindowManager {
       if (!win.isDestroyed()) win.destroy()
     })
     win.on('closed', () => {
-      this.roleByWebContentsId.delete(win.webContents.id)
+      this.roleByWebContentsId.delete(webContentsId)
       if (this.customerWindow === win) this.customerWindow = null
       cartSyncService.setCustomerSender(null)
       updateHealth({ customerWindow: 'closed' }, 'customer-window.closed')

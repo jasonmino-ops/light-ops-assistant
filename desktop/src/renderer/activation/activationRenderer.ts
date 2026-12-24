@@ -40,6 +40,7 @@ const titleByState: Record<string, string> = {
   STORE_INACTIVE: '门店不可用',
   SUBSCRIPTION_BLOCKED: '订阅状态不可用',
   INSTALLATION_BOUND_TO_OTHER_STORE: '此电脑已绑定其他门店',
+  LOCAL_STORAGE_UNAVAILABLE: '暂时无法读取本机激活资料',
   SAFE_STORAGE_UNAVAILABLE: '本机安全存储不可用',
   CREDENTIAL_CORRUPTED: '本机激活凭据异常',
   DEVICE_REVOKED: '设备已被撤销',
@@ -61,7 +62,8 @@ const detailByState: Record<string, string> = {
   STORE_INACTIVE: '请联系 OWNER 处理门店状态。',
   SUBSCRIPTION_BLOCKED: '请联系 OWNER 处理订阅状态；重新激活不能解决订阅阻塞。',
   INSTALLATION_BOUND_TO_OTHER_STORE: '请联系 OWNER；本机不会自动覆盖或解绑其他门店。',
-  SAFE_STORAGE_UNAVAILABLE: '此电脑无法使用系统安全存储，不能保存设备凭据。',
+  LOCAL_STORAGE_UNAVAILABLE: '请稍后重试验证；如仍失败，请联系维护人员检查原 Windows 用户资料目录。',
+  SAFE_STORAGE_UNAVAILABLE: '请确认使用原 Windows 用户，然后完全退出并重新打开 E-Shop 客户端。仍不能打开时，请点击“重试验证”。',
   CREDENTIAL_CORRUPTED: '本机激活文件无法读取，可清除本机激活后重新输入 PIN。',
   DEVICE_REVOKED: '此设备已被 OWNER 撤销，请重新输入新的 PIN 激活。',
   TOKEN_EXPIRED: '此设备凭据已过期，请重新输入新的 PIN 激活。',
@@ -93,7 +95,12 @@ function applyState(state: ActivationState) {
   const stateTitle = titleByState[state.kind] ?? titleByState.SERVER_ERROR
   must(title).textContent = stateTitle
   const retryAfter = state.retryAfterSeconds ? ` 请约 ${state.retryAfterSeconds} 秒后重试。` : ''
-  must(detail).textContent = `${detailByState[state.kind] ?? ''}${retryAfter}`
+  const description = state.errorCode === 'STORAGE_RESTART_REQUIRED'
+    ? '请完全退出并重新打开 E-Shop 客户端，以完成本机安全存储检查。'
+    : state.errorCode === 'decrypt-failed' && state.canResetLocal
+      ? '仍无法读取本机激活凭据。确认使用的是原 Windows 用户、重新打开客户端也无效后，可清除本机激活，再输入新的 PIN。'
+      : detailByState[state.kind] ?? ''
+  must(detail).textContent = `${description}${retryAfter}`
   must(statusCode).textContent = state.errorCode ? `状态: ${state.errorCode}` : ''
   must(busy).hidden = !state.isBusy
 
@@ -131,8 +138,7 @@ must(retryButton).addEventListener('click', () => {
 })
 
 must(resetButton).addEventListener('click', () => {
-  const confirmed = window.confirm('清除本机激活后需要重新输入新的 PIN。确认清除？')
-  if (confirmed) void invokeAndApply(() => window.eshopDesktopActivation.resetLocalActivation())
+  void invokeAndApply(() => window.eshopDesktopActivation.resetLocalActivation())
 })
 
 must(quitButton).addEventListener('click', () => {

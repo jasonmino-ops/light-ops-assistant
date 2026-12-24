@@ -1,3 +1,4 @@
+import { readRetailFrontReportKey } from './retailFrontReportKey'
 import { createHash } from 'node:crypto'
 import type { ExecutionBatchProjection } from './controlPlaneClient'
 import type { OutboxEntry } from './executionOutbox'
@@ -122,6 +123,16 @@ export class V3PrintJobClient {
   }
   public async report(entry: OutboxEntry): Promise<boolean> {
     try {
+      const retail = readRetailFrontReportKey(entry.batchId)
+      if (retail) {
+        const response = await this.fetchImpl(this.baseUrl + '/api/desktop/retail-cash-front-report', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + this.token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...retail, executionId: entry.executionId, printJobId: entry.printJobId,
+            ownerEpoch: entry.ownerEpoch, outcome: entry.outcome, reportVersion: entry.factVersion }),
+        })
+        const body = record(await response.json().catch(() => null))
+        return response.ok && body?.ok === true && body.acknowledged === true
+      }
       const response = await this.fetchImpl(`${this.baseUrl}/api/desktop/v3-print-jobs`, { method: 'POST', headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'REPORT', batchId: entry.batchId, printJobId: entry.printJobId, source: entry.source, role: entry.role,
           executionId: entry.executionId, ownerEpoch: entry.ownerEpoch, outcome: entry.outcome, reportVersion: entry.factVersion }) })

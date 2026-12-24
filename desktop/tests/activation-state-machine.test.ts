@@ -30,6 +30,8 @@ function credential(value = 'test-device-token-value-000000000000'): ActivationC
 }
 
 function makeRuntime(options: {
+  restartForStorage?: () => void
+  protectOfflineGrant?: boolean
   storedCredential?: ActivationCredentialV1 | null
   verifyResult?: CloudVerifyResult
   activateResult?: CloudActivateResult
@@ -38,6 +40,9 @@ function makeRuntime(options: {
 } = {}) {
   let storedCredential = options.storedCredential
   const store = {
+    checkEnrollmentStorage: vi.fn(async (): Promise<'ready' | 'restart'> => 'ready'),
+    prepareCredentialWrite: vi.fn(async () => ({ installationId: 'fixture', predecessor: 'new' })),
+    commitVerifiedPending: vi.fn(async () => undefined),
     ensureInstallation: vi.fn(async () => ({
       schemaVersion: 1 as const,
       installationId: '11111111-1111-4111-8111-111111111111',
@@ -55,7 +60,9 @@ function makeRuntime(options: {
       storedCredential = next
       return { ok: true as const }
     }),
+    setOfflineBlocked: vi.fn(async (_blocked: boolean) => undefined),
     updateVerifiedMetadata: vi.fn(async () => undefined),
+    auditReset: vi.fn(async () => {}),
     resetLocalActivation: vi.fn(async () => {
       storedCredential = null
     }),
@@ -73,6 +80,8 @@ function makeRuntime(options: {
   const startAuthorizedRuntime = vi.fn(options.startAuthorizedRuntime ?? (async () => undefined))
   const runtime = new ActivationRuntime({
     credentialStore: store as never,
+    protectOfflineGrant: options.protectOfflineGrant,
+    restartForStorage: options.restartForStorage,
     apiClient: api as never,
     startAuthorizedRuntime,
     initialStoreCodeHint: 'STALE-CONFIG',
@@ -81,6 +90,19 @@ function makeRuntime(options: {
 }
 
 describe('activation runtime state machine', () => {
+  it('withholds PIN and remote activation while Windows storage needs a fresh main process', async () => {
+    const restart = vi.fn()
+    const { runtime, store, api } = makeRuntime({ restartForStorage: restart })
+    store.checkEnrollmentStorage.mockResolvedValue('restart')
+    await runtime.initialize()
+    expect(runtime.getPublicState()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canActivate: false, canResetLocal: false })
+    await runtime.activate({ storeCode: 'QA', pin: '123456' })
+    expect(api.activate).not.toHaveBeenCalled()
+    expect(restart).toHaveBeenCalledTimes(1)
+    store.checkEnrollmentStorage.mockResolvedValue('ready')
+    expect(await runtime.retryVerification()).toMatchObject({ kind: 'UNACTIVATED', canActivate: true })
+  })
+
   it('shows activation state when no credential exists', async () => {
     const { runtime, startAuthorizedRuntime } = makeRuntime({ storedCredential: null })
     await runtime.initialize()
@@ -99,6 +121,29 @@ describe('activation runtime state machine', () => {
       kind: 'AUTHORIZED_RUNNING',
       storeCodeHint: 'ST169E7000',
     })
+  })
+
+  it('restores missing metadata only from the verified device after a split write', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    store.readMetadata.mockResolvedValue(null)
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'NETWORK', errorCode: 'NETWORK_ERROR' })
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'NETWORK_ERROR', canResetLocal: false })
+    expect(store.updateVerifiedMetadata).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+    await expect(runtime.retryVerification()).resolves.toMatchObject({ kind: 'AUTHORIZED_RUNNING' })
+    expect(store.updateVerifiedMetadata).toHaveBeenCalledTimes(1)
+    expect(store.updateVerifiedMetadata).toHaveBeenCalledWith(device)
+    expect(api.activate).not.toHaveBeenCalled()
+    expect(store.writeCredential).not.toHaveBeenCalled()
+  })
+
+  it('honors revocation when the credential has no companion metadata', async () => {
+    const { runtime, store, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential(),
+      verifyResult: { ok: false, kind: 'HTTP', status: 403, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    store.readMetadata.mockResolvedValue(null)
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'DEVICE_REVOKED' })
+    expect(store.updateVerifiedMetadata).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
   })
 
   it('keeps token local and enters blocked state when subscription is blocked', async () => {
@@ -180,11 +225,156 @@ describe('activation runtime state machine', () => {
     })
   })
 
-  it('local reset deletes only local activation state', async () => {
-    const { runtime, store } = makeRuntime({ storedCredential: credential() })
-    await runtime.resetLocalActivation()
+  it('audits consent before a permitted reset, and preserves state when cancelled', async () => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), verifyResult:
+      { ok: false, kind: 'HTTP', status: 403, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    await runtime.initialize()
+    await runtime.resetLocalActivation(async () => false)
+    expect(store.resetLocalActivation).not.toHaveBeenCalled()
+    await runtime.resetLocalActivation(async () => true)
     expect(store.resetLocalActivation).toHaveBeenCalledTimes(1)
-    expect(runtime.getPublicState()).toMatchObject({ kind: 'UNACTIVATED' })
+    expect(store.auditReset.mock.calls.map(args => (args as unknown[])[1]))
+      .toEqual(['requested', 'cancelled', 'requested', 'confirmed', 'completed'])
+    expect(runtime.getPublicState().kind).toBe('UNACTIVATED')
+  })
+
+  it('preserves credentials and retries after a temporarily unreadable metadata file', async () => {
+    const { runtime, store, api } = makeRuntime({storedCredential: credential()})
+    store.readMetadata.mockRejectedValueOnce(Object.assign(new Error('unavailable'), {code: 'EACCES'}))
+    await expect(runtime.initialize()).resolves.toMatchObject({kind: 'LOCAL_STORAGE_UNAVAILABLE', canResetLocal: false})
+    const confirm = vi.fn(async () => true)
+    await runtime.resetLocalActivation(confirm)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(store.resetLocalActivation).not.toHaveBeenCalled()
+    expect(api.verify).not.toHaveBeenCalled()
+    await expect(runtime.retryVerification()).resolves.toMatchObject({kind: 'AUTHORIZED_RUNNING'})
+  })
+
+  it('requires a durable confirmation record before removing either local file', async () => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), verifyResult:
+      { ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    await runtime.initialize()
+    store.auditReset.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('audit unavailable'))
+    await expect(runtime.resetLocalActivation(async () => true)).rejects.toThrow('audit unavailable')
+    expect(store.resetLocalActivation).not.toHaveBeenCalled()
+    expect(runtime.getPublicState().kind).toBe('DEVICE_REVOKED')
+  })
+
+  it('returns a retryable state when saving newly issued credentials encounters a filesystem error', async () => {
+    const { runtime, store, startAuthorizedRuntime } = makeRuntime({ storedCredential: null })
+    await runtime.initialize()
+    store.writeCredential.mockRejectedValueOnce(Object.assign(new Error('sharing conflict'), {code: 'EBUSY'}))
+    await expect(runtime.activate({storeCode: 'STORE-A', pin: '123456'}))
+      .resolves.toMatchObject({kind: 'LOCAL_STORAGE_UNAVAILABLE', canResetLocal: false, canRetryVerify: true})
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+  })
+
+  it('requires a writable reserved slot before the activation call', async () => {
+    const { runtime, store, api } = makeRuntime({ storedCredential: null })
+    await runtime.initialize()
+    store.prepareCredentialWrite.mockRejectedValueOnce(new Error('storage unavailable'))
+    await expect(runtime.activate({ storeCode: 'STORE-A', pin: '123456' })).resolves.toMatchObject({
+      kind: 'LOCAL_STORAGE_UNAVAILABLE', canResetLocal: false,
+    })
+    expect(api.activate).not.toHaveBeenCalled()
+  })
+
+  it('only promotes a recovered candidate after the server verifies it', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    const pending = { installationId: 'fixture', predecessor: 'new', contents: 'fixture-digest' }
+    store.readCredential.mockResolvedValue({ ok: true, credential: credential(), pending } as Awaited<ReturnType<typeof store.readCredential>>)
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'HTTP', status: 403, errorCode: 'DESKTOP_DEVICE_REVOKED' })
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'DEVICE_REVOKED' })
+    expect(store.commitVerifiedPending).not.toHaveBeenCalled()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+    await expect(runtime.retryVerification()).resolves.toMatchObject({ kind: 'AUTHORIZED_RUNNING' })
+    expect(store.commitVerifiedPending).toHaveBeenCalledWith(pending)
+    expect(api.activate).not.toHaveBeenCalled()
+  })
+
+  it('records a confirmed refusal before exposing it and preserves offline grants through timeouts', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'TIMEOUT', errorCode: 'TIMEOUT' })
+    expect((await runtime.initialize()).kind).toBe('NETWORK_ERROR')
+    expect(store.setOfflineBlocked).not.toHaveBeenCalled()
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' })
+    expect((await runtime.retryVerification()).kind).toBe('DEVICE_REVOKED')
+    expect(store.setOfflineBlocked).toHaveBeenCalledOnce()
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
+  })
+
+  it('shows the refusal and its PIN form when offline cash is off and the refusal could not be remembered', async () => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), verifyResult:
+      { ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' } })
+    store.setOfflineBlocked.mockRejectedValue(new Error('helper blocked'))
+    expect(await runtime.initialize()).toMatchObject({ kind: 'DEVICE_REVOKED', canActivate: true, canResetLocal: true })
+  })
+
+  it.each([
+    ['refusal', true, { ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' }],
+    ['release after a timeout', undefined, { ok: false, kind: 'TIMEOUT', errorCode: 'TIMEOUT' }],
+  ] as const)('stops with offline cash on when the %s could not be written', async (_name, offlineBlocked, verifyResult) => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), protectOfflineGrant: true, verifyResult })
+    store.readMetadata.mockResolvedValue({ schemaVersion: 1, offlineBlocked })
+    if (!offlineBlocked) store.setOfflineBlocked.mockResolvedValueOnce(undefined)
+    store.setOfflineBlocked.mockRejectedValueOnce(new Error('read-only fixture'))
+    expect((await runtime.initialize()).kind).toBe('LOCAL_STORAGE_UNAVAILABLE')
+  })
+
+  it('offers the confirmed reset for a lost key only after a retry, then accepts a new PIN', async () => {
+    const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    const lost = { ok: false as const, reason: 'decrypt-failed' as const }
+    store.readCredential.mockResolvedValueOnce(lost as never).mockResolvedValueOnce(lost as never)
+    expect(await runtime.initialize()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canRetryVerify: true, canResetLocal: false })
+    const confirm = vi.fn(async () => true)
+    await runtime.resetLocalActivation(confirm)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(await runtime.retryVerification()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canActivate: false, canResetLocal: true })
+    expect(store.resetLocalActivation).not.toHaveBeenCalled()
+    expect(await runtime.resetLocalActivation(confirm)).toMatchObject({ kind: 'UNACTIVATED', canActivate: true })
+    expect(store.auditReset.mock.calls.map(args => (args as unknown[])[1])).toEqual(['requested', 'denied', 'requested', 'confirmed', 'completed'])
+    await runtime.activate({ storeCode: 'STORE-A', pin: '123456' })
+    expect(api.activate).toHaveBeenCalledOnce()
+    expect(startAuthorizedRuntime).toHaveBeenCalledOnce()
+  })
+
+  it('never offers the reset while Windows secure storage itself is unavailable', async () => {
+    const { runtime } = makeRuntime({ storedCredential: credential(), encryptionAvailable: false })
+    await runtime.initialize()
+    expect(await runtime.retryVerification()).toMatchObject({ kind: 'SAFE_STORAGE_UNAVAILABLE', canResetLocal: false })
+  })
+
+  it('fences before a credentialed request and stops if refusal could not be remembered', async () => {
+    const { runtime, store, api } = makeRuntime({ storedCredential: credential(), protectOfflineGrant: true })
+    store.setOfflineBlocked.mockRejectedValueOnce(new Error('read-only fixture'))
+    expect((await runtime.retryVerification()).kind).toBe('LOCAL_STORAGE_UNAVAILABLE')
+    expect(api.verify).not.toHaveBeenCalled()
+    api.verify.mockResolvedValueOnce({ ok: false, kind: 'HTTP', status: 403, errorCode: 'AUTH_RESPONSE_UNREADABLE' })
+    await runtime.retryVerification()
+    expect(store.setOfflineBlocked.mock.calls).toEqual([[true], [true]])
+    expect(store.setOfflineBlocked.mock.invocationCallOrder.at(-1)).toBeLessThan(api.verify.mock.invocationCallOrder[0])
+    expect(store.updateVerifiedMetadata).not.toHaveBeenCalled()
+  })
+
+  it('releases only the current online attempt after a transport failure', async () => {
+    const { runtime, store, api } = makeRuntime({ storedCredential: credential(), protectOfflineGrant: true })
+    api.verify.mockResolvedValue({ ok: false, kind: 'TIMEOUT', errorCode: 'TIMEOUT' })
+    expect((await runtime.initialize()).kind).toBe('NETWORK_ERROR')
+    expect(store.setOfflineBlocked.mock.calls).toEqual([[true], [false]])
+    store.setOfflineBlocked.mockClear()
+    store.readMetadata.mockResolvedValue({ schemaVersion: 1, offlineBlocked: true })
+    expect((await runtime.retryVerification()).kind).toBe('NETWORK_ERROR')
+    expect(store.setOfflineBlocked).not.toHaveBeenCalled()
+  })
+
+  it('keeps shutdown terminal when a pending verification returns an error', async () => {
+    const { runtime, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
+    api.verify.mockImplementationOnce(async () => {
+      runtime.markQuitting()
+      return { ok: false, kind: 'NETWORK', errorCode: 'NETWORK_ERROR' }
+    })
+    await expect(runtime.initialize()).resolves.toMatchObject({ kind: 'QUITTING' })
+    expect(startAuthorizedRuntime).not.toHaveBeenCalled()
   })
 
   it('allows verification retry after an authorized runtime startup failure', async () => {

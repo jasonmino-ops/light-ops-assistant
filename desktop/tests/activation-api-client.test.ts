@@ -44,6 +44,13 @@ describe('activation API client', () => {
     expect(fetchImpl.mock.calls[0][0]).toBe('https://elifekh.com/api/desktop/activate')
   })
 
+  it.each([401, 403])('retains a received denial status %i if the response body disconnects', async status => {
+    const response = new Response(null, { status })
+    vi.spyOn(response, 'text').mockRejectedValue(new Error('connection closed'))
+    const client = new ActivationApiClient({ baseUrl: 'https://example.test', fetchImpl: async () => response })
+    await expect(client.verify({ deviceToken: 'fixture' })).resolves.toMatchObject({ ok: false, kind: 'HTTP', status })
+  })
+
   it('sends verify bearer header and maps success schema', async () => {
     const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
       expect(new Headers(init.headers).get('Authorization')).toBe('Bearer test-device-token-value-888888888888')

@@ -18,6 +18,9 @@ directories:
   output: release
   buildResources: build
 
+asarUnpack:
+  - "node_modules/better-sqlite3/build/Release/better_sqlite3.node"
+
 files:
   - dist/**
   - package.json

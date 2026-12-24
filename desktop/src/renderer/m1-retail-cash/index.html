@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>离线现金收银</title>
+  <link rel="stylesheet" href="retailCash.css">
+  <script defer src="retailCash.js"></script>
+</head>
+<body>
+  <main>
+    <h1>离线现金收银</h1>
+    <form id="scan-form">
+      <label>商品条码 <input id="barcode" autocomplete="off" autofocus required></label>
+      <button type="submit">加入订单</button>
+    </form>
+    <label>查找商品 <input id="product-search" type="search" autocomplete="off"></label>
+    <ul id="product-results" aria-label="商品查询结果"></ul>
+    <ol id="items" aria-label="订单商品"></ol>
+    <p id="total" aria-live="polite"></p>
+    <form id="checkout-form">
+      <label>实收币种 <select id="currency"><option>USD</option><option>KHR</option></select></label>
+      <label>实收金额 <input id="tender" inputmode="decimal" autocomplete="off" required></label>
+      <button type="submit">确认已收现金</button>
+    </form>
+    <button id="reconcile" type="button" hidden>核对上一次收款</button>
+    <p id="result" role="status"></p>
+  </main>
+</body>
+</html>

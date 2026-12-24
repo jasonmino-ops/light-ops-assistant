@@ -52,6 +52,7 @@ describe('activation IPC', () => {
       isActivationSender: vi.fn((e: IpcMainInvokeEvent) => e.sender.id === 11 && e.senderFrame === e.sender.mainFrame),
     }
     registerActivationIpcHandlers({
+      retryVerification: runtime.retryVerification,
       runtime: runtime as never,
       windowController: windowController as never,
       onQuit: vi.fn(),
@@ -90,6 +91,7 @@ describe('activation IPC', () => {
       markQuitting: vi.fn(),
     }
     registerActivationIpcHandlers({
+      retryVerification: runtime.retryVerification,
       runtime: runtime as never,
       windowController: { isActivationSender: () => true } as never,
       onQuit: vi.fn(),

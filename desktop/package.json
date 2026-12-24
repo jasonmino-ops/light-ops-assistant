@@ -8,7 +8,7 @@
   "author": "E-Shop (店小二)",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "compile": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node scripts/copy-activation-assets.mjs && node scripts/build-v3-print-renderer.mjs",
+    "compile": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node scripts/copy-activation-assets.mjs && node scripts/build-v3-print-renderer.mjs && node scripts/copy-m1-retail-cash-assets.mjs",
     "dev": "npm run compile && electron .",
     "start": "npm run compile && electron .",
     "test": "vitest run",
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@eshop/hrt-contract": "file:../packages/hrt-contract",
+    "better-sqlite3": "11.10.0",
     "electron-updater": "^6.8.12"
   },
   "devDependencies": {
