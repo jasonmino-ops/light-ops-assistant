@@ -187,8 +187,9 @@ export class ActivationApiClient {
   > {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), this.timeoutMs)
+    let response: Response | undefined
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -210,6 +211,9 @@ export class ActivationApiClient {
       }
       return { ok: true, response, body: parsed.body }
     } catch (error) {
+      if (response && (response.status === 401 || response.status === 403)) {
+        return { ok: false, failure: failure('HTTP', 'AUTH_RESPONSE_UNREADABLE', { status: response.status }) }
+      }
       const isAbort = error instanceof Error && error.name === 'AbortError'
       return {
         ok: false,

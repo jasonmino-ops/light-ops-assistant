@@ -40,8 +40,13 @@ describe('activation runtime gate', () => {
 
   it('routes second-instance to activation before authorization and employee after authorization', () => {
     const main = read('src/main/main.ts')
-    expect(main).toMatch(/activationRuntime\?\.isAuthorized\(\)\)\s*windowManager\.focusEmployeeWindow\(\)/)
-    expect(main).toMatch(/else activationWindowController\?\.focus\(\)/)
+    const focus = bodyOf(main, 'focusForCurrentState')
+    expect(focus.indexOf('state.isBusy')).toBeGreaterThan(-1)
+    expect(focus.indexOf('return', focus.indexOf('state.isBusy'))).toBeLessThan(focus.indexOf('activationWindowController?.focus'))
+    expect(focus).toContain("state.kind === 'AUTHORIZED_RUNNING'")
+    expect(focus).toContain('windowManager.focusEmployeeWindow()')
+    expect(main).toContain('if (focusPending && !state.isBusy) focusForCurrentState()')
+    expect(focus).toContain('activationWindowController?.focus()')
   })
 
   it('installs a unified WindowManager formal runtime guard', () => {

@@ -32,10 +32,9 @@ export class ActivationWindowController {
       this.win.focus()
       return
     }
-    this.show()
   }
 
-  closeAfterAuthorization() {
+  closeForCashier() {
     this.allowClose = true
     if (this.win && !this.win.isDestroyed()) {
       this.win.close()
