@@ -29,7 +29,12 @@ async function tempStore(storage = adapter()) {
   return { dir, store: new CredentialStore(dir, storage, null) }
 }
 
-describe('activation credential store', () => {
+// On Windows every durable write starts a PowerShell process and syncs the file, and the first test in
+// this file alone does that several times: 5.0 s on GitHub's Windows runners against the 5 s default.
+// 15 s is the helper's own limit for one call, so a single stuck helper call still fails the test.
+const platformTimeout = process.platform === 'win32' ? { timeout: 15_000 } : {}
+
+describe('activation credential store', platformTimeout, () => {
   it('requires a previous Windows process and a flushed profile before reserving an enrollment', async () => {
     const { dir } = await tempStore()
     const first = new CredentialStore(dir, adapter(), 'first-main')
