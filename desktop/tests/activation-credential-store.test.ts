@@ -52,8 +52,31 @@ describe('activation credential store', () => {
     const proof = join(dir, 'activation', 'storage-readiness.json')
     const saved = await readFile(proof)
     const unavailable = new CredentialStore(dir, adapter({ decryptThrow: true }), 'later-main')
-    await expect(unavailable.checkEnrollmentStorage(installationId)).rejects.toThrow('STORAGE_PROOF_UNAVAILABLE')
-    expect(await readFile(proof)).toEqual(saved)
+    const reserved = join(dir, 'activation', 'credential.next-' + installationId + '-new')
+    for (const path of [reserved, join(dir, 'activation', 'credential.json')]) {
+      await writeFile(path, 'possible credential')
+      await expect(unavailable.checkEnrollmentStorage(installationId)).rejects.toThrow('STORAGE_PROOF_UNAVAILABLE')
+      expect(await readFile(proof)).toEqual(saved)
+      await rm(path)
+    }
+  })
+
+  it('lets a new PIN through after an interrupted reset or a rejected first PIN, even with a lost key', async () => {
+    const { dir } = await tempStore()
+    await writeFile(join(dir, 'Local State'), JSON.stringify({ os_crypt: { encrypted_key: 'opaque-fixture' } }))
+    const first = new CredentialStore(dir, adapter(), 'first-main')
+    const { installationId } = await first.ensureInstallation()
+    await first.checkEnrollmentStorage(installationId)
+    await new CredentialStore(dir, adapter(), 'next-main').prepareCredentialWrite(installationId)
+    await writeFile(join(dir, 'activation', 'metadata.json'), JSON.stringify({ schemaVersion: 1, storeCodeHint: 'LAB' }))
+    const proof = join(dir, 'activation', 'storage-readiness.json')
+    await writeFile(proof, (await readFile(proof, 'utf8')).replace(/"probe": ".*"/, '"probe": "bG9zdA=="'))
+    await expect(new CredentialStore(dir, adapter(), 'lost-main').checkEnrollmentStorage(installationId)).resolves.toBe('restart')
+    const store = new CredentialStore(dir, adapter(), 'last-main')
+    expect(await store.readCredential(installationId)).toEqual({ ok: false, reason: 'missing' })
+    const credential = { schemaVersion: 1 as const, deviceToken: 'fixture-approved-original-token-0001' }
+    expect(await store.writeCredential(credential, { schemaVersion: 1 })).toEqual({ ok: true })
+    expect(await store.readCredential(installationId)).toEqual({ ok: true, credential })
   })
 
   it('generates a stable random installation id without hardware input', async () => {

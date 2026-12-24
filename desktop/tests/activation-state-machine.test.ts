@@ -310,6 +310,17 @@ describe('activation runtime state machine', () => {
     expect(await runtime.initialize()).toMatchObject({ kind: 'DEVICE_REVOKED', canActivate: true, canResetLocal: true })
   })
 
+  it.each([
+    ['refusal', true, { ok: false, kind: 'HTTP', status: 401, errorCode: 'DESKTOP_DEVICE_REVOKED' }],
+    ['release after a timeout', undefined, { ok: false, kind: 'TIMEOUT', errorCode: 'TIMEOUT' }],
+  ] as const)('stops with offline cash on when the %s could not be written', async (_name, offlineBlocked, verifyResult) => {
+    const { runtime, store } = makeRuntime({ storedCredential: credential(), protectOfflineGrant: true, verifyResult })
+    store.readMetadata.mockResolvedValue({ schemaVersion: 1, offlineBlocked })
+    if (!offlineBlocked) store.setOfflineBlocked.mockResolvedValueOnce(undefined)
+    store.setOfflineBlocked.mockRejectedValueOnce(new Error('read-only fixture'))
+    expect((await runtime.initialize()).kind).toBe('LOCAL_STORAGE_UNAVAILABLE')
+  })
+
   it('offers the confirmed reset for a lost key only after a retry, then accepts a new PIN', async () => {
     const { runtime, store, api, startAuthorizedRuntime } = makeRuntime({ storedCredential: credential() })
     const lost = { ok: false as const, reason: 'decrypt-failed' as const }

@@ -63,7 +63,7 @@ const detailByState: Record<string, string> = {
   SUBSCRIPTION_BLOCKED: '请联系 OWNER 处理订阅状态；重新激活不能解决订阅阻塞。',
   INSTALLATION_BOUND_TO_OTHER_STORE: '请联系 OWNER；本机不会自动覆盖或解绑其他门店。',
   LOCAL_STORAGE_UNAVAILABLE: '请稍后重试验证；如仍失败，请联系维护人员检查原 Windows 用户资料目录。',
-  SAFE_STORAGE_UNAVAILABLE: '请使用原 Windows 用户，稍后重试验证。',
+  SAFE_STORAGE_UNAVAILABLE: '请确认使用原 Windows 用户，然后完全退出并重新打开 E-Shop 客户端。仍不能打开时，请点击“重试验证”。',
   CREDENTIAL_CORRUPTED: '本机激活文件无法读取，可清除本机激活后重新输入 PIN。',
   DEVICE_REVOKED: '此设备已被 OWNER 撤销，请重新输入新的 PIN 激活。',
   TOKEN_EXPIRED: '此设备凭据已过期，请重新输入新的 PIN 激活。',
@@ -98,7 +98,7 @@ function applyState(state: ActivationState) {
   const description = state.errorCode === 'STORAGE_RESTART_REQUIRED'
     ? '请完全退出并重新打开 E-Shop 客户端，以完成本机安全存储检查。'
     : state.errorCode === 'decrypt-failed' && state.canResetLocal
-      ? '重试后仍无法读取本机激活凭据。请先确认使用原 Windows 用户；仍失败时，可清除本机激活后重新输入新的 PIN。'
+      ? '仍无法读取本机激活凭据。确认使用的是原 Windows 用户、重新打开客户端也无效后，可清除本机激活，再输入新的 PIN。'
       : detailByState[state.kind] ?? ''
   must(detail).textContent = `${description}${retryAfter}`
   must(statusCode).textContent = state.errorCode ? `状态: ${state.errorCode}` : ''

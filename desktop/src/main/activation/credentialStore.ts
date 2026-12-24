@@ -270,10 +270,12 @@ export class CredentialStore {
           return 'ready'
         }
       }
-      // Only a completely unissued profile may replace a failed nonsecret probe.
-      const files = await readdir(this.dir)
-      if (files.some(name => name === CREDENTIAL_FILE || name === METADATA_FILE || pendingName.test(name))) {
-        throw new Error('STORAGE_PROOF_UNAVAILABLE')
+      // Never replace a failed proof while a stored credential could still depend on it. Metadata and an empty
+      // reservation hold none; an interrupted reset or a rejected first PIN leaves them behind.
+      for (const name of await readdir(this.dir)) {
+        if ((name === CREDENTIAL_FILE || pendingName.test(name)) && await readIfPresent(join(this.dir, name))) {
+          throw new Error('STORAGE_PROOF_UNAVAILABLE')
+        }
       }
     }
     const probe = this.secretStorage.encryptString(message(this.windowsSession)).toString('base64')

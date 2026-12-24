@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ const helper = vi.hoisted(() => vi.fn())
 vi.mock('node:child_process', () => ({ execFile: helper }))
 vi.mock('../src/main/logger', () => ({ logger: { warn: vi.fn() } }))
 
+import { CredentialStore } from '../src/main/activation/credentialStore'
 import { durableMove } from '../src/main/activation/durableMove'
 import { logger } from '../src/main/logger'
 
@@ -30,7 +31,7 @@ describe('activation file move when the Windows helper cannot run', () => {
     await durableMove(join(dir, 'next'), join(dir, 'current'))
     expect(await readFile(join(dir, 'current'), 'utf8')).toBe('new')
     expect(await readdir(dir)).toEqual(['current'])
-    expect(logger.warn).toHaveBeenCalledWith('activation.durable-move-fallback', {})
+    expect(logger.warn).toHaveBeenCalledWith('activation.durable-move-fallback', { reason: 'EACCES' })
   })
 
   it('never overwrites when replacement is not allowed', async () => {
@@ -44,6 +45,14 @@ describe('activation file move when the Windows helper cannot run', () => {
   it('accepts no fallback for a strict caller', async () => {
     await expect(durableMove(join(dir, 'next'), join(dir, 'current'), true, true)).rejects.toThrow('WINDOWS_DURABLE_MOVE_FAILED')
     expect(await readdir(dir)).toEqual(['next'])
+  })
+
+  it('never writes the offline cash refusal through the fallback', async () => {
+    await mkdir(join(dir, 'activation'))
+    await writeFile(join(dir, 'activation', 'metadata.json'), '{"schemaVersion":1}')
+    const store = new CredentialStore(dir, {} as never)
+    await expect(store.setOfflineBlocked(true)).rejects.toThrow('WINDOWS_DURABLE_MOVE_FAILED')
+    expect(await store.readMetadata()).toEqual({ schemaVersion: 1 })
   })
 
   it('uses only the helper while it works', async () => {

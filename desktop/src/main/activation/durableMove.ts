@@ -60,7 +60,7 @@ export async function durableMove(source: string, target: string, replace = true
     await moveWithHelper(source, target, replace)
   } catch (error) {
     if (strict) throw error
-    logger.warn('activation.durable-move-fallback', {})
+    logger.warn('activation.durable-move-fallback', { reason: String((error as { code?: unknown }).code ?? 'UNAVAILABLE') })
     if (replace) {
       await renameWithRetry(source, target)
     } else {
@@ -90,7 +90,7 @@ async function moveWithHelper(source: string, target: string, replace: boolean) 
     } catch (error) {
       const code = (error as { code?: number }).code
       // Only the documented sharing and lock violations are transient.
-      if (attempt >= 2 || (code !== 32 && code !== 33)) throw new Error('WINDOWS_DURABLE_MOVE_FAILED')
+      if (attempt >= 2 || (code !== 32 && code !== 33)) throw Object.assign(new Error('WINDOWS_DURABLE_MOVE_FAILED'), { code })
       await new Promise(resolve => setTimeout(resolve, 75 * (attempt + 1)))
     }
   }

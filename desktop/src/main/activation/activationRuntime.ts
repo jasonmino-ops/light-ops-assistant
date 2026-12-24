@@ -343,8 +343,8 @@ export class ActivationRuntime {
           this.setState(state('SAFE_STORAGE_UNAVAILABLE', {
             storeCodeHint,
             errorCode: reason,
-            // The key may only be late after a Windows start, so offer a retry first. If it is really lost,
-            // the confirmed reset is the only way back to a working cashier.
+            // Once the key that wrote it is lost, the confirmed reset is the only way back to a working cashier.
+            // It costs a new PIN, so it is offered only after the user has retried.
             canResetLocal: reason === 'decrypt-failed' && stage === 'VERIFYING',
           }))
         } else if (reason === 'missing') {
@@ -492,6 +492,7 @@ export class ActivationRuntime {
       } catch (error) {
         // Without offline cash this mark guards nothing, so it must not hide the refusal and its PIN form.
         if (this.options.protectOfflineGrant) return this.localStorageUnavailable('record-verification-result', error)
+        logger.warn('activation.refusal-not-recorded', { startupId: this.options.startupId })
       }
       this.setState(failure)
       return this.getPublicState()
