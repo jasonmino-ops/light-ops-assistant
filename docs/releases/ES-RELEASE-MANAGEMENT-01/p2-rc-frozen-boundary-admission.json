@@ -3,16 +3,19 @@
   "taskId": "ES-RELEASE-MANAGEMENT-01-P2",
   "releaseLine": "0.4.0-rc",
   "status": "ADMITTED",
-  "note": "ES-RELEASE-MANAGEMENT-01 P2 ⑨ rc release foundation successor record. `release-foundation.mjs policy` on an rc Desktop version reads this file: each frozen boundary group listed under `groups` is admitted when the recorded commit is an ancestor of HEAD and the group's paths have not changed since it. While status is PENDING_FOUNDER_ADMISSION the policy fails closed for any group that drifted from the EP-MB3-07A baseline, exactly as before; set status to ADMITTED (with admittedBy / admittedAt) only with the Founder's RELEASE-stage decision. The recorded commits are the latest origin/main commits touching each group on 2026-12-05 after PR #148; if a group changes again before the rc build, the policy fails and this record must be re-issued.",
+  "note": "ES-RELEASE-MANAGEMENT-01 P2 ⑨ rc release foundation successor record. `release-foundation.mjs policy` on an rc Desktop version reads this file: each frozen boundary group listed under `groups` is admitted when the recorded commit is an ancestor of HEAD and the group's paths have not changed since it. While status is PENDING_FOUNDER_ADMISSION the policy fails closed for any group that drifted from the EP-MB3-07A baseline, exactly as before; set status to ADMITTED (with admittedBy / admittedAt) only with the Founder's RELEASE-stage decision. The recorded commits are the latest origin/main commits touching each group on 2026-12-05 after PR #148; if a group changes again before the rc build, the policy fails and this record must be re-issued. Re-issued 2026-12-25: the five groups are re-pinned at the latest origin/main commits touching them, and the three Desktop groups that first drifted with the M1 Desktop line (ActivationRuntime, CredentialStore, WindowManager) are admitted here as well, so that main's Windows build passes `release-foundation.mjs policy` again before the next Desktop release of this line. The same rule still applies: any later change to a listed group makes the policy fail until this record is re-issued.",
   "baselineFreezeTag": "0d5e221aaec8a325a71372591c39e4fdb4c914a3",
   "groups": {
-    "main startup gate": "2f981274eaec49c9ccd4db8a74b3ff287a4ee92d",
-    "Prisma": "dd093408b4a99137ab84688065944334207bd7bc",
-    "Payment": "be93d30f758f42f8c832d0f3b45df143a80b28c8",
+    "main startup gate": "93081d87b5c18fb49bfd09c74c5ef4ac0743788a",
+    "Prisma": "482be82d1efafc1939573ecf681b55998af3217f",
+    "Payment": "e5c9210c5e297817196ac5fd2f4f4a21e1975b40",
     "Scanner": "eb093decba549b53464cfd253b7e7d205ce2084f",
-    "cashier/customer/mobile business": "59d4ea20b0a8c2161cff419086a088d34834a78d"
+    "cashier/customer/mobile business": "4c740f1ed196d8e8965974dc110d8498bb6003f4",
+    "ActivationRuntime": "81421b8e896a5dd937c68bd37ee73923619fc355",
+    "CredentialStore": "81421b8e896a5dd937c68bd37ee73923619fc355",
+    "WindowManager": "93081d87b5c18fb49bfd09c74c5ef4ac0743788a"
   },
   "admittedBy": "Founder",
-  "admittedAt": "2026-12-06T06:57:19Z",
-  "admissionBasis": "Founder 2026-12-06 instruction: approve G1 frozen-group admission and authorize the first 0.4.0-rc.1 test release. Five snapshots re-verified against origin/main e2be5a014 immediately before admission (no drift); per-commit provenance in p2-frozen-group-successor-evidence-2026-12-06.md."
+  "admittedAt": "2026-12-24T19:12:46Z",
+  "admissionBasis": "Founder 2026-12-25 instruction: approve the re-issue of the frozen-boundary admission for the groups changed since the 2026-12-06 admission, as the precondition of the next Desktop release of the 0.4.0-rc line (no release, deployment or migration is authorized by this record). Eight snapshots verified against origin/main 85e321837 immediately before admission: each is the latest commit touching its group and the group's paths are unchanged since it; per-commit provenance in p2-frozen-group-successor-evidence-2026-12-25.md. Supersedes the 2026-12-06 admission (five groups, admittedAt 2026-12-06T06:57:19Z, basis: origin/main e2be5a014, evidence p2-frozen-group-successor-evidence-2026-12-06.md)."
 }

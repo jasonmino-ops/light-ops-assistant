@@ -98,7 +98,10 @@ describe('EP-MB3-07A release foundation policy', () => {
     expect(result.releaseChannel).toBe('rc')
     expect(result.rcAdmission).toEqual({
       status: 'ADMITTED',
-      groups: ['Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate'],
+      groups: [
+        'ActivationRuntime', 'CredentialStore', 'Payment', 'Prisma', 'Scanner', 'WindowManager',
+        'cashier/customer/mobile business', 'main startup gate',
+      ],
     })
     expect(result.defaultRuntimeChannel).toBe('stable')
     expect(result.distributionClass).toBe('unsigned-internal')
@@ -125,6 +128,8 @@ describe('EP-MB3-07A release foundation policy', () => {
       ['5698c31fb723a498ba3b4775aca4d547ff6d80cb201e2d9a6124e3f70d9e251f', '332137496dd3578a0a8eb3fcc83e5e835f52aae1'],
       // ES-RELEASE-MANAGEMENT-01 P2 G1 ADMITTED: exact cashier bytes of the admitted rc snapshot 59d4ea20b (PR #125).
       ['a2a73545f853e43aeb271534859685c80fc115cdd39d62c5da940fdd4bea7f7a', '59d4ea20b0a8c2161cff419086a088d34834a78d'],
+      // Re-issued admission of 2026-12-25: exact cashier bytes of the admitted snapshot 4c740f1ed (PR #245, M2-0A WP-B).
+      ['1a94dfaf7fede8e506b849674e1abdf3c745e761b4f7d1583d02961daeba4989', '4c740f1ed196d8e8965974dc110d8498bb6003f4'],
     ])
     if (cashierDigest === '5c00b6d10ee6deb79b9574cf0d0bcfe9d18c6d7456fcd2adbca3af8265b9320c') {
       const exactProduct = execFileSync('git', ['log', '-1', '--format=%H', '--', 'app/cashier/page.tsx'], {
@@ -133,27 +138,35 @@ describe('EP-MB3-07A release foundation policy', () => {
       expectedCashierSnapshotByDigest.set(cashierDigest, exactProduct)
     }
     expect(expectedCashierSnapshotByDigest.has(cashierDigest)).toBe(true)
-    // P2 G1 ADMITTED (docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json): the five rc groups
-    // are admitted at exactly the recorded commits; ActivationRuntime keeps its registered successor.
+    // P2 G1 ADMITTED, re-issued 2026-12-25 (docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json):
+    // the eight rc groups are admitted at exactly the recorded commits.
     const rcAdmissionRecord = JSON.parse(readFileSync(
       join(repositoryRoot, 'docs/releases/ES-RELEASE-MANAGEMENT-01/p2-rc-frozen-boundary-admission.json'), 'utf8'))
     expect(rcAdmissionRecord.status).toBe('ADMITTED')
     expect(rcAdmissionRecord.groups).toEqual({
-      'main startup gate': '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
-      Prisma: 'dd093408b4a99137ab84688065944334207bd7bc',
-      Payment: 'be93d30f758f42f8c832d0f3b45df143a80b28c8',
+      'main startup gate': '93081d87b5c18fb49bfd09c74c5ef4ac0743788a',
+      Prisma: '482be82d1efafc1939573ecf681b55998af3217f',
+      Payment: 'e5c9210c5e297817196ac5fd2f4f4a21e1975b40',
       Scanner: 'eb093decba549b53464cfd253b7e7d205ce2084f',
-      'cashier/customer/mobile business': '59d4ea20b0a8c2161cff419086a088d34834a78d',
+      'cashier/customer/mobile business': '4c740f1ed196d8e8965974dc110d8498bb6003f4',
+      ActivationRuntime: '81421b8e896a5dd937c68bd37ee73923619fc355',
+      CredentialStore: '81421b8e896a5dd937c68bd37ee73923619fc355',
+      WindowManager: '93081d87b5c18fb49bfd09c74c5ef4ac0743788a',
     })
     expect(authorized.filter(({ label }) => label !== 'main startup gate')).toEqual([
-      { label: 'ActivationRuntime', snapshot: '227146b9e215e1441082c04e8941de8611592226' },
-      { label: 'Prisma', snapshot: 'dd093408b4a99137ab84688065944334207bd7bc' },
-      { label: 'Payment', snapshot: 'be93d30f758f42f8c832d0f3b45df143a80b28c8' },
+      { label: 'ActivationRuntime', snapshot: '81421b8e896a5dd937c68bd37ee73923619fc355' },
+      { label: 'CredentialStore', snapshot: '81421b8e896a5dd937c68bd37ee73923619fc355' },
+      { label: 'WindowManager', snapshot: '93081d87b5c18fb49bfd09c74c5ef4ac0743788a' },
+      { label: 'Prisma', snapshot: '482be82d1efafc1939573ecf681b55998af3217f' },
+      { label: 'Payment', snapshot: 'e5c9210c5e297817196ac5fd2f4f4a21e1975b40' },
       { label: 'Scanner', snapshot: 'eb093decba549b53464cfd253b7e7d205ce2084f' },
       { label: 'cashier/customer/mobile business', snapshot: expectedCashierSnapshotByDigest.get(cashierDigest) },
     ])
     expect(expectedCashierSnapshotByDigest.get(cashierDigest)).toBe(rcAdmissionRecord.groups['cashier/customer/mobile business'])
-    for (const label of ['main startup gate', 'Prisma', 'Payment', 'Scanner', 'cashier/customer/mobile business']) {
+    for (const label of [
+      'main startup gate', 'Prisma', 'Payment', 'Scanner', 'cashier/customer/mobile business',
+      'ActivationRuntime', 'CredentialStore', 'WindowManager',
+    ]) {
       const group = result.frozenBoundary.find((entry: { label: string }) => entry.label === label)
       expect(group.status).toBe('PASS')
       expect(group.rcAdmissionSnapshot).toBe(rcAdmissionRecord.groups[label])
@@ -179,6 +192,14 @@ describe('EP-MB3-07A release foundation policy', () => {
         authorizedSuccessorSnapshot: '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
         rcAdmissionSnapshot: '2f981274eaec49c9ccd4db8a74b3ff287a4ee92d',
       }],
+      // Exact M1 Desktop line bytes (93081d87b, PR #247); the re-issued admission of 2026-12-25 names this snapshot.
+      ['dcbe793c9347ce0c211367e09315ead94502802beaa1c0e1d2aa7482a555f3c1', {
+        label: 'main startup gate',
+        status: 'PASS',
+        changed: [startupPath],
+        authorizedSuccessorSnapshot: '93081d87b5c18fb49bfd09c74c5ef4ac0743788a',
+        rcAdmissionSnapshot: '93081d87b5c18fb49bfd09c74c5ef4ac0743788a',
+      }],
     ])
     expect(expectedStartupByDigest.has(startupDigest)).toBe(true)
     expect(result.frozenBoundary.filter((group: { label: string }) => group.label === 'main startup gate'))
@@ -187,7 +208,7 @@ describe('EP-MB3-07A release foundation policy', () => {
       'policy',
       '--baseline',
       '439dcac561734d07b9e022c8d99e693c99d26794',
-    ])).toThrow(/frozen boundary changed: ActivationRuntime, main startup gate, WindowManager/)
+    ])).toThrow(/frozen boundary changed: ActivationRuntime, CredentialStore, main startup gate, WindowManager/)
   })
 
   it('writes and verifies release provenance plus SHA manifest without secrets', () => {
@@ -398,7 +419,8 @@ describe('ES-RELEASE-MANAGEMENT-01 P2 ⑨⑩ rc channel, compat matrix and rc ad
     expect(Number.isNaN(Date.parse(repoAdmission.admittedAt))).toBe(false)
     expect(() => evaluateRcAdmission({ ...repoAdmission, status: 'PENDING_FOUNDER_ADMISSION' })).not.toThrow()
     expect(Object.keys(evaluateRcAdmission(repoAdmission).groups).sort()).toEqual([
-      'Payment', 'Prisma', 'Scanner', 'cashier/customer/mobile business', 'main startup gate',
+      'ActivationRuntime', 'CredentialStore', 'Payment', 'Prisma', 'Scanner', 'WindowManager',
+      'cashier/customer/mobile business', 'main startup gate',
     ])
     const { admittedBy: _by, admittedAt: _at, ...withoutFounderFields } = repoAdmission
     expect(() => evaluateRcAdmission({ ...withoutFounderFields, status: 'ADMITTED' })).toThrow(/admittedBy and admittedAt/)
