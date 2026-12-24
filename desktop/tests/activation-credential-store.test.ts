@@ -22,9 +22,11 @@ function adapter(options: { available?: boolean; encryptThrow?: boolean; decrypt
   }
 }
 
+// The Windows first-run storage gate has its own tests below, which name their process. The rest of the
+// suite exercises a store whose gate has passed, on every platform, so it opens the store without one.
 async function tempStore(storage = adapter()) {
   const dir = await mkdtemp(join(tmpdir(), 'activation-store-'))
-  return { dir, store: new CredentialStore(dir, storage) }
+  return { dir, store: new CredentialStore(dir, storage, null) }
 }
 
 describe('activation credential store', () => {
@@ -146,7 +148,7 @@ describe('activation credential store', () => {
     await writeFile(join(dir, 'activation', 'credential.json'), '{bad json', 'utf8')
     expect(await store.readCredential()).toEqual({ ok: false, reason: 'corrupt' })
 
-    const failing = new CredentialStore(dir, adapter({ decryptThrow: true }))
+    const failing = new CredentialStore(dir, adapter({ decryptThrow: true }), null)
     await failing.writeCredential(
       { schemaVersion: 1, deviceToken: 'test-device-token-value-555555555555' },
       { schemaVersion: 1 },
