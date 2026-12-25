@@ -1,0 +1,59 @@
+{
+  "releaseId": "ES-RECORDS-VOIDED-LINES-01",
+  "production": {
+    "deploymentId": "dpl_6HSP4p7x5KecsMgNVi9esx1oBgCG",
+    "readyState": "READY",
+    "githubCommitSha": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+    "githubCommitRef": "release",
+    "createdAt": 1798221381297,
+    "buildingAt": 1798221382429,
+    "ready": 1798221493354,
+    "region": "sin1",
+    "aliases": [
+      "elifekh.com",
+      "www.elifekh.com",
+      "light-ops-assistant.vercel.app"
+    ],
+    "source": "Vercel MCP get_deployment read-only"
+  },
+  "rollbackTarget": {
+    "deploymentId": "dpl_86oagGV8EMUNaAXHBtz99F5kNk6j",
+    "sha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd"
+  },
+  "versionEndpoint": {
+    "webSha": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+    "webRef": "release",
+    "environment": "production",
+    "cacheControl": "no-store",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+    "releaseIdNote": "lib/release/current-release.json was not in the release diff; its releaseId/summary sync is the ES-RELEASE-VERSION-POLICY-01 §3.5 post-release step carried by this backfill on main and visible in Production at a later release",
+    "firstServedAt": "2026-12-25T17:58:18Z",
+    "wwwHost": "HTTP 200, same webSha"
+  },
+  "signing": {
+    "controlCommit": "0a3bcf071ae9444dcc0fd0d58924ff7adb5bc82b",
+    "controlBase": "b317e082b32999e36f83228fb46eb363fc4a29e0",
+    "workflowRun": 51825201385,
+    "statusId": 62555221322,
+    "statusCreatedAt": "2026-12-25T17:55:26Z",
+    "statusExpires": "2026-12-25T18:40:26Z",
+    "creator": "e-shop-release-validator[bot]",
+    "manifestSha256": "5e56b29e643ab91e2ebeef49e16dc93aeef156b3ee4a64f5e2c35436ca2c024e",
+    "mainAtSigning": "2fbadbbb11ec78f8091faca69e03f4499a3996db",
+    "genericValidatorRun51825201317": "pre-existing generic Local First validator triggered by every control push; not part of this release"
+  },
+  "releasePush": {
+    "from": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "to": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+    "fastForward": true,
+    "at": "2026-12-25T17:56:06Z",
+    "stagingRef": "candidate/es-records-voided-lines-01-production",
+    "preconditions": "Production webSha 8cedd77cd, origin/release 8cedd77cd, candidate 2d776de50, App status success by e-shop-release-validator[bot], /cashier HTTP 200 (release-push.log)"
+  },
+  "postRelease": {
+    "smoke": "READ_ONLY_HTTP_MATRIX",
+    "detail": "post-release-smoke-2d776de50.log: /api/version 200 no-store webSha 2d776de50; merchant pages 200 (same byte sizes as pre-release); /api/records, /api/orders/[orderNo], /api/sales/lookup 401 MISSING_CONTEXT anonymously; /dine-in 404 as before",
+    "lineage": "check-release-lineage.sh 2d776de50 on clean origin/main 2fbadbbb: STRICT diverged (Production not an ancestor of main), CONTENT_SUBSET PASS (post-release-lineage-2d776de50.log); main->release reconciliation merge not performed by this task",
+    "fieldVerified": "NO (pending Founder / store check at 大东北 table 888: records total = dine-in 应收; voided lines absent from detail)"
+  }
+}
