@@ -13,3 +13,14 @@ This is a selective release of the reviewed release-projection source commit 1b0
 | core-subtest-diff.txt | Lists two extra failing subtests inside two files that already fail on the baseline. The cause is the release line's pre-transfer test bytes; see the record's `coreEvidence.note`. |
 | independent-review.md | A fresh-context, read-only independent review. VERDICT: PASS, no P0/P1. |
 | selective-rehearsal.log | `check-selective-release.sh` gives AUTHORIZED_SELECTIVE_RELEASE: PASS on the committed record. |
+
+## Post-release (backfill)
+
+| File | What it proves |
+|---|---|
+| status-issuance.txt | The one App status on the candidate (id 62558254338, e-shop-release-validator[bot], run 51835009518). |
+| control-manifest.es-dine-in-table-transfer-exact-selective.json | The manifest bound on codex/release-validator-control (sha256 356ffc78…). |
+| release-push.log | The preconditions re-read, then the fast-forward 2d776de50..00089637e at 2026-12-25T19:18:05Z. |
+| release-result.json | Vercel deployment dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed READY, and `/api/version` webSha 00089637e on elifekh.com and www. |
+| post-release-smoke-00089637e.log | Anonymous, read-only HTTP checks after the release. The transfer route is now gated (400 MISSING_STORE_CODE). |
+| post-release-lineage-00089637e.log | `check-release-lineage.sh 00089637e` gives CONTENT_SUBSET PASS. STRICT diverges until a main←release connect merge, which needs a separate Founder decision. |

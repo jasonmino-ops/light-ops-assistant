@@ -1,0 +1,59 @@
+{
+  "releaseId": "ES-DINE-IN-TABLE-TRANSFER-01",
+  "production": {
+    "deploymentId": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "readyState": "READY",
+    "githubCommitSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "githubCommitRef": "release",
+    "createdAt": 1798226292165,
+    "buildingAt": 1798226293193,
+    "ready": 1798226386726,
+    "region": "sin1",
+    "aliases": [
+      "elifekh.com",
+      "www.elifekh.com",
+      "light-ops-assistant.vercel.app"
+    ],
+    "source": "Vercel MCP get_deployment read-only"
+  },
+  "rollbackTarget": {
+    "deploymentId": "dpl_6HSP4p7x5KecsMgNVi9esx1oBgCG",
+    "sha": "2d776de50a4ac5cffc52aaf7a489a79c637bca69"
+  },
+  "versionEndpoint": {
+    "webSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "webRef": "release",
+    "environment": "production",
+    "cacheControl": "no-store",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+    "releaseIdNote": "lib/release/current-release.json was not in the release diff; its releaseId/summary sync is the ES-RELEASE-VERSION-POLICY-01 §3.5 post-release step carried by this backfill on main and visible in Production at a later release",
+    "firstServedAt": "2026-12-25T19:19:52Z",
+    "wwwHost": "HTTP 200, same webSha"
+  },
+  "signing": {
+    "controlCommit": "6b60ab6add83011819df51900e3381899cfcae4b",
+    "controlBase": "0a3bcf071ae9444dcc0fd0d58924ff7adb5bc82b",
+    "workflowRun": 51835009518,
+    "statusId": 62558254338,
+    "statusCreatedAt": "2026-12-25T19:16:45Z",
+    "statusExpires": "2026-12-25T20:01:45Z",
+    "creator": "e-shop-release-validator[bot]",
+    "manifestSha256": "356ffc787b73a016da6ce0d0d44d76c1f7a8e90aa311bfd0cfa8e53e9b70ae06",
+    "mainAtSigning": "c19d3559716edb000147a58708f422ba99b176c3",
+    "genericValidatorRun51835009367": "pre-existing generic Local First validator triggered by every control push (failed the same way for the previous release, run 51825201317); not part of this release"
+  },
+  "releasePush": {
+    "from": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+    "to": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "fastForward": true,
+    "at": "2026-12-25T19:18:05Z",
+    "stagingRef": "candidate/es-dine-in-table-transfer-01-production",
+    "preconditions": "Production webSha 2d776de50, origin/release 2d776de50, candidate 00089637e (parent 2d776de50), App status success by e-shop-release-validator[bot] id 62558254338, /cashier HTTP 200 (release-push.log). A first push attempt at 19:17:40Z did not run (shell truncated the refspec); release stayed at 2d776de50 and was re-checked before the push at 19:18:05Z."
+  },
+  "postRelease": {
+    "smoke": "READ_ONLY_HTTP_MATRIX",
+    "detail": "post-release-smoke-00089637e.log: /api/version 200 no-store webSha 00089637e; merchant pages 200 with the same byte sizes as pre-release except /desktop/dine-in (16434B -> 16433B, page shell); /api/records, /api/orders/[orderNo], /api/sales/lookup 401 MISSING_CONTEXT anonymously; anonymous POST /api/dine-in/sessions/NONE/transfer now 400 MISSING_STORE_CODE (404 before the release); /dine-in 404 as before",
+    "lineage": "check-release-lineage.sh 00089637e on clean origin/main c19d35597: STRICT diverged (Production not an ancestor of main), CONTENT_SUBSET PASS, Safe Development Base YES (post-release-lineage-00089637e.log); main<-release connect merge not performed (needs a separate Founder decision, as for #259)",
+    "fieldVerified": "NO (pending 大东北 store check on Production Desktop: hall->hall, hall->room, room->hall transfer of an open meal; bill, kitchen notices and /records label follow the new table; occupied table refused)"
+  }
+}
