@@ -1,0 +1,20 @@
+== 2026-12-25T19:06:36Z GET /api/version
+HTTP/2 200 
+cache-control: no-store
+{"schemaVersion":1,"webSha":"2d776de50a4ac5cffc52aaf7a489a79c637bca69","webShaShort":"2d776de50","webRef":"release","environment":"production","releaseId":"ES-RELEASE-MANAGEMENT-01-P2-CLOUD","summary":"P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release","industryScope":["COMMON"],"components":{"desktop":{"stable":null,"rc":null},"provider":{"stable":null},"addon":{"stable":null},"tray":{"stable":"0.1.3"}},"min":{"desktop":null,"tray":"0.1.3","addon":null},"paused":[],"generatedAt":"2026-12-25T19:06:37.341Z"}
+== GET /home -> 200  14051B
+== GET /cashier -> 200  16370B
+== GET /records -> 200  19892B
+== GET /menu -> 200  13940B
+== GET /table-qrcodes -> 200  13536B
+== GET /settings -> 200  14068B
+== GET /relogin -> 200  14675B
+== GET /m/ST169E7000 -> 200  24734B
+== GET /cashier?storeCode=ST169E7000 -> 200  16458B
+== GET /dine-in -> 404  13052B
+== GET /desktop/dine-in -> 200  16434B
+== GET /api/me -> {"tier":"LITE","storeName":null,"tenantName":null} HTTP 200
+== GET /api/records -> {"error":"MISSING_CONTEXT"} HTTP 401
+== GET /api/orders/S-00000000-NONE-0000 -> {"error":"MISSING_CONTEXT"} HTTP 401
+== GET /api/sales/lookup?recordNo=NONE -> {"error":"MISSING_CONTEXT"} HTTP 401
+== POST /api/dine-in/sessions/NONE/transfer (anonymous) -> (html page) HTTP 404

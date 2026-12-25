@@ -6,7 +6,7 @@
   "baseOriginMainSha": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "authorizedPaths": [
     "app/api/dine-in/sessions/[id]/transfer/route.ts",
     "app/desktop/dine-in/components/DiningMealBill.tsx",
@@ -73,5 +73,8 @@
   "approvalSource": {
     "statement": "批准并封存",
     "context": "Reply to the request to approve the exact hashes of the third hop of the frozen continuity proof (ES-DINE-IN-TABLE-TRANSFER-01, candidate df1172d5a0c8eb7e009ad8af9e0c47f29a05100c, 15 listed file hashes and 6 moved frozen files) and to seal the two registration documents. Pushing, pull requests, merging, Production release, release-line registration, deployment, database migration and FIELD were not included."
-  }
+  },
+  "closedAt": "2026-12-25T19:08:28Z",
+  "featureMergeCommitSha": "e2be8b35b78c10e1e7440dacb80fa6102d40f8b1",
+  "closeReason": "PR #262 merged the exact registered bytes: approved head bc2494ac7d2e0170618a5a4bb8b0d9f0e2829b7f, reviewed candidate df1172d5a0c8eb7e009ad8af9e0c47f29a05100c (tree e888a144750bfb7ce379855fe7c00f4992baae07, equal to the release-projection source 1b052a6982c55b62801c726c05beb3cdd08d2bf7), merged tree 7f9fd6751b8a5e7af047072432f39e5adb7a6eee. Registration landed in #261 (a43d2610d2ceed50b2890839f0c618d03abe9aec). This retires only the used implementation grant. The frozen successor record stays as it is, because the continuity reader still needs it."
 }
