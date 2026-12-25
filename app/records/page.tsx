@@ -38,6 +38,7 @@ type RecordItem = {
   sellingConversionFactor?: number
   baseQuantity?: number
   saleType: SaleType
+  status?: string
   refundReason: string | null
   remark?: string | null
   paymentMethod?: 'CASH' | 'KHQR' | 'MEMBER_BALANCE' | null
@@ -251,11 +252,21 @@ function buildItemSummary(items: RecordItem[]): string {
   return items.map((i) => `${i.productNameSnapshot}×${i.quantity}`).join('、')
 }
 
+// 堂食整行退菜：销售行状态变为 CANCELLED 但仍挂在餐次下，金额原样保留。
+// 餐次还有未退行时不计入列表合计；整餐全退时保留原行，仍按已取消展示。
+function isVoidedDiningLine(item: RecordItem): boolean {
+  return item.saleType === 'SALE' && !!item.diningMealId && item.status === 'CANCELLED'
+}
+
 function buildEntries(items: RecordItem[]): DisplayEntry[] {
   const groupMap = new Map<string, OrderGroup>()
   const refunds: RefundEntry[] = []
+  const liveDiningMeals = new Set(
+    items.filter((i) => i.saleType === 'SALE' && i.diningMealId && i.status !== 'CANCELLED').map((i) => i.diningMealId!),
+  )
 
   for (const item of items) {
+    if (isVoidedDiningLine(item) && liveDiningMeals.has(item.diningMealId!)) continue
     if (item.saleType === 'SALE') {
       const orderNo = item.orderNo ?? item.recordNo
       const key = item.diningMealId ? 'dining:' + item.diningMealId : 'order:' + orderNo
