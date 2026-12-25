@@ -126,6 +126,18 @@ export function serializeDesktopDevice(device: {
 }
 
 /**
+ * ES-RESOURCE-EFFICIENCY-03 / ES-LOCAL-FIRST-M2-0A E4: activity timestamps are persisted at
+ * most once per interval per device. Every request still authenticates against the live row;
+ * a reported version change is persisted immediately. Setting
+ * ES_DESKTOP_HEARTBEAT_THROTTLE=off restores the previous write on every request.
+ */
+export const HEARTBEAT_WRITE_INTERVAL_MS = 30_000
+
+function heartbeatThrottleEnabled() {
+  return process.env.ES_DESKTOP_HEARTBEAT_THROTTLE?.trim().toLowerCase() !== 'off'
+}
+
+/**
  * ES-RELEASE-MANAGEMENT-01 P2 ②: terminal running versions ride on the existing
  * verify / status requests as plain request headers. No new endpoint, no new poll.
  * A missing or malformed header means "not reported" and never clears a stored value.
@@ -252,14 +264,40 @@ export async function getDesktopDeviceContext(
       readReportedDesktopVersions(req.headers),
     )
     const versionChanged = Object.keys(versionPatch).length > 0
-    await prisma.desktopDevice.update({
-      where: { id: device.id },
-      data: {
-        tokenLastUsedAt: now,
-        lastSeenAt: now,
-        ...(versionChanged ? { ...versionPatch, versionReportedAt: now } : {}),
-      },
-    })
+    const data = {
+      tokenLastUsedAt: now,
+      lastSeenAt: now,
+      ...(versionChanged ? { ...versionPatch, versionReportedAt: now } : {}),
+    }
+    if (!heartbeatThrottleEnabled()) {
+      await prisma.desktopDevice.update({ where: { id: device.id }, data })
+    } else {
+      const { lastSeenAt, tokenLastUsedAt } = device
+      const age = now.getTime() - Math.max(lastSeenAt?.getTime() ?? 0, tokenLastUsedAt?.getTime() ?? 0)
+      const heartbeatDue = !lastSeenAt || !tokenLastUsedAt
+        || age >= HEARTBEAT_WRITE_INTERVAL_MS || age < -HEARTBEAT_WRITE_INTERVAL_MS
+      if (versionChanged || heartbeatDue) {
+        // A request holding an older snapshot must not overwrite a concurrent credential change.
+        const credential = {
+          id: device.id,
+          tenantId: device.tenantId,
+          storeId: device.storeId,
+          status: 'ACTIVE' as const,
+          tokenHash,
+          tokenHashVersion: device.tokenHashVersion,
+          tokenVersion: device.tokenVersion,
+          tokenExpiresAt: { gt: now },
+        }
+        await prisma.desktopDevice.updateMany({
+          // A version change is keyed only on the credential, exactly like the unthrottled write, so
+          // neither a concurrent heartbeat nor a concurrent report of another version can drop it;
+          // a plain heartbeat is keyed on the timestamps it read, so only one of many concurrent
+          // stale requests writes and it never touches a version column.
+          where: versionChanged ? credential : { ...credential, lastSeenAt, tokenLastUsedAt },
+          data,
+        })
+      }
+    }
     serializedDevice.tokenLastUsedAt = now.toISOString()
     serializedDevice.lastSeenAt = now.toISOString()
     if (versionChanged) {
