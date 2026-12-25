@@ -12,14 +12,18 @@ import { CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
 import {
   buildCustomerDisplayRealtimeGuard,
+  cloudSessionOnDeviceClock,
   createCustomerDisplayRealtimeChannel,
   isCustomerDisplayRealtimeMessage,
   shouldApplyCustomerDisplayRealtimeMessage,
+  shouldIgnoreCloudAfterLocalHandoff,
   shouldIgnoreServerSessionAfterRealtime,
   type CustomerDisplayRealtimeGuard,
   type CustomerDisplayRealtimeMessage,
 } from '@/lib/customer-display-realtime-channel'
 import {
+  CUSTOMER_DISPLAY_CHECKOUT_TIMEOUT_MS,
+  CUSTOMER_DISPLAY_DRAFT_TIMEOUT_MS,
   customerDisplayPanelLingerUntil,
   deriveCustomerDisplayOrderPanelView,
   deriveCustomerDisplayPanelState,
@@ -57,6 +61,7 @@ type SessionPayload = Omit<CustomerDisplayPanelSession, 'items'> & {
   khqrImageUrl: string | null
   orderNo: string | null
   message: string | null
+  fromLocalProjection?: boolean
 }
 
 type ApiResp = {
@@ -77,7 +82,41 @@ type DisplayCopy = typeof displayCopy.zh
 const POLL_MS = 800
 // ES-RESOURCE-EFFICIENCY-01：静态 KHQR 按版本缓存；定期强制完整刷新一次，限制库外修改导致的陈旧时长。
 const STATIC_KHQR_FULL_REFRESH_MS = 10 * 60_000
+const STATIC_COMPATIBILITY_POLL_MS = 30_000
 const KHQR_FOCUS_MESSAGE = 'KHQR_FOCUS'
+
+// Structural copy of the B+ Desktop profile (desktop/src/shared/customerDisplayProfile.ts),
+// which only a future Desktop customer preload delivers through window.eshopLocalCustomerDisplay.
+type DisplayProfile = {
+  storeCode: string
+  authorized: boolean
+  localProjection: boolean
+  waitingForLocalProjection: boolean
+  cloudStaticKhqr: boolean
+  staticKhqrImage: string | null
+  presentation: {
+    version: string
+    storeName: string
+    banner: string | null
+    products: { id: string; name: string; spec: string | null; sellPrice: number; imageUrl: string; totalQty?: number }[]
+  } | null
+}
+
+declare global {
+  interface Window {
+    eshopLocalCustomerDisplay?: {
+      subscribe: (cart: (value: unknown) => void, profile: (value: DisplayProfile) => void) => () => void
+    }
+  }
+}
+
+function localDisplayBridge() {
+  try {
+    return window.eshopLocalCustomerDisplay
+  } catch {
+    console.warn('[desktop-display] local source unavailable')
+  }
+}
 
 export default function DesktopCustomerDisplayPage() {
   const [storeCode, setStoreCode] = useState<string | null>(null)
@@ -85,6 +124,12 @@ export default function DesktopCustomerDisplayPage() {
   const [noCode, setNoCode] = useState(false)
   const [data, setData] = useState<ApiResp | null>(null)
   const [storeKhqrImageUrl, setStoreKhqrImageUrl] = useState<string | null>(null)
+  const [source, setSource] = useState<'starting' | 'cloud' | 'local'>('cloud')
+  const [cloudStaticKhqr, setCloudStaticKhqr] = useState(false)
+  const [configDenied, setConfigDenied] = useState(false)
+  const sourceRef = useRef(source)
+  const configDeniedRef = useRef(false)
+  const cloudStaticKhqrRef = useRef(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [lingerNow, setLingerNow] = useState(() => Date.now())
   const { isFullscreen, toggleFullscreen: toggleBrowserFullscreen } = useBrowserFullscreen()
@@ -92,6 +137,7 @@ export default function DesktopCustomerDisplayPage() {
   const pollInFlightRef = useRef(false)
   const realtimeGuardRef = useRef<CustomerDisplayRealtimeGuard | null>(null)
   const staticKhqrCacheRef = useRef<{ version: string; fetchedAt: number } | null>(null)
+  const localHandoffRef = useRef<CustomerDisplayRealtimeMessage | null>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -103,6 +149,11 @@ export default function DesktopCustomerDisplayPage() {
       setNoCode(true)
       return
     }
+    if (localDisplayBridge() || window.location.protocol === 'file:') {
+      // Same-terminal Desktop only: hold both transports until its local profile decides the source.
+      sourceRef.current = 'starting'
+      setSource('starting')
+    }
     setStoreCode(nextStoreCode)
   }, [])
 
@@ -110,10 +161,110 @@ export default function DesktopCustomerDisplayPage() {
     setStoreKhqrImageUrl(null)
     staticKhqrCacheRef.current = null
     realtimeGuardRef.current = null
+    localHandoffRef.current = null
   }, [storeCode])
 
   useEffect(() => {
     if (!storeCode) return
+    const packaged = window.location.protocol === 'file:'
+    const chooseSource = (next: 'cloud' | 'local') => {
+      if (sourceRef.current !== next) realtimeGuardRef.current = null
+      sourceRef.current = next
+      setSource(next)
+    }
+    const bridge = localDisplayBridge()
+    if (!bridge) { chooseSource(packaged ? 'local' : 'cloud'); return }
+
+    let latest: CustomerDisplayRealtimeMessage | null = null
+    let acceptedLocal: CustomerDisplayRealtimeMessage | null = null
+    let ready = false
+    const accept = (message: CustomerDisplayRealtimeMessage) => {
+      if (configDeniedRef.current || !shouldApplyCustomerDisplayRealtimeMessage(realtimeGuardRef.current, message, storeCode)) return
+      realtimeGuardRef.current = buildCustomerDisplayRealtimeGuard(message)
+      acceptedLocal = message
+      const rate = message.localDisplay?.usdKhrRate
+      if (typeof rate === 'number' && Number.isFinite(rate) && rate >= 1000 && rate <= 10000) setUsdKhrRate(rate)
+      setLingerNow(Date.now())
+      setData((current) => applyRealtimeMessageToDisplayData(current, message, true))
+    }
+    const onCart = (message: unknown) => {
+      if (!isCustomerDisplayRealtimeMessage(message) || message.storeCode !== storeCode || !message.localDisplay) return
+      latest = message
+      if (sourceRef.current === 'local') accept(message)
+    }
+    const onProfile = (profile: DisplayProfile) => {
+      if (!profile || profile.storeCode !== storeCode) return
+      if (profile.authorized && profile.waitingForLocalProjection && !packaged && sourceRef.current === 'starting') return
+      ready = true
+      const wasCloudStaticKhqr = cloudStaticKhqrRef.current
+      const useCloudStaticKhqr = profile.authorized && profile.localProjection && profile.cloudStaticKhqr === true && !packaged
+      cloudStaticKhqrRef.current = useCloudStaticKhqr
+      setCloudStaticKhqr(useCloudStaticKhqr)
+      if (wasCloudStaticKhqr !== useCloudStaticKhqr) staticKhqrCacheRef.current = null
+      if (!profile.authorized) {
+        configDeniedRef.current = true
+        setConfigDenied(true)
+        latest = null
+        acceptedLocal = null
+        localHandoffRef.current = null
+        chooseSource('local')
+        setStoreKhqrImageUrl(null)
+        setData(null)
+        return
+      }
+      configDeniedRef.current = false
+      setConfigDenied(false)
+      if (!profile.localProjection && !packaged) {
+        if (sourceRef.current === 'local') {
+          setStoreKhqrImageUrl(null)
+          staticKhqrCacheRef.current = null
+          localHandoffRef.current = acceptedLocal
+        } else if (!localHandoffRef.current && latest) {
+          // Main replays its local snapshot before the profile on a recreated window.
+          accept(latest)
+          localHandoffRef.current = acceptedLocal
+        }
+        chooseSource('cloud')
+        return
+      }
+
+      const switched = sourceRef.current !== 'local'
+      localHandoffRef.current = null
+      chooseSource('local')
+      setLoadError(null)
+      if (!useCloudStaticKhqr || !wasCloudStaticKhqr) setStoreKhqrImageUrl(profile.staticKhqrImage)
+      setData((current) => ({
+        storeCode,
+        storeName: profile.presentation?.storeName ?? storeCode,
+        storeBannerUrl: profile.presentation?.banner ?? null,
+        displayProducts: profile.presentation?.products ?? [],
+        serverNow: new Date().toISOString(),
+        session: switched ? null : current?.session ?? null,
+      }))
+      if (latest) accept(latest)
+    }
+    let unsubscribe: (() => void) | undefined
+    try {
+      unsubscribe = bridge.subscribe(onCart, onProfile)
+    } catch {
+      // A missing or failing subscription leaves the display on the cloud, unless access was refused.
+      console.warn('[desktop-display] local source unavailable')
+      ready = true
+      if (!configDeniedRef.current) chooseSource(packaged ? 'local' : 'cloud')
+    }
+    const timeout = window.setTimeout(() => {
+      if (!ready) chooseSource(packaged ? 'local' : 'cloud')
+    }, 1500)
+    return () => {
+      window.clearTimeout(timeout)
+      try { unsubscribe?.() } catch { console.warn('[desktop-display] local source unavailable') }
+    }
+  }, [storeCode])
+
+  useEffect(() => {
+    if (!storeCode || (source !== 'cloud' && !cloudStaticKhqr)) return
+    const staticOnly = source !== 'cloud'
+    const stillUsingCloud = () => staticOnly ? cloudStaticKhqrRef.current : sourceRef.current === 'cloud'
     let aborted = false
     async function poll() {
       if (pollInFlightRef.current) return
@@ -123,13 +274,15 @@ export default function DesktopCustomerDisplayPage() {
         const khqrParam = cachedKhqr && Date.now() - cachedKhqr.fetchedAt < STATIC_KHQR_FULL_REFRESH_MS
           ? `&khqrV=${encodeURIComponent(cachedKhqr.version)}`
           : ''
+        const requestedAt = Date.now()
         const res = await fetch(`/api/pos/session/current?storeCode=${encodeURIComponent(storeCode!)}${khqrParam}`, { cache: 'no-store' })
+        if (aborted || !stillUsingCloud()) return
         if (!res.ok) {
-          if (!aborted) setLoadError(res.status === 404 ? displayCopy[lang].storeNotFound : `HTTP ${res.status}`)
+          if (!staticOnly) setLoadError(res.status === 404 ? displayCopy[lang].storeNotFound : `HTTP ${res.status}`)
           return
         }
         const body = await res.json() as ApiResp
-        if (aborted) return
+        if (aborted || !stillUsingCloud()) return
         // 静态码是门店级显示资料；即使 session 因 realtime guard 暂不覆盖，也要立即更新。
         if (body.storeKhqrImageUnchanged === true && khqrParam && body.storeKhqrVersion === cachedKhqr?.version) {
           // 版本未变：保留已显示的同一张静态码，不重复下载大图。
@@ -139,25 +292,32 @@ export default function DesktopCustomerDisplayPage() {
             ? { version: body.storeKhqrVersion, fetchedAt: Date.now() }
             : null
         }
-        setData((current) => (
-          shouldIgnoreStaleDisplayResponse(current?.session ?? null, body.session, realtimeGuardRef.current)
+        if (staticOnly) return
+        setData((current) => {
+          // Only a locally fed screen carries this computer's clock; two cloud rows compare as they are.
+          const local = current?.session?.fromLocalProjection ? current.session : null
+          const session = local || localHandoffRef.current
+            ? cloudSessionOnDeviceClock(body.session, body.serverNow, requestedAt) : body.session
+          return shouldIgnoreCloudAfterLocalHandoff(localHandoffRef.current, session) || (local
+            ? shouldIgnoreStaleDisplayResponse(local, session, realtimeGuardRef.current)
+            : shouldIgnoreStaleDisplayResponse(current?.session ?? null, body.session, realtimeGuardRef.current))
             ? current
             : body
-        ))
+        })
         setLoadError(null)
       } catch {
-        if (!aborted) setLoadError(displayCopy[lang].networkRetry)
+        if (!aborted && !staticOnly) setLoadError(displayCopy[lang].networkRetry)
       } finally {
         pollInFlightRef.current = false
       }
     }
     poll()
-    const timer = window.setInterval(poll, POLL_MS)
+    const timer = window.setInterval(poll, staticOnly ? STATIC_COMPATIBILITY_POLL_MS : POLL_MS)
     return () => {
       aborted = true
       window.clearInterval(timer)
     }
-  }, [storeCode, lang])
+  }, [storeCode, lang, source, cloudStaticKhqr])
 
   const diningBillNo = data?.session?.diningBillNo
   const diningVersion = data?.session?.diningVersion
@@ -181,25 +341,30 @@ export default function DesktopCustomerDisplayPage() {
   }, [diningBillNo, diningVersion, diningUpdatedAt, diningStatus, lastServerNow])
 
   useEffect(() => {
-    if (!storeCode) return
+    if (!storeCode || source !== 'cloud') return
     const channel = createCustomerDisplayRealtimeChannel()
     if (!channel) return
     channel.onmessage = (event) => {
+      if (sourceRef.current !== 'cloud') return
       const message = event.data
       if (!isCustomerDisplayRealtimeMessage(message)) return
       if (!shouldApplyCustomerDisplayRealtimeMessage(realtimeGuardRef.current, message, storeCode)) return
+      if (shouldIgnoreCloudAfterLocalHandoff(localHandoffRef.current, message.type === 'CLEAR'
+        ? null
+        : { status: message.status, updatedAt: message.sentAt })) return
       realtimeGuardRef.current = buildCustomerDisplayRealtimeGuard(message)
       setData((current) => current?.session?.diningBillNo && current.session.status === 'AWAITING_PAYMENT'
-        ? current : applyRealtimeMessageToDisplayData(current, message))
+        ? current : applyRealtimeMessageToDisplayData(current, message, Boolean(message.localDisplay)))
       setLoadError(null)
     }
     return () => {
       channel.onmessage = null
       channel.close()
     }
-  }, [storeCode])
+  }, [storeCode, source])
 
   useEffect(() => {
+    if (window.location.protocol === 'file:') return
     try {
       const savedRate = Number(window.localStorage.getItem('cashier:usdKhrRate'))
       if (Number.isFinite(savedRate) && savedRate >= 1000 && savedRate <= 10000) setUsdKhrRate(Math.round(savedRate))
@@ -208,9 +373,17 @@ export default function DesktopCustomerDisplayPage() {
     }
   }, [])
 
-  const session = data?.session ?? null
+  const rawSession = data?.session ?? null
+  const updatedAt = Date.parse(rawSession?.updatedAt ?? '')
+  const expiry = (source === 'local' || rawSession?.fromLocalProjection) && rawSession?.items.length
+    ? rawSession.status === 'DRAFT' ? updatedAt + CUSTOMER_DISPLAY_DRAFT_TIMEOUT_MS
+      : rawSession.status === 'AWAITING_PAYMENT' ? updatedAt + CUSTOMER_DISPLAY_CHECKOUT_TIMEOUT_MS : 0
+    : 0
+  const session = rawSession && expiry && expiry <= lingerNow
+    ? { ...rawSession, displayStatus: rawSession.status === 'DRAFT' ? 'EXPIRED_DRAFT' : 'EXPIRED_CHECKOUT' }
+    : rawSession
   const panelState = deriveCustomerDisplayPanelState(session, lingerNow)
-  const lingerUntil = customerDisplayPanelLingerUntil(session)
+  const lingerUntil = expiry > lingerNow ? expiry : customerDisplayPanelLingerUntil(session)
   useEffect(() => {
     if (!lingerUntil) return
     const remaining = lingerUntil - Date.now()
@@ -247,7 +420,8 @@ export default function DesktopCustomerDisplayPage() {
     const params = new URLSearchParams(window.location.search)
     if (storeCode) params.set('storeCode', storeCode)
     params.set('lang', nextLang)
-    window.history.replaceState(null, '', `/desktop/display?${params.toString()}`)
+    const path = window.location.protocol === 'file:' ? window.location.pathname : '/desktop/display'
+    window.history.replaceState(null, '', `${path}?${params.toString()}`)
   }
 
   async function toggleFullscreen() {
@@ -304,7 +478,9 @@ export default function DesktopCustomerDisplayPage() {
       </section>
 
       <footer style={s.footer}>
-        {loadError ? <span style={s.footerError}>⚠ {loadError}</span> : <span style={s.footerOk}>● {t.connected(POLL_MS / 1000)}</span>}
+        {configDenied || loadError
+          ? <span style={s.footerError}>⚠ {configDenied ? t.noStoreKhqr : loadError}</span>
+          : <span style={s.footerOk}>● {source === 'local' ? t.displayName : source === 'starting' ? t.loading : t.connected(POLL_MS / 1000)}</span>}
         {data?.session && <span style={s.footerMeta}>{t.updated} {formatTime(data.session.updatedAt, lang)}</span>}
       </footer>
     </main>
@@ -495,7 +671,7 @@ function LangSwitch({ lang, onChange }: { lang: DesktopLang; onChange: (lang: De
   )
 }
 
-function applyRealtimeMessageToDisplayData(current: ApiResp | null, message: CustomerDisplayRealtimeMessage): ApiResp {
+function applyRealtimeMessageToDisplayData(current: ApiResp | null, message: CustomerDisplayRealtimeMessage, local = false): ApiResp {
   const base: ApiResp = current ?? {
     storeCode: message.storeCode,
     storeName: message.storeCode,
@@ -527,9 +703,10 @@ function applyRealtimeMessageToDisplayData(current: ApiResp | null, message: Cus
       itemCount: message.itemCount,
       khqrPayload: null,
       khqrImageUrl: null,
-      orderNo: null,
-      message: null,
-      completedAt: null,
+      orderNo: local ? message.localDisplay?.orderNo ?? null : null,
+      message: local ? message.localDisplay?.message ?? null : null,
+      completedAt: local ? message.localDisplay?.completedAt ?? null : null,
+      ...(local ? { fromLocalProjection: true } : {}),
       updatedAt: message.sentAt,
     },
   }

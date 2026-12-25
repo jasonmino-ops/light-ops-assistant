@@ -413,10 +413,59 @@ export async function verifyLocalPrintOrigin(db: Db, identity: { tenantId: strin
   })
 }
 
+/**
+ * ES-LOCAL-FIRST-M2-0A E3: an empty delivery poll does not take the control-plane row lock.
+ * The precheck reads without a lock and answers "no job" only when the live batch, clean-start
+ * selector and execution start would all let the locked claim proceed and no row matches a
+ * superset of the claim predicate (the business-origin check is the omitted conjunct). Any
+ * other outcome, including every error code and every claim, still comes from the original
+ * locked transaction, which revalidates everything. A stale device therefore learns nothing
+ * new. Because the locked claim reads its clock later, the batch/lease validity and the job
+ * due-time are evaluated DELIVERY_PRECHECK_DUE_MARGIN_MS ahead (job expiry at the earlier
+ * clock), so within that margin the precheck is a strict superset; a lock wait beyond it can only
+ * defer an answer by one poll and never skips a job permanently. ES_V3_DELIVERY_PRECHECK=off
+ * restores the locked transaction on every poll.
+ */
+const DELIVERY_PRECHECK_DUE_MARGIN_MS = 5_000
+function deliveryPrecheckEnabled() {
+  return process.env.ES_V3_DELIVERY_PRECHECK?.trim().toLowerCase() !== 'off'
+}
+
+async function deliveryQueueProvablyEmpty(db: Db, identity: {
+  tenantId: string; storeId: string; deviceId: string; batchId: string; role: V3PrintRole
+}, now: Date): Promise<boolean> {
+  if (!db.$queryRaw) return false
+  try {
+    // The locked path reads its clock later, so every bound that can flip toward "refuse" or
+    // "claimable" is evaluated at a later horizon here; each only causes more fall-throughs.
+    const horizon = new Date(now.getTime() + DELIVERY_PRECHECK_DUE_MARGIN_MS)
+    const batch = await validBatch(db, identity, horizon)
+    if (!batch) return false
+    const cutover = await cleanStartSelector(db.operationLog, identity, batch.ownerEpoch)
+    if (!cutover) return false
+    const scope = persistenceScope(identity)
+    const start = await readPrintExecutionStart(db as unknown as Prisma.TransactionClient, scope)
+    if (start && (start.deviceId !== identity.deviceId || start.ownerEpoch > batch.ownerEpoch)) return false
+    const where: Prisma.EshopTrayPrintJobWhereInput = { ...scope, ...cutover, schemaVersion: 3, status: 'PENDING', claimTokenHash: null,
+      nextAttemptAt: { lte: horizon }, expiresAt: { gt: now },
+      payload: { path: ['role'], equals: identity.role } }
+    const candidate = await db.eshopTrayPrintJob.findFirst({
+      where: start ? { AND: [where, { createdAt: { gt: new Date(start.startedAt) } }] } : where,
+      select: { id: true },
+    })
+    return !candidate
+  } catch {
+    return false
+  }
+}
+
 export async function deliverV3PrintIntent(db: Db, identity: {
   tenantId: string; storeId: string; deviceId: string; batchId: string; role: V3PrintRole
 }, now?: Date) {
   if (!parseV3PrintRole(identity.role)) return { ok: false as const, code: 'V3_ROLE_INVALID' }
+  if (deliveryPrecheckEnabled() && await deliveryQueueProvablyEmpty(db, identity, now ?? new Date())) {
+    return { ok: true as const, job: null }
+  }
   const scope = persistenceScope(identity)
   type Search = { where: Prisma.EshopTrayPrintJobWhereInput; start: PrintExecutionStart }
   let search: Search | undefined
