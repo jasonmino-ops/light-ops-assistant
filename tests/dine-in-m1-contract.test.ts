@@ -30,6 +30,7 @@ import {
   type DiningNoticeStatus,
 } from '../lib/dine-in/kitchen-notice'
 import { DINING_ERROR_CODES, DINING_TEXT, diningErrorText, diningText, fill, noticeStatusText } from '../lib/dine-in/i18n'
+import { TRANSFER_ERROR_CODES, TRANSFER_WORDS, transferErrorText, transferText } from '../lib/dine-in/transfer-i18n'
 import { diningNoticeHeading, renderDiningKitchenNoticeHtml, type DiningNoticeContent } from '../lib/dine-in/ticket-renderer'
 import { DiningCommandError, money, parseMoney, requestDigest, requireRequestKey } from '../lib/dine-in/types'
 import { canonicalV3PrintEffectKey } from '../lib/v3-print-identity'
@@ -371,11 +372,46 @@ test('wording: three complete languages with matching placeholders', () => {
   const server = ['lib/dine-in/commands.ts', 'lib/dine-in/eligibility.ts', 'lib/dine-in/types.ts', 'lib/dine-in/http.ts', ...moduleFiles.filter((file) => file.endsWith('route.ts'))].map(read).join('\n')
   const thrown = [...new Set([...server.matchAll(/DiningCommandError\('([A-Z0-9_]+)'/g)].map((match) => match[1]))]
   assert.ok(thrown.length > 40)
-  assert.deepEqual(thrown.filter((code) => !DINING_ERROR_CODES.zh.includes(code)).sort(), [
+  // ES-DINE-IN-TABLE-TRANSFER-01 keeps its own refusal wording beside the frozen dictionary.
+  assert.deepEqual(thrown.filter((code) => !DINING_ERROR_CODES.zh.includes(code) && !TRANSFER_ERROR_CODES.includes(code)).sort(), [
     'BATCH_TYPE_INVALID', 'EXPECTED_AMOUNT_REQUIRED', 'EXPECTED_VERSION_REQUIRED', 'INVALID_JSON', 'MEAL_CHANGED', 'MISSING_STORE_CODE', 'NOTICE_NOT_CLAIMED',
     'NOTICE_OUTCOME_INVALID', 'ORDER_ITEMS_REQUIRED', 'PAYMENT_METHOD_INVALID', 'REQUEST_KEY_REQUIRED', 'SESSION_ACTION_INVALID',
     'TABLE_ACTIVE_INVALID', 'TABLE_AREA_INVALID', 'TABLE_SORT_INVALID', 'VOID_LINES_REQUIRED', 'VOID_LINE_INVALID',
   ])
+})
+
+test('table transfer: wording is complete in three languages, never claims the kitchen knows, and the audit name is shared', () => {
+  const keys = Object.keys(TRANSFER_WORDS.zh) as (keyof typeof TRANSFER_WORDS.zh)[]
+  for (const lang of ['zh', 'en', 'km'] as const) {
+    assert.deepEqual(Object.keys(TRANSFER_WORDS[lang]).sort(), [...keys].sort(), lang)
+    for (const key of keys) {
+      const value = TRANSFER_WORDS[lang][key]
+      assert.ok(typeof value === 'string' && value.trim().length > 0, `${lang}.${key}`)
+      assert.doesNotMatch(value, /厨房已(确认|收到|知晓|接单)|已(确认)?送达厨房|确认送达|kitchen (has|have) (confirmed|received|acknowledged)|kitchen confirmed|(was|were|been) (delivered to|received by) the kitchen|ផ្ទះបាយបានបញ្ជាក់/i, `${lang}.${key}`)
+      assert.deepEqual((value.match(/\{\w+\}/g) ?? []).sort(), (TRANSFER_WORDS.zh[key].match(/\{\w+\}/g) ?? []).sort(), `${lang}.${key} placeholders`)
+    }
+    for (const code of TRANSFER_ERROR_CODES) assert.doesNotMatch(transferErrorText(lang, code), new RegExp(code), `${lang} ${code}`)
+    // Existing refusals keep the frozen wording.
+    assert.equal(transferErrorText(lang, 'TABLE_OCCUPIED'), diningErrorText(lang, 'TABLE_OCCUPIED'))
+  }
+  assert.equal(transferText('fr'), TRANSFER_WORDS.zh)
+  assert.match(TRANSFER_WORDS.km.transfer, /[ក-៿]/)
+  // Printed paper keeps the old table: the operator is told to tell the kitchen.
+  assert.match(TRANSFER_WORDS.zh.sentHint, /口头|告知/)
+  const commands = moduleSource.get('lib/dine-in/commands.ts')!
+  const history = moduleSource.get('lib/dine-in/history.ts')!
+  assert.match(commands, /export const DINE_IN_TABLE_TRANSFER_ACTION = 'DINE_IN_TABLE_TRANSFER'/)
+  assert.match(history, /const TABLE_TRANSFER_ACTION = 'DINE_IN_TABLE_TRANSFER'/)
+  const body = commands.slice(commands.indexOf('export async function transferMeal'))
+  // Replay first, then the conditions, then both tables in id order, then the one write.
+  assert.ok(body.indexOf('const earlier = await tx.operationLog.findFirst(') < body.indexOf('requireNewBusiness(input.newBusinessBlockers)'))
+  assert.ok(body.indexOf('requireNewBusiness(input.newBusinessBlockers)') < body.indexOf('requireUnreserved('))
+  assert.match(body, /for \(const id of \[meal\.tableId, toTableId\]\.sort\(\)\) tables\.set\(id, await lockTable\(tx, scope, id\)\)/)
+  assert.match(body, /"state" = 'PENDING'/)
+  assert.match(body, /version: \{ increment: 1 \}/)
+  // A transfer moves the table link only: no lines, batches, sales, payments or print work.
+  assert.doesNotMatch(body, /diningBatch\.(create|update)|saleRecord\.(create|update)|paymentIntent\.(create|update)|enqueueV3PrintIntent|tabletSubmission\.(create|update)/)
+  assert.equal([...body.matchAll(/tx\.diningMeal\.update\(/g)].length, 1)
 })
 
 test('kitchen ticket: table, batch, void and re-send marks are on the paper; content is escaped', () => {
@@ -470,7 +506,7 @@ test('boundary: only manual menu checks and unpaid bill checks enqueue V3 work',
   // Request keys: one per intent. The order key survives refusals and lost responses and is renewed only by editing or discarding the cart.
   assert.deepEqual([...page.matchAll(/cartKey\.current = null/g)].length, 3)
   assert.match(page, /cartKey\.current \?\?= newKey\(\)/)
-  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 7)
+  assert.equal([...page.matchAll(/key: newKey\(\)/g)].length, 8) // ES-DINE-IN-TABLE-TRANSFER-01 added the transfer dialog key.
   assert.match(page, /onReprintSegment=\{/)
   // After an unknown payment result the dialog offers no way to start a different collection.
   const payDialog = page.slice(page.indexOf("{dialog?.kind === 'pay' && ("), page.indexOf("{dialog?.kind === 'end' && ("))
@@ -481,7 +517,7 @@ test('boundary: only manual menu checks and unpaid bill checks enqueue V3 work',
 
 test('boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so', () => {
   const routes = moduleFiles.filter((file) => file.endsWith('route.ts'))
-  assert.equal(routes.length, 14) // ES-DINE-IN-FLOORPLAN-01 added app/api/dine-in/floor-layout/route.ts
+  assert.equal(routes.length, 15) // ES-DINE-IN-FLOORPLAN-01 added floor-layout; ES-DINE-IN-TABLE-TRANSFER-01 added sessions/[id]/transfer
   for (const file of routes) {
     const source = moduleSource.get(file)!
     // Split the file into its handlers and require a gate in each one, before any command is called.
@@ -492,13 +528,13 @@ test('boundary: every handler is gated; new-business conditions apply after the 
       const gate = (preBill ? /await scopeFor\(req\)/ : /await (requireNewBusinessGate|requireRecoveryGate|authorizeDiningOperator)\(req, store\)/).exec(handler)
       assert.ok(gate, `${file}: handler without a gate`)
       if (!preBill) assert.ok(handler.indexOf('loadDiningStore(storeCodeFrom(req))') >= 0 && handler.indexOf('loadDiningStore(storeCodeFrom(req))') < gate.index, file)
-      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice|submitDiningPreBill|getDiningPreBillStatus|readFloorLayout|saveFloorLayout)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
+      const firstCommand = /(?:\b(openMeal|addOrderBatch|voidLines|renotifyBatch|claimNotice|reportNotice|settleMeal|clearMeal|voidMeal|saveTable|listTables|getMealView|hasActiveMeals|findHistoricalMeal|resolveManualVoidNotice|submitDiningPreBill|getDiningPreBillStatus|readFloorLayout|saveFloorLayout|transferMeal)\(prisma|prisma\.\$transaction\(|prisma\.diningMeal\.findFirst\()/.exec(handler)
       assert.ok(firstCommand && firstCommand.index > gate.index, `${file}: command before gate`)
     }
   }
   // Opening and ordering: authorise, then let the command replay by key, then apply the conditions.
   const commands = moduleSource.get('lib/dine-in/commands.ts')!
-  for (const file of ['app/api/dine-in/sessions/route.ts', 'app/api/dine-in/sessions/[id]/batches/route.ts']) {
+  for (const file of ['app/api/dine-in/sessions/route.ts', 'app/api/dine-in/sessions/[id]/batches/route.ts', 'app/api/dine-in/sessions/[id]/transfer/route.ts']) {
     assert.match(moduleSource.get(file)!, /newBusinessBlockers: await newBusinessBlockers\(req, store\)/, file)
   }
   const openBody = commands.slice(commands.indexOf('export async function openMeal'), commands.indexOf('// ── Order batch'))

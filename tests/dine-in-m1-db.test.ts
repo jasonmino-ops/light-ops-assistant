@@ -30,6 +30,7 @@ import {
   saveTable,
   settleMeal,
   submitDiningPreBill,
+  transferMeal,
   voidLines,
   voidMeal,
   type DiningMealView,
@@ -2935,4 +2936,240 @@ test('settlement: an expired display can be reused while recovered collection re
   assert.equal(fixed.payment.paidAt, oldCollection.toISOString())
   assert.ok(Date.parse(fixed.payment.receiptPrint!.expiresAt) > Date.now())
   assert.equal((await db.posSession.findUniqueOrThrow({ where: { tenantId_storeId: f.a.scope } })).totalAmount.toFixed(2), '7.00')
+})
+
+// ── ES-DINE-IN-TABLE-TRANSFER-01: move an open meal to another free table ──
+
+const transfer = (f: Fixture, meal: { mealId: string; version: number }, toTableId: string, extra: Record<string, unknown> = {}, db = admin(), actor = f.owner) =>
+  transferMeal(db, f.a.scope, actor, { mealId: meal.mealId, toTableId, expectedVersion: meal.version, requestKey: key(), ...extra })
+
+test('transfer: hall to hall, hall to room and room to hall move the whole meal; identities stay; replay; audit', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const t3 = await db.diningTable.create({ data: { ...f.a.scope, name: 'T3' } })
+  const opened = await open(f)
+  const placed = await order(f, opened.mealId, [{ barcode: f.food.barcode, quantity: 2 }, { barcode: f.drink.barcode, quantity: 1 }])
+  const billNo = placed.meal.billNo!
+  const before = await counts(f)
+  const batchIds = placed.meal.batches.map((batch) => batch.id)
+
+  // Hall → hall. Bill number, batches and lines are the same rows; only the table and the version move.
+  const requestKey = key()
+  const moved = await transferMeal(db, f.a.scope, f.staff, { mealId: opened.mealId, toTableId: t3.id, expectedVersion: placed.meal.version, requestKey })
+  assert.equal(moved.replayed, false)
+  assert.deepEqual([moved.from.tableName, moved.from.areaKind, moved.to.tableName, moved.to.areaKind], ['T1', 'HALL', 'T3', 'HALL'])
+  assert.equal(moved.meal.table.id, t3.id)
+  assert.equal(moved.meal.billNo, billNo)
+  assert.equal(moved.meal.version, placed.meal.version + 1)
+  assert.equal(moved.meal.unpaidAmount, placed.meal.unpaidAmount)
+  assert.deepEqual(moved.meal.batches.map((batch) => batch.id), batchIds)
+  assert.deepEqual(await counts(f), before)
+  const tables = await listTables(db, f.a.scope)
+  assert.equal(tables.find((table) => table.id === f.tableId)!.meal, null)
+  assert.equal(tables.find((table) => table.id === t3.id)!.meal?.mealId, opened.mealId)
+
+  // The same request again: the earlier result, nothing written. The same key for another target: refused.
+  const again = await transferMeal(db, f.a.scope, f.staff, { mealId: opened.mealId, toTableId: t3.id, expectedVersion: placed.meal.version, requestKey })
+  assert.equal(again.replayed, true)
+  assert.equal(again.meal.version, moved.meal.version)
+  await refused(transferMeal(db, f.a.scope, f.staff, { mealId: opened.mealId, toTableId: f.table2Id, expectedVersion: placed.meal.version, requestKey }), 'REQUEST_KEY_REUSED', 409)
+  const t4 = await db.diningTable.create({ data: { ...f.a.scope, name: 'T4' } })
+  const other = await open(f, t4.id)
+  await refused(transferMeal(db, f.a.scope, f.staff, { mealId: other.mealId, toTableId: f.table2Id, expectedVersion: other.version, requestKey }), 'REQUEST_KEY_REUSED', 409)
+
+  // The kitchen notice taken after the move carries the new table; the bill number links it to the earlier paper.
+  const claimed = await claimNotice(db, f.a.scope, f.owner, { mealId: opened.mealId, batchId: placed.batchId })
+  assert.equal(claimed.claimed, true)
+  if (claimed.claimed) assert.deepEqual([claimed.notice.content.tableName, claimed.notice.content.areaKind, claimed.notice.content.billNo], ['T3', 'HALL', billNo])
+
+  // A claimed notice without evidence is UNKNOWN: moving then needs the operator's word that the kitchen was told.
+  const current = await getMealView(db, f.a.scope, opened.mealId)
+  assert.ok(current.batches.some((batch) => batch.notice.status === 'UNKNOWN'))
+  const unconfirmed = await refused(transfer(f, current, f.table2Id), 'TRANSFER_KITCHEN_CONFIRM_REQUIRED', 409)
+  assert.deepEqual((unconfirmed.details as { unknownNoticeSeqs: number[] }).unknownNoticeSeqs, [placed.seq])
+  assert.equal((await getMealView(db, f.a.scope, opened.mealId)).table.id, t3.id)
+
+  // Hall → room, then with evidence of printing the notice counts as sent and needs no confirmation: room → hall.
+  const toRoom = await transfer(f, current, f.table2Id, { kitchenAcknowledged: true })
+  assert.deepEqual([toRoom.to.tableName, toRoom.to.areaKind, toRoom.meal.table.areaKind], ['T2', 'ROOM', 'ROOM'])
+  await cloudPrinted(f, billNo, placed.seq)
+  const toHall = await transfer(f, toRoom.meal, f.tableId)
+  assert.deepEqual([toHall.from.areaKind, toHall.to.tableName, toHall.to.areaKind], ['ROOM', 'T1', 'HALL'])
+  assert.deepEqual(toHall.sentNoticeSeqs, [placed.seq])
+
+  // One audit row per committed move, with both tables and the kitchen facts of that moment.
+  const logs = await db.operationLog.findMany({ where: { ...f.a.scope, actionType: 'DINE_IN_TABLE_TRANSFER', targetId: opened.mealId }, orderBy: { createdAt: 'asc' } })
+  assert.equal(logs.length, 3)
+  assert.ok(logs.every((log) => log.status === 'SUCCESS' && log.requestId))
+  assert.deepEqual(logs.map((log) => [(log.payloadSnapshot as any).from.tableName, (log.payloadSnapshot as any).to.tableName]), [['T1', 'T3'], ['T3', 'T2'], ['T2', 'T1']])
+  assert.equal(logs[0].userId, f.staff.userId)
+  assert.equal((logs[1].payloadSnapshot as any).kitchenAcknowledged, true)
+  assert.deepEqual((logs[2].payloadSnapshot as any).sentNoticeSeqs, [placed.seq])
+
+  // The vacated tables open normally again; the moved meal settles at its new table.
+  const reopened = await open(f, t3.id)
+  assert.equal(reopened.replayed, false)
+  const paid = await settle(f, toHall.meal)
+  assert.equal(paid.meal.billNo, billNo)
+  assert.equal(paid.meal.table.id, f.tableId)
+})
+
+test('transfer: every refusal leaves the meal, both tables and the books as they were', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const inactive = await db.diningTable.create({ data: { ...f.a.scope, name: 'closed', isActive: false } })
+  const foreign = await db.diningTable.create({ data: { ...f.b.scope, name: 'B1' } })
+  const opened = await open(f)
+  const placed = await order(f, opened.mealId, [{ barcode: f.drink.barcode, quantity: 1 }])
+  const busy = await open(f, f.table2Id)
+  const before = await counts(f)
+  const unchanged = async () => {
+    const meal = await getMealView(db, f.a.scope, opened.mealId)
+    assert.deepEqual([meal.table.id, meal.version, meal.state], [f.tableId, placed.meal.version, 'OPEN'])
+    assert.deepEqual(await counts(f), before)
+    assert.equal(await db.operationLog.count({ where: { ...f.a.scope, actionType: 'DINE_IN_TABLE_TRANSFER', status: 'SUCCESS' } }), 0)
+  }
+
+  await refused(transfer(f, placed.meal, f.tableId), 'TABLE_TRANSFER_SAME', 409)
+  const occupied = await refused(transfer(f, placed.meal, f.table2Id), 'TABLE_OCCUPIED', 409)
+  assert.equal((occupied.details as { mealId: string }).mealId, busy.mealId)
+  await refused(transfer(f, placed.meal, inactive.id), 'TABLE_INACTIVE', 409)
+  await refused(transfer(f, placed.meal, foreign.id), 'TABLE_NOT_FOUND', 404)
+  await refused(transfer(f, placed.meal, 'no-such-table'), 'TABLE_NOT_FOUND', 404)
+  await refused(transfer(f, { ...placed.meal, version: placed.meal.version - 1 }, inactive.id), 'BILL_CHANGED', 409)
+  await refused(transferMeal(db, f.a.scope, f.owner, { mealId: opened.mealId, toTableId: f.table2Id, expectedVersion: '3', requestKey: key() }), 'EXPECTED_VERSION_REQUIRED', 400)
+  await refused(transferMeal(db, f.b.scope, f.owner, { mealId: opened.mealId, toTableId: foreign.id, expectedVersion: placed.meal.version, requestKey: key() }), 'MEAL_NOT_FOUND', 404)
+  await refused(transfer(f, placed.meal, inactive.id, { newBusinessBlockers: ['V3_LOCAL_MODE_REQUIRED'] }), 'DINE_IN_NEW_BUSINESS_UNAVAILABLE', 403)
+  await unchanged()
+
+  // A tablet order waiting for either table: settle it first.
+  await db.diningMeal.update({ where: { id: busy.mealId }, data: { state: 'VOIDED', endRequestKey: key(), endRequestDigest: 'f'.repeat(64), endedByUserId: f.owner.userId, endedAt: new Date() } })
+  const sessionId = randomUUID(), deviceId = randomUUID(), now = new Date()
+  await db.tabletStorePolicy.create({ data: { id: randomUUID(), ...f.a.scope, entryEnabled: true, acceptanceEnabled: true } })
+  await db.tabletDevice.create({ data: { id: deviceId, ...f.a.scope, name: 'Synthetic tablet', status: 'ACTIVE', currentSessionId: sessionId } })
+  const waiting = await db.tabletSubmission.create({ data: { id: randomUUID(), ...f.a.scope, deviceId, submissionKey: randomUUID(), sessionId, sessionSeq: BigInt(1), payloadHash: 'a'.repeat(64), canonicalRequest: {}, state: 'PENDING', tableId: f.table2Id, observedEndedCount: BigInt(0), quote: {}, receivedAt: now, overdueAt: new Date(now.getTime() + 60000) } })
+  const pending = await refused(transfer(f, placed.meal, f.table2Id), 'TABLET_SUBMISSION_PENDING', 409)
+  assert.equal((pending.details as { count: number }).count, 1)
+  await db.tabletSubmission.update({ where: { id: waiting.id }, data: { tableId: f.tableId } })
+  await refused(transfer(f, placed.meal, f.table2Id), 'TABLET_SUBMISSION_PENDING', 409)
+  await db.tabletSubmission.update({ where: { id: waiting.id }, data: { state: 'REJECTED', processedAt: now, processedByActorId: f.owner.userId, processedBySource: 'ACCOUNT', resolutionCode: 'STAFF_REJECTED' } })
+  await unchanged()
+
+  // A reserved checkout: its version is bound to a collection attempt and the display.
+  const handle = randomUUID()
+  const prepared = await controlCheckout(db, f.a.scope, f.owner, { mealId: opened.mealId, handle, currencyCode: 'USD', paymentMethod: 'CASH', mode: 'PREPARE', expectedVersion: placed.meal.version, requestKey: randomUUID() })
+  await refused(transfer(f, prepared.meal, f.table2Id), 'CHECKOUT_LOCKED', 409)
+  const released = await controlCheckout(db, f.a.scope, f.owner, { mealId: opened.mealId, handle, currencyCode: 'USD', paymentMethod: 'CASH', confirmedNoCollection: true, mode: 'RELEASE', expectedVersion: prepared.meal.version, requestKey: randomUUID() })
+  assert.equal(released.meal.settlement?.locked, false)
+  // After the checkout was released the move is allowed, and the meal (with its settlement control) keeps its bill.
+  const moved = await transfer(f, released.meal, f.table2Id)
+  assert.equal(moved.meal.table.id, f.table2Id)
+  assert.equal(moved.meal.unpaidAmount, released.meal.unpaidAmount)
+
+  // Paid: clear the table instead.
+  const t5 = await db.diningTable.create({ data: { ...f.a.scope, name: 'T5' } })
+  const settled = await open(f, t5.id)
+  const paid = await settle(f, (await order(f, settled.mealId, [{ barcode: f.drink.barcode, quantity: 1 }])).meal)
+  await refused(transfer(f, paid.meal, f.tableId), 'MEAL_NOT_OPEN', 409)
+})
+
+test('transfer: concurrent moves and opens of one free table leave exactly one meal on it', { skip }, async () => {
+  const f = await fixture(), db = admin()
+  const target = await db.diningTable.create({ data: { ...f.a.scope, name: 'T9', areaKind: 'ROOM' } })
+  const first = await open(f)
+  const second = await open(f, f.table2Id)
+  const results = await Promise.allSettled([
+    transfer(f, first, target.id, {}, worker(0)),
+    transfer(f, second, target.id, {}, worker(1)),
+    openMeal(worker(2), f.a.scope, f.owner, { tableId: target.id, guestCount: 2, requestKey: key() }),
+  ])
+  const won = results.filter((result) => result.status === 'fulfilled')
+  assert.equal(won.length, 1, JSON.stringify(results.map((result) => result.status === 'rejected' ? String((result.reason as Error).message) : 'ok')))
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      assert.ok(result.reason instanceof DiningCommandError, String(result.reason))
+      assert.ok(['TABLE_OCCUPIED', 'BUSY_RETRY_SAME_REQUEST'].includes(result.reason.code), result.reason.code)
+    }
+  }
+  assert.equal(await db.diningMeal.count({ where: { tableId: target.id, state: { in: ['OPEN', 'PAID'] } } }), 1)
+  // Neither source table lost its meal unless that meal is the one that moved.
+  const active = await db.diningMeal.findMany({ where: { ...f.a.scope, state: 'OPEN' }, select: { id: true, tableId: true } })
+  assert.equal(new Set(active.map((meal) => meal.tableId)).size, active.length)
+
+  // A double click: the same key twice at once moves the meal once.
+  const third = await db.diningTable.create({ data: { ...f.a.scope, name: 'T10' } })
+  const mover = (await db.diningMeal.findFirstOrThrow({ where: { ...f.a.scope, state: 'OPEN', NOT: { tableId: target.id } } }))
+  const requestKey = key()
+  const both = await Promise.all([0, 1].map((index) => transferMeal(worker(index), f.a.scope, f.owner, { mealId: mover.id, toTableId: third.id, expectedVersion: mover.version, requestKey })))
+  assert.deepEqual(both.map((result) => result.replayed).sort(), [false, true])
+  assert.equal(await db.operationLog.count({ where: { ...f.a.scope, actionType: 'DINE_IN_TABLE_TRANSFER', requestId: requestKey } }), 1)
+})
+
+test('transfer: sales history, search and order detail show the table the meal was settled at', { skip }, async () => {
+  const f = await fixture(), db = admin(), r = await routes()
+  const records = await import('../app/api/records/route')
+  const { readMealTableLabels, diningHistoryMeal } = await import('../lib/dine-in/history')
+  const chargedAt = new Date('2025-03-15T04:00:00Z')
+  const date = '2025-03-15'
+  const ownerHeaders = r.account(f.tenantId, f.a.id, f.owner.userId, 'OWNER')
+  await db.diningTable.update({ where: { id: f.tableId }, data: { name: '大厅5' } })
+  await db.diningTable.update({ where: { id: f.table2Id }, data: { name: '牡丹厅' } })
+
+  const moved = await open(f)
+  const placed = await order(f, moved.mealId, [{ barcode: f.food.barcode, quantity: 1 }])
+  const inRoom = await transfer(f, placed.meal, f.table2Id)
+  const paid = await settle(f, inRoom.meal)
+  await db.paymentIntent.update({ where: { orderNo: paid.meal.billNo! }, data: { paidAt: chargedAt } })
+  await clearMeal(db, f.a.scope, f.owner, { mealId: moved.mealId, requestKey: key() })
+  // Renaming the room later does not rewrite history: the label is the name at the time of the move.
+  await db.diningTable.update({ where: { id: f.table2Id }, data: { name: '新名字' } })
+
+  const stayed = await open(f)
+  const stayedBill = (await order(f, stayed.mealId, [{ barcode: f.drink.barcode, quantity: 1 }])).meal
+  await settle(f, stayedBill)
+  await db.paymentIntent.update({ where: { orderNo: stayedBill.billNo! }, data: { paidAt: chargedAt } })
+
+  const meals = await db.diningMeal.findMany({ where: { id: { in: [moved.mealId, stayed.mealId] } }, select: diningHistoryMeal })
+  const labels = await readMealTableLabels(meals)
+  assert.equal(labels.get(moved.mealId), '牡丹厅')
+  assert.equal(labels.get(stayed.mealId), '大厅5')
+
+  const read = (query: Record<string, string>) => r.call(records.GET, { method: 'GET', headers: ownerHeaders, query: { dateFrom: date, dateTo: date, view: 'orders', ...query } })
+  const room = await read({ tableSearch: '牡丹' })
+  assert.equal(room.status, 200)
+  assert.deepEqual(room.body.items.map((item: { orderNo: string; tableName: string }) => [item.orderNo, item.tableName]), [[paid.meal.billNo, '牡丹厅']])
+  const hall = await read({ tableSearch: '大厅5' })
+  assert.deepEqual(hall.body.items.map((item: { orderNo: string }) => item.orderNo), [stayedBill.billNo])
+
+  // A transfer log that does not name the meal's table is never guessed from: the label stays blank.
+  await db.operationLog.updateMany({ where: { ...f.a.scope, actionType: 'DINE_IN_TABLE_TRANSFER', targetId: moved.mealId }, data: { payloadSnapshot: { to: { tableId: f.tableId, tableName: '大厅5' } } } })
+  assert.equal((await readMealTableLabels(meals)).has(moved.mealId), false)
+})
+
+test('transfer route: STAFF and OWNER may move a table; other stores and tenants cannot reach the meal', { skip }, async () => {
+  const f = await fixture(), r = await routes()
+  const handler = (await import('../app/api/dine-in/sessions/[id]/transfer/route')).POST
+  const code = f.a.code
+  const staff = r.account(f.tenantId, f.a.id, f.staff.userId, 'STAFF')
+  const owner = r.device(f.tenantId, f.a)
+  const opened = await open(f)
+  const params = { id: opened.mealId }
+  const moved = await r.call(handler, { storeCode: code, headers: staff, params, body: { toTableId: f.table2Id, expectedVersion: opened.version, requestKey: key() } })
+  assert.equal(moved.status, 200)
+  assert.equal(moved.body.meal.table.id, f.table2Id)
+  assert.equal(moved.body.to.areaKind, 'ROOM')
+  const back = await r.call(handler, { storeCode: code, headers: owner, params, body: { toTableId: f.tableId, expectedVersion: moved.body.meal.version, requestKey: key() } })
+  assert.equal(back.status, 200)
+  // The new-business condition is the route's: a browser without the Desktop marker cannot move a table.
+  const browser = r.account(f.tenantId, f.a.id, f.staff.userId, 'STAFF')
+  delete browser['x-lightops-client']
+  const outside = await r.call(handler, { storeCode: code, headers: { ...browser, 'x-pos-operator-source': 'ACCOUNT' }, params, body: { toTableId: f.table2Id, expectedVersion: back.body.meal.version, requestKey: key() } })
+  assert.ok([403].includes(outside.status), JSON.stringify(outside.body))
+  for (const headers of [r.device(f.tenantId, f.b), r.device(f.other.tenantId, f.other.store), r.account(f.tenantId, f.b.id, f.staff.userId, 'STAFF')]) {
+    const attempt = await r.call(handler, { storeCode: code, headers, params, body: { toTableId: f.table2Id, expectedVersion: back.body.meal.version, requestKey: key() } })
+    assert.deepEqual([attempt.status, attempt.body.error], [403, 'POS_DEVICE_UNAUTHORIZED'])
+  }
+  for (const [storeCode, headers] of [[f.b.code, r.device(f.tenantId, f.b)], [f.other.store.code, r.device(f.other.tenantId, f.other.store)]] as const) {
+    const attempt = await r.call(handler, { storeCode, headers, params, body: { toTableId: f.table2Id, expectedVersion: back.body.meal.version, requestKey: key() } })
+    assert.deepEqual([attempt.status, attempt.body.error], [404, 'MEAL_NOT_FOUND'])
+  }
+  assert.equal((await getMealView(admin(), f.a.scope, opened.mealId)).table.id, f.tableId)
 })
