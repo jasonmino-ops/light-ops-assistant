@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ES-DINE-IN-TABLE-TRANSFER-01",
+  "status": "APPROVED",
+  "approvedBy": "Founder",
+  "approvedAt": "2026-12-25T16:46:37Z",
+  "baseOriginMainSha": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
+  "productionBase": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+  "scopeRegistration": "docs/change-gates/exceptions/ES-DINE-IN-TABLE-TRANSFER-01.json",
+  "scopeSha256": "8f5c396863ca6f5de910175fc9c77a734a1a9a3ce99bfbee5ab94099b9d239e7",
+  "releaseAuthority": false,
+  "fieldVerified": false,
+  "predecessorSha256": {
+    "app/desktop/dine-in/page.tsx": "d43dcbf6a54c5fa4d0233d28a1dd41308d278c620049f8918c420f4208375967",
+    "lib/dine-in/commands.ts": "e812fe471e11466941b481748b92a99cb50bead149f1a8b4bcc521efaa83caf8",
+    "tests/dine-in-m1-contract.test.ts": "7b4a57ebd0d6bc7ec85c7a4cd219bf353e38bc73a59261bfbc8539fa1563476c",
+    "tests/tablet-order-document.test.ts": "32cd60cf6f8afec5347401de06cfc8d686115c783528bac2c83b9ccd0c5c64fe",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "4de13aa4d6b48705324817bb2f3cbcb35ddc3e0938ac4719a590b67ad2024335",
+    "tests/support/fnb-frozen-continuity.cjs": "ea30fbd355b86022a6364492c020e0e94f55645f4e21b81c2c9ecfbfd2bc1b8f"
+  },
+  "successorSha256": {
+    "app/desktop/dine-in/page.tsx": "08164f8f5fce9f8511cd5791c84d1431c2d8880fe44ba1bfdb8d1c368818d959",
+    "lib/dine-in/commands.ts": "2c8cd2136d638a91e5fcaab7b19c24b8389e8cce10ea3e8e88fcb5d8c74b5080",
+    "tests/dine-in-m1-contract.test.ts": "b1b986f4d5562837d9182ea004d7da044b48cc1f766f607b966ab0e71017fd4d",
+    "tests/tablet-order-document.test.ts": "892d10663e76120e549389b096aa4e8c36fed655a00ec2b568ef3645f1b56f44",
+    "tests/support/fnb-sales-records-frozen-successor.cjs": "17d4590c34a3b05a4fd4c80dc8ef70475fa4356c015fc2b941b1050b4546b5df",
+    "tests/support/fnb-frozen-continuity.cjs": "4280db80108cd1005b1d5e4f440eac26431048bdcfc46d1f49a907239d25ad51"
+  },
+  "previousSuccessor": {
+    "path": "docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json",
+    "sha256": "3992383f6f01f9572ad94615d509141561211c226623c54beaa022b0450c1b87",
+    "state": "unchanged and still verified as hop two"
+  },
+  "registry": {
+    "path": "docs/change-gates/FNB-FROZEN-CONTINUITY-V1.json",
+    "sha256": "4442bfb104e61f2adfa16ee1da03b210c800d49515499589fc911fa2e7546623"
+  },
+  "consumers": [
+    "tests/browser-print-readiness.test.ts",
+    "tests/es-tray-desktop-pos-entry.test.ts",
+    "tests/es-tray-device-print-contract.test.ts",
+    "tests/v3-reprint-recovery.test.ts",
+    "tests/tablet-order-document.test.ts"
+  ],
+  "activation": "This record and its scope file are sealed on their own branch from main and land alone, by one protected merge that changes only these two files. The dine-in page, dine-in commands, the two frozen tests, the reader and the proof then land together with the rest of the transfer package in one protected merge with exactly these hashes. Every pull request is up to date with main and uses a merge commit.",
+  "releaseEffect": "Main side only. The release line needs its own registration, which must cover all three hops.",
+  "notAuthorized": [
+    "Merge: needs separate approval on each pull request",
+    "Production release",
+    "deployment",
+    "release-line registration",
+    "migration",
+    "FIELD",
+    "Desktop installation"
+  ],
+  "candidateSha": "df1172d5a0c8eb7e009ad8af9e0c47f29a05100c",
+  "candidateTree": "e888a144750bfb7ce379855fe7c00f4992baae07",
+  "semantics": "Adds table transfer to the Desktop dine-in page for FOOD stores. No change to checkout, pre-bill, settlement, payment, printing, tablet acceptance, order status, database schema, retail cashier or Desktop shell. The cashier page and every other frozen input keep their registered bytes.",
+  "approvalSource": {
+    "statement": "批准并封存",
+    "context": "Reply to the request to approve the exact hashes of the third hop of the frozen continuity proof (ES-DINE-IN-TABLE-TRANSFER-01, candidate df1172d5a0c8eb7e009ad8af9e0c47f29a05100c, 15 listed file hashes and 6 moved frozen files) and to seal the two registration documents. Pushing, pull requests, merging, Production release, release-line registration, deployment, database migration and FIELD were not included."
+  }
+}
