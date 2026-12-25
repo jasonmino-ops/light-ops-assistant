@@ -21,35 +21,50 @@ function real(...args) {
 // The protected merge that admitted the V1 record; its files are the frozen preimages.
 const V1 = '5a13350be965efa74ddd24dc691e5505aa5899ae'
 const CASHIER = 'app/cashier/page.tsx'
-const MOVED = [CASHIER, 'tests/support/fnb-sales-records-frozen-successor.cjs', 'tests/support/fnb-frozen-continuity.cjs']
-// The first successor is real: its registration and landing merges are on main and its bytes come from there.
+const READER = 'tests/support/fnb-sales-records-frozen-successor.cjs'
+const PROOF = 'tests/support/fnb-frozen-continuity.cjs'
+const DINING_PAGE = 'app/desktop/dine-in/page.tsx'
+// The first two successors moved the cashier page, the reader and the proof.
+const EARLY = [CASHIER, READER, PROOF]
+// The third moves dining files and never the cashier page.
+const MOVED = [DINING_PAGE, 'lib/dine-in/commands.ts', 'tests/dine-in-m1-contract.test.ts',
+  'tests/tablet-order-document.test.ts', READER, PROOF]
+// The first two successors are real: their registration and landing merges are on main and their bytes come from there.
 const FIRST = { granted: '70e53ff6490f0ff254ac3cbdae5ca78424d8d666', landed: '6b67f8c860a02d930d4d495bcfde18608bf12483',
   record: 'docs/change-gates/ES-DESKTOP-POS-SESSION-CLEAR-01-FROZEN-SUCCESSOR.json',
   scope: 'docs/change-gates/exceptions/ES-DESKTOP-POS-SESSION-CLEAR-01.json' }
-// The second is the one these files belong to. Every graph below varies it on top of the real first.
-const NEXT = 'docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json'
-const SCOPE = 'docs/change-gates/exceptions/ES-LOCAL-FIRST-M2-0A.json'
+const SECOND = { granted: 'd73d5817e6e59079413023c6fe9e1130d0065228', landed: '232887fdba60bc9a9d95bb2f98ca95b3a06b579f',
+  record: 'docs/change-gates/ES-LOCAL-FIRST-M2-0A-FROZEN-SUCCESSOR.json',
+  scope: 'docs/change-gates/exceptions/ES-LOCAL-FIRST-M2-0A.json' }
+// The third is the one these files belong to. Every graph below varies it on top of the real first and second.
+const NEXT = 'docs/change-gates/ES-DINE-IN-TABLE-TRANSFER-01-FROZEN-SUCCESSOR.json'
+const SCOPE = 'docs/change-gates/exceptions/ES-DINE-IN-TABLE-TRANSFER-01.json'
 const v1File = path => real('cat-file', 'blob', V1 + ':' + path)
-const before = path => real('cat-file', 'blob', FIRST.landed + ':' + path)
+const bytesAt = commit => path => real('cat-file', 'blob', commit + ':' + path)
+const before = bytesAt(SECOND.landed)
 const hashes = read => Object.fromEntries(MOVED.map(path => [path, sha(read(path))]))
-const scope = { taskId: 'ES-LOCAL-FIRST-M2-0A', status: 'ACTIVE', approvedBy: 'Founder',
+const scope = { taskId: 'ES-DINE-IN-TABLE-TRANSFER-01', status: 'ACTIVE', approvedBy: 'Founder',
   authorizedPaths: [...MOVED, 'tests/ordinary.spec.ts'],
   authorizedPathSha256: { ...hashes(path => readFileSync(path)), 'tests/ordinary.spec.ts': sha('x') } }
 const successor = { taskId: scope.taskId, status: 'APPROVED', approvedBy: 'Founder', releaseAuthority: false,
   fieldVerified: false, predecessorSha256: hashes(before), successorSha256: hashes(path => readFileSync(path)) }
 const ids = ('draft connection trial registration projection grant granted early fix linear landed topic late sync ' +
-  'candidate part partial touch back slip firstGrant firstGranted firstFix firstLanded detour returned').split(' ')
+  'candidate part partial touch back slip firstGrant firstGranted firstFix firstLanded detour returned ' +
+  'midGrant midGranted midFix midLanded').split(' ')
 const [draft, connection, trial, registered, release, grant, granted, early, fix, linearFix, landed, feature, late, sync,
-  candidate, part, partial, touch, back, slip, firstGrant, firstGranted, firstFix, firstLanded, detour, returned] = ids.map(s => sha('unit:' + s).slice(0, 40))
+  candidate, part, partial, touch, back, slip, firstGrant, firstGranted, firstFix, firstLanded, detour, returned,
+  midGrant, midGranted, midFix, midLanded] = ids.map(s => sha('unit:' + s).slice(0, 40))
 
 function check(head, options = {}) {
   const main = options.bootstrap ? base : options.main ?? landed
-  const open = options.slip ? slip : options.detour ? returned : options.firstOpen ? firstGranted : firstLanded
+  const open = options.slip ? slip : options.detour ? returned : options.firstOpen ? firstGranted
+    : options.midOpen ? midGranted : midLanded
   const parents = new Map([[draft, base], [connection, draft + ' ' + source], [trial, base + ' ' + connection],
-    [registered, base + ' ' + connection], [release, production], [slip, firstLanded], [grant, open],
+    [registered, base + ' ' + connection], [release, production], [slip, midLanded], [grant, open],
     [firstGrant, registered], [firstGranted, registered + ' ' + firstGrant], [firstFix, firstGranted],
-    [firstLanded, firstGranted + ' ' + firstFix], [detour, firstLanded], [returned, detour],
-    [granted, options.squash ? open : open + ' ' + grant], [early, firstLanded],
+    [firstLanded, firstGranted + ' ' + firstFix], [midGrant, firstLanded], [midGranted, firstLanded + ' ' + midGrant],
+    [midFix, midGranted], [midLanded, midGranted + ' ' + midFix], [detour, midLanded], [returned, detour],
+    [granted, options.squash ? open : open + ' ' + grant], [early, midLanded],
     [part, granted], [partial, granted + ' ' + part], [fix, options.split ? partial : early + ' ' + granted],
     [linearFix, granted], [landed, options.squashFix ? granted : (options.split ? partial : granted) + ' ' + fix],
     [touch, landed], [back, touch], [feature, landed], [late, granted], [sync, late + ' ' + landed],
@@ -60,19 +75,25 @@ function check(head, options = {}) {
   const firstScope = options.firstScope || real('cat-file', 'blob', FIRST.granted + ':' + FIRST.scope)
   const firstRecord = options.firstRecord || real('cat-file', 'blob', FIRST.granted + ':' + FIRST.record)
   const firstNext = new Map([...v1, file(FIRST.scope, firstScope), file(FIRST.record, firstRecord)])
-  const firstDone = new Map([...firstNext, ...MOVED.map(path => file(path, before(path))), ...(options.firstExtra || []).map(p => file(p, 'x'))])
-  const old = options.slip ? new Map([...firstDone, file(CASHIER, 'slip')]) : options.firstOpen ? firstNext : firstDone
+  const firstDone = new Map([...firstNext, ...EARLY.map(path => file(path, bytesAt(FIRST.landed)(path))), ...(options.firstExtra || []).map(p => file(p, 'x'))])
+  const midScope = options.midScope || real('cat-file', 'blob', SECOND.granted + ':' + SECOND.scope)
+  const midRecord = options.midRecord || real('cat-file', 'blob', SECOND.granted + ':' + SECOND.record)
+  const midNext = new Map([...firstDone, file(SECOND.scope, midScope), file(SECOND.record, midRecord)])
+  const midDone = new Map([...midNext, ...EARLY.map(path => file(path, bytesAt(SECOND.landed)(path))), ...(options.midExtra || []).map(p => file(p, 'x'))])
+  const old = options.slip ? new Map([...midDone, file(DINING_PAGE, 'slip')]) : options.firstOpen ? firstNext
+    : options.midOpen ? midNext : midDone
   const scopeBytes = JSON.stringify({ ...scope, ...options.scope })
   const next = new Map([...old, file(SCOPE, scopeBytes), file(NEXT, JSON.stringify(
     { ...successor, scopeSha256: sha(scopeBytes), ...options.successor })), ...(options.grantExtra || []).map(p => file(p, 'x'))])
-  const moved = (options.moved || MOVED).map(path => file(path, path === CASHIER && options.page || readFileSync(path)))
+  const moved = (options.moved || MOVED).map(path => file(path, path === DINING_PAGE && options.page || readFileSync(path)))
   const done = new Map([...next, ...moved, ...(options.fixExtra || []).map(p => file(p, 'x'))])
   const topic = file(options.topic || 'app/ordinary.ts', 'topic')
   const files = new Map([[base, new Map()], [draft, new Map([...v1, ...(options.extraPaths || []).map(p => file(p, 'x'))])],
     [registered, v1], [firstGrant, firstNext], [firstGranted, firstNext], [firstFix, firstDone], [firstLanded, firstDone],
-    [detour, new Map([...firstDone, file(options.detour || CASHIER, 'detour')])], [returned, firstDone],
+    [midGrant, midNext], [midGranted, midNext], [midFix, midDone], [midLanded, midDone],
+    [detour, new Map([...midDone, file(options.detour || DINING_PAGE, 'detour')])], [returned, midDone],
     [slip, old], [grant, next], [part, new Map([...next, moved[0]])], [partial, new Map([...next, moved[0]])],
-    [touch, new Map([...done, file(options.touch || CASHIER, 'touch')])], [back, done], [granted, next], [early, new Map([...firstDone, ...moved])], [fix, done], [linearFix, done],
+    [touch, new Map([...done, file(options.touch || CASHIER, 'touch')])], [back, done], [granted, next], [early, new Map([...midDone, ...moved])], [fix, done], [linearFix, done],
     [landed, options.landedEdit ? new Map([...done, file('app/other.ts', 'edit')]) : done], [feature, new Map([...done, topic])], [late, new Map([...next, topic])],
     [sync, new Map([...done, topic, ...(options.syncEdit ? [file('app/other.ts', 'edit')] : [])])], [candidate, done]])
   files.set(connection, files.get(draft))
@@ -173,7 +194,7 @@ test('admitted main, linear topic and clean sync preserve the original protected
     assert.equal(check(id).previous, record.previousMainReader)
     assert.equal(check(id).cashierHash, sha(readFileSync(CASHIER)))
   }
-  for (const topic of [...record.inputs, REG, FIRST.record, NEXT, ...MOVED, ...Object.keys(record.receipts)])
+  for (const topic of [...record.inputs, REG, FIRST.record, SECOND.record, NEXT, ...EARLY, ...MOVED, ...Object.keys(record.receipts)])
     assert.throws(() => check(feature, { topic }), topic)
   assert.throws(() => check(feature, { topic: Object.keys(record.receipts)[0] }), /protected path/)
   // A later main commit that changes any protected file, the admitted ones included, is refused.
@@ -181,7 +202,7 @@ test('admitted main, linear topic and clean sync preserve the original protected
     assert.throws(() => check(feature, { main: feature, topic }), /landed main|verification files/)
   assert.throws(() => check(feature, { drift: feature }), /checkout input/)
   assert.throws(() => check(sync, { syncEdit: true }), /sync edits/)
-  for (const dirty of [REG, FIRST.record, NEXT, ...MOVED.slice(1)]) assert.throws(() => check(landed, { dirty }))
+  for (const dirty of [REG, FIRST.record, SECOND.record, NEXT, READER, PROOF]) assert.throws(() => check(landed, { dirty }))
 })
 
 test('the registered successor admits its exact files once and nothing else', () => {
@@ -189,9 +210,9 @@ test('the registered successor admits its exact files once and nothing else', ()
   for (const id of [fix, linearFix, candidate]) {
     assert.equal(check(id, open).cashierHash, sha(readFileSync(CASHIER)))
     // Without its own record on main, the same bytes stay blocked.
-    for (const main of [registered, firstLanded]) assert.throws(() => check(id, { main }), /missing/)
+    for (const main of [registered, firstLanded, midLanded]) assert.throws(() => check(id, { main }), /missing/)
   }
-  // The page, the reader and the proof move together or not at all.
+  // The dining files, the reader and the proof move together or not at all.
   for (const path of MOVED) assert.throws(() => check(linearFix, { ...open, moved: MOVED.filter(p => p !== path) }))
   const other = record.inputs.find(path => !MOVED.includes(path))
   for (const id of [fix, linearFix]) assert.throws(() => check(id, { ...open, fixExtra: [other] }), /checkout input/)
@@ -204,20 +225,23 @@ test('the registered successor admits its exact files once and nothing else', ()
   // Registered after main had already moved away from the admitted bytes.
   assert.throws(() => check(landed, { slip: true }), /strictly equal/)
   assert.throws(() => check(landed, { slip: true, successor: { predecessorSha256: { ...successor.predecessorSha256,
-    [CASHIER]: sha('slip') } } }), /deep-equal/)
+    [DINING_PAGE]: sha('slip') } } }), /deep-equal/)
   // Another page, even with a record and a scope that agree with it.
-  const page = { [CASHIER]: sha('page') }
+  const page = { [DINING_PAGE]: sha('page') }
   assert.throws(() => check(landed, { page: 'page', successor: { successorSha256: { ...successor.successorSha256, ...page } },
     scope: { authorizedPathSha256: { ...scope.authorizedPathSha256, ...page } } }), /strictly equal/)
   // After landing, a change that is undone again is still a change.
-  for (const touch of [CASHIER, REG, FIRST.record, NEXT]) assert.throws(() => check(back, { touch }), /protected path/)
+  for (const touch of [CASHIER, DINING_PAGE, REG, FIRST.record, SECOND.record, NEXT]) assert.throws(() => check(back, { touch }), /protected path/)
 })
 
-test('the first successor stays registered, exact and unchanged under the second', () => {
+test('the earlier successors stay registered, exact and unchanged under the third', () => {
   const open = { main: granted }
   for (const [head, main] of [[fix, open], [landed, {}]]) assert.equal(check(head, main).cashierHash, sha(readFileSync(CASHIER)))
-  // The second starts only from the landed first.
+  // The third starts only from the landed first and second.
   assert.throws(() => check(fix, { ...open, firstOpen: true }), /has not landed/)
+  assert.throws(() => check(fix, { ...open, midOpen: true }), /has not landed/)
+  const midRecord = JSON.parse(real('cat-file', 'blob', SECOND.granted + ':' + SECOND.record))
+  const midScope = JSON.parse(real('cat-file', 'blob', SECOND.granted + ':' + SECOND.scope))
   const firstRecord = JSON.parse(real('cat-file', 'blob', FIRST.granted + ':' + FIRST.record))
   const firstScope = JSON.parse(real('cat-file', 'blob', FIRST.granted + ':' + FIRST.scope))
   for (const [head, main] of [[fix, open], [landed, {}]]) {
@@ -227,13 +251,20 @@ test('the first successor stays registered, exact and unchanged under the second
       assert.throws(() => check(head, { ...main, firstRecord: JSON.stringify({ ...firstRecord, ...override }) }), JSON.stringify(override))
     assert.throws(() => check(head, { ...main, firstScope: JSON.stringify({ ...firstScope, status: 'CLOSED' }) }))
     assert.throws(() => check(head, { ...main, firstExtra: [record.inputs.find(path => !MOVED.includes(path))] }))
+    for (const override of [{ status: 'DRAFT' }, { approvedBy: 'Claude' }, { releaseAuthority: true }, { scopeSha256: '0'.repeat(64) },
+      { successorSha256: { ...midRecord.successorSha256, [CASHIER]: '0'.repeat(64) } },
+      { predecessorSha256: { ...midRecord.predecessorSha256, [CASHIER]: '0'.repeat(64) } }])
+      assert.throws(() => check(head, { ...main, midRecord: JSON.stringify({ ...midRecord, ...override }) }), JSON.stringify(override))
+    assert.throws(() => check(head, { ...main, midScope: JSON.stringify({ ...midScope, status: 'CLOSED' }) }))
+    assert.throws(() => check(head, { ...main, midExtra: [record.inputs.find(path => !MOVED.includes(path) && !EARLY.includes(path))] }))
     // A frozen file that left the registered bytes between the two, and came back, was still changed.
     for (const detour of MOVED) assert.throws(() => check(head, { ...main, detour }), /moved outside/)
   }
   assert.throws(() => check(landed, { firstRewrite: true }), /rewritten|exact protected merge/)
-  // The second record must continue from the first, not from the V1 page.
-  assert.throws(() => check(fix, { ...open, successor: { predecessorSha256: { ...successor.predecessorSha256,
-    [CASHIER]: sha(v1File(CASHIER)) } } }), /deep-equal/)
+  // The third record must continue from the second, not from the first or from V1.
+  for (const read of [bytesAt(FIRST.landed), v1File])
+    assert.throws(() => check(fix, { ...open, successor: { predecessorSha256: { ...successor.predecessorSha256,
+      [READER]: sha(read(READER)) } } }), /deep-equal/)
 })
 
 test('the successor record needs an exact Founder approval and its own protected merge', () => {
@@ -243,10 +274,13 @@ test('the successor record needs an exact Founder approval and its own protected
   for (const override of [{ taskId: 'OTHER' }, { status: 'DRAFT' }, { approvedBy: 'Claude' }, { releaseAuthority: true },
     { fieldVerified: true }, { scopeSha256: '0'.repeat(64) }, { successorSha256: partial },
     { successorSha256: { ...successor.successorSha256, 'app/home/page.tsx': '0'.repeat(64) } },
+    { successorSha256: { ...successor.successorSha256, [CASHIER]: sha(readFileSync(CASHIER)) } },
     ...MOVED.map(path => ({ successorSha256: wrong(path) })), { predecessorSha256: successor.successorSha256 }])
     assert.throws(() => check(fix, { ...open, successor: override }), JSON.stringify(override))
   for (const override of [{ taskId: 'OTHER' }, { status: 'CLOSED' }, { approvedBy: 'Claude' },
-    { authorizedPaths: [CASHIER], authorizedPathSha256: { [CASHIER]: scope.authorizedPathSha256[CASHIER] } },
+    { authorizedPaths: [DINING_PAGE], authorizedPathSha256: { [DINING_PAGE]: scope.authorizedPathSha256[DINING_PAGE] } },
+    // The third successor may not take the cashier page with it, even unchanged.
+    { authorizedPaths: [...scope.authorizedPaths, CASHIER], authorizedPathSha256: { ...scope.authorizedPathSha256, [CASHIER]: sha(readFileSync(CASHIER)) } },
     { authorizedPaths: [...scope.authorizedPaths, REG], authorizedPathSha256: { ...scope.authorizedPathSha256, [REG]: sha(bytes) } },
     { authorizedPaths: [...scope.authorizedPaths, 'app/home/page.tsx'] },
     ...MOVED.map(path => ({ authorizedPathSha256: { ...scope.authorizedPathSha256, [path]: '0'.repeat(64) } }))])
