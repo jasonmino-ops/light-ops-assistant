@@ -6,7 +6,10 @@
   "baseOriginMainSha": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
   "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
   "trustedRef": "origin/main",
-  "status": "ACTIVE",
+  "status": "CLOSED",
+  "closedAt": "2026-12-25T17:20:40Z",
+  "featureMergeCommitSha": "bde9e0e87e5d999fb0355a10a8c2d936ea206981",
+  "closureReason": "Closed after the exact reviewed candidate (#253, head bf571c8be) was integrated into main. The historical exact paths and SHA-256 remain audit evidence and cannot authorize later changes.",
   "authorizedPaths": [
     "app/api/orders/[orderNo]/route.ts",
     "app/records/page.tsx"
