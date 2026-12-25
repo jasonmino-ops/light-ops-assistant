@@ -1,0 +1,113 @@
+{
+  "releaseId": "ES-RECORDS-VOIDED-LINES-01",
+  "taskIds": [
+    "ES-RECORDS-VOIDED-LINES-01"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "堂食整行退菜（SaleRecord status CANCELLED、金额保留）不再计入 /records 餐次合计与 GET /api/orders/[orderNo] 订单详情合计；整餐全退仍按已取消展示（CarGarden 大东北 888 包厢：账单 $460.50 vs 记录 $499.60）",
+  "industryScope": [
+    "FOOD"
+  ],
+  "industryScopeNote": "Both guards require a dine-in meal/batch on the row; retail, desktop cashier, refunds and non-dining rows are untouched. Benchmark store 大东北 (FOOD) is the acceptance sample only.",
+  "deliveryClass": "WEB",
+  "changeType": "FIX",
+  "baseProductionSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+  "sourceMainSha": "ac1488905a4fdc1d73d5c1866973a543854ebfa0",
+  "includedSourceCommits": [
+    "a7ac81a8065d7a48a3a05958ce4d476f124872e1"
+  ],
+  "sourcePullRequests": [
+    255,
+    253,
+    256
+  ],
+  "releaseSha": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+  "releaseTree": "ea169bf6c6ea12912e873237b69df7be170ea57a",
+  "releaseFingerprint": "bf78e049c593e1d5dbaa25266607b306ef8341d6b0177208daab8dc2a2ad1b49",
+  "releaseFingerprintMeaning": "scripts/lib/release-provenance.mjs fingerprintCommit(...).fingerprint of 2d776de50; equals the fingerprint of its source commit a7ac81a",
+  "paths": [
+    "app/api/orders/[orderNo]/route.ts",
+    "app/records/page.tsx"
+  ],
+  "founderAuthorization": {
+    "authorizationId": "ES-RECORDS-VOIDED-LINES-01-PRODUCTION",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-25T17:35:00Z",
+    "approvedAtMeaning": "Agent recording time of the Founder instruction 「发布上线到门店」 received in the current conversation; not a Founder signature",
+    "includedSourceCommits": [
+      "a7ac81a8065d7a48a3a05958ce4d476f124872e1"
+    ],
+    "scope": "Release only the reviewed ES-RECORDS-VOIDED-LINES-01 fix commit (PR #253) to Production via the protected GitHub App selective release process; no other pending main changes, no migration, no Desktop release, no store upgrade.",
+    "authorizedCandidateTree": "ea169bf6c6ea12912e873237b69df7be170ea57a",
+    "authorizedCandidateSha": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+    "authorizedProductionSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "authorizationReceiptSha256": "7f6320ffe1c15f2c70fc06318eb7e85f9456a78c342c9279af12cd62b146c2d0"
+  },
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING",
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L2",
+  "rollback": {
+    "sha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "deploymentId": "dpl_86oagGV8EMUNaAXHBtz99F5kNk6j"
+  },
+  "scopeException": {
+    "file": "docs/change-gates/exceptions/ES-RECORDS-VOIDED-LINES-01.json",
+    "status": "CLOSED",
+    "featureMergeCommitSha": "bde9e0e87e5d999fb0355a10a8c2d936ea206981"
+  },
+  "preReleaseLineage": {
+    "command": "./scripts/check-release-lineage.sh 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd (clean origin/main ac1488905)",
+    "mode": "STRICT",
+    "productionAncestorOfMain": "YES",
+    "result": "PASS",
+    "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/pre-release-lineage-8cedd77cd.log"
+  },
+  "independentReview": {
+    "rounds": 1,
+    "verdict": "PASS",
+    "findings": "no P0/P1; three P2 items are pre-existing behaviour, not regressions",
+    "receipt": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/independent-review.md"
+  },
+  "coreEvidence": {
+    "evidenceLevel": "OFFICIAL_CORE_RUNNER",
+    "note": "npm run test:core (scripts/test/run-root-full-suite.mjs --lane core, root-core manifest expectedCount 111) on git-clean worktrees of the candidate and of the Production baseline, same node_modules. Both runs: 104 passed / 7 failed, identical failing files and identical first assertions; the runner labels them NOT_IN_ACTIVE_BASELINE because the release tree's Known Failure Baseline markdown predates them. All 7 are frozen-successor / contract checks that fail the same way on Production; none is triggered by the candidate.",
+    "production": {
+      "head": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+      "expected": 111,
+      "executed": 111,
+      "passed": 104,
+      "failed": 7
+    },
+    "candidate": {
+      "head": "2d776de50a4ac5cffc52aaf7a489a79c637bca69",
+      "expected": 111,
+      "executed": 111,
+      "passed": 104,
+      "failed": 7
+    },
+    "sharedFailures": {
+      "tests/dine-in-m1-contract.test.ts": "AssertionError [ERR_ASSERTION]: lib/dine-in/commands.ts imports a print producer, adapter or H5 fulfilment module",
+      "tests/browser-print-readiness.test.ts": "Error: OrderDetail keeps the same browser fallback selection point: restaurant sales records freeze successor does not match the checkout",
+      "tests/cashier-realtime-integration.test.ts": "AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify",
+      "tests/es-tray-desktop-pos-entry.test.ts": "AssertionError [ERR_ASSERTION]: restaurant sales records freeze successor does not match the checkout",
+      "tests/es-tray-device-print-contract.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/v3-reprint-recovery.test.ts": "AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout",
+      "tests/tablet-order-document.test.ts": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+    },
+    "candidateOnlyFailures": [],
+    "productionOnlyFailures": [],
+    "logs": [
+      "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/baseline-core.log",
+      "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/candidate-core.log"
+    ]
+  },
+  "versionPolicyNote": "lib/release/current-release.json is not in this release diff (exact single cherry-pick); per ES-RELEASE-VERSION-POLICY-01 §3.5 the releaseId/summary sync is a post-release step carried on main and visible in Production at a later release, as in ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
+  "status": "CANDIDATE_PREPARED",
+  "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/",
+  "evidenceNote": "SHA-256 of every evidence file is bound in the protected release App manifest (.github/release-validator/es-records-voided-lines-exact-selective.json on codex/release-validator-control), not in this record, to avoid self-reference."
+}
