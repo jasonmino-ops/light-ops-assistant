@@ -174,7 +174,7 @@ function readFnbSalesRecordsFrozenSuccessor(root) {
       return stat.isFile() && !(stat.mode & 0o111) && sha(blob(head, path)) === hash &&
         sha(blob('', path)) === hash && sha(readFileSync(file)) === hash
     }
-    if (!matches('tests/support/fnb-frozen-continuity.cjs', 'ea30fbd355b86022a6364492c020e0e94f55645f4e21b81c2c9ecfbfd2bc1b8f')) return BLOCKED
+    if (!matches('tests/support/fnb-frozen-continuity.cjs', '4280db80108cd1005b1d5e4f440eac26431048bdcfc46d1f49a907239d25ad51')) return BLOCKED
     const continuity = require('./fnb-frozen-continuity.cjs').proof({
       git, text, blob, parents, tree, changed, sha, main, current: head, matches,
     }, false)

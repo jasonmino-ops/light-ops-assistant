@@ -116,7 +116,7 @@ test('frozen integration preserves physical bridge count, old local cart identit
     const old = (p: string) => execFileSync('git', ['show', `${base}:${p}`], { encoding: 'utf8' }), page = source('app/desktop/dine-in/page.tsx');
     for (const pattern of [/bridge\.submit\(/g, /cartKey\.current = ''/g])
         assert.equal([...page.matchAll(pattern)].length, [...old('app/desktop/dine-in/page.tsx').matchAll(pattern)].length);
-    assert.equal([...page.matchAll(/newKey\(\)/g)].length, [...old('app/desktop/dine-in/page.tsx').matchAll(/newKey\(\)/g)].length + 2);
+    assert.equal([...page.matchAll(/newKey\(\)/g)].length, [...old('app/desktop/dine-in/page.tsx').matchAll(/newKey\(\)/g)].length + 3); // ES-DINE-IN-TABLE-TRANSFER-01: one key for the transfer intent
     for (const pattern of [
         /function newKey\(\)/g,
         /cartKey\.current \?\?= newKey\(\)/g,
@@ -128,6 +128,7 @@ test('frozen integration preserves physical bridge count, old local cart identit
         /onRenotify=.*key: newKey\(\)/g,
         /id: newKey\(\), barcode, quantity: 1/g,
         /onReprintSegment=.*key: newKey\(\)/g,
+        /setDialog\(\{ kind: 'transfer'.*key: newKey\(\)/g,
     ]) assert.equal([...page.matchAll(pattern)].length, 1);
     const p = 'scripts/governance/es-product-category-sort-01-successor.cjs', dispatch = "    if (existsSync(resolve(root, 'docs/freezes/ES-TABLET-ORDER-01-EXACT-SUCCESSOR.json'))) return require('./es-tablet-order-01-successor.cjs').readTabletOrderSuccessor(root)\n";
     assert.equal(source(p).replace(dispatch, ''), old(p));
