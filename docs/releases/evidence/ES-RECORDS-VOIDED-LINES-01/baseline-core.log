@@ -1,0 +1,1506 @@
+# CORE lane on Production baseline 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd (git-clean worktree, node_modules cloned from the candidate worktree: identical package.json/lock, NODE_ENV isolated by runner) 2026-12-25T17:42:20Z
+
+> light-ops-assistant@1.0.0 test:core
+> node scripts/test/run-root-full-suite.mjs --lane core
+
+SUITE_START	root-core	lane=CORE	files=111	expected=111	head=8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+TEST_START	tests/inventory-profit-feed.test.ts
+inventory profit feed tests passed: secret, fixed store isolation, Phnom Penh range, sales, customer orders, refunds and PII exclusion
+TEST_RESULT	PASS	tests/inventory-profit-feed.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/inventory-profit-provider-access.test.ts
+inventory profit provider/access tests passed: OWNER, Telegram presence, NULL cost, coverage, low-stock, search, idempotency, stale, timeout, unavailable and CSV BOM
+TEST_RESULT	PASS	tests/inventory-profit-provider-access.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/inventory-profit-ui.test.ts
+inventory profit UI tests passed: owner entries, periods, NULL cost, search, defaults, receiving, export and sale isolation
+TEST_RESULT	PASS	tests/inventory-profit-ui.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/inventory-profit-apps-script.test.cjs
+inventory profit Apps Script tests passed: DEF-01 tracking start, DEF-02 locked reads, DEF-09 untracked sales coverage, DEF-10 Sheet DATE normalization/fail-closed, receiving date guard, requestKey, WAC, timezone, coupon allocation, NULL cost, 5,000 SKU and retry
+TEST_RESULT	PASS	tests/inventory-profit-apps-script.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/dine-in-m1-contract.test.ts
+✔ notice state: every combination of page report and print-job evidence (1.325667ms)
+✔ bridge answers map onto the closed report set; page-only outcomes cannot be forged by the bridge (0.105208ms)
+✔ kitchen awareness across a notice and its manual re-notifications (0.067791ms)
+✔ print identity fits the existing contract slot; notices expire in thirty minutes (0.083ms)
+✔ request key, digest and money helpers (0.648958ms)
+✔ wording: three complete languages with matching placeholders (1.952333ms)
+✔ kitchen ticket: table, batch, void and re-send marks are on the paper; content is escaped (10.2875ms)
+✖ boundary: the module reads print evidence but never produces, changes or re-submits print work (2.097208ms)
+✖ boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so (0.491375ms)
+✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded (221.752625ms)
+✔ payment and kitchen: no notice gates money; after the meal ends only a void notice is deliverable; re-sending is one manual entry (1.638667ms)
+✔ r4: line voids stop under a live external payment; "sent" has one source; the recovery list is paged and has no time window (1.835ms)
+✔ cashier entry: one button, one read-only question, nothing else (0.662291ms)
+✔ dining reads: repeated polls join the actual slow page read and its first success is applied (56.339833ms)
+✔ dining reads: mutation invalidates an old poll and a fresh check waits for a separate post-mutation GET (17.144333ms)
+✔ dining reads: rapid A-B-A navigation does not reuse or apply the first visit response (17.606417ms)
+✔ dining reads: stale versions, mismatched meal IDs and unmounted replies are not usable as fresh checks (13.268583ms)
+✔ dining reads: scope/header changes cannot apply old meal or catalog notifications (19.135083ms)
+✔ dining reads: active menu consumes replacements, retains last-good data and drops the old store (12.137666ms)
+✔ dining reads: gate and tables dispatch together; gate refusal clears parallel results and late responses (12.132125ms)
+✔ dining reads: latest gate result wins; ineligible gate never prefetches; changed role invalidates cache (11.825917ms)
+✔ dining reads: old tables completion queues a refresh for the current store, not its captured store (25.442917ms)
+✔ dining reads: explicit authorization refusal invalidates sibling reads; ordinary network failure does not masquerade as authorization (11.457167ms)
+✔ dining read queue: rejection releases the key and a queued newer revision still runs once (0.30175ms)
+✖ exact cross-device successor rejects excluded orders before payment effects (472.948709ms)
+✔ settlement cents: rate, exact amount, deterministic remainder and cumulative refunds (4.823666ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 22
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 937.155791
+
+✖ failing tests:
+
+test at tests/dine-in-m1-contract.test.ts:3:16621
+✖ boundary: the module reads print evidence but never produces, changes or re-submits print work (2.097208ms)
+  AssertionError [ERR_ASSERTION]: lib/dine-in/commands.ts imports a print producer, adapter or H5 fulfilment module
+      at TestContext.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/dine-in-m1-contract.test.ts:332:52)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "/**\n * ES-DINE-IN-01 M1 — every state change of the dine-in module.\n *\n * Shape of each command: one database transaction that first locks the meal row\n * (the table row when opening), then looks up the request key, and only then looks\n * at the meal's state. Physical printing happens outside these transactions.\n *\n * The sale rows supply the charge basis. A versioned quote may apply an offer;\n * only the existing settled PaymentIntent proves payment.\n */\n...",
+    expected: /v3-print-job-adapter|v3-print-reprint|v3-print-control-plane|es-tray-relay|cashier-network-producer|networkContract|customer-order-/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests/dine-in-m1-contract.test.ts:3:20348
+✖ boundary: every handler is gated; new-business conditions apply after the request-key lookup; owner-only actions say so (0.491375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  14 !== 12
+  
+      at TestContext.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/dine-in-m1-contract.test.ts:367:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 14,
+    expected: 12,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/dine-in-m1-contract.test.ts:3:24717
+✖ boundary: the new tables store no money, the migration only adds, the legacy entries are guarded (221.752625ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /source:\s*'/. Input:
+  
+  '/**\n' +
+    ' * ES-DINE-IN-01 M1 — every state change of the dine-in module.\n' +
+    ' *\n' +
+    ' * Shape of each command: one database transaction that first locks the meal row\n' +
+    ' * (the table row when opening), then looks up the request key, and only then looks\n' +
+    " * at the meal's state. Physical printing happens outside these transactions.\n" +
+    ' *\n' +
+    ' * The sale rows supply the charge basis. A versioned quote may apply an offer;\n' +
+    ' * only the existing settled PaymentIntent proves payment.\n' +
+    ' */\n' +
+    "import { createHash } from 'node:crypto'\n" +
+    "import { Prisma, type EshopTrayPrintJob, type PrismaClient } from '@prisma/client'\n" +
+    "import { allocateNet, centsText, moneyCents, quoteBill, type AppliedBillOffer, type BillOffer, type BillQuote } from './settlement-math'\n" +
+    "import { diningDisplayFields, DINING_DISPLAY_TIMEOUT_MS } from './display-projection'\n" +
+    "import { lockOrderSettlement } from '@/lib/order-settlement-lock'\n" +
+    "import { recordInventoryOrderCurrency } from '@/lib/native-inventory/order-currency'\n" +
+    "import { generateRecordNo } from '@/lib/record-no'\n" +
+    "import { isKhqrSupportedCurrency } from '@/lib/currency'\n" +
+    "import { requiresCashierManualPaymentConfirmation } from '@/lib/cashier-payment-confirmation'\n" +
+    "import { canonicalV3OriginalPrintJobId, classifyV3OperatorPrintJob } from '@/lib/v3-print-operator-status'\n" +
+    "import { V3_PRINT_INTENT_TTL_MS } from '@/lib/v3-print-identity'\n" +
+    "import { enqueueV3PrintIntent, type V3Intent } from '@/lib/v3-print-job-adapter'\n" +
+    "import { DINING_PRE_BILL_MAX_LINES, DINING_PRE_BILL_PURPOSE, DINING_PRE_BILL_WINDOW_MS, preBillOrderNo, readPreBillReference, type PreBillReference, type PreBillStatus, type PreBillTicket } from './pre-bill'\n" +
+    'import {\n' +
+    '  DINING_NOTICE_TTL_MS,\n' +
+    '  PRINT_ORDER_NO_PATTERN,\n' +
+    '  deriveDiningNoticeStatus,\n' +
+    '  diningNoticeDeliverable,\n' +
+    '  diningNoticeStale,\n' +
+    '  diningNoticePrintOrderNo,\n' +
+    '  isDiningNoticeReportOutcome,\n' +
+    '  kitchenAwareness,\n' +
+    '  type DiningKitchenAwareness,\n' +
+    '  type DiningNoticeEvidence,\n' +
+    '  type DiningNoticeStatus,\n' +
+    "} from './kitchen-notice'\n" +
+    'import {\n' +
+    '  DINING_MANUAL_VOID_ACTION,\n' +
+    '  DiningCommandError,\n' +
+    '  asJson,\n' +
+    '  iso,\n' +
+    '  isUniqueViolation,\n' +
+    '  money,\n' +
+    '  parseMoney,\n' +
+    '  requestDigest,\n' +
+    '  requireRequestKey,\n' +
+    '  type DiningActor,\n' +
+    '  type DiningPaymentMethod,\n' +
+    '  type DiningScope,\n' +
+    "} from './types'\n" +
+    '\n' +
+    'type Tx = Prisma.TransactionClient\n' +
+    'type Db = PrismaClient\n' +
+    '\n' +
+    'const TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 } as const\n' +
+    'const MAX_ATTEMPTS = 3\n' +
+    'const MAX_LINES_PER_BATCH = 100\n' +
+    'const MAX_QUANTITY = 999\n' +
+    '\n' +
+    '// ── Public result shapes ────────────────────────────────────────────────────\n' +
+    '\n' +
+    'export type DiningNoticeView = {\n' +
+    '  required: boolean\n' +
+    '  status: DiningNoticeStatus\n' +
+    '  claimedAt: string | null\n' +
+    '  reportedOutcome: string | null\n' +
+    '  planIncomplete: boolean\n' +
+    '  planOmitted: { missingCopies: number; missingLineIds: string[]; lineIds?: string[]; ifSent?: { missingCopies: number; missingLineIds: string[] } } | null\n' +
+    '  /** A page may take the printable content now (first and only submit). */\n' +
+    '  canClaim: boolean\n' +
+    '  /** A person may create a manual re-notification batch for this batch now. */\n' +
+    '  canRenotify: boolean\n' +
+    '  /** Re-notifying may put a second ticket in the kitchen; the operator must accept that. */\n' +
+    '  duplicateRisk: boolean\n' +
+    '}\n' +
+    '\n' +
+    'export type DiningLineView = {\n' +
+    '  saleRecordId: string\n' +
+    '  name: string\n' +
+    '  spec: string | null\n' +
+    '  quantity: number\n' +
+    '  preparationNote: string | null\n' +
+    '  unitPrice: string\n' +
+    '  lineAmount: string\n' +
+    "  status: 'PENDING_PAYMENT' | 'COMPLETED' | 'CANCELLED'\n" +
+    '  kitchen: boolean\n' +
+    '  returnedQuantity?: number\n' +
+    '}\n' +
+    '\n' +
+    'export type DiningBatchView = {\n' +
+    '  id: string\n' +
+    '  seq: number\n' +
+    "  kind: 'ORDER' | 'VOID' | 'RENOTIFY'\n" +
+    '  createdAt: string\n' +
+    '  operatorName: string | null\n' +
+    '  reason: string | null\n' +
+    '  refSeq: number | null\n' +
+    '  lines: DiningLineView[]\n' +
+    '  notice: DiningNoticeView\n' +
+    '  manualVoidResolution?: { resolvedAt: string; operatorName: string | null }\n' +
+    '  noticeLineIds?: string[]\n' +
+    '  reprintLineIds?: string[]\n' +
+    '}\n' +
+    '\n' +
+    '// Transport-only metadata for the normal HTTPS response. Symbols are omitted from JSON and operator views.\n' +
+    "export const diningPaymentOrigin = Symbol('diningPaymentOrigin')\n" +
+    'export type DiningPaymentView = {\n' +
+    '  [diningPaymentOrigin]?: string\n' +
+    '  paymentIntentId: string\n' +
+    '  billNo: string\n' +
+    '  paymentMethod: string\n' +
+    '  amount: string\n' +
+    '  paidAt: string | null\n' +
+    '  /**\n' +
+    '   * Print identity of the payment receipt: the bill number itself with role FRONT,\n' +
+    '   * exactly the identity an ordinary sale receipt has. Null when the bill number\n' +
+    '   * cannot be used as a print identity.\n' +
+    '   */\n' +
+    "  receiptPrint: { printOrderNo: string; printJobId: string; role: 'FRONT'; expiresAt: string } | null\n" +
+    '}\n' +
+    '\n' +
+    'export type DiningMealView = {\n' +
+    '  mealId: string\n' +
+    "  state: 'OPEN' | 'PAID' | 'CLOSED' | 'VOIDED'\n" +
+    '  version: number\n' +
+    "  table: { id: string; name: string; areaKind: 'HALL' | 'ROOM' }\n" +
+    '  guestCount: number\n' +
+    '  note: string | null\n' +
+    '  billNo: string | null\n' +
+    '  openedAt: string\n' +
+    '  endedAt: string | null\n' +
+    '  unpaidAmount: string\n' +
+    '  unpaidLineCount: number\n' +
+    '  settlement?: { quote: BillQuote; offer: AppliedBillOffer | null; locked: boolean; method: DiningPaymentMethod | null; attemptRef: string | null; holderProof: string | null }\n' +
+    '  payment: DiningPaymentView | null\n' +
+    '  /**\n' +
+    '   * The meal is still OPEN but its bill number already carries a payment row this\n' +
+    '   * module did not write (for example a legacy checkout during an application\n' +
+    '   * rollback). Nothing can be ordered or settled here; it needs a person.\n' +
+    '   */\n' +
+    '  externalPaymentStatus: string | null\n' +
+    '  /**\n' +
+    '   * Batches whose kitchen notice no page has taken yet and that can still be taken.\n' +
+    '   * While the meal is open that is any notice; afterwards only void notices.\n' +
+    '   */\n' +
+    '  pendingNoticeSeqs: number[]\n' +
+    '  /**\n' +
+    '   * Batches that need a kitchen notice and have no evidence of one having been sent to\n' +
+    '   * the printer, counting every manual re-notification. Information for people; never a\n' +
+    '   * condition of any command.\n' +
+    '   *\n' +
+    '   * This is about sending evidence only. The system knows three separate things and\n' +
+    '   * never turns one into another: that a notice is wanted (the batch), whether there is\n' +
+    '   * evidence it was sent to the printer (page report and print job row), and that a\n' +
+    '   * person said they told the kitchen (audit of a void). None of them says that the\n' +
+    '   * kitchen has seen or accepted anything.\n' +
+    '   *  - orderSeqs: order batches with a dish that was not voided. Once the meal is no\n' +
+    '   *    longer open nothing more is sent for them.\n' +
+    '   *  - voidSeqs: void batches. These can still be sent or sent again, also after the\n' +
+    '   *    meal has ended.\n' +
+    '   */\n' +
+    '  noSendEvidence: { orderSeqs: number[]; voidSeqs: number[] }\n' +
+    '  uncertainCookingSeqs?: number[]\n' +
+    '  batches: DiningBatchView[]\n' +
+    '}\n' +
+    '\n' +
+    'export type DiningTableView = {\n' +
+    '  id: string\n' +
+    '  name: string\n' +
+    "  areaKind: 'HALL' | 'ROOM'\n" +
+    '  isActive: boolean\n' +
+    '  sortOrder: number\n' +
+    '  meal: null | {\n' +
+    '    mealId: string\n' +
+    "    state: 'OPEN' | 'PAID'\n" +
+    '    guestCount: number\n' +
+    '    openedAt: string\n' +
+    '    billNo: string | null\n' +
+    '    unpaidAmount: string\n' +
+    '    batchCount: number\n' +
+    '    pendingNoticeCount: number\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    '/** An ended meal that still has a void notice a person can send or re-send. */\n' +
+    'export type DiningRecoverableMeal = {\n' +
+    '  mealId: string\n' +
+    "  state: 'CLOSED' | 'VOIDED'\n" +
+    '  tableName: string\n' +
+    '  billNo: string | null\n' +
+    '  endedAt: string\n' +
+    '  /** Void batches with no evidence of a notice having been sent to the printer. */\n' +
+    '  voidNoticeSeqs: number[]\n' +
+    '  voidNoticeBatchIds?: Record<number, string>\n' +
+    '}\n' +
+    '\n' +
+    '/** One bounded page of the recovery list, newest ended meal first. */\n' +
+    'export type DiningRecoverablePage = {\n' +
+    '  items: DiningRecoverableMeal[]\n' +
+    '  /** Pass back to get the next page. Null when this is the last one. */\n' +
+    '  nextCursor: string | null\n' +
+    '  hasMore: boolean\n' +
+    '}\n' +
+    '\n' +
+    'export type DiningKitchenNotice = {\n' +
+    '  batchId: string\n' +
+    '  printOrderNo: string\n' +
+    '  printJobId: string\n' +
+    "  role: 'KITCHEN'\n" +
+    '  expiresAt: string\n' +
+    '  content: {\n' +
+    "    kind: 'ORDER' | 'VOID' | 'RENOTIFY'\n" +
+    '    /** For a re-notification: what is being re-sent. */\n' +
+    "    subject: 'ORDER' | 'VOID'\n" +
+    '    seq: number\n' +
+    '    refSeq: number | null\n' +
+    '    reason?: string | null\n' +
+    '    billNo: string\n' +
+    '    tableName: string\n' +
+    "    areaKind: 'HALL' | 'ROOM'\n" +
+    '    guestCount: number\n' +
+    '    createdAt: string\n' +
+    '    kitchenTicketCopies: number\n' +
+    '    kitchenSingleItemEnabled: boolean\n' +
+    '    lines: { saleRecordId: string; name: string; spec: string | null; preparationNote: string | null; quantity: number }[]\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    '// ── Plumbing ────────────────────────────────────────────────────────────────\n' +
+    '\n' +
+    'function retryable(error: unknown): boolean {\n' +
+    '  if (error instanceof DiningCommandError) return false\n' +
+    "  if (error instanceof Prisma.PrismaClientKnownRequestError) return error.code === 'P2034' || error.code === 'P2002'\n" +
+    '  return false\n' +
+    '}\n' +
+    '\n' +
+    '/**\n' +
+    ' * Runs one command transaction. A serialization failure or a record-number\n' +
+    ' * collision (generateRecordNo is count+1) rolls everything back and is retried;\n' +
+    ' * because nothing was committed, the retry cannot duplicate a batch.\n' +
+    ' */\n' +
+    'async function transact<T>(\n' +
+    '  db: Db,\n' +
+    '  fn: (tx: Tx) => Promise<T>,\n' +
+    '  options: typeof TX_OPTIONS & { isolationLevel?: Prisma.TransactionIsolationLevel } = TX_OPTIONS,\n' +
+    '): Promise<T> {\n' +
+    '  let lastError: unknown\n' +
+    '  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {\n' +
+    '    try {\n' +
+    '      return await db.$transaction(fn, options)\n' +
+    '    } catch (error) {\n' +
+    '      lastError = error\n' +
+    '      if (!retryable(error) || attempt === MAX_ATTEMPTS) break\n' +
+    '    }\n' +
+    '  }\n' +
+    "  if (retryable(lastError)) throw new DiningCommandError('BUSY_RETRY_SAME_REQUEST', 409)\n" +
+    '  throw lastError\n' +
+    '}\n' +
+    '\n' +
+    'async function enableSettlementWriter(tx: Tx) {\n' +
+    "  await tx.$queryRaw`SELECT set_config('eshop.dining_settlement_version', '1', true)`\n" +
+    '}\n' +
+    '\n' +
+    'async function lockMeal(tx: Tx, scope: DiningScope, mealId: string) {\n' +
+    "  if (typeof mealId !== 'string' || !mealId) throw new DiningCommandError('MEAL_NOT_FOUND', 404)\n" +
+    '  const rows = await tx.$queryRaw<{ id: string }[]>`\n' +
+    '    SELECT "id" FROM "DiningMeal"\n' +
+    '    WHERE "id" = ${mealId} AND "tenantId" = ${scope.tenantId} AND "storeId" = ${scope.storeId}\n' +
+    '    FOR UPDATE`\n' +
+    "  if (rows.length !== 1) throw new DiningCommandError('MEAL_NOT_FOUND', 404)\n" +
+    '  const meal = await tx.diningMeal.findUniqueOrThrow({ where: { id: mealId }, include: { table: true } })\n' +
+    '  if (meal.settlementControl !== null) await '... 113825 more characters
+  
+      at TestContext.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/dine-in-m1-contract.test.ts:460:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "/**\n * ES-DINE-IN-01 M1 — every state change of the dine-in module.\n *\n * Shape of each command: one database transaction that first locks the meal row\n * (the table row when opening), then looks up the request key, and only then looks\n * at the meal's state. Physical printing happens outside these transactions.\n *\n * The sale rows supply the charge basis. A versioned quote may apply an offer;\n * only the existing settled PaymentIntent proves payment.\n */\n...",
+    expected: /source:\s*'/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests/dine-in-m1-contract.test.ts:3:50514
+✖ exact cross-device successor rejects excluded orders before payment effects (472.948709ms)
+  AssertionError [ERR_ASSERTION]: app/api/sales/route.ts
+  + actual - expected
+  
+  + '100644 blob a83bb175db14677c41de1bd21b542b072322c248\tapp/api/sales/route.ts\n'
+  - '100644 blob 8cf974f37dd40877216b40cdc645e9eaa6f10089\tapp/api/sales/route.ts\n'
+  
+      at assertProductionCrossDevicePaymentInputs (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/dine-in-m1-contract.test.ts:76:12)
+      at TestContext.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/dine-in-m1-contract.test.ts:818:51)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '100644 blob a83bb175db14677c41de1bd21b542b072322c248\tapp/api/sales/route.ts\n',
+    expected: '100644 blob 8cf974f37dd40877216b40cdc645e9eaa6f10089\tapp/api/sales/route.ts\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+TEST_RESULT	FAIL	tests/dine-in-m1-contract.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/ops-release-status-auth.test.ts
+ops-release-status-auth.test.ts: PASS
+TEST_RESULT	PASS	tests/ops-release-status-auth.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/ops-release-status-static.test.cjs
+ops-release-status-static.test.cjs: PASS
+TEST_RESULT	PASS	tests/ops-release-status-static.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-order-submission.test.ts
+✔ real public POST preserves original/discount prices, quantities and kitchen fields with coupons and immutable retries (61.682ms)
+✔ real public POST uses full price when discount is disabled or absent and caps coupon at the discounted subtotal (1.2335ms)
+✔ real public POST applies percentage and minimum-spend rules to the discounted subtotal, not the original subtotal (0.592792ms)
+✔ public submission requires UUID key before any database call (0.283958ms)
+✔ coupon CAS conflict is explicitly not committed, unlike an accepted-key identity conflict (0.591791ms)
+✔ same normalized request and reordered object keys replay immutable receipt; fresh key permits additional order (0.607416ms)
+✔ same key rejects changed consumed fields without mutation or repeat notifications (0.835459ms)
+✔ coupon, receipt and order roll back together; retry reuses key; committed coupon replay is not re-redeemed (1.458416ms)
+✔ post-commit scheduling/owner failures do not turn accepted order into 500 (0.307ms)
+✔ numeric sequence preserves >9999 without wrap; orderNo P2002 retries outside failed transaction (0.416625ms)
+✔ structured retryable errors preserve same-key instruction; unrelated SQL errors stay failures (0.582541ms)
+✔ submission-key unique conflict without a verifiable receipt is not invented success; unknown constraints not swallowed (0.381333ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.909625
+[customer-order] submission transaction failed { code: 'UNKNOWN' }
+[customer-order] post-commit wake scheduling failed
+[customer-order] post-commit owner notification failed
+[customer-order] submission transaction failed { code: 'P2010' }
+[customer-order] submission transaction failed { code: 'P2010' }
+[customer-order] submission transaction failed { code: 'P2010' }
+[customer-order] submission transaction failed { code: 'P2010' }
+[customer-order] submission transaction failed { code: 'P2002' }
+TEST_RESULT	PASS	tests/customer-order-submission.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-order-renderer.test.ts
+✔ production allowlist accepts only the exact approved profile and rejects missing or unknown identity (1.234ms)
+✔ dedicated owner authentication remains exact (0.214542ms)
+✔ approved profile claims and seals without test release while an unknown worker remains unreleased (2.243792ms)
+✔ claim reserves one owner slot; immutable result seals once; no job before T3 (5.996292ms)
+✔ cancel revokes lease; late success and failure cannot revive or overwrite it (0.504792ms)
+✔ crash/lease expiry consumes bounded render budget, not job attempts; stale result rejected (0.596833ms)
+✔ reported failures count reservation once and repeated report is stale (0.243209ms)
+✔ scope, snapshot, profile and malformed RAW_BYTES are independently fenced (0.425958ms)
+✔ fixed deadline expires visibly, and cron cannot fence out an active renderer (0.354791ms)
+✔ more than 1000 unreleased rows progress across independent bounded polls (630.079042ms)
+✔ V2 mode cannot allocate a render reservation or task (0.1685ms)
+✔ worker route rejects other identity sources, malformed protocol and oversized bodies before database access (74.5625ms)
+✔ worker route pins scope server-side, does not cache replies and sanitizes operational errors (1.417375ms)
+✔ real worker route enforces its additional process-local 240 request bound (12.228333ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 742.338875
+TEST_RESULT	PASS	tests/customer-order-renderer.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/bd-ops-permission-closure.test.ts
+BD ops permission closure tests passed
+TEST_RESULT	PASS	tests/bd-ops-permission-closure.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/browser-order-sync-static.test.ts
+browser order-sync static tests passed
+TEST_RESULT	PASS	tests/browser-order-sync-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/browser-pos-customer-display-entry.test.ts
+browser POS customer display entry tests passed
+TEST_RESULT	PASS	tests/browser-pos-customer-display-entry.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/browser-print-readiness.test.ts
+Error: OrderDetail keeps the same browser fallback selection point: restaurant sales records freeze successor does not match the checkout
+    at test (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/browser-print-readiness.test.ts:166:11)
+    at main (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/browser-print-readiness.test.ts:456:11)
+TEST_RESULT	FAIL	tests/browser-print-readiness.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/browser-transaction-security.test.ts
+browser transaction security focused checks passed
+[security] 已拒绝生产环境中的 x-* 开发身份头
+TEST_RESULT	PASS	tests/browser-transaction-security.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/cash-helper.test.ts
+✔ USD 7.30, rate4100, received 10 -> $2.70 (9.514625ms)
+✔ USD 7.30, rate4100, received 7.30 -> $0.00 (0.080834ms)
+✔ USD 7.30, rate4100, received 7.29 -> $0.00 (0.06325ms)
+✔ KHR 7.30, rate4100, received 29930 -> ៛0 (0.075458ms)
+✔ KHR 7.30, rate4100, received 30000 -> ៛70 (0.055084ms)
+✔ KHR 7.30, rate4100, received 50000 -> ៛20,070 (0.036ms)
+✔ KHR 7.30, rate4100, received 20000 -> ៛0 (0.032209ms)
+✔ uses supplied device rate with explicit integer half-up rounding (0.07225ms)
+✔ USD rejects invalid input -1 (0.067167ms)
+✔ USD rejects invalid input 1e5 (0.078625ms)
+✔ USD rejects invalid input NaN (0.042542ms)
+✔ USD rejects invalid input Infinity (0.042042ms)
+✔ USD rejects invalid input  10 (0.0235ms)
+✔ USD rejects invalid input 1,000 (0.026ms)
+✔ USD rejects invalid input a (0.023625ms)
+✔ USD rejects invalid input 1.2.3 (0.036583ms)
+✔ USD rejects invalid input 99999999999999999 (0.03925ms)
+✔ KHR rejects invalid input -1 (0.0345ms)
+✔ KHR rejects invalid input 1e5 (0.024083ms)
+✔ KHR rejects invalid input NaN (0.016ms)
+✔ KHR rejects invalid input Infinity (0.015334ms)
+✔ KHR rejects invalid input  10 (0.015916ms)
+✔ KHR rejects invalid input 1,000 (0.014917ms)
+✔ KHR rejects invalid input a (0.014791ms)
+✔ KHR rejects invalid input 1.2.3 (0.01475ms)
+✔ KHR rejects invalid input 99999999999999999 (0.014375ms)
+✔ KHR decimals and USD fractional cents cannot be confirmed (0.035458ms)
+✔ USD dot, cents, backspace, clear, leading zero; no second amount state (0.070125ms)
+✔ invalid order or rate cannot authorize helper confirmation (0.034625ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.656084
+TEST_RESULT	PASS	tests/cash-helper.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/cashier-inline-style-conflicts-static.test.ts
+cashier inline-style conflict tests passed
+TEST_RESULT	PASS	tests/cashier-inline-style-conflicts-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/cashier-network-confirmation.test.ts
+cashier network enqueue confirmation: 7 cases passed
+TEST_RESULT	PASS	tests/cashier-network-confirmation.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/cashier-realtime-gateway-static.test.ts
+cashier realtime gateway isolation/static checks passed
+TEST_RESULT	PASS	tests/cashier-realtime-gateway-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/native-inventory-m1-successor.test.cjs
+✔ M1 exact successor admits only the sealed product on the registered development branch (23.767709ms)
+▶ M1 mainline handoff preserves exact product and closed freeze authority
+  ✔ original ACTIVE development path and exact main handoff both work (7334.543208ms)
+  ✔ synthetic remote and mismatched trusted refs cannot establish main authority (10992.197375ms)
+  ✔ extra handoff paths, wrong parent chain and falsified candidate lineage are refused (1162.535917ms)
+  ✔ expired ACTIVE proof and expired handoff commit are refused (2046.584625ms)
+  ✔ CLOSED proof survives expiry and ordinary later main commits (9305.715042ms)
+  ✔ later branch can read CLOSED history and cannot obtain a live grant (6446.239083ms)
+  ✔ wrong CLOSED record, extra closure paths and out-of-order closing are refused (3087.652125ms)
+  ✔ closed task never grants a new Cashier edit even on its old feature branch (155.964042ms)
+  ✔ post-closure Cashier edits, reverts and new frozen namespace paths are refused (23670.069334ms)
+  ✔ an altered Scope Guard is refused before its code can run (986.684959ms)
+  ✔ ignored files in frozen source directories are refused (4402.688459ms)
+✔ M1 mainline handoff preserves exact product and closed freeze authority (75001.480208ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75029.129458
+TEST_RESULT	PASS	tests/native-inventory-m1-successor.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/cashier-realtime-integration.test.ts
+AssertionError [ERR_ASSERTION]: app/api/orders/[orderNo]/checkout/route.ts: one notify
+
+0 !== 1
+
+    at main (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/cashier-realtime-integration.test.ts:173:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+TEST_RESULT	FAIL	tests/cashier-realtime-integration.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/diamond-founder-recovery-readout.test.ts
+✔ exact FK-backed SUPER_ADMIN sees only three Diamond jobs and resumable audit metadata (4.670333ms)
+✔ another SUPER_ADMIN review blocks the one-time grant without exposing its evidence ID (0.63ms)
+✔ a failed optional projection leaves the existing control plane available (0.710875ms)
+✔ fence mismatch, missing plane and missing job fail closed in the readout (0.95375ms)
+✔ client recovery actions reject another review, stale grants and changed fence (0.843833ms)
+✔ successful EXPIRE audit is shown as consumed and cannot be presented as available (0.295958ms)
+✔ expired evidence is not presented as an available grant (0.392333ms)
+✔ OPS_ADMIN and other stores do not receive Diamond recovery projection (0.33375ms)
+✔ legacy SUPER_ADMIN session cannot read the FK-backed recovery projection (0.148417ms)
+✔ legacy non-FK Ops identity is rejected even when its session says SUPER_ADMIN (0.137875ms)
+✔ UX preservation: REVIEW rejects stale evidence, changed fences, ambiguity and busy states (0.224375ms)
+✔ UX preservation: EXPIRE closes at 295 seconds from capture, never from REVIEW time (0.148541ms)
+✔ UX status separates neutral V2, mode activation, owner and manual confirmation from exceptions (0.3505ms)
+✔ UX unavailable explanations follow existing allowed flags without mutating them (0.192584ms)
+✔ UX clocks reject missing, invalid and future capture times, and never reset on review (0.286708ms)
+✔ UX explains each recovery rejection without enabling actions or retaining installation input (0.357791ms)
+✔ UX defaults recovery open unless consumed audit, terminal jobs and V3 mode are all proven (0.130167ms)
+✔ UX theme text meets 4.5:1 on every status surface and white card (0.122583ms)
+✔ UX never suggests a second REVIEW when an AVAILABLE audit has incomplete or changed fence metadata (0.129625ms)
+✔ N2: EXPIRE submit countdown ends at 295 seconds while evidence has a separate 300-second deadline (0.068959ms)
+✔ N3: three-job history stays complete during unrelated new order activity (0.113791ms)
+✔ N5: only active V3 with no owner prompts owner acquisition (0.097959ms)
+✔ N6: status badge borders contrast at least 3:1 against both adjacent surfaces (0.099791ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.805708
+DIAMOND_RECOVERY_READ_FAILED
+TEST_RESULT	PASS	tests/diamond-founder-recovery-readout.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/computer-console-static.test.ts
+computer console static tests passed
+TEST_RESULT	PASS	tests/computer-console-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-adapter.test.ts
+customer display adapter tests passed
+TEST_RESULT	PASS	tests/customer-display-adapter.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-cart-sync-static.test.ts
+customer display cart sync static tests passed
+TEST_RESULT	PASS	tests/customer-display-cart-sync-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-panel-state.test.ts
+customer display panel state tests passed
+TEST_RESULT	PASS	tests/customer-display-panel-state.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-persistent-panel-static.test.ts
+customer display persistent panel static tests passed
+TEST_RESULT	PASS	tests/customer-display-persistent-panel-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-public-entry-url.test.ts
+customer display public entry URL tests passed
+TEST_RESULT	PASS	tests/customer-display-public-entry-url.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-realtime-channel.test.ts
+customer display realtime channel tests passed
+TEST_RESULT	PASS	tests/customer-display-realtime-channel.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-display-session-current-static.test.ts
+customer display session/current static KHQR tests passed
+TEST_RESULT	PASS	tests/customer-display-session-current-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-landing-journey-static.test.ts
+customer landing journey static tests passed
+TEST_RESULT	PASS	tests/customer-landing-journey-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-activation-concurrency-static.test.ts
+desktop activation concurrency static tests passed
+TEST_RESULT	PASS	tests/desktop-activation-concurrency-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-print-child-lifecycle.test.ts
+TEST_RESULT	PASS	tests/desktop-print-child-lifecycle.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-activation-crypto.test.ts
+desktop activation crypto tests passed
+TEST_RESULT	PASS	tests/desktop-activation-crypto.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-activation-security-static.test.ts
+desktop activation security static tests passed
+TEST_RESULT	PASS	tests/desktop-activation-security-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-activation-subscription.test.ts
+desktop activation subscription tests passed
+TEST_RESULT	PASS	tests/desktop-activation-subscription.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-operator-boundary-static.test.ts
+PASS Desktop operator boundary static contract
+TEST_RESULT	PASS	tests/desktop-operator-boundary-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-owner-web-session-static.test.ts
+desktop-owner-web-session-static.test.ts: PASS
+TEST_RESULT	PASS	tests/desktop-owner-web-session-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/desktop-owner-web-session.test.ts
+PASS success issues a 12h OWNER auth-session for the Desktop-bound store and audits it
+PASS production cookie attributes match the existing login cookie (Secure, SameSite=None)
+PASS R1 missing token or device id is rejected generically
+PASS Desktop marker headers, storeCode and Desktop flags alone never authorize
+PASS an existing auth-session cookie is neither trusted nor renewed without a Desktop token
+PASS R3 tampered signature, device-id mismatch and unknown or mismatched store are rejected generically
+PASS R2 inactive store is denied and audited
+PASS R4 legacy POS token without a managed session id cannot become OWNER
+PASS R5 ordinary Browser POS managed token (issued by a user) cannot become OWNER
+PASS R5 Browser POS token using a desktop-like device id is still rejected by issuer
+PASS R6 Desktop issuer with a non-desktop device id is rejected
+PASS R8 missing or cross-store DesktopDevice is rejected
+PASS R8 revoked, replaced or expired DesktopDevice is rejected
+PASS R9 inactive tenant is rejected
+PASS R10 blocked subscription is rejected
+PASS R7 revoked, replaced, expired or hash-mismatched BrowserPosDevice is rejected
+PASS R11/R12 missing, disabled, non-OWNER or foreign owner is rejected
+PASS session is always scoped to the token store, never a sibling store of the tenant
+PASS success-path audit failure fails closed without a cookie
+PASS route exposes POST only
+desktop-owner-web-session.test.ts: 20 cases PASS
+TEST_RESULT	PASS	tests/desktop-owner-web-session.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/electronic-menu-data.test.ts
+✔ tablet preserves the H5 catalog image with the server Storage configuration (1.982625ms)
+✔ public URL/code validation is exact, bounded and independent of merchant identity (0.169166ms)
+✔ unknown and inactive stores fail before catalog reads; active empty store remains valid (0.163375ms)
+✔ store selection isolates tenant catalog and preserves same-tenant sharing with store-specific presentation (0.1965ms)
+✔ shared catalog selects existing columns and completes every query batch without changing the public projection (0.696209ms)
+✔ actual legacy GET and shared display projection have identical catalog, discount and stored-media projections (7.236625ms)
+✔ complete catalogs cross exact batch boundaries and grow past the audited 2096 products without a total cap (77.223834ms)
+✔ a failure after the first catalog batch rejects both public endpoints rather than succeeding with missing products (1.350417ms)
+✔ large catalogs complete independently for different tenants while same-tenant stores still share the catalog (5.082541ms)
+✔ both actual public routes return all 2096 eligible IDs with unchanged prices, details, categories and privacy (20.695083ms)
+✔ legacy GET preserves its complete store, binding, marketing and catalog response (1.053125ms)
+✔ both endpoints use identical public catalog queries while the display excludes legacy-only reads and fields (0.690125ms)
+✔ legacy GET keeps its existing missing-code, lookup, selector and failure behavior (0.792958ms)
+✔ grouping retains product/category order, iced-coffee priority and every orphan product (0.195167ms)
+✔ three-language display falls back exactly to Chinese and original catalog values (0.095583ms)
+✔ GET rejects ambiguous selectors and malformed codes before any query, with no-store errors (0.883416ms)
+✔ anonymous repeat GET refreshes data without writes or identity-based selection (0.439292ms)
+✔ database failures produce generic retryable errors without leaking internal details (0.281084ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129.169375
+TEST_RESULT	PASS	tests/electronic-menu-data.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/electronic-menu-layout.test.ts
+✔ pagination preserves existing group and product order exactly once across columns and pages (2.057041ms)
+✔ an exact full page adds no empty trailing column or page, and one extra product starts the next page (0.13225ms)
+✔ a new category moves with its first product when only the heading would fit (0.076458ms)
+✔ empty catalogs have no page and a small catalog has no second page (0.080459ms)
+✔ multiple categories and long multilingual names remain within each container height budget (2.817917ms)
+✔ the menu area of a 1920x1080 screen displays about 20–40 regular products per full page (0.114167ms)
+✔ an equivalent refreshed data object produces the same page boundaries and display budgets (0.358625ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.408667
+TEST_RESULT	PASS	tests/electronic-menu-layout.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/electronic-menu-media.test.ts
+✔ dedicated and banner upload share exact MIME/2MiB/multipart errors with no rejected writes (26.246417ms)
+✔ OWNER/session and tenant isolation gate all dedicated operations and legacy writes (1.52975ms)
+✔ A banner stays on H5, B GIF is dedicated only, clear restores A; same-tenant stores remain separate (2.2475ms)
+✔ identical retries are stable, rapid replacements version distinctly, banner updates/clear leave dedicated intact (0.860291ms)
+✔ anonymous media is GET-only; malformed/unknown/inactive selectors never expose other store images (0.5545ms)
+✔ failed writes preserve both field pairs and return generic retryable errors (0.630416ms)
+✔ media query failures are bounded and disclose no internal error or fallback from another store (0.332417ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34.937667
+[security] 已拒绝生产环境中的 x-* 开发身份头
+TEST_RESULT	PASS	tests/electronic-menu-media.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/es-tray-desktop-compatibility.test.ts
+PASS config 200 with fieldOnly=true and enabled=true enables Relay
+PASS config enabled=false keeps Relay disabled
+PASS config HTTP 401 keeps Relay disabled
+PASS config HTTP 403 keeps Relay disabled
+PASS config HTTP 404 keeps Relay disabled
+PASS config HTTP 500 keeps Relay disabled
+PASS invalid config payload keeps Relay disabled
+PASS config network error creates no Relay intent
+PASS a black-holed config request times out to the legacy path
+PASS one submit action produces exactly one enqueue request
+PASS the same logical retry reuses its stable requestId and exact bytes
+PASS an idempotent replay returns the same job without a new physical intent
+PASS a conflicting idempotency payload is an explicit 409 failure
+PASS the Desktop payload is byte-for-byte compatible with the Production parser
+PASS the client never injects tenant or store identifiers
+PASS the target queue remains the fixed 前台 Windows queue
+PASS commandStream byteLength, digest, and base64 are exact
+PASS an invalid success envelope is rejected
+PASS OrderDetailSheet alone owns the new config and enqueue integration
+PASS the existing cashier completion print path remains QZ/legacy
+PASS Desktop Records delegates intentional reprint to the V3-aware order detail
+PASS all supported locales contain the minimal Relay result messages
+es-tray Desktop compatibility tests passed (22 cases)
+TEST_RESULT	PASS	tests/es-tray-desktop-compatibility.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/es-tray-desktop-pos-entry.test.ts
+PASS /desktop/pos still renders the existing CashierPage runtime
+PASS only Desktop H5 buttons leave legacy status-only writes; completed-unpaid orders retain an entry
+PASS the Desktop sales-record list remains sourced from the scoped records API
+node:internal/test_runner/harness:121
+      throw err;
+      ^
+
+AssertionError [ERR_ASSERTION]: restaurant sales records freeze successor does not match the checkout
+    at <anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-desktop-pos-entry.test.ts:160:10)
+    at test (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-desktop-pos-entry.test.ts:18:3)
+    at assert (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-desktop-pos-entry.test.ts:155:1)
+    at Object.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-desktop-pos-entry.test.ts:294:70)
+    at Module._compile (node:internal/modules/cjs/loader:1812:14)
+    at Object.transformer (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1104)
+    at Module.load (node:internal/modules/cjs/loader:1533:32)
+    at Module._load (node:internal/modules/cjs/loader:1335:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at loadCJSModuleWithModuleLoad (node:internal/modules/esm/translators:328:3) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: true,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.0
+TEST_RESULT	FAIL	tests/es-tray-desktop-pos-entry.test.ts	exit=7	classification=TEST	signal=none	error=none
+TEST_START	tests/es-tray-device-print-contract.test.ts
+PASS device config accepts an authenticated delegated Browser POS principal
+PASS device config preserves the frozen Desktop fieldOnly marker
+PASS eligible device config reports enabled=true
+PASS device config is never cacheable
+PASS device config exposes no binding, tenant, store, or credential material
+PASS device config rejects a missing device principal
+PASS device authentication fails closed when AUTH_SECRET is absent
+PASS an authenticated but inactive binding receives enabled=false
+PASS device enqueue uses only the server-derived tenant scope
+PASS device enqueue uses only the server-derived store scope
+PASS client tenant/store/binding override fields fail the exact request contract
+PASS device enqueue rejects orders outside its derived scope
+PASS device enqueue rejects an inactive binding before parsing side effects
+PASS device enqueue keeps the target queue fixed to 前台
+PASS device enqueue retains the production response envelope
+PASS device order detail receives only server-derived scope
+PASS device order detail returns 404 without leaking another scope
+PASS device order detail is non-cacheable
+PASS device config client calls only the device endpoint
+PASS owner config client still calls only the OWNER endpoint
+PASS device print client calls only the device enqueue endpoint
+PASS owner print client still calls only the OWNER enqueue endpoint
+PASS device retry keeps one idempotency key and exact command bytes
+PASS OrderDetailSheet selects device config only for an explicit Desktop context
+PASS OrderDetailSheet explicitly selects device-scoped order detail
+PASS OrderDetailSheet explicitly selects device enqueue
+PASS device fetch has no OWNER apiFetch fallback
+PASS device fetch explicitly omits account-session cookies
+PASS browser device client never reads or transmits deviceSecret
+PASS OWNER routes remain independent of Browser POS device auth
+PASS OWNER enqueue remains unavailable without an OWNER session
+PASS OWNER enqueue still rejects a non-OWNER identity
+PASS ambiguous Relay failure still cannot fall back to QZ or browser print
+AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout
+    at <anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-device-print-contract.test.ts:482:12)
+    at test (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-device-print-contract.test.ts:105:9)
+    at main (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/es-tray-device-print-contract.test.ts:465:9) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: true,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+TEST_RESULT	FAIL	tests/es-tray-device-print-contract.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/es-tray-relay-config.test.ts
+PASS authenticated OWNER with an active store receives 200
+PASS the Desktop compatibility marker remains fieldOnly=true
+PASS an eligible authenticated store receives enabled=true
+PASS every successful gate response is non-cacheable
+PASS an unauthenticated request is rejected
+PASS a non-OWNER request is rejected by the current relay policy
+PASS tenant scope comes only from the authenticated context
+PASS store scope comes only from the authenticated context
+PASS an inactive or invalid tenant/store scope is disabled
+PASS the exact Desktop 0.4.7 parser selects the enqueue path
+PASS the gate does not depend on Tray or printer online state
+PASS the response exposes no credential or claim material
+es-tray relay config tests passed (12 cases)
+TEST_RESULT	PASS	tests/es-tray-relay-config.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/es-tray-relay-contract.test.ts
+PASS the 0.1 Desktop request contract remains accepted and canonical
+PASS command stream tampering is rejected
+PASS executing requires schema, attempt, and a high-entropy claim token
+PASS SUCCEEDED means CROSSED but never physical completion
+PASS the enqueue response preserves the frozen Desktop 0.4.7 envelope
+es-tray relay contract tests passed (5 cases)
+TEST_RESULT	PASS	tests/es-tray-relay-contract.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/hrt-contract.test.ts
+hrt contract tests passed
+TEST_RESULT	PASS	tests/hrt-contract.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/kitchen-ticket-content.test.ts
+TEST_RESULT	PASS	tests/kitchen-ticket-content.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/kitchen-ticket-print-window.test.ts
+kitchen ticket print-window tests passed
+[desktop-receipt] print failed Error: print failed
+    at FakePrintWindow.print (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/kitchen-ticket-print-window.test.ts:44:35)
+    at Timeout._onTimeout (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/app/components/DesktopReceipt.tsx:464:11)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[kitchen-ticket] print failed Error: print failed
+    at FakePrintWindow.print (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/kitchen-ticket-print-window.test.ts:44:35)
+    at Timeout._onTimeout (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/app/components/KitchenTicket.tsx:193:11)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+TEST_RESULT	PASS	tests/kitchen-ticket-print-window.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/management-center-static.test.cjs
+management-center-static.test.cjs: PASS
+TEST_RESULT	PASS	tests/management-center-static.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/management-legacy-navigation-static.test.cjs
+management-legacy-navigation-static.test.cjs: PASS
+TEST_RESULT	PASS	tests/management-legacy-navigation-static.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/mino-bos-cashier-realtime-observation.test.ts
+mino bos cashier realtime observation tests passed
+TEST_RESULT	PASS	tests/mino-bos-cashier-realtime-observation.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/network-release-deployment-policy.test.cjs
+PASS wildcard deployment deny, main disabled, release enabled
+TEST_RESULT	PASS	tests/network-release-deployment-policy.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/ops-subscription-renewal-summary.test.ts
+ops subscription renewal summary tests passed
+TEST_RESULT	PASS	tests/ops-subscription-renewal-summary.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/owner-multi-store-hub.test.ts
+owner multi-store hub tests passed
+TEST_RESULT	PASS	tests/owner-multi-store-hub.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/print-settings-static.test.ts
+TEST_RESULT	PASS	tests/print-settings-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-bulk-import-core.test.ts
+product bulk import core checks passed
+TEST_RESULT	PASS	tests/product-bulk-import-core.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-discount-v01-static.test.ts
+product discount V0.1 static checks passed
+TEST_RESULT	PASS	tests/product-discount-v01-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-recommendation-v01.test.ts
+product recommendation and kitchen routing attributes: cases passed
+TEST_RESULT	PASS	tests/product-recommendation-v01.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-sku-search.test.ts
+product SKU search checks passed: ERA1015-style SKU, name, barcode, tenant/status contracts, and >2000th product
+Cashier catalogue integrity cases passed
+TEST_RESULT	PASS	tests/product-sku-search.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-category-reorder.test.ts
+product-category-reorder: PASS
+TEST_RESULT	PASS	tests/product-category-reorder.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-sales-api.test.ts
+product sales real route/service tests passed: auth, isolation, source predicates, CRUD, retries, history revocation and daily concurrency
+[security] 已拒绝生产环境中的 x-* 开发身份头
+TEST_RESULT	PASS	tests/product-sales-api.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-sales-image.test.ts
+✔ compact image preserves exact sales, store identity, currencies, cutoff and sales warnings in every locale (6.258875ms)
+✔ zero-sales rows are counted only in the image; free sales, exact small amounts and store identities remain (2.777667ms)
+✔ all-zero, empty and legacy history images remain explicit without phantom sold rows (1.383708ms)
+✔ historical report uses its own group and dates; long names and every row are retained (12.186208ms)
+✔ canvas bounds retain readable scale and reject oversized results instead of cropping (0.254791ms)
+✔ generation/share waits settle on success, failure, timeout and cancel; late failures stay observed (6.598ms)
+✔ existing browser file-share detection and explicit download keep preview URL ownership (0.473042ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32.188875
+TEST_RESULT	PASS	tests/product-sales-image.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-sales-print.test.ts
+product report print tests passed: OWNER contract, deadlines, abort, late completion fences, repeat/retry identity and browser cleanup
+TEST_RESULT	PASS	tests/product-sales-print.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/product-sales-report.test.ts
+product sales dates, recorded money, isolation, rendering and scheduler tests passed
+TEST_RESULT	PASS	tests/product-sales-report.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-async-store-transition.test.ts
+qz async store transition tests passed
+TEST_RESULT	PASS	tests/qz-async-store-transition.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-cashier-raw-handoff-static.test.ts
+QZ cashier RAW handoff static checks passed
+TEST_RESULT	PASS	tests/qz-cashier-raw-handoff-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-dual-queue-static.test.ts
+QZ dual-queue static tests passed
+TEST_RESULT	PASS	tests/qz-dual-queue-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-dual-queue.test.ts
+QZ dual-queue adapter tests passed
+TEST_RESULT	PASS	tests/qz-dual-queue.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-escpos-bit-image.test.ts
+QZ ESC/POS ESC * 0x21 bit-image tests passed
+TEST_RESULT	PASS	tests/qz-escpos-bit-image.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-printer-adapter.test.ts
+qz printer adapter tests passed
+TEST_RESULT	PASS	tests/qz-printer-adapter.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-raw-scope-alignment-runtime.test.ts
+QZ RAW scope alignment runtime checks passed
+TEST_RESULT	PASS	tests/qz-raw-scope-alignment-runtime.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-receipt-content.test.ts
+qz receipt content tests passed
+TEST_RESULT	PASS	tests/qz-receipt-content.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-signing-runtime-boundaries.test.ts
+QZ signing runtime boundary tests passed
+TEST_RESULT	PASS	tests/qz-signing-runtime-boundaries.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-signing-static.test.ts
+QZ signing API static checks passed
+TEST_RESULT	PASS	tests/qz-signing-static.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-signing.test.ts
+QZ signing runtime and contract tests passed
+TEST_RESULT	PASS	tests/qz-signing.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/qz-store-isolation.test.ts
+qz store isolation tests passed
+TEST_RESULT	PASS	tests/qz-store-isolation.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-conversion.test.ts
+sales lead conversion tests passed
+TEST_RESULT	PASS	tests/sales-lead-conversion.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-data-layer.test.ts
+sales lead data-layer tests passed
+TEST_RESULT	PASS	tests/sales-lead-data-layer.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-ops-guard.test.ts
+sales lead ops guard tests passed
+TEST_RESULT	PASS	tests/sales-lead-ops-guard.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-public-invite.test.ts
+sales lead public invite tests passed
+TEST_RESULT	PASS	tests/sales-lead-public-invite.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-support-config.test.ts
+sales lead support config tests passed
+TEST_RESULT	PASS	tests/sales-lead-support-config.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-support-context.test.ts
+sales lead support context tests passed
+TEST_RESULT	PASS	tests/sales-lead-support-context.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-lead-telegram-claim.test.ts
+sales lead telegram claim tests passed
+TEST_RESULT	PASS	tests/sales-lead-telegram-claim.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-onboarding-webhook.test.ts
+sales onboarding webhook tests passed
+TEST_RESULT	PASS	tests/sales-onboarding-webhook.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-permission-closure.test.ts
+sales permission closure tests passed
+TEST_RESULT	PASS	tests/sales-permission-closure.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-unlinked-inquiries.test.ts
+sales unlinked inquiry tests passed
+TEST_RESULT	PASS	tests/sales-unlinked-inquiries.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-workspace-conversion.test.ts
+sales workspace conversion closure tests passed
+TEST_RESULT	PASS	tests/sales-workspace-conversion.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-workspace-ux.test.ts
+sales workspace UX tests passed
+TEST_RESULT	PASS	tests/sales-workspace-ux.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/sales-workspace.test.ts
+sales workspace tests passed
+TEST_RESULT	PASS	tests/sales-workspace.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/settings-center-static.test.cjs
+settings-center-static.test.cjs: PASS
+TEST_RESULT	PASS	tests/settings-center-static.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/subscription-expiry-reminder.test.ts
+subscription expiry reminder tests passed
+TEST_RESULT	PASS	tests/subscription-expiry-reminder.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/subscription-lifecycle.test.ts
+subscription lifecycle tests passed
+TEST_RESULT	PASS	tests/subscription-lifecycle.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/telegram-start-param.test.ts
+telegram-start-param tests passed
+TEST_RESULT	PASS	tests/telegram-start-param.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/governance-delivery-classification.test.cjs
+governance delivery classification tests passed
+TEST_RESULT	PASS	tests/governance-delivery-classification.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v2-invariance-extension-points.test.cjs
+I-3 PASS：3 个共享分发点的既有 v2 判定行完整且顺序不变；1 个非分发点仍保持零版本判定（原 G1 5a2c4dcb30de + ES-DIAMOND-V3-PRINT-FROZEN-SUCCESSOR-01）
+TEST_RESULT	PASS	tests/v2-invariance-extension-points.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v2-invariance-frozen-files.test.cjs
+I-2a PASS：10 个 v2 专属文件内容未变化（基线 5a2c4dcb30de）
+TEST_RESULT	PASS	tests/v2-invariance-frozen-files.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v2-invariance-service-regions.test.cjs
+I-2b PASS：16 个 v2 执行分支逐字冻结、头部、17 个顶层函数集合/顺序、16 个函数间隙、尾部均冻结、扩展点 enqueueRelayPrintJob 的 4 条 v2 判定行完整保留（原 G1 5a2c4dcb30de + ES-DIAMOND-V3-PRINT-FROZEN-SUCCESSOR-01）
+TEST_RESULT	PASS	tests/v2-invariance-service-regions.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-order-fulfillment.test.ts
+✔ purpose identity preserves both historical canonical keys and isolates unpaid FRONT; no raw-text downgrade (2.25425ms)
+✔ kitchen intent is unpaid, explicit-route only, and hash/length use the same bytes (0.442458ms)
+✔ kitchen decision separates the store switch from immutable item markers (0.100542ms)
+✔ front intent refuses unpaid orders and maps QR only to the canonical KHQR label (0.134791ms)
+✔ PaymentIntent payload preserves offline H5 actor and canonical payment semantics (0.09275ms)
+✔ renderer gate keeps durable intent visible and prevents unapproved delivery (0.8945ms)
+✔ terminal no-print intents are not misreported as cancellation races (0.886917ms)
+✔ test-only presealed raster exercises create, cancel, and repeat idempotency (1.24475ms)
+✔ home consumes business and print outcomes without exposing raw queue diagnostics (0.23275ms)
+✔ C: JSON key order changes do not change producer identity or association (0.397084ms)
+✔ C: existing job rejects changed tenant (0.269417ms)
+✔ C: existing job rejects changed store (0.239041ms)
+✔ C: existing job rejects changed key (0.221292ms)
+✔ C: existing job rejects changed schema (0.205625ms)
+✔ C: existing job rejects changed order (0.179625ms)
+✔ C: existing job rejects changed role (0.169458ms)
+✔ C: existing job rejects changed source (0.157625ms)
+✔ C: existing job rejects changed payloadKey (0.158875ms)
+✔ C: existing job rejects changed payloadSchema (0.134417ms)
+✔ C: existing job rejects changed payloadVersion (0.164458ms)
+✔ C: existing job rejects changed payloadKind (0.128166ms)
+✔ C: existing job rejects changed bytes (0.154292ms)
+✔ C: existing job rejects changed length (0.124208ms)
+✔ C: existing job rejects changed sha (0.112375ms)
+✔ C: existing job rejects changed base64 (0.104375ms)
+✔ C: existing job rejects changed requestHash (0.740417ms)
+✔ B: rollback failures persist increasing backoff once per creation and stop at 12 (1.764959ms)
+✔ B: P2002 rolls back provisional attempt and only defers identity reconciliation (0.203291ms)
+✔ B: rollback accounting cannot overwrite another worker's linked result (0.230958ms)
+✔ B: rollback accounting cannot overwrite another worker's cancelled result (0.153041ms)
+✔ B: rollback accounting cannot overwrite another worker's revision result (0.144333ms)
+✔ B: unavailable failure-accounting transaction stays a runtime failure (0.19175ms)
+✔ B: deadline crossing during a failed attempt expires without refreshing the deadline (0.439458ms)
+✔ B: association CAS failure rolls the inserted job back before failure accounting (0.173125ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.349708
+TEST_RESULT	PASS	tests/customer-order-fulfillment.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-order-payment-intent.test.ts
+✔ KHQR signed-session route restricts STAFF to active same-tenant/store binding; read is mutation-free (64.619458ms)
+✔ H5 route confirms once, records payment separately, and never reprints kitchen on collection (4.389ms)
+✔ confirmed H5 status schedules a real cashier notification after commit (3.11125ms)
+✔ cancel and idempotent status updates notify only after a committed transition (3.216917ms)
+✔ concurrent collection is idempotent and V3 failure does not roll back the payment fact (0.663708ms)
+✔ post-commit store or receipt lookup failure still returns the committed collection (0.321833ms)
+✔ expired and manual-review cancellation evidence is stable across the first and repeated request (2.579292ms)
+✔ expired claimed jobs are unknown while expired unclaimed jobs are definitely expired (0.1135ms)
+✔ confirmation succeeds without a kitchen job when the store is disabled or the snapshot has no routed items (0.442ms)
+✔ legacy orders without an explicit kitchen marker are confirmed but require manual review (0.209084ms)
+✔ cancelling an unclaimed H5 kitchen intent marks it terminal and remains idempotent (0.486708ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.861209
+TEST_RESULT	PASS	tests/customer-order-payment-intent.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/customer-order-recovery.test.ts
+✔ recovery advances beyond ten pages and keeps renderer-blocked intents visible (38.134417ms)
+✔ expired intent is visible and removed from the actionable set (23.152625ms)
+✔ recovery persists a retry backoff for a bad row instead of leaving it at the queue head (30.165125ms)
+✔ V2_ACTIVE never creates an H5 job and recovery remains visible (21.431208ms)
+✔ recovery route is CRON_SECRET protected (0.54ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 124.818875
+TEST_RESULT	PASS	tests/customer-order-recovery.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v3-print-control-plane-contract.test.cjs
+✔ V3 control plane schema is dedicated, store-scoped and device-scope fenced (1.25525ms)
+✔ migration constrains mode, owner shape, expiry and exact composite identity (0.456291ms)
+✔ server writer rejects timeout promotion and requires explicit fenced writes (0.701375ms)
+✔ Desktop and Owner APIs keep authority roles separate and retire raw OWNER mode writes (0.383542ms)
+✔ V3 receive contract is batch-fenced and explicitly role-aware on client and server (0.415041ms)
+✔ Ops activation adapter is authenticated, store-scoped and service-composed (0.813958ms)
+✔ Ops merchant detail renders authoritative modes and fail-closed controls (0.822708ms)
+✔ Local First UX leaves all existing mutation handlers and eligibility functions unchanged (81.473583ms)
+✔ operation guard rejects changed payloads and eligibility boundaries (4.901958ms)
+✔ Local First UX keeps original action visibility, disabled expressions and click bindings (7.643542ms)
+✔ N1/N4/N7: setup copy, single display mapping and evidence accessible names match real UI (4.89025ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 192.098666
+TEST_RESULT	PASS	tests/v3-print-control-plane-contract.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v3-print-control-plane-service.test.ts
+✔ concurrent acquisition creates one owner and monotonically advances epoch (1.880458ms)
+✔ expired owner is ambiguous and timeout never promotes ownerEpoch (0.633333ms)
+✔ renewal and batch issuance require every fencing value and live lease (0.42625ms)
+✔ expired same-owner recovery rotates only lease/state, revokes stale batches, audits, and preserves pending jobs (0.568209ms)
+✔ expired-self recovery rolls authority and stale-batch revocation back when success audit cannot persist (0.353125ms)
+✔ expired-self recovery rejects every unsafe eligibility state (0.513875ms)
+✔ two concurrent expired-self recoveries allow exactly one winner (0.151125ms)
+✔ row lock makes a late old-fence batch visible before expired-self recovery can succeed (2.275375ms)
+✔ mode transitions require BLOCKED_UNKNOWN and controlled handoff quarantines before epoch advance (2.376792ms)
+✔ owner release enters BLOCKED_UNKNOWN and revokes the active execution batch (0.292375ms)
+✔ finalized handoff prebinds only the intended owner and does not advance epoch again on acquisition (0.426916ms)
+✔ Ops finalization preserves a completed controlled handoff but rejects unaudited prebinding (0.896791ms)
+✔ handoff confirmation is bound to the intended owner and confirmation identity (0.203333ms)
+✔ handoff state and authority roll back when durable audit insertion fails (0.161584ms)
+✔ Ops route access helpers reject unauthenticated, mismatched and client-overridden scope (0.188917ms)
+✔ Ops mutation metadata requires same-origin browser JSON requests (0.186791ms)
+✔ Ops activation persists every legal gate and never auto-exits BLOCKED_UNKNOWN (0.466417ms)
+✔ Ops activation cannot leave V2_DRAINING while old V2 work remains (0.124208ms)
+✔ Ops V2 drain proof covers schema 1/2 pending, claimed, executing and unknown facts (0.306709ms)
+✔ Ops final actions re-check durable execution facts inside the serializable command (0.138958ms)
+✔ Ops V3 drain proof blocks executable schema-3 facts but excludes durably HELD intents (0.686459ms)
+✔ Ops mode action rejects stale CAS and unsafe authority state (0.148917ms)
+✔ Ops deactivation enters draining before Desktop safely releases authority and preserves every manual gate (0.555708ms)
+✔ Ops transition never starts when durable operator confirmation cannot be recorded (0.116ms)
+✔ Ops transition CAS failure rolls back the SUCCESS confirmation audit (0.111917ms)
+✔ Ops serializable conflict fails closed and reports current authoritative state (1.125875ms)
+✔ queue recovery envelope rejects duplicates, untrusted scope/actor overrides and missing evidence (0.375417ms)
+✔ Founder emergency commands remain distinct from the two-Ops commands (0.090958ms)
+✔ only FINALIZE_V3_ACTIVE gets the mode transaction budget; other mode actions keep default policy (0.133417ms)
+✔ only formal EXPIRE gets a bounded transaction budget; REVIEW keeps its existing policy (0.382416ms)
+﹣ queue recovery serializable guards and claim race in isolated PostgreSQL (0.019333ms) # requires the dedicated DIAMOND_QUEUE_TEST_SOCKET fixture
+ℹ tests 31
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 19.748667
+TEST_RESULT	PASS	tests/v3-print-control-plane-service.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v3-print-execution-start.test.ts
+✔ replacement settings require a live store owner and recent human Telegram presence for the same account (122.601916ms)
+✔ original FRONT at boundary -1 ms uses the committed payment row (0.3005ms)
+✔ original FRONT at boundary 0 ms uses the committed payment row (0.085334ms)
+✔ original FRONT at boundary 1 ms uses the committed payment row (0.05925ms)
+✔ original KITCHEN at boundary -1 ms uses the committed payment row (0.044125ms)
+✔ original KITCHEN at boundary 0 ms uses the committed payment row (0.039458ms)
+✔ original KITCHEN at boundary 1 ms uses the committed payment row (0.041625ms)
+✔ late-arriving offline import, unknown effect and wrong role cannot become a new sale (0.073416ms)
+✔ delayed H5 fulfillment respects its original business time (0.082291ms)
+✔ late kitchen claim is dated by the original dining batch, not by the claim (0.105917ms)
+✔ manual reprint of an old sale requires a new exact in-store role-specific audit (0.111292ms)
+✔ only immutable in-scope completed replacement records supply a start (0.765958ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135.492042
+TEST_RESULT	PASS	tests/v3-print-execution-start.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v3-print-job-adapter.test.ts
+✔ A: structured transaction conflict P2034 returns the existing 409 business result (1.231333ms)
+✔ A: structured transaction conflict 40001 returns the existing 409 business result (0.090084ms)
+✔ A: structured transaction conflict 40P01 returns the existing 409 business result (0.065417ms)
+✔ A: P2010 unknownSqlState preserves the original database failure (0.126875ms)
+✔ A: P2010 missingSqlState preserves the original database failure (0.075125ms)
+✔ A: P2010 stringOnly preserves the original database failure (0.043708ms)
+✔ A: P2010 absent preserves the original database failure (0.046917ms)
+✔ role parser fails closed for missing, unknown and non-string values (0.045417ms)
+✔ schema 3 create is strict and duplicate create is idempotent (0.517791ms)
+✔ scoped H5 cancellation atomically fences an unclaimed KITCHEN job from delivery (1.280625ms)
+✔ cancel fences unclaimed H5 KITCHEN reprints but reports claimed/unknown rows (0.240583ms)
+✔ cancel recognizes an existing FAILED_NOT_CROSSED reprint as definitely unprinted (0.102125ms)
+✔ cancelled H5 orders cannot enter the ordinary KITCHEN reprint path (0.324709ms)
+✔ delivery requires a live owner-scoped batch (0.240667ms)
+✔ role-aware delivery never returns or claims the other role (0.160208ms)
+✔ KITCHEN delivery never returns or claims a FRONT job (0.104958ms)
+✔ delivery rejects an unrecognized role before batch or job mutation (0.059958ms)
+✔ concurrent FRONT and KITCHEN receives atomically claim only their requested roles (0.203834ms)
+✔ pre-existing incident identities stay stable across role-atomic recovery and FRONT never replays (0.381833ms)
+✔ endpoint recovery does not recreate or extend an expired role job (0.085208ms)
+✔ delivery rejects wrong scope, stale ownerEpoch/lease/stateVersion, and expired owner lease (0.112083ms)
+✔ CLOUD_REMOTE_REPRINT FRONT is claimed once with its exact intentional identity and role (0.175792ms)
+✔ CLOUD_REMOTE_REPRINT KITCHEN is claimed once with its exact intentional identity and role (0.108375ms)
+✔ CLOUD_REMOTE_REPRINT UNKNOWN is terminally reconciled and never redelivered as a physical retry (0.13025ms)
+✔ transition admission is durably HELD across restart and materializes only for final V3 mode (0.247083ms)
+✔ no-batch local HOLD projects rich Desktop auth context to schema-3 persistence scope (0.130084ms)
+✔ final V2 mode materializes held local bytes into the existing schema-1 path (0.108458ms)
+✔ batch renewal preserves the original durable claim and report without redelivery (0.131334ms)
+✔ concurrent callers receive a schema-3 job at most once (0.108792ms)
+✔ authority rotation cannot interleave between batch validation and role claim (0.119417ms)
+✔ a new owner epoch does not inherit or redeliver an outstanding V3 reservation (0.095541ms)
+✔ a stale cross-role reservation does not fence an independent role job (0.115542ms)
+✔ an unsettled FRONT_UNPAID claim does not block an independent FRONT_PAID job (0.102125ms)
+✔ terminal CROSSED on FRONT_UNPAID does not block independent FRONT_PAID delivery (0.124667ms)
+✔ terminal CROSSING_UNKNOWN on FRONT_UNPAID does not block independent FRONT_PAID delivery (0.15025ms)
+✔ terminal FAILED_NOT_CROSSED on FRONT_UNPAID does not block independent FRONT_PAID delivery (0.101791ms)
+✔ a stale FRONT claim does not block another order FRONT or KITCHEN (0.134834ms)
+✔ report ACK is idempotent and never claims physical completion (0.096417ms)
+✔ Local-first report creates an endpoint-free reconciliation destination (0.083083ms)
+✔ a higher-version terminal fact safely reconciles an earlier UNKNOWN report without retrying print (0.136208ms)
+✔ historical FRONT report uses one scoped proof and leaves the terminal job untouched (0.373791ms)
+✔ historical KITCHEN report uses one scoped proof and leaves the terminal job untouched (0.069291ms)
+✔ historical report still conflicts when continuity is absent or cannot be proven (0.117666ms)
+✔ exact and controlled-replacement receipts precede the same-owner proof (0.726625ms)
+✔ unrelated reports never enter the historical terminal proof (0.149041ms)
+✔ delayed Cloud intent recognizes the terminal Local reconciliation without creating a second job (0.1655ms)
+✔ Local terminal atomically consumes an already pending Cloud intent for the same canonical effect (0.12275ms)
+✔ Local terminal can reconcile a concurrently claimed Cloud intent only under the same batch fence (0.094834ms)
+✔ delayed Cloud intent cannot collide with a Local reconciliation for another role (0.099625ms)
+✔ canonical cashier identity is stable, role-specific, and rejects synthetic identity inputs (0.073541ms)
+✔ Cashier keeps the original path before V3 IPC when canonical order identity is unavailable (1.187375ms)
+✔ held V3 bulk release uses exact scoped snapshot CAS and bounded SQL chunks without a backlog cap (31.41525ms)
+✔ held V3 validates the complete snapshot before any chunk write (8.817541ms)
+✔ held V3 excludes late unvalidated arrivals and a later existing recovery scan releases only those arrivals (0.242583ms)
+✔ held V3 rejects mismatched affected count 0 for two validated ids (0.10525ms)
+✔ held V3 rejects mismatched affected count 1 for two validated ids (0.068125ms)
+✔ held V3 rejects mismatched affected count 3 for two validated ids (0.067833ms)
+✔ held V3 empty, ACK, expired-terminal, unknown execution and other-scope rows are never selected (0.126542ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61.138167
+TEST_RESULT	PASS	tests/v3-print-job-adapter.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/v3-reprint-recovery.test.ts
+PASS strict V3 reprint contract accepts an explicit role-specific operator confirmation
+PASS an original canonical print identity cannot be submitted as a reprint identity
+PASS request identity is cryptographically separated by role
+PASS FRONT and KITCHEN manual actions receive independent new identities
+PASS a retry of one unresolved role retains its exact identity and bytes
+PASS an uncommitted retry keeps its identity and bytes but refreshes an expired Desktop proof
+PASS server persists one schema-3 remote reprint and its operator audit in one transaction
+PASS CROSSING_UNKNOWN original execution fails closed before creating a reprint
+PASS a non-terminal original execution cannot race an intentional reprint
+PASS operator states require complete terminal evidence and keep cloud reservation ambiguous
+PASS authenticated Desktop ledger absence atomically terminalizes original and enqueues exactly one role reprint
+PASS response loss after committed recovery retries the same request without another job or terminalization
+PASS same request identity with mismatched bytes fails closed after transaction rollback
+PASS different request identities remain distinct after one recovery commits
+PASS P2002 on an unrelated constraint is never recovered as idempotent success
+PASS cloud reservation without a valid Desktop proof remains ambiguous and creates no reprint
+PASS Browser/account cannot submit a Desktop recovery proof
+PASS mismatched Desktop identity cannot use another device proof
+PASS Desktop recovery proof is bound to the exact tenant, store, order, role, and claim
+PASS tampered or expired Desktop proof fails closed
+PASS transaction failure rolls back original terminalization and creates no reprint or audit
+PASS reprint submission is rejected outside V3_ACTIVE without falling back to V2
+PASS KITCHEN reprint requires the store kitchen-ticket contract
+PASS account route derives tenant/store/user from the authenticated account session
+PASS account route rejects an opaque Desktop proof before enqueue
+PASS device route derives scope and audit actor from the delegated device principal
+PASS Desktop-issued device recovery derives its audit actor from the verified DesktopDevice
+PASS device status GET binds local-proof eligibility to the authenticated DesktopDevice
+PASS Desktop records route is device-authenticated only with an explicit desktop store context
+PASS an unavailable V3 mode check stays unknown and cannot fail open to legacy print
+PASS only authoritative V2_ACTIVE permits the legacy print path
+PASS availability maps independent FRONT and KITCHEN states without exposing claim internals
+PASS role status includes reprint outcomes so pending recovery cannot offer another effect
+PASS the client exposes legacy printing only from an explicit authoritative V2 response
+PASS record detail refreshes authoritative mode at action time before any legacy browser reprint
+PASS Order Detail exposes simple role states and blocks ambiguous/BOTH recovery choices
+PASS Cashier auto-admission is independent of preview and cannot be discarded before acceptance
+PASS Records preserves canonical order identity and delegates recovery without direct printing
+AssertionError [ERR_ASSERTION]: merged shift report freeze successor does not match the checkout
+    at <anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/v3-reprint-recovery.test.ts:855:12)
+    at test (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/v3-reprint-recovery.test.ts:199:9)
+    at main (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/v3-reprint-recovery.test.ts:839:9) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: true,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+TEST_RESULT	FAIL	tests/v3-reprint-recovery.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/tablet-order-contract.test.ts
+✔ submission identity merges identical product rows, fixes ordering, rejects price/token drift and foreign scope (1.071917ms)
+✔ money never sums binary floating amounts and supports the largest line quantity (0.096375ms)
+✔ canonical audit can represent DB times and bigint without changing original protocol content (0.5145ms)
+✔ new signatures fail closed without configured secret, are purpose separated and tamper evident (0.887417ms)
+✔ handoff KDF accepts 3–12 ASCII digits and never grants permission beyond equality (1181.649584ms)
+✔ legacy QR exact host/store and single decode preserve room names and reject ambiguity (0.46175ms)
+✔ accepted notice recovery distinguishes unclaimed, stale, unknown and confirmed sent renotification chains (104.982042ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1292.311458
+TEST_RESULT	PASS	tests/tablet-order-contract.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/tablet-order-security.test.ts
+✔ all nineteen routes and twenty-five handlers keep independent authorization and write guards (16.03275ms)
+✔ same-origin alone is insufficient: canonical host, metadata and JSON required (2.534209ms)
+✔ parser rejects prototype pollution and oversize streamed JSON (1.511875ms)
+✔ POS/owner cookies and body scope cannot authenticate a tablet (1.832167ms)
+✔ notice polling projects metadata and never fetches a full print row or raw payload (0.137708ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26.310333
+TEST_RESULT	PASS	tests/tablet-order-security.test.ts	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/tablet-order-document.test.ts
+✔ tablet document delegates before merchant cookies, has no merchant SDK/provider and guards client navigation (1.169041ms)
+✔ security headers are scoped and allow only formal image origins, not arbitrary HTTPS (0.226708ms)
+✖ old test entries are preserved verbatim as objects and new tests are accurately registered (1381.772125ms)
+✔ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch (47.249042ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1437.278708
+
+✖ failing tests:
+
+test at tests/tablet-order-document.test.ts:2:2729
+✖ old test entries are preserved verbatim as objects and new tests are accurately registered (1381.772125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+  +   expectedCount: 111,
+  -   expectedCount: 110,
+      lane: 'CORE',
+      schemaVersion: 1,
+      tests: [
+        {
+          dependencyType: 'NONE',
+  ...
+        },
+  +     {
+  +       dependencyType: 'NONE',
+  +       evidence: 'tests/api-version.test.ts:1',
+  +       file: 'tests/api-version.test.ts',
+  +       lane: 'CORE',
+  +       reason: 'GET /api/version builds its payload from VERCEL env and lib/release/current-release.json only; the test covers SHA normalization, fail-closed file validation, P1 min=null constraint, no-store headers and the no-database static boundary.'
+  +     }
+      ]
+    }
+  
+      at TestContext.<anonymous> (/private/tmp/claude-501/s/013588724415/scratchpad/relbase/tests/tablet-order-document.test.ts:44:16)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Object],
+    expected: [Object],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+TEST_RESULT	FAIL	tests/tablet-order-document.test.ts	exit=1	classification=TEST	signal=none	error=none
+TEST_START	tests/tablet-order-successor.test.cjs
+▶ exact tablet successor synthetic Git modes and full fail-closed trust boundaries
+  ✔ REGISTERED_BASE keeps unchanged 106-file manifest and excludes new product test (1741.513125ms)
+  ✔ revoked, expired or unapproved modes and invented runtime claims are rejected (0.299167ms)
+  ✔ registration remains historical after expiry but an unmerged integration gets no new expired permission (3362.120083ms)
+  ✔ REGISTERED_PRODUCT verifies complete tree and returns actual Scope comparison paths (1811.249958ms)
+  ✔ local record and tag cannot replace trusted main registration (2060.861417ms)
+  ✔ dirty bytes, staged blob, executable mode, symlink and ignored extra source fail (10568.300833ms)
+  ✔ hidden index bit, attributes, foreign branch and foreign Git env fail (2047.310292ms)
+  ✔ unapproved main drift and altered trusted review cannot pass (3691.937875ms)
+  ✔ fixture survives the final receipt overlay and rejects committed signed-file executable mode (8605.259209ms)
+  ✔ product preparatory receipt and registration record cannot acquire executable mode (6980.63725ms)
+  ✔ ADMITTED_MAIN requires exact normal product merge and explicit CLOSED Scope successor (24485.1035ms)
+  ✔ admitted exact history stays valid after registration and admission authorization expiry (4415.250584ms)
+  ✔ enumerated normal release registration, exact release branch, reconciliation and terminal remain fail closed (36853.398417ms)
+✔ exact tablet successor synthetic Git modes and full fail-closed trust boundaries (109978.205ms)
+✔ registration window is not an implicit product-main write grant or a later independent merge deadline (5113.891917ms)
+✔ record schema rejects placeholders, missing paths, reused pre-product authority and extra capabilities (0.104833ms)
+▶ exact current release-baseline successor preserves31 and has no authority before trusted registration
+  ✔ only exact trusted successor activates, currentruntime/31manifest unchanged (1423.890875ms)
+  ✔ completed registration survivesexpiry without granting newwrites or physicaltruth (1240.2615ms)
+  ✔ dirtysource, executablemode, hiddenindex, ignoredsource andforeignGit refuse (3472.628709ms)
+  ✔ arbitrarynewmain/runtime/31to30 is refused, originalRC7bytes survive (1805.9365ms)
+✔ exact current release-baseline successor preserves31 and has no authority before trusted registration (23114.357666ms)
+▶ new release-baseline reader verifies exact J/R/Q/terminal and rejects every altered transition
+  ✔ R has no candidate grant beforeJ (884.563542ms)
+  ✔ exactJ/R and historical expiry read are accepted withoutreleaseauthority (3816.611291ms)
+  ✔ wrongparent/order/count orRtree, metadata, evidence and expired/revokedJ deny (10835.23175ms)
+  ✔ unregisteredbranch/origin/config/ref/receipt andduplicate/outoforder transitions deny (3893.926417ms)
+  ✔ Q cannot be reversed/duplicated or contain runtime changes (2216.386791ms)
+  ✔ terminal only four actual-readback fields, neverexecutablerecord/FIELD/extracapability (10244.963375ms)
+✔ new release-baseline reader verifies exact J/R/Q/terminal and rejects every altered transition (34563.879291ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172776.123375
+TEST_RESULT	PASS	tests/tablet-order-successor.test.cjs	exit=0	classification=TEST	signal=none	error=none
+TEST_START	tests/api-version.test.ts
+api-version: ok
+TEST_RESULT	PASS	tests/api-version.test.ts	exit=0	classification=TEST	signal=none	error=none
+SUITE_SUMMARY	root-core	expected=111	collected=111	executed=111	pass=104	fail=7	known=0	new=7	recovered=1	known_environment_blocked=0	environment_failures=0	skipped=0	uncollected=0	environment=PASS	overall=BLOCKED
+
+ROOT-CORE SUMMARY
+Expected: 111
+Collected: 111
+Executed: 111
+Passed: 104
+Failed: 7
+Known Failures: 0
+New Failures: 7
+Recovered Failures: 1
+Known but Environment Blocked: 0
+Skipped / Not Collected: 0 / 0
+Environment Failures: 0
+TEST ENVIRONMENT HEALTH: PASS
+OVERALL STATUS: BLOCKED
+EXIT CODE: 1
+Known Failures:
+- NONE
+New Failures:
+- tests/browser-print-readiness.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/cashier-realtime-integration.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/dine-in-m1-contract.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/es-tray-desktop-pos-entry.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/es-tray-device-print-contract.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/tablet-order-document.test.ts (NOT_IN_ACTIVE_BASELINE)
+- tests/v3-reprint-recovery.test.ts (NOT_IN_ACTIVE_BASELINE)
+Recovered Failures:
+- KTF-20260912-07 tests/subscription-expiry-reminder.test.ts
+Known but Environment Blocked:
+- NONE
+Skipped:
+- NONE
+Uncollected:
+- NONE
+Unexpected Collected:
+- NONE
+Blocking Reasons:
+- TEST_FAILURE/NEW_FAILURES: tests/browser-print-readiness.test.ts (NOT_IN_ACTIVE_BASELINE), tests/cashier-realtime-integration.test.ts (NOT_IN_ACTIVE_BASELINE), tests/dine-in-m1-contract.test.ts (NOT_IN_ACTIVE_BASELINE), tests/es-tray-desktop-pos-entry.test.ts (NOT_IN_ACTIVE_BASELINE), tests/es-tray-device-print-contract.test.ts (NOT_IN_ACTIVE_BASELINE), tests/tablet-order-document.test.ts (NOT_IN_ACTIVE_BASELINE), tests/v3-reprint-recovery.test.ts (NOT_IN_ACTIVE_BASELINE)
+RAW EVIDENCE: /private/tmp/claude-501/s/013588724415/scratchpad/relbase/test-results/test-evidence/root-lanes/20261225T174220Z-8cedd77cd29b/core/root-core-suite.log
+STRUCTURED EVIDENCE: /private/tmp/claude-501/s/013588724415/scratchpad/relbase/test-results/test-evidence/root-lanes/20261225T174220Z-8cedd77cd29b/core/summary.json
+RUNTIME EVIDENCE: /private/tmp/claude-501/s/013588724415/scratchpad/relbase/test-results/test-evidence/root-lanes/20261225T174220Z-8cedd77cd29b
+CHECKSUMS: /private/tmp/claude-501/s/013588724415/scratchpad/relbase/test-results/test-evidence/root-lanes/20261225T174220Z-8cedd77cd29b/checksums.json
+CORE_EXIT 1
+STATUS_AFTER 0
