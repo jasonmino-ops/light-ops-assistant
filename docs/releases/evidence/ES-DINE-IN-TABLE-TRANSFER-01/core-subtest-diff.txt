@@ -1,0 +1,5 @@
+# failing subtests, Production baseline 2d776de50 vs candidate 00089637e (tree f2687de8)
+5a6
+> tests/dine-in-m1-contract.test.ts :: ✖ wording: three complete languages with matching placeholders
+6a8
+> tests/tablet-order-document.test.ts :: ✖ frozen integration preserves physical bridge count, old local cart identities and sole successor dispatch

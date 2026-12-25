@@ -1,0 +1,7 @@
+Founder instruction received in the current conversation on 2026-12-26 (Phnom Penh time; agent read-back 2026-12-25T18:45Z UTC), while the agent was pushing the ES-DINE-IN-TABLE-TRANSFER-01 branches and opening their pull requests:
+
+后续由你直接完成本次开发任务并完成上线，非必要不要再让我操作，最后只告诉我结果
+
+Preceding Founder instructions in the same conversation (same task ES-DINE-IN-TABLE-TRANSFER-01): 「按推荐方案确认」「起草冻结后继登记」「批准并封存」「推送并建 PR」. After this instruction the Founder approved #261 and #262 on GitHub as CODEOWNER (「我已批准 #261」「已批准」).
+
+Agent reading: complete the task through Production. Release the merged ES-DINE-IN-TABLE-TRANSFER-01 product change (main source commit 1b052a6982c55b62801c726c05beb3cdd08d2bf7, feature merge e2be8b35b78c10e1e7440dacb80fa6102d40f8b1, PR #262) to Production so the CarGarden 大东北 Desktop dine-in page can move an open meal to a free table. Scope: exact selective release of that one source commit onto the current Production base 2d776de50a4ac5cffc52aaf7a489a79c637bca69 through the protected GitHub App selective release process; no other pending main changes, no migration, no Desktop installer release, no store upgrade, no change to any physical device. The approvedAt timestamp in the release record is the agent's recording time of this instruction, not a Founder signature.
