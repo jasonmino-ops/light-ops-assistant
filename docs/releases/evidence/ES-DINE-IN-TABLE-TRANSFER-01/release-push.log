@@ -1,0 +1,16 @@
+== 2026-12-25T19:17:33Z preconditions
+Production webSha: 2d776de50a4ac5cffc52aaf7a489a79c637bca69
+origin/release: 2d776de50a4ac5cffc52aaf7a489a79c637bca69
+candidate: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+App status: 1 success e-shop-release-validator[bot] 62558254338
+/cashier HTTP 200
+PRECONDITIONS: PASS
+== 2026-12-25T19:17:40Z git push origin 00089637ecc2349ed250d6f7b19fa792e3fdd1baefs/heads/release
+error: src refspec 00089637ecc2349ed250d6f7b19fa792e3fdd1baefs/heads/release does not match any
+error: failed to push some refs to 'github.com:jasonmino-ops/light-ops-assistant.git'
+origin/release now: 2d776de50a4ac5cffc52aaf7a489a79c637bca69
+== note: the push above did not run (zsh ':r' modifier truncated the refspec); release unchanged at 2d776de50
+== 2026-12-25T19:17:58Z recheck origin/release 2d776de50a4ac5cffc52aaf7a489a79c637bca69, App status 1 entry
+== 2026-12-25T19:18:05Z git push origin 00089637ecc2349ed250d6f7b19fa792e3fdd1ba:refs/heads/release
+   2d776de50..00089637e  00089637ecc2349ed250d6f7b19fa792e3fdd1ba -> release
+origin/release now: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba

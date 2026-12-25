@@ -1,0 +1,20 @@
+E-Shop Release Lineage Gate
+Production SHA:
+00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+origin/main:
+c19d3559716edb000147a58708f422ba99b176c3
+Lineage Mode:
+CONTENT_SUBSET
+Production ancestor of origin/main:
+NO
+Working tree:
+CLEAN
+Safe Development Base:
+YES
+RESULT:
+PASS
+REASON:
+CONTENT_SUBSET_PROVENANCE
+CONTENT_SUBSET: PASS
+MAPPINGS: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba->1b052a6982c55b62801c726c05beb3cdd08d2bf7
+exit=0

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "note": "ES-RELEASE-MANAGEMENT-01 P1. Human-maintained release facts exposed by GET /api/version. webSha comes from the deployment env, never from this file. Update together with the docs/releases release record; never put secrets here.",
-  "releaseId": "ES-RECORDS-VOIDED-LINES-01",
-  "summary": "Records fix: whole-line voided dine-in dishes (SaleRecord CANCELLED, amount kept) excluded from /records meal totals and GET /api/orders/[orderNo]; fully voided meals still shown as cancelled; supersedes the P2-CLOUD releaseId",
+  "releaseId": "ES-DINE-IN-TABLE-TRANSFER-01",
+  "summary": "Dine-in table transfer: Desktop dine-in moves an open meal's whole order to a free table (hall<->hall, hall->room, room->hall); only DiningMeal.tableId and version change, with request-key replay; supersedes the ES-RECORDS-VOIDED-LINES-01 releaseId",
   "industryScope": [
     "COMMON"
   ],
