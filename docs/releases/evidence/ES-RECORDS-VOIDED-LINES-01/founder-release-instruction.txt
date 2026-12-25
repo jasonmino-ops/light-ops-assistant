@@ -1,0 +1,7 @@
+Founder release instruction received in the current conversation on 2026-12-26 (Phnom Penh time; agent read-back 2026-12-25T17:3xZ UTC), after the fix PRs #253 / #255 / #256 were merged to main and the agent reported development complete:
+
+发布上线到门店
+
+Preceding Founder instructions in the same conversation (same task ES-RECORDS-VOIDED-LINES-01): 「排除退菜行」「批准登记」「合并 #255」「合并 #253」「已经开发完成了吗」.
+
+Agent reading: release the merged ES-RECORDS-VOIDED-LINES-01 fix (main source commit a7ac81a8065d7a48a3a05958ce4d476f124872e1, feature merge bde9e0e87e5d999fb0355a10a8c2d936ea206981) to Production so CarGarden 大东北 sees records / order-detail totals that exclude voided dine-in lines. Scope: exact selective release of that one source commit onto the current Production base 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd via the protected GitHub App selective release process; no other pending main changes, no migration, no Desktop release, no store upgrade. The approvedAt timestamp in the release record is the agent's recording time of this instruction, not a Founder signature.
