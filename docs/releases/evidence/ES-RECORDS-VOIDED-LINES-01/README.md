@@ -23,4 +23,4 @@ Selective release of the one reviewed fix commit a7ac81a8065d7a48a3a05958ce4d476
 | release-result.json | Vercel deployment dpl_6HSP4p7x5KecsMgNVi9esx1oBgCG READY, `/api/version` webSha 2d776de50 on elifekh.com and www |
 | post-release-smoke-2d776de50.log | Anonymous read-only HTTP matrix after the release |
 | post-release-lineage-2d776de50.log | `check-release-lineage.sh 2d776de50`: STRICT diverged, CONTENT_SUBSET PASS; reconciliation merge not done here |
-
+| closure-lineage-3bc740893.log | After the #259 connect merge: `check-release-lineage.sh 2d776de50` STRICT PASS on clean origin/main 3bc740893 |
