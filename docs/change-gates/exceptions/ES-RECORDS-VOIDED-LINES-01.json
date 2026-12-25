@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "taskId": "ES-RECORDS-VOIDED-LINES-01",
+  "featureBranch": "fix/records-exclude-voided-lines",
+  "lineageMode": "PRE_COMMIT_CONTENT_SHA256",
+  "baseOriginMainSha": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
+  "authorizationType": "FOUNDER_APPROVED_TASK_SCOPED_EXCEPTION",
+  "trustedRef": "origin/main",
+  "status": "ACTIVE",
+  "authorizedPaths": [
+    "app/api/orders/[orderNo]/route.ts",
+    "app/records/page.tsx"
+  ],
+  "authorizedPathSha256": {
+    "app/api/orders/[orderNo]/route.ts": "ef99bee6865fde812f27e3db0d3ed5dfea66562053cc75a73491d093c2f91880",
+    "app/records/page.tsx": "f6ce809290feaa2dd74f333163cdd83d4f068890adf634d67302a752a91db2de"
+  },
+  "createdAt": "2026-12-25T16:38:45Z",
+  "approvedAt": "2026-12-25T16:38:45Z",
+  "approvedBy": "Founder",
+  "approvalSource": {
+    "source": "Founder instruction in this task conversation",
+    "statement": "Founder 在本任务会话中指示：「排除退菜行」「批准登记」——批准排除堂食退菜行的最小修复，并按仓库既有流程登记 task-scoped ACTIVE exact-hash exception。",
+    "scopeStatement": "Only app/api/orders/[orderNo]/route.ts and app/records/page.tsx at the exact approved SHA-256 are authorized; no change to /api/records query, dine-in module, SQL paging, schema or printing is authorized."
+  },
+  "closeAfter": "FEATURE_MERGE",
+  "reason": "Dine-in void keeps the sale row (status CANCELLED, lineAmount kept), so /records grouping and /api/orders/[orderNo] detail summed voided dishes into the bill total while the dine-in bill counts only unpaid live lines (CarGarden 大东北 table 888: .60 vs .50). Authorize only the reviewed minimal fix: skip CANCELLED dining lines when the meal still has live lines; a fully voided meal keeps its rows and still shows as cancelled.",
+  "createdOnBranch": "claude/es-records-voided-lines-01-exception",
+  "allowedPurposes": [
+    "Skip CANCELLED dining sale lines in /records meal grouping when the meal still has live lines",
+    "Apply the same rule to items, totalAmount and saleStatus of GET /api/orders/[orderNo]"
+  ],
+  "prohibitedChanges": [
+    "Changes to /api/records query conditions or SQL paging",
+    "Dine-in module, order status flow, settlement or void logic changes",
+    "Database schema or migration changes",
+    "Printing, kitchen ticket or Runtime changes",
+    "Candidate push, release update or Production deployment"
+  ],
+  "expirationCondition": "Close this exception after the feature merge; retain the closed audit record with the actual feature merge SHA."
+}
