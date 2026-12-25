@@ -13,4 +13,14 @@ Selective release of the one reviewed fix commit a7ac81a8065d7a48a3a05958ce4d476
 | independent-review.md | Fresh-context read-only independent review, VERDICT: PASS |
 | selective-rehearsal.log | `check-selective-release.sh` AUTHORIZED_SELECTIVE_RELEASE: PASS on the committed record |
 
-Post-release files (deployment, `/api/version`, smoke, release push) are added by the backfill change after the release.
+## Post-release (backfill)
+
+| File | What it proves |
+|---|---|
+| status-issuance.txt | The one App status on the candidate (id 62555221322, e-shop-release-validator[bot], run 51825201385) |
+| control-manifest.es-records-voided-lines-exact-selective.json | Manifest bound on codex/release-validator-control 0a3bcf071 (sha256 5e56b29e…) |
+| release-push.log | Precondition re-read and fast-forward 8cedd77cd..2d776de50 at 2026-12-25T17:56:06Z |
+| release-result.json | Vercel deployment dpl_6HSP4p7x5KecsMgNVi9esx1oBgCG READY, `/api/version` webSha 2d776de50 on elifekh.com and www |
+| post-release-smoke-2d776de50.log | Anonymous read-only HTTP matrix after the release |
+| post-release-lineage-2d776de50.log | `check-release-lineage.sh 2d776de50`: STRICT diverged, CONTENT_SUBSET PASS; reconciliation merge not done here |
+
