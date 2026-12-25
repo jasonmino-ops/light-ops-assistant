@@ -151,7 +151,23 @@ export const ACTIVATION_PUBLIC_INITIAL_STATE: ActivationPublicState = {
   canQuit: true,
 }
 
+// A public state kind or error code such as INVALID_PIN or PIN_LOCKED is not a secret. The check therefore
+// looks at the names of the fields the state carries, at any depth, and at values that look like a bearer
+// credential, instead of searching the serialized state for the word "pin".
 export function isPublicStateSecretFree(state: ActivationPublicState): boolean {
-  const serialized = JSON.stringify(state)
-  return !/(deviceToken|authorization|bearer|pin|installationId|ciphertext)/i.test(serialized)
+  const secretField = /^(deviceToken|authorization|bearer|pin|installationId|ciphertext)$/i
+  const pending: unknown[] = [state]
+  while (pending.length) {
+    const value = pending.pop()
+    if (typeof value === 'string') {
+      if (/bearer\s+\S/i.test(value)) return false
+      continue
+    }
+    if (value === null || typeof value !== 'object') continue
+    for (const [key, child] of Object.entries(value)) {
+      if (secretField.test(key)) return false
+      pending.push(child)
+    }
+  }
+  return true
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ActivationRuntime } from '../src/main/activation/activationRuntime'
+import { isPublicStateSecretFree } from '../src/main/activation/activationTypes'
 import type {
   ActivationCredentialV1,
   ActivationMetadataV1,
@@ -101,6 +102,29 @@ describe('activation runtime state machine', () => {
     expect(restart).toHaveBeenCalledTimes(1)
     store.checkEnrollmentStorage.mockResolvedValue('ready')
     expect(await runtime.retryVerification()).toMatchObject({ kind: 'UNACTIVATED', canActivate: true })
+  })
+
+  it.each([
+    ['INVALID_PIN', { canActivate: true }],
+    ['PIN_LOCKED', { canActivate: false, retryAfterSeconds: 90 }],
+    ['PIN_EXPIRED', { canActivate: true }],
+    ['PIN_ALREADY_USED', { canActivate: true }],
+  ] as const)('shows the %s screen instead of a redaction failure', async (errorCode, expected) => {
+    const { runtime } = makeRuntime({ activateResult:
+      { ok: false, kind: 'HTTP', status: 401, errorCode, retryAfterSeconds: 90 } })
+    await runtime.initialize()
+    const result = await runtime.activate({ storeCode: 'STORE-A', pin: '123456' })
+    expect(result).toMatchObject({ kind: errorCode, errorCode, ...expected })
+    expect(result.errorCode).not.toBe('PUBLIC_STATE_REDACTION_FAILED')
+  })
+
+  it('still refuses a public state that carries a secret field or a bearer value', () => {
+    const base = { kind: 'UNACTIVATED' as const, isBusy: false, canActivate: true, canRetryVerify: false, canResetLocal: false, canQuit: true }
+    expect(isPublicStateSecretFree({ ...base, kind: 'PIN_LOCKED', errorCode: 'PIN_LOCKED', device })).toBe(true)
+    expect(isPublicStateSecretFree({ ...base, deviceToken: 'x' } as never)).toBe(false)
+    expect(isPublicStateSecretFree({ ...base, device: { ...device, pin: '123456' } } as never)).toBe(false)
+    expect(isPublicStateSecretFree({ ...base, subscription: { ...subscription, warning: 'Bearer abc.def' } })).toBe(false)
+    expect(isPublicStateSecretFree({ ...base, message: 'Authorization: Bearer abc' } as never)).toBe(false)
   })
 
   it('shows activation state when no credential exists', async () => {
