@@ -118,8 +118,12 @@ export async function GET(
     where: { orderNo, tenantId: ctx.tenantId, ...(diningMeal ? { storeId: diningMeal.storeId } : {}) },
   })
 
-  const first = records[0]
-  const totalAmount = records.reduce((sum, r) => sum + r.lineAmount.toNumber(), 0)
+  // 堂食整行退菜：行状态 CANCELLED 但仍挂在餐次下，金额原样保留。
+  // 账单未结清时不计入明细与合计；整餐全退则保留原行，按已取消展示。
+  const liveRows = records.filter((r) => !(r.saleType === 'SALE' && r.status === 'CANCELLED' && r.diningBatchId))
+  const billRows = liveRows.length > 0 ? liveRows : records
+  const first = billRows[0]
+  const totalAmount = billRows.reduce((sum, r) => sum + r.lineAmount.toNumber(), 0)
 
   const toItem = (r: (typeof records)[number]) => ({
     id: r.id,
@@ -138,7 +142,7 @@ export async function GET(
     operatorDisplayName: first.operatorUser.displayName,
     createdAt: first.createdAt.toISOString(),
     saleStatus: first.status,
-    items: records.map(toItem),
+    items: billRows.map(toItem),
     totalAmount,
     paymentMethod: pi?.paymentMethod ?? null,
     paymentStatus: pi?.status ?? null,
