@@ -32,6 +32,10 @@ type Props = {
   onRenotify: (batch: DiningBatchView, line?: DiningLineView) => void
   onReprintSegment: (batch: DiningBatchView, line: DiningLineView, reason: string) => void
   onPrintReceipt: () => void
+  /** ES-DINE-IN-TABLE-TRANSFER-01: move the open meal to another free table. */
+  transferLabel?: string
+  canTransfer?: boolean
+  onTransfer?: () => void
 }
 
 const NOTICE_TONE: Record<DiningNoticeStatus, CSSProperties> = {
@@ -257,6 +261,9 @@ export default function DiningMealBill(props: Props) {
             {blocked && <div style={s.blocked} role="alert">{liveExternal ? diningErrorText(lang, 'EXTERNAL_PAYMENT_EXISTS') : t.externalPaymentEnded}</div>}
             <button type="button" style={{ ...s.secondary, opacity: props.canAdd && !blocked ? 1 : 0.5 }} disabled={!props.canAdd || blocked || checkoutLocked} onClick={props.onAdd}>{t.addDishes}</button>
             <button type="button" style={s.secondary} disabled={!online || meal.unpaidLineCount === 0} onClick={props.onPrintMenu}>{t.printMenu}</button>
+            {props.onTransfer && props.transferLabel && (
+              <button type="button" style={{ ...s.secondary, opacity: props.canTransfer && online && !blocked && !checkoutLocked ? 1 : 0.5 }} disabled={!props.canTransfer || !online || blocked || checkoutLocked} onClick={props.onTransfer}>{props.transferLabel}</button>
+            )}
             <button type="button" style={{ ...s.primary, opacity: meal.unpaidLineCount > 0 && online && !blocked ? 1 : 0.5 }} disabled={meal.unpaidLineCount === 0 || !online || blocked} onClick={props.onCheckout}>{t.checkout}</button>
             {meal.unpaidLineCount === 0 && (
               <button type="button" style={{ ...s.danger, opacity: isOwner && online && !liveExternal ? 1 : 0.5 }} disabled={!isOwner || !online || liveExternal || checkoutLocked} title={isOwner ? undefined : t.ownerOnly} onClick={props.onVoidMeal}>{t.voidMeal}</button>
