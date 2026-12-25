@@ -118,21 +118,8 @@ function labelFromOpening(payload: Prisma.JsonValue | undefined, tableId: string
   return label && label.length <= 40 ? label : null
 }
 
-/** Same value as DINE_IN_TABLE_TRANSFER_ACTION in lib/dine-in/commands.ts (checked by the contract test). */
-const TABLE_TRANSFER_ACTION = 'DINE_IN_TABLE_TRANSFER'
-
-function labelFromTransfer(payload: Prisma.JsonValue | undefined, tableId: string) {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
-  const to = payload.to
-  if (!to || typeof to !== 'object' || Array.isArray(to)) return null
-  return labelFromOpening({ tableId: to.tableId ?? null, tableName: to.tableName ?? null }, tableId)
-}
-
 // The table directory is current configuration. Only the meal's own committed
 // opening log supplies a historical label. Missing or ambiguous logs stay blank.
-// A meal that was moved (ES-DINE-IN-TABLE-TRANSFER-01) takes the label of its
-// latest committed transfer, the table it was settled at; if that log does not
-// name the meal's table, the label stays blank rather than guessing.
 export async function readMealTableLabels(meals: HistoryMeal[]) {
   const byId = new Map(meals.map(meal => [meal.id, meal]))
   if (byId.size === 0) return new Map<string, string>()
@@ -149,37 +136,23 @@ export async function readMealTableLabels(meals: HistoryMeal[]) {
       OR: [...logScopes.values()].map(({ targetIds, ...scope }) => ({
         ...scope, targetId: { in: targetIds },
       })),
-      actionType: { in: ['DINE_IN_OPEN', TABLE_TRANSFER_ACTION] },
+      actionType: 'DINE_IN_OPEN',
       targetType: 'DiningMeal',
       status: 'SUCCESS',
     },
-    select: { id: true, tenantId: true, storeId: true, targetId: true, requestId: true, actionType: true, createdAt: true, payloadSnapshot: true },
+    select: { tenantId: true, storeId: true, targetId: true, requestId: true, payloadSnapshot: true },
   })
 
   const labels = new Map<string, string>()
   const seen = new Set<string>()
-  const latestTransfer = new Map<string, (typeof logs)[number]>()
   for (const log of logs) {
     const meal = log.targetId ? byId.get(log.targetId) : undefined
-    if (log.actionType === TABLE_TRANSFER_ACTION) {
-      if (!meal || meal.tenantId !== log.tenantId || meal.storeId !== log.storeId || !log.requestId) continue
-      const previous = latestTransfer.get(meal.id)
-      if (!previous || log.createdAt > previous.createdAt || (log.createdAt.getTime() === previous.createdAt.getTime() && log.id > previous.id)) {
-        latestTransfer.set(meal.id, log)
-      }
-      continue
-    }
     if (!meal || meal.tenantId !== log.tenantId || meal.storeId !== log.storeId
       || meal.openRequestKey !== log.requestId) continue
     const label = labelFromOpening(log.payloadSnapshot, meal.tableId)
     if (seen.has(meal.id)) labels.delete(meal.id)
     else if (label) labels.set(meal.id, label)
     seen.add(meal.id)
-  }
-  for (const [mealId, log] of latestTransfer) {
-    const label = labelFromTransfer(log.payloadSnapshot, byId.get(mealId)!.tableId)
-    if (label) labels.set(mealId, label)
-    else labels.delete(mealId)
   }
   return labels
 }

@@ -33,7 +33,6 @@ import type {
   EndMealResult,
   OpenMealResult,
   SettleResult,
-  TransferMealResult,
 } from '@/lib/dine-in/commands'
 import { diningErrorText, diningPreBillText, diningSettlementText, diningText, fill, noticeStatusText, type DiningLang } from '@/lib/dine-in/i18n'
 import { bridgeResultToReportOutcome, type DiningNoticeReportOutcome } from '@/lib/dine-in/kitchen-notice'
@@ -47,8 +46,6 @@ import TabletPendingPanel, { type TabletActivity } from '../tablet/TabletPending
 import TabletDeviceManager from '../tablet/TabletDeviceManager'
 import { staffRequest } from '../tablet/staff-ledger'
 import DiningTableOverview, { type TableDraft } from './components/DiningTableOverview'
-import DiningTransferDialog from './components/DiningTransferDialog'
-import { transferErrorText, transferText } from '@/lib/dine-in/transfer-i18n'
 import { DiningReadRequests } from './readRequests'
 import { quoteBill, type BillOffer } from '@/lib/dine-in/settlement-math'
 import { readPreBillReference, readPreBillStatus, type PreBillStatus } from '@/lib/dine-in/pre-bill'
@@ -84,7 +81,6 @@ type Dialog =
   | { kind: 'menuCheck'; phase: Phase }
   | PayDialog
   | { kind: 'end'; action: 'clear' | 'voidMeal'; key: string; phase: Phase }
-  | { kind: 'transfer'; targetId: string | null; kitchenAcknowledged: boolean; version: number; key: string; phase: Phase }
   | { kind: 'resolveVoid'; entry: DiningRecoverableMeal; seq: number; phase: Phase }
   | { kind: 'findHistory'; billNo: string; phase: Phase }
   | { kind: 'discard' }
@@ -181,7 +177,6 @@ export default function DineInPage() {
   const { lang: localeLang } = useLocale()
   const lang = localeLang as DiningLang
   const t = diningText(lang)
-  const tt = transferText(lang)
 
   const [storeCode, setStoreCode] = useState<string | null>(null)
   const [online, setOnline] = useState(true)
@@ -1236,28 +1231,6 @@ export default function DineInPage() {
     showTables()
   }, [storeCode, view, afterRefusal, showTables, say, t.voidNoticePending])
 
-  // ES-DINE-IN-TABLE-TRANSFER-01: one request key per dialog; an unknown result is retried with the same key and target.
-  const submitTransfer = useCallback(async (state: Extract<Dialog, { kind: 'transfer' }>) => {
-    if (!storeCode || view.kind === 'tables' || !state.targetId) return
-    setDialog({ ...state, phase: 'submitting' })
-    const result = await api<TransferMealResult>(storeCode, `sessions/${encodeURIComponent(view.mealId)}/transfer`, {
-      toTableId: state.targetId, expectedVersion: state.version, requestKey: state.key,
-      ...(state.kitchenAcknowledged ? { kitchenAcknowledged: true } : {}),
-    })
-    if (result.kind === 'unknown') { setDialog({ ...state, phase: 'unknown' }); return }
-    if (result.kind === 'refused') {
-      afterRefusal(result.code)
-      setNotice({ tone: 'error', text: transferErrorText(lang, result.code) })
-      return
-    }
-    setDialog(null)
-    applyMeal(result.data.meal)
-    const names = { from: result.data.from.tableName, to: result.data.to.tableName }
-    if (result.data.sentNoticeSeqs.length > 0) say('warn', `${fill(tt.done, names)} ${fill(tt.doneSentWarn, names)}`)
-    else say('info', fill(tt.done, names))
-    void refreshTables(storeCode)
-  }, [storeCode, view, afterRefusal, applyMeal, lang, say, tt, refreshTables])
-
   const saveTable = useCallback(async (draft: TableDraft): Promise<boolean> => {
     if (!storeCode) return false
     setTableBusy(true)
@@ -1399,12 +1372,6 @@ export default function DineInPage() {
         onRenotify={(batch, line) => setDialog({ kind: 'renotify', batch: batch.kind === 'ORDER' ? { ...batch, notice: { ...batch.notice, duplicateRisk: true } } : batch, line, reason: '', accepted: false, key: newKey(), phase: 'idle' })}
         onReprintSegment={(batch, line, reason) => setDialog({ kind: 'renotify', batch: { ...batch, notice: { ...batch.notice, duplicateRisk: true } }, line, reason, segment: true, accepted: false, key: newKey(), phase: 'idle' })}
         onPrintReceipt={() => { void printReceipt(meal) }}
-        transferLabel={tt.transfer}
-        canTransfer={canNew && !view.readOnlyHistory}
-        onTransfer={() => {
-          if (storeCode) void refreshTables(storeCode)
-          setDialog({ kind: 'transfer', targetId: null, kitchenAcknowledged: false, version: meal.version, key: newKey(), phase: 'idle' })
-        }}
       />
     )
   }
@@ -1813,30 +1780,6 @@ export default function DineInPage() {
             )}
           </div>
         </div>
-      )}
-
-      {dialog?.kind === 'transfer' && meal && view.kind !== 'tables' && meal.mealId === view.mealId && (
-        <DiningTransferDialog
-          t={tt}
-          unknownText={t.errUnknownResult}
-          retrySameText={t.retrySame}
-          closeText={t.close}
-          meal={meal}
-          tables={tables}
-          targetId={dialog.targetId}
-          kitchenAcknowledged={dialog.kitchenAcknowledged}
-          tabletConfigured={tabletActivity.configured}
-          online={online}
-          phase={dialog.phase}
-          onSelect={(tableId) => setDialog({ ...dialog, targetId: tableId })}
-          onAcknowledge={(value) => setDialog({ ...dialog, kitchenAcknowledged: value })}
-          onCancel={() => setDialog(null)}
-          onSubmit={() => { void submitTransfer(dialog) }}
-          onCloseUnknown={() => {
-            setDialog(null)
-            if (storeCode) { void refreshMeal(storeCode, view.mealId, true); void refreshTables(storeCode) }
-          }}
-        />
       )}
 
       {dialog?.kind === 'discard' && view.kind !== 'tables' && (
