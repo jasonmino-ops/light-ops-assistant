@@ -107,7 +107,7 @@
     ]
   },
   "versionPolicyNote": "lib/release/current-release.json is not in this release diff (exact single cherry-pick); per ES-RELEASE-VERSION-POLICY-01 §3.5 the releaseId/summary sync is a post-release step carried on main and visible in Production at a later release, as in ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX",
-  "status": "RELEASED_TO_PRODUCTION_FIELD_PENDING",
+  "status": "RELEASED_TO_PRODUCTION_LINEAGE_STRICT_FIELD_PENDING",
   "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/",
   "evidenceNote": "SHA-256 of every evidence file is bound in the protected release App manifest (.github/release-validator/es-records-voided-lines-exact-selective.json on codex/release-validator-control), not in this record, to avoid self-reference.",
   "control": "0a3bcf071ae9444dcc0fd0d58924ff7adb5bc82b",
@@ -156,13 +156,22 @@
     "fieldVerified": "NO (pending Founder / store check at 大东北 table 888: records total = dine-in 应收; voided lines absent from detail)"
   },
   "closureLineage": {
-    "command": "./scripts/check-release-lineage.sh 2d776de50a4ac5cffc52aaf7a489a79c637bca69 (clean origin/main 2fbadbbb)",
-    "mode": "CONTENT_SUBSET",
-    "productionAncestorOfMain": "NO",
+    "command": "./scripts/check-release-lineage.sh 2d776de50a4ac5cffc52aaf7a489a79c637bca69 (clean origin/main 3bc740893ae91f46b87012d4fa3f509757768781)",
+    "mode": "STRICT",
+    "productionAncestorOfMain": "YES",
+    "workingTree": "CLEAN",
+    "safeDevelopmentBase": "YES",
     "result": "PASS",
-    "reason": "CONTENT_SUBSET_PROVENANCE",
-    "note": "Not STRICT: a main<-release reconciliation merge (tree identical to main, as PR #143 / P2-CLOUD connect merge did) is a separate Founder-approved step; not performed here",
-    "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/post-release-lineage-2d776de50.log"
+    "reason": "NONE",
+    "checkedAt": "2026-12-25T18:12:19Z",
+    "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/closure-lineage-3bc740893.log",
+    "resolvedBy": "PR #259 (Founder-approved 「做连接合并」): merge commit fa323f67a881908b4d27ac8d1d02a70452fe7e77 with first parent main 84800ffbcc9 and second parent Production 2d776de50, tree identical to main (0f7d1be0b); merged to main as 3bc740893 at 2026-12-25T18:11Z. No repository content, deployment, release branch or gate change.",
+    "earlierResult": {
+      "mode": "CONTENT_SUBSET",
+      "result": "PASS",
+      "reason": "CONTENT_SUBSET_PROVENANCE",
+      "evidence": "docs/releases/evidence/ES-RECORDS-VOIDED-LINES-01/post-release-lineage-2d776de50.log"
+    }
   },
   "fieldVerified": {
     "status": "NO",
