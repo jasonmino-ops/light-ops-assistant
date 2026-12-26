@@ -82,8 +82,8 @@
       "reason": "baseline Production 8cedd77cd advanced before execution"
     }
   },
-  "deploymentId": "PENDING",
-  "productionSha": "PENDING",
+  "deploymentId": "dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH",
+  "productionSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
   "migrationCount": 0,
   "migrationAuthorized": false,
   "releaseExecutionAuthorized": true,
@@ -115,5 +115,65 @@
     "candidateBuild": "npm ci exit 0, next build exit 0 (validator-rehearsal.log)"
   },
   "evidence": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/",
-  "status": "PENDING"
+  "status": "RELEASED_TO_PRODUCTION_LINEAGE_STRICT_FIELD_PENDING",
+  "releaseExecution": {
+    "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261226",
+    "founderGoAhead": "Founder reply in the coordination session, 2026-12-26 ~18:40Z: '批准两条推送及 A4 正式生产发布' — re-verify main/release/Production/candidate/control state and store business status first, execute in the fixed order if the conditions still hold, keep the accepted STAFF attribution limitation, no scope expansion, no E9, no Desktop release, no RC5 local cash entry, pause after this round",
+    "preExecutionReverification": "origin/main 3ee2644f2 (= #254 merge), origin/release = live /api/version webSha = 00089637e, candidate f8002badf (parent 00089637e, refs/heads/claude/es-a4-cloud-release-candidate-2), control 6b60ab6ad, no status on the candidate, Vercel production runtime logs empty for the previous 30 min at 01:40 local (stores closed) — unchanged from the authorization baseline",
+    "connectPullRequest": {
+      "number": 254,
+      "head": "5404fc80e9138063cdbb6621f5c27aabf92e0b60",
+      "mergeCommit": "3ee2644f27798cfefa94de5e995c9c384634fd85",
+      "mergeCommitTree": "8ec8393639f609746e550a1737df548d3bd822c3",
+      "mergedBy": "jasonmino-ops",
+      "mergedAt": "2026-12-26T17:15:47Z",
+      "mergeMethod": "merge commit via the owner's local gh, Founder-approved ('批准你用 gh 合并')",
+      "review": "eshop-engineer APPROVED 2026-12-26T10:41:43Z",
+      "changedVsMain": "17 files under docs/releases/ only"
+    },
+    "trustedMainValidation": "on clean main 3ee2644f2: check-selective-release.sh --production 00089637e --trusted-ref origin/main --release-ref f8002badf → AUTHORIZED_SELECTIVE_RELEASE PASS (mapping 64b7d93→f8002bad); check-release-lineage.sh 00089637e STRICT PASS; selective-release-governance tests 30/30",
+    "controlCommit": "ffef6c6b0dfc7c05be7664ee28876dc6bec0bee0",
+    "controlBase": "6b60ab6add83011819df51900e3381899cfcae4b",
+    "controlManifestSha256": "6f87995622cbe64646cb8407efaf384e86f2580d1dfd7cb78758a52d41ff1763",
+    "controlLocalChecks": "controller node --test 8/8; dry-run verifyCandidate PASS against real main 3ee2644f2",
+    "authorizationReceipt": ".github/release-validator/es-a4-cloud-release-founder-authorization.txt@ffef6c6b0 (sha256 c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7, byte-identical to evidence/founder-authorization.txt)",
+    "validatorRun": 51991468374,
+    "statusContext": "eshop/selective-release-validator",
+    "statusCreator": "e-shop-release-validator[bot] (351820557, App 5590705)",
+    "statusIssuedAt": "2026-12-26T18:42:09Z",
+    "statusExpiresAt": "2026-12-26T19:27:09Z",
+    "releasePush": "00089637e..f8002badf (fast-forward) by the owner account from the local worktree, completed by 2026-12-26T18:43:30Z",
+    "deploymentId": "dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH",
+    "deploymentCreatedAt": "2026-12-26T18:43:25Z",
+    "deploymentReadyAt": "2026-12-26T18:45:07Z",
+    "liveSwitchObservedAt": "2026-12-26T18:45:12Z",
+    "rollbackDeployment": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "rollbackExecuted": false,
+    "evidence": [
+      "status-issuance.txt",
+      "release-push.log",
+      "live-vercel-deployment.json",
+      "control-manifest.es-a4-cloud-release-exact-selective.json"
+    ]
+  },
+  "postRelease": {
+    "version": "/api/version on elifekh.com and www.elifekh.com: webSha f8002badfb03699a5719b22d9c03a609cf406f18, webRef release, environment production, releaseId ES-A4-CLOUD-RELEASE-01, components.desktop {stable null, rc null}, cache-control no-store",
+    "smoke": "npm run test:smoke:prod (Playwright, GET-only routing): 2 passed / 3 failed — the same failure set as the ES-RELEASE-MANAGEMENT-01-P1 and ES-INDUSTRY-CATEGORY-OPS-01-FIELD-FIX runs: anonymous /home and /members land on the Telegram bot page, anonymous /cashier?storeCode=ST169E7000 shows the '请先登录本店账号' gate with the store resolved; no page errors; post-release-smoke-f8002badf.log",
+    "httpMatrix": "post-release-http-matrix-f8002badf.log: /api/version 200 no-store; /home /cashier /cashier?storeCode= /desktop/pos /desktop/display /records /members /menu all 200; anonymous /api/desktop/display-config 401 DESKTOP_DEVICE_UNAUTHORIZED, /api/operator-boundary and /api/pos/session/current 400 MISSING_STORE_CODE, /api/records 401 MISSING_CONTEXT, /api/me 200 unauthenticated body",
+    "benchmarkStoreReadOnly": "benchmark-store-readonly-f8002badf.log (anonymous GET only, nothing written): Diamond ST883DC00C and 大东北 STD9E5497D (plus Mino ST169E7000) — /cashier?storeCode= 200 login gate, /m/<storeCode> 200, /api/operator-boundary?storeCode= 200 {enabled:false}, /api/pos/session/current?storeCode= 200 with the store's public profile (storeName, banner, KHQR image) and no session. Authenticated merchant readback NOT_PERFORMED (no merchant session; Production data untouched; COMMON scope)",
+    "lineage": "check-release-lineage.sh f8002badf on clean origin/main 3ee2644f2: STRICT PASS, Production ancestor of main YES — the #254 connect merge already made the release an ancestor of main, no post-release connect merge needed (post-release-lineage-f8002badf.log)",
+    "runtimeErrors": "none on dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH in the first 20 minutes (Vercel get_runtime_errors); the only error group in the prior 3 h was the pre-existing pg client.query deprecation warning on /api/es-tray-02/device/v3-reprints (first seen 2026-09-25)",
+    "v727PostReleaseRerun": "NOT_PERFORMED: a bench re-run against Production would need a Production merchant login, a real device activation and real sales (none authorized; no fake Production transactions). The 2026-12-25 V727 bench evidence on the same-content candidate 901aede61 (device-evidence-results.md) is the accepted device evidence",
+    "knownLimitation": "R-1′ accepted for this release (cold start with a staff cookie → choose STAFF → sale attributed to OWNER); STAFF transaction-attribution limitation kept as accepted, staff usage scope not expanded; fix is a separate task ahead of staff PIN",
+    "exclusionsHeld": "no Desktop release, no store upgrade, no DB migration (prisma schema/migrations identical), no Production data/config/trust change, no Diamond operation, no E9, no RC5 local cash entry, PR #103 content not deployed",
+    "fieldVerified": "NO",
+    "notVerified": "authenticated cashier flows on Production (operator autoselect, newer-session retention, dormant same-machine customer display) — covered pre-release on the V727 bench only; Desktop heartbeat write throttling on Production (needs a DB/ops read); physical printing",
+    "evidence": [
+      "post-release-smoke-f8002badf.log",
+      "post-release-http-matrix-f8002badf.log",
+      "benchmark-store-readonly-f8002badf.log",
+      "post-release-lineage-f8002badf.log",
+      "live-vercel-deployment.json"
+    ]
+  }
 }

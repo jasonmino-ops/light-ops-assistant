@@ -1,0 +1,256 @@
+{
+  "releaseRecord": {
+    "releaseId": "ES-A4-CLOUD-RELEASE-01",
+    "taskIds": [
+      "ES-A4-CLOUD-RELEASE-01",
+      "ES-DESKTOP-OPERATOR-AUTOSELECT-02",
+      "ES-DESKTOP-POS-SESSION-CLEAR-01",
+      "ES-LOCAL-FIRST-M2-0A-WPA",
+      "ES-LOCAL-FIRST-M2-0A-WPB"
+    ],
+    "releaseMode": "SELECTIVE",
+    "summary": "A4 cloud: cashier starts without operator selection (#238), cashier keeps the newer POS session (#239), Desktop heartbeat write throttle (M2-0A WP-A, #242), dormant same-terminal customer display (M2-0A WP-B, #245); cloud code only, no Desktop installer, no migration; supersedes ES-DINE-IN-TABLE-TRANSFER-01",
+    "industryScope": [
+      "COMMON"
+    ],
+    "industryScopeNote": "Shared cashier/Desktop runtime files only (13 product paths + lib/release/current-release.json). No category-specific page, no dine-in, tablet, printing or records change. Benchmark stores are acceptance samples only; V727 bench evidence is bench re-verification, not FIELD VERIFIED.",
+    "deliveryClass": "WEB",
+    "changeType": "UPDATE",
+    "baseProductionSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "sourceMainSha": "5427c3bc2c19c3728a4d6fee604910ca84d9927e",
+    "sourceMainShaMeaning": "the three-parent connect merge (main 3b1ac44b9 / source 64b7d9328 / projection f8002badf, tree == main) carried by PR #254; it becomes a main ancestor when #254 merges, which is when the validator can be run against real main",
+    "includedSourceCommits": [
+      "64b7d93286a3f9ecad590ead6947d81a5a1b2052"
+    ],
+    "sourcePullRequests": [
+      238,
+      239,
+      242,
+      245
+    ],
+    "governancePullRequestsNotDeployed": [
+      243,
+      244,
+      246
+    ],
+    "releaseSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+    "releaseTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+    "releaseFingerprint": "83f6e78aaa64afaa03f52a5796f29ad8d4f8430d0ca504459979f6830dd4dc91",
+    "releaseFingerprintMeaning": "scripts/lib/release-provenance.mjs fingerprintCommit(...).fingerprint of f8002badf; equals the fingerprint of its source commit 64b7d9328",
+    "paths": [
+      "app/api/desktop/display-config/route.ts",
+      "app/api/operator-boundary/route.ts",
+      "app/api/pos/session/current/route.ts",
+      "app/cashier/page.tsx",
+      "app/components/CloudDeferredSalesPanel.tsx",
+      "app/desktop/display/page.tsx",
+      "app/desktop/pos/operator-autoselect.ts",
+      "app/desktop/pos/page.tsx",
+      "lib/customer-display-products.ts",
+      "lib/customer-display-realtime-channel.ts",
+      "lib/desktop-activation/auth.ts",
+      "lib/merchant-config.ts",
+      "lib/v3-print-job-adapter.ts",
+      "lib/release/current-release.json"
+    ],
+    "candidateRebuild": {
+      "reason": "Production advanced from 8cedd77cd to 00089637e (ES-RECORDS-VOIDED-LINES-01, ES-DINE-IN-TABLE-TRANSFER-01) before the first connect merge landed; the 2026-12-25 candidates (source 6b001490d, projection 901aede61, connect d573f3704) and authorization FA-ES-A4-CLOUD-RELEASE-01-20261225 were superseded",
+      "productFilesByteIdenticalToPreviousSource": true,
+      "onlyDifference": "lib/release/current-release.json supersedes text (ES-RELEASE-MANAGEMENT-01-P2-CLOUD -> ES-DINE-IN-TABLE-TRANSFER-01)",
+      "dependencyRecheck": "13/13 product paths have the same blob on Production 00089637e and 8cedd77cd (dependency-check.md)"
+    },
+    "founderAuthorization": {
+      "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261226",
+      "approvedBy": "Founder",
+      "status": "APPROVED",
+      "approvedAt": "2026-12-26T10:19:24Z",
+      "approvedAtMeaning": "Agent recording time of the Founder reply '批准重签' received in the coordination conversation after the 版本 B text was presented in full; not a Founder signature",
+      "includedSourceCommits": [
+        "64b7d93286a3f9ecad590ead6947d81a5a1b2052"
+      ],
+      "textFile": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/founder-authorization.txt",
+      "textSha256": "c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7",
+      "authorizedCandidateSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+      "authorizedCandidateTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+      "authorizedProductionSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+      "authorizedTrustedMain": "3b1ac44b9124ea1a89e0f5765263a0759c48ada4",
+      "scope": "SELECTIVE release of projection f8002badf to Production: connect merge of PR #254 by jasonmino-ops, validator on real main, control commit, fast-forward push of f8002badf to release, post-release smoke and read-only checks, backfill PR. Known limitation R-1-prime accepted; V727 bench evidence of 2026-12-25 (same-content candidate 901aede61) carried over. Parallel-release constraint: other Production releases queue behind A4 until its backfill lands. Not authorized: Desktop release, store upgrades, database migration, Production data/config/trust changes, Diamond operations, PR #103 content, prisma/seed.ts or package.json changes.",
+      "supersedes": {
+        "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261225",
+        "approvedAt": "2026-12-25T16:17:26Z",
+        "textFile": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/founder-authorization-20261225T161726Z-superseded.txt",
+        "textSha256": "475014f55a9363a7e890f008e8db045ede4fae9fbb39b21a7880e5c22e1643bc",
+        "reason": "baseline Production 8cedd77cd advanced before execution"
+      }
+    },
+    "deploymentId": "PENDING",
+    "productionSha": "PENDING",
+    "migrationCount": 0,
+    "migrationAuthorized": false,
+    "releaseExecutionAuthorized": true,
+    "terminalMutationAuthorized": false,
+    "riskLevel": "L3",
+    "deployOrder": "DEPLOY_ONLY",
+    "rollback": {
+      "sha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+      "deploymentId": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+      "note": "Vercel rollback to the current Production deployment (ES-DINE-IN-TABLE-TRANSFER-01); no migration, no data backfill"
+    },
+    "knownLimitations": [
+      {
+        "id": "R-1-prime",
+        "summary": "At a cold start with a staff account already signed in, choosing STAFF in the operator dialog shows STAFF but the sale is attributed to the owner; reproduced on the V727 bench on 2026-12-25; accepted by the Founder for A4, fix as a separate task before the staff PIN work"
+      }
+    ],
+    "deviceEvidence": {
+      "file": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/device-evidence-results.md",
+      "candidate": "901aede6170cdbf997320494e024814e39a06973",
+      "sameProductBytesAs": "f8002badfb03699a5719b22d9c03a609cf406f18",
+      "result": "bench re-verification PASS for #238/#239/#242/#245; R-1-prime reproduced",
+      "fieldVerified": false
+    },
+    "preReleaseRehearsal": {
+      "validator": "PASS (trusted ref 5427c3bc2, production 00089637e, release f8002badf)",
+      "lineageGateOnProduction": "PASS",
+      "governanceTests": "30/30",
+      "candidateBuild": "npm ci exit 0, next build exit 0 (validator-rehearsal.log)"
+    },
+    "evidence": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/",
+    "status": "PENDING"
+  },
+  "controlBase": "6b60ab6add83011819df51900e3381899cfcae4b",
+  "stagingRef": "refs/heads/claude/es-a4-cloud-release-candidate-2",
+  "sourceRef": "refs/heads/claude/es-a4-cloud-release-source-2",
+  "requiredAppId": 5590705,
+  "requiredStatusContext": "eshop/selective-release-validator",
+  "trustedMain": "3ee2644f27798cfefa94de5e995c9c384634fd85",
+  "trustedMainTree": "8ec8393639f609746e550a1737df548d3bd822c3",
+  "connectMerge": "5427c3bc2c19c3728a4d6fee604910ca84d9927e",
+  "connectMergeFirstParent": "3b1ac44b9124ea1a89e0f5765263a0759c48ada4",
+  "source": "64b7d93286a3f9ecad590ead6947d81a5a1b2052",
+  "candidate": "f8002badfb03699a5719b22d9c03a609cf406f18",
+  "candidateTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+  "releaseFingerprint": "83f6e78aaa64afaa03f52a5796f29ad8d4f8430d0ca504459979f6830dd4dc91",
+  "rollback": {
+    "webSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "deployment": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "database": "none: no migration in this release"
+  },
+  "liveVercelBaseline": {
+    "id": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "target": "production",
+    "readyState": "READY",
+    "createdAt": 1798226292165,
+    "readyAt": 1798226386726,
+    "sha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "ref": "release",
+    "hostname": "elifekh.com",
+    "aliases": [
+      "elifekh.com",
+      "www.elifekh.com",
+      "light-ops-assistant.vercel.app"
+    ],
+    "observedAt": "2026-12-26T17:17:51Z",
+    "isRollbackCandidate": true,
+    "source": "Vercel MCP get_deployment (read-only) plus GET https://elifekh.com/api/version",
+    "liveVersionEndpoint": {
+      "schemaVersion": 1,
+      "webSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+      "webShaShort": "00089637e",
+      "webRef": "release",
+      "environment": "production",
+      "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+      "summary": "P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release",
+      "industryScope": [
+        "COMMON"
+      ],
+      "components": {
+        "desktop": {
+          "stable": null,
+          "rc": null
+        },
+        "provider": {
+          "stable": null
+        },
+        "addon": {
+          "stable": null
+        },
+        "tray": {
+          "stable": "0.1.3"
+        }
+      },
+      "min": {
+        "desktop": null,
+        "tray": "0.1.3",
+        "addon": null
+      },
+      "paused": [],
+      "generatedAt": "2026-12-26T17:17:52.951Z"
+    }
+  },
+  "checkedPulls": [
+    {
+      "number": 254,
+      "head": "5404fc80e9138063cdbb6621f5c27aabf92e0b60",
+      "merge": "3ee2644f27798cfefa94de5e995c9c384634fd85",
+      "branch": "claude/es-a4-cloud-release-connect",
+      "scopeGuardRun": 51934041026,
+      "cloudRun": 51934041024
+    }
+  ],
+  "approvedPathSha256": {
+    "app/api/desktop/display-config/route.ts": "41b800f576fd62ccc2ad25cc4023818bbfee02a7cabe96fc946725c1ae0d5d7e",
+    "app/api/operator-boundary/route.ts": "072210df7d187077f2239ecbbb858362435c3618c1804c234b0c10ddb654203e",
+    "app/api/pos/session/current/route.ts": "207ae422d762fd5d94b69aa703b148d11c10e98b85f05e052c10b03c44aafde7",
+    "app/cashier/page.tsx": "1a94dfaf7fede8e506b849674e1abdf3c745e761b4f7d1583d02961daeba4989",
+    "app/components/CloudDeferredSalesPanel.tsx": "7b0ecd9f1670f9067f6d9831648a3cb2d2794c9431ab6290814cdee5680aef59",
+    "app/desktop/display/page.tsx": "006f4295ef86684046acb2e8e31c1f1ed646e14237b6f98ccbbc4e95aa278f28",
+    "app/desktop/pos/operator-autoselect.ts": "b22ef26b5f09ac55c0f8eb4389a99b702c2b3fcdbf7533da038da04a64ef556d",
+    "app/desktop/pos/page.tsx": "03d76e26aaca95fb2a39ea44f67c6f6f67dff400cbec6d49bd2bcf2e9a0c1710",
+    "lib/customer-display-products.ts": "db62aa73a8ecb96bfecaf13dec97c9973f46217f63e76bbce965210224243147",
+    "lib/customer-display-realtime-channel.ts": "8db460109b853516c0489b39f51f3eecccafa70887ba8de3ef1b71d4c7823dbb",
+    "lib/desktop-activation/auth.ts": "d1e52330e030566e6388f987921af22b8fe756108abaa06b03eb2b049b6b3140",
+    "lib/merchant-config.ts": "beef4452a8b3a86578d7d4aae5d8f4a8913ae6a694d22f1ec3a3f0f82f073d19",
+    "lib/release/current-release.json": "63745cbf6157dc270f4dbeb28b9aac388d659b1c89687331b1a9814e23857fff",
+    "lib/v3-print-job-adapter.ts": "a633eea686a2da893b515eedb5a10f7235adbcdd48204fbb63c4e2f75853f407"
+  },
+  "productionPreImageSha256": {
+    "app/api/desktop/display-config/route.ts": "ABSENT",
+    "app/api/operator-boundary/route.ts": "954721ee58bf4c4ab26cf56f7b5d4ea3b8e4b82aee6664d5d8e5bc33c09f77dd",
+    "app/api/pos/session/current/route.ts": "ac32ff0787f77a5a35f0e85ab20306284948c07bdbc38bbec06e48bbfc01cec2",
+    "app/cashier/page.tsx": "402d66d591337c7092192ba1a5d61966361cfd27926a354892ecdb152f039511",
+    "app/components/CloudDeferredSalesPanel.tsx": "e897e8e5b7681a08257e8a96176817096700bd982bb171838b7cc9d193490fb8",
+    "app/desktop/display/page.tsx": "c2c17338052fb809de3fc675c515f368e32a8b8caeb8005721806bf0ddd74983",
+    "app/desktop/pos/operator-autoselect.ts": "ABSENT",
+    "app/desktop/pos/page.tsx": "bff0f9d316bdd19fc1a9e9bf61a0291b2b9dfb2f877b3755239212d6a800968a",
+    "lib/customer-display-products.ts": "ABSENT",
+    "lib/customer-display-realtime-channel.ts": "072a9d31810cd274ec1cda075b8d0e1e72eb54f16911862cc494eb1e134f6bc4",
+    "lib/desktop-activation/auth.ts": "51475ba41e7ce4758d601f96c90060a3038fb71185358f48e230766279ee0209",
+    "lib/merchant-config.ts": "6df100960392588ae6b696cd2cff368ed44b46029794ea91dc14df64cdb2fc1a",
+    "lib/release/current-release.json": "272def75809f6df46b23685be41914a793b33e746aaef1bd65672581c14d7d7a",
+    "lib/v3-print-job-adapter.ts": "d417f2d8060834bcbf97e97d7eac11d6c88d40a5113d5a967a846a0c65bbd665"
+  },
+  "mainCurrentReleaseSha256": "9ca27cf1f461593a5cfaea2dbef80aaf2bb417836489219461296e00d6555eaa",
+  "mainCurrentReleaseNote": "main still carries the ES-DINE-IN-TABLE-TRANSFER-01 manifest; the A4 manifest travels on the candidate and is synced to main in the backfill PR (record field founderAuthorization.scope)",
+  "productionSchemaSha256": "509598d2fa09d66e83be6629e3115e421381faaf144d56d65638a1f7328f7eef",
+  "trustedRecordSha256": "8007caef18f96fbd3f23db8726ea15129b299c2a427d0f9aca3e5b67f19a3c62",
+  "evidenceSha256": {
+    "README.md": "128277e3602eadacea66039e6cdedcc7df05040229b8615c46ca51f9f69bd250",
+    "candidate-tests.log": "36160b23080da5e5c77a41151edc7523aca1977146c5febbe0ff00b5ccb66287",
+    "candidates.md": "62cf2790878a9d8f853ef039156c90aa86096256bf39ef686a58cd17208d6ba2",
+    "current-release.proposed.json": "63745cbf6157dc270f4dbeb28b9aac388d659b1c89687331b1a9814e23857fff",
+    "dependency-check.md": "0464a7825572576775e9630bca00be20ef12d0217d6b98f1ebe0227ada4ddc40",
+    "device-evidence-plan.md": "2ec64f39be172fa8ccae411746dff3b0f7588188bd0dac66c2ddc3528d6b545b",
+    "device-evidence-results.md": "d41f895751e4c9e1e11f260a3f18cc4cd5a11ccc3374880bd6e97eb933e20bea",
+    "founder-authorization-20261225T161726Z-superseded.sha256": "12785f4659ec17e5f9bce123dae20be216546bc812ed55345a26748e8c63ac46",
+    "founder-authorization-20261225T161726Z-superseded.txt": "475014f55a9363a7e890f008e8db045ede4fae9fbb39b21a7880e5c22e1643bc",
+    "founder-authorization-draft.md": "05971973da63f6c06e6b9125c5dde7eb9e67cdaa58a0e45ae406ad8e76e3901f",
+    "founder-authorization.sha256": "ff50c02b945dbfd40fa415237e6efae134063140d9aa0e7538ae21bd1f1c3e66",
+    "founder-authorization.txt": "c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7",
+    "record-draft.json": "61add03646013cfd2979ad4103d0ab742b3b0bb00c61f544e3053d83567fd69f",
+    "recovery-plan.md": "c744a61de6b6c794a10602624737a6bc5fff148e622f6e3a29b8fcf37fdbe03f",
+    "release-execution-plan.md": "7280b7a438888c686670dd27579bd6715f1f2fbd1fc32af4dda9f9ada13ecd7d",
+    "validator-rehearsal.log": "35d949f012ff992894aad6b0469dd72e88deba81b0a13f01a9fc0c8e0aeceb5f"
+  },
+  "releaseReceiptFile": ".github/release-validator/es-a4-cloud-release-founder-authorization.txt"
+}

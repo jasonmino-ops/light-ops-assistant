@@ -1,0 +1,20 @@
+# A4 post-release read-only HTTP matrix 2026-12-26T18:46:21Z webSha f8002badf
+/api/version                         status=200 size=744 cache=no-store
+/home                                status=200 size=14051 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/cashier                             status=200 size=16370 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/cashier?storeCode=ST169E7000        status=200 size=16458 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/desktop/pos                         status=200 size=15684 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/desktop/display                     status=200 size=31502 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/records                             status=200 size=19892 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/members                             status=200 size=13658 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/menu                                status=200 size=13940 cache=private, no-cache, no-store, max-age=0, must-revalidate
+/api/desktop/display-config          {"error":"DESKTOP_DEVICE_UNAUTHORIZED"} status=401
+
+/api/operator-boundary               {"error":"MISSING_STORE_CODE"} status=400
+
+/api/pos/session/current             {"error":"MISSING_STORE_CODE"} status=400
+
+/api/records                         {"error":"MISSING_CONTEXT"} status=401
+
+/api/me                              {"tier":"LITE","storeName":null,"tenantName":null} status=200
+

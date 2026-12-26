@@ -124,3 +124,16 @@ check-selective-release.sh --record docs/releases/ES-A4-CLOUD-RELEASE-01.json --
 same command with --trusted-ref 5427c3bc2: PASS
 node --test scripts/test/selective-release-governance.test.mjs: tests 30 / pass 30 / fail 0
 origin/main = 3b1ac44b9, origin/release = 00089637e at 2026-12-26T10:19Z (unchanged since rebuild)
+
+## 2026-12-26 #254 合并后真 main 验证、发布与回填验证
+- #254 由 jasonmino-ops 以 merge commit 合并：3ee2644f2（父 3b1ac44b9 / 5404fc80e，树 8ec839363 == 分支头树；仅 docs/releases 17 文件）。
+- 真 main 3ee2644f2：check-selective-release.sh --production 00089637e --trusted-ref origin/main --release-ref f8002badf → AUTHORIZED_SELECTIVE_RELEASE: PASS（映射 64b7d93→f8002bad）；check-release-lineage.sh 00089637e → STRICT PASS；治理测试 30/30。
+- 控制提交 ffef6c6b0（manifest 6f879956…）：控制器测试 8/8、干跑 PASS；推送后工作流 51991468374 成功，状态 2026-12-26T18:42:09Z 签发。
+- release 快进 00089637e..f8002badf，Vercel dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH READY 18:45:07Z，线上 webSha 18:45:12Z 切换。
+- 发布后 check-release-lineage.sh f8002badf（干净 main 3ee2644f2）→ STRICT PASS。
+- 回填后记录再验（--production 00089637e --trusted-ref origin/main --release-ref f8002badf）：
+    AUTHORIZED_SELECTIVE_RELEASE: PASS
+    Production SHA: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+    Trusted main: 3ee2644f27798cfefa94de5e995c9c384634fd85
+    Release SHA: f8002badfb03699a5719b22d9c03a609cf406f18
+    Included mappings: 64b7d93286a3f9ecad590ead6947d81a5a1b2052->f8002badfb03699a5719b22d9c03a609cf406f18
