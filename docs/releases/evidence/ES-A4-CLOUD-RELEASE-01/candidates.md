@@ -44,3 +44,15 @@ release 是 main 的祖先（STRICT lineage 成立）。release 与 main 之间�
 - 连接合并演练 C：`d573f3704fbf9e429c794b0b52a0e35988bf645b` = `git merge -s ours --no-ff S R` 于 main `13177f3a7`，三父（13177f3a7, S, R），树 == main 树；S、R 均为 C 的祖先。
 - R 相对 main 的部署相关差异：PR #103 三文件、`package.json` 脚本、`prisma/seed.ts`（与此前分析一致），以及 `lib/release/current-release.json`（main 仍为 P2-CLOUD 内容，拟由记录 PR 同步更新 main）。
 - 本地分支：`tmp/a4b-source`、`tmp/a4b-candidate`、`tmp/a4b-connect`；构造工作树 `.claude/worktrees/a4b-build`。均未推送。
+
+## 2026-12-26 二次重建（Production 推进到 00089637e）
+
+触发：在 #254 合并前，其它任务按 Founder 单独授权完成两次 SELECTIVE 生产发布（ES-RECORDS-VOIDED-LINES-01 → 2d776de50，ES-DINE-IN-TABLE-TRANSFER-01 → 00089637e），其记录 PR #263 / #264 合入 main（main = `3b1ac44b9124ea1a89e0f5765263a0759c48ada4`）。旧候选 R 901aede61 的父提交 8cedd77cd 不再是 Production，无法快进到 release；版本 A 授权中的五个 SHA 失效。
+
+核对：A4 的 13 个产品路径与 release 上新增的 11 个文件零重叠；在 main 上自 13177f3a7 起字节未变；新旧 Production 上这 13 路径的 blob 完全相同（见 dependency-check.md 复核表）。因此重建只换父提交，内容不变。
+
+- 来源提交 S2：`64b7d93286a3f9ecad590ead6947d81a5a1b2052`，父 = Production `00089637e`，14 路径（13 产品文件取 main `3b1ac44b9` 字节，与 S 6b001490d 的 13 文件逐字节相同；`lib/release/current-release.json` 仅 supersedes 文本改为 ES-DINE-IN-TABLE-TRANSFER-01），+1318 / −194，树 `70ead8e8cb4982c40d127e9d4e21561027b2de0b`。
+- 投影提交 R2：`f8002badfb03699a5719b22d9c03a609cf406f18` = `git cherry-pick -x S2` 于 `00089637e`，树 = S2 树。
+- 连接合并 C2：`5427c3bc2c19c3728a4d6fee604910ca84d9927e` = `git merge -s ours --no-ff S2 R2` 于 main `3b1ac44b9`，三父，树 == main 树；S2、R2 均为 C2 的祖先。
+- R2 相对 main 的部署相关差异（不变）：PR #103 三文件、`package.json` 脚本、`prisma/seed.ts`、`lib/release/current-release.json`（main 现为 ES-DINE-IN-TABLE-TRANSFER-01 内容，由回填 PR 同步）。prisma/schema 与 migrations 零差异。
+- 旧候选 S / R / C（6b001490d / 901aede61 / d573f3704）与旧记录提交保留在远端分支 `claude/es-a4-cloud-release-source` / `-candidate` 与本地备份 ref，不再用于发布。
