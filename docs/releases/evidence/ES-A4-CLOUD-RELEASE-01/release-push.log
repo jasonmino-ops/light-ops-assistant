@@ -1,0 +1,27 @@
+# ES-A4-CLOUD-RELEASE-01 release push (2026-12-26, owner account from the local a4b worktree, Founder-approved)
+
+## Re-verification immediately before the push
+origin/main=3ee2644f27798cfefa94de5e995c9c384634fd85
+origin/release=00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+origin/codex/release-validator-control=ffef6c6b0dfc7c05be7664ee28876dc6bec0bee0 (after the control push)
+candidate f8002badfb03699a5719b22d9c03a609cf406f18 (parent 00089637e; refs/heads/claude/es-a4-cloud-release-candidate-2)
+status on candidate: eshop/selective-release-validator success, creator e-shop-release-validator[bot] 351820557, created 2026-12-26T18:42:09Z
+live /api/version webSha=00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+GET /cashier -> 200
+Vercel runtime logs, production, last 30 min: no request groups (no traffic; 01:40 local, stores closed)
+PRECONDITIONS OK -> pushing release
+
+## Push
+git push origin f8002badfb03699a5719b22d9c03a609cf406f18:refs/heads/release
+   00089637e..f8002badf  f8002badfb03699a5719b22d9c03a609cf406f18 -> release
+origin/release now=f8002badfb03699a5719b22d9c03a609cf406f18 at 18:43:30Z
+
+## Live switch (GET https://www.elifekh.com/api/version every 20 s)
+[1 18:43:51Z] 00089637ecc2349ed250d6f7b19fa792e3fdd1ba ES-RELEASE-MANAGEMENT-01-P2-CLOUD
+[2 18:44:11Z] 00089637ecc2349ed250d6f7b19fa792e3fdd1ba ES-RELEASE-MANAGEMENT-01-P2-CLOUD
+[3 18:44:31Z] 00089637ecc2349ed250d6f7b19fa792e3fdd1ba ES-RELEASE-MANAGEMENT-01-P2-CLOUD
+[4 18:44:52Z] 00089637ecc2349ed250d6f7b19fa792e3fdd1ba ES-RELEASE-MANAGEMENT-01-P2-CLOUD
+[5 18:45:12Z] f8002badfb03699a5719b22d9c03a609cf406f18 ES-A4-CLOUD-RELEASE-01
+
+Vercel deployment dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH: created 2026-12-26T18:43:25Z, READY 2026-12-26T18:45:07Z (see live-vercel-deployment.json)
+apex https://elifekh.com/api/version: webSha f8002badf, releaseId ES-A4-CLOUD-RELEASE-01, components.desktop {stable null, rc null}

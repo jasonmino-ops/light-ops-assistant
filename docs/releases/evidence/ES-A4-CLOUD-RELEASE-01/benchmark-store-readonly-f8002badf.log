@@ -1,0 +1,19 @@
+# A4 benchmark-store anonymous read-only check 2026-12-26T18:49:46Z webSha f8002badf (GET only, no session, no data written)
+## Diamond ST883DC00C
+  /cashier?storeCode=ST883DC00C                status=200 size=16458 gate= storeName=
+  /m/ST883DC00C                                status=200 size=23934
+  /api/operator-boundary?storeCode=ST883DC00C  {"enabled":false} status=200
+
+  /api/pos/session/current?storeCode=ST883DC00C {"storeCode":"ST883DC00C","storeName":"Diamond Supermarket","storeBannerUrl":null,"storeKhqrImageUrl":"data:image/jpeg;base64,<omitted>
+## 大东北 STD9E5497D
+  /cashier?storeCode=STD9E5497D                status=200 size=16458 gate= storeName=
+  /m/STD9E5497D                                status=200 size=23888
+  /api/operator-boundary?storeCode=STD9E5497D  {"enabled":false} status=200
+
+  /api/pos/session/current?storeCode=STD9E5497D {"storeCode":"STD9E5497D","storeName":"大东北","storeBannerUrl":null,"storeKhqrImageUrl":"data:image/jpeg;base64,<omitted>
+## Mino(smoke) ST169E7000
+  /cashier?storeCode=ST169E7000                status=200 size=16458 gate= storeName=
+  /m/ST169E7000                                status=200 size=24734
+  /api/operator-boundary?storeCode=ST169E7000  {"enabled":false} status=200
+
+  /api/pos/session/current?storeCode=ST169E7000 {"storeCode":"ST169E7000","storeName":"Mino Pet Shop","storeBannerUrl":"/api/public/stores/ST169E7000/banner?v=1781111022143","storeKhqrImageUrl":"data:image/jpeg;base64,<omitted>

@@ -1,0 +1,37 @@
+{
+  "id": "dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH",
+  "project": "prj_Ld76p2KNULYeu7mcf40vTG0EprY1",
+  "target": "production",
+  "state": "READY",
+  "readyState": "READY",
+  "regions": [
+    "sin1"
+  ],
+  "source": "git",
+  "meta": {
+    "githubCommitRef": "release",
+    "githubCommitSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+    "githubCommitMessage": "ES-A4-CLOUD-RELEASE-01 exact release source"
+  },
+  "createdAt": 1798310605285,
+  "createdAtIso": "2026-12-26T18:43:25Z",
+  "buildingAt": 1798310606473,
+  "ready": 1798310707131,
+  "readyAtIso": "2026-12-26T18:45:07Z",
+  "alias": [
+    "elifekh.com",
+    "www.elifekh.com",
+    "light-ops-assistant.vercel.app"
+  ],
+  "isRollbackCandidate": true,
+  "previousProduction": {
+    "id": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "githubCommitSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "createdAt": 1798226292165,
+    "ready": 1798226386726,
+    "stillReady": true
+  },
+  "observedVia": "Vercel MCP get_deployment / list_deployments, 2026-12-26T18:47Z",
+  "runtimeErrorsFirst20Minutes": "none (get_runtime_errors since 20m at 2026-12-26T18:49Z)",
+  "aliasNote": "git-branch alias omitted"
+}

@@ -13,3 +13,14 @@
 | recovery-plan.md | Rollback: Vercel redeploy of 00089637e (dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed); no migration |
 | release-execution-plan.md | The SELECTIVE execution steps and who performs each |
 | record-draft.json / current-release.proposed.json | Working drafts; the formal record is docs/releases/ES-A4-CLOUD-RELEASE-01.json and current-release.proposed.json equals lib/release/current-release.json in source commit 64b7d9328 |
+
+## 发布执行与发布后证据（2026-12-26 回填）
+
+- `status-issuance.txt` — 控制提交 ffef6c6b0、工作流 51991468374、App 状态 `eshop/selective-release-validator` 签发细节。
+- `release-push.log` — 推送前复核、`00089637e..f8002badf` 快进推送、线上 `/api/version` 切换时间线。
+- `live-vercel-deployment.json` — 生产部署 dpl_D6CTVuSTPx4f46sB42BDC1qEjYUH（READY 2026-12-26T18:45:07Z）与回滚目标。
+- `control-manifest.es-a4-cloud-release-exact-selective.json` — 控制分支 manifest 副本（sha256 6f879956…）。
+- `post-release-smoke-f8002badf.log` — `npm run test:smoke:prod`：2 过 / 3 失败，失败集与 P1、FIELD-FIX 历史一致（匿名登录门）。
+- `post-release-http-matrix-f8002badf.log` — 匿名只读 HTTP 矩阵。
+- `benchmark-store-readonly-f8002badf.log` — Diamond / 大东北 / Mino 匿名只读检查（仅 GET）。
+- `post-release-lineage-f8002badf.log` — 发布后血统门 STRICT PASS。

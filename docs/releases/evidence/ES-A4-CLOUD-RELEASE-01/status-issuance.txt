@@ -1,0 +1,24 @@
+ES-A4-CLOUD-RELEASE-01 — protected release status issuance (2026-12-26)
+
+Control commit  : ffef6c6b0dfc7c05be7664ee28876dc6bec0bee0 (parent 6b60ab6add83011819df51900e3381899cfcae4b)
+                  "Bind protected release App to the exact ES-A4-CLOUD-RELEASE-01 projection"
+                  5 files: .github/release-validator/es-a4-cloud-release-exact-selective.{json,mjs,test.mjs},
+                  .github/release-validator/es-a4-cloud-release-founder-authorization.txt (sha256 c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7,
+                  byte-identical to evidence/founder-authorization.txt), .github/workflows/es-a4-cloud-release-exact-selective-release.yml
+Manifest sha256 : 6f87995622cbe64646cb8407efaf384e86f2580d1dfd7cb78758a52d41ff1763 (binds trusted main 3ee2644f27798cfefa94de5e995c9c384634fd85 / tree 8ec8393639f609746e550a1737df548d3bd822c3,
+                  candidate f8002badfb03699a5719b22d9c03a609cf406f18 / tree 70ead8e8cb4982c40d127e9d4e21561027b2de0b, source 64b7d93286a3f9ecad590ead6947d81a5a1b2052,
+                  connect merge 5427c3bc2c19c3728a4d6fee604910ca84d9927e, PR #254 head 5404fc80e9138063cdbb6621f5c27aabf92e0b60 merged as 3ee2644f2 by jasonmino-ops,
+                  Scope Guard run 51934041026, cloud run 51934041024, live baseline dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed / 00089637e)
+Local checks    : node --test controller tests 8/8; dry-run verifyCandidate PASS against real main 3ee2644f2
+Control push    : fast-forward 6b60ab6ad..ffef6c6b0 to codex/release-validator-control by the owner account from the local control worktree,
+                  Founder-approved in the coordination session ("批准两条推送及 A4 正式生产发布"). Remote printed
+                  "- Cannot update this protected ref." alongside the accepted update; the ref advanced (ruleset 27201182 active:
+                  creation/update/deletion/non_fast_forward).
+Workflow run    : 51991468374 "E-Shop exact ES-A4-CLOUD-RELEASE-01 selective release", event push, started 2026-12-26T18:41:15Z,
+                  completed 2026-12-26T18:42:13Z, conclusion success
+                  (run 51991468316 "E-Shop selective release validator" on the same push: failure — the generic workflow is not the
+                  required status and also failed on the previous control push 6b60ab6ad; not used for this release)
+Status          : context eshop/selective-release-validator, state success, creator e-shop-release-validator[bot] (id 351820557,
+                  App 5590705), created 2026-12-26T18:42:09Z, description "ES-A4-CLOUD-RELEASE-01 6f87995622cbe64646cb8407efaf384e86f2580d1dfd7cb78758a52d41ff1763",
+                  target_url …/actions/runs/51991468374#record=6f879956…&expires=2026-12-26T19:27:09.000Z&main=3ee2644f2
+Release push    : within the 45-minute window, see release-push.log
