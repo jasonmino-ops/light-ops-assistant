@@ -55,20 +55,23 @@
   "releaseSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
   "releaseTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
   "founderAuthorization": {
-    "status": "PENDING_REISSUE",
+    "status": "REISSUED_AND_APPROVED",
+    "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261226",
+    "approvedAt": "2026-12-26T10:19:24Z",
+    "textFile": "founder-authorization.txt",
+    "textSha256": "c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7",
     "previous": {
       "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261225",
       "approvedAt": "2026-12-25T16:17:26Z",
       "supersededReason": "baseline Production advanced before execution",
       "textFile": "founder-authorization-20261225T161726Z-superseded.txt"
-    },
-    "draft": "founder-authorization-draft.md 版本 B"
+    }
   },
   "deploymentId": null,
   "productionSha": null,
   "migrationCount": 0,
   "migrationAuthorized": false,
-  "releaseExecutionAuthorized": false,
+  "releaseExecutionAuthorized": true,
   "terminalMutationAuthorized": false,
   "riskLevel": "L3",
   "deployOrder": "DEPLOY_ONLY",
@@ -83,7 +86,7 @@
     "R-1 prime reproduced on V727 2026-12-25: cold start with a signed-in staff account, choosing STAFF shows STAFF but the sale is attributed to OWNER; accepted by the Founder as a known limitation for A4, fix as a separate task before staff PIN"
   ],
   "evidence": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/",
-  "status": "PREPARED_PENDING_FOUNDER_DECISION",
+  "status": "AUTHORIZED_PENDING_CONNECT_MERGE",
   "currentReleaseManifest": {
     "path": "lib/release/current-release.json",
     "mustTravelWithRelease": true,
@@ -158,5 +161,6 @@
     "validator": "PASS",
     "lineageGate": "PASS",
     "governanceTests": "30/30"
-  }
+  },
+  "formalRecord": "docs/releases/ES-A4-CLOUD-RELEASE-01.json"
 }

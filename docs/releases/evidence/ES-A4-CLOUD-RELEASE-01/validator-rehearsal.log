@@ -114,3 +114,13 @@ build exit=0
 /api/version route emitted
 
 首次尝试在 env -i 下未设 DATABASE_URL，prisma.config.ts 的 env("DATABASE_URL") 使 prisma generate 失败并连带类型错误；属环境问题，带占位地址重跑后通过。
+
+## 2026-12-26 正式记录 + 重签授权封存后的验证（HEAD = beb2617b6 工作树，记录 = docs/releases/ES-A4-CLOUD-RELEASE-01.json）
+founder-authorization.txt sha256 = c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7
+releaseFingerprint(f8002badf) = releaseFingerprint(64b7d9328) = 83f6e78aaa64afaa03f52a5796f29ad8d4f8430d0ca504459979f6830dd4dc91
+check-selective-release.sh --record docs/releases/ES-A4-CLOUD-RELEASE-01.json --production 00089637e --trusted-ref HEAD --release-ref f8002badf
+  AUTHORIZED_SELECTIVE_RELEASE: PASS
+  Included mappings: 64b7d93286a3f9ecad590ead6947d81a5a1b2052->f8002badfb03699a5719b22d9c03a609cf406f18
+same command with --trusted-ref 5427c3bc2: PASS
+node --test scripts/test/selective-release-governance.test.mjs: tests 30 / pass 30 / fail 0
+origin/main = 3b1ac44b9, origin/release = 00089637e at 2026-12-26T10:19Z (unchanged since rebuild)

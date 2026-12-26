@@ -62,7 +62,7 @@ Founder 发布授权 — ES-A4-CLOUD-RELEASE-01
 授权人：Founder   时间：<ISO 8601，Founder 回复时填>
 ```
 
-## 版本 B 重签稿（2026-12-26，Production 推进到 00089637e 后重建；待 Founder 批复）
+## 版本 B 重签稿（2026-12-26，Production 推进到 00089637e 后重建；已于 2026-12-26T10:19:24Z 以“批准重签”批复，封存文本见 founder-authorization.txt）
 
 与版本 A 的差异：仅基线 Production、可信 main、S / R / C 五个 SHA 与回滚目标；发布内容、包含 PR、已知缺口接受、排除项不变。版本 A 已于 2026-12-25T16:17:26Z 批准（封存文本见 founder-authorization-20261225T161726Z-superseded.txt），因基线失效不再可执行。
 
