@@ -15,7 +15,7 @@ type Order = { orderNo: string; state: string; totalAmount: number; currencyCode
 /** A small, independent cloud-order panel. It never restores a cart or
  * submits /api/sales; all mutations retain the original order identity. */
 export default function CloudDeferredSalesPanel({ storeCode, orderNo, onSettled }: {
-  storeCode?: string; orderNo?: string; onSettled?: (state: string, method: string | null) => void
+  storeCode?: string; orderNo?: string; onSettled?: (state: string, method: string | null, order: Order) => void
 }) {
   const { t, lang } = useLocale()
   const [open, setOpen] = useState(Boolean(orderNo))
@@ -68,7 +68,7 @@ export default function CloudDeferredSalesPanel({ storeCode, orderNo, onSettled 
     const value = await response.json()
     if (!response.ok) throw new Error(value.error ?? 'READ_FAILED')
     setSelected(value as Order)
-    settlementListener.current?.(value.state, value.paymentMethod)
+    settlementListener.current?.(value.state, value.paymentMethod, value)
     let remembered = unknownAction.current
     try {
       remembered = sessionStorage.getItem(unknownKey(id)) ?? remembered

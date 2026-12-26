@@ -1,14 +1,25 @@
 {
   "schemaVersion": 1,
   "note": "ES-RELEASE-MANAGEMENT-01 P1. Human-maintained release facts exposed by GET /api/version. webSha comes from the deployment env, never from this file. Update together with the docs/releases release record; never put secrets here.",
-  "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
-  "summary": "P2 cloud: DesktopDevice running-version report on existing verify/status requests (change-only write), ops device-center, industry baseline reads reported versions; supersedes the P1 releaseId left stale by the ES-INDUSTRY-CATEGORY-OPS-01 selective release",
-  "industryScope": ["COMMON"],
+  "releaseId": "ES-A4-CLOUD-RELEASE-01",
+  "summary": "A4 云端：收银台启动免选操作员（#238）、收银页保留较新 POS 会话（#239）、Desktop 心跳写入节流（M2-0A WP-A，#242）、休眠态同机客显（M2-0A WP-B，#245）；仅云端代码，无 Desktop 安装包、无迁移；supersedes ES-DINE-IN-TABLE-TRANSFER-01",
+  "industryScope": [
+    "COMMON"
+  ],
   "components": {
-    "desktop": { "stable": null, "rc": null },
-    "provider": { "stable": null },
-    "addon": { "stable": null },
-    "tray": { "stable": "0.1.3" }
+    "desktop": {
+      "stable": null,
+      "rc": null
+    },
+    "provider": {
+      "stable": null
+    },
+    "addon": {
+      "stable": null
+    },
+    "tray": {
+      "stable": "0.1.3"
+    }
   },
   "min": {
     "desktop": null,
