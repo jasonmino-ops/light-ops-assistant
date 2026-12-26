@@ -1,0 +1,119 @@
+{
+  "releaseId": "ES-A4-CLOUD-RELEASE-01",
+  "taskIds": [
+    "ES-A4-CLOUD-RELEASE-01",
+    "ES-DESKTOP-OPERATOR-AUTOSELECT-02",
+    "ES-DESKTOP-POS-SESSION-CLEAR-01",
+    "ES-LOCAL-FIRST-M2-0A-WPA",
+    "ES-LOCAL-FIRST-M2-0A-WPB"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "A4 cloud: cashier starts without operator selection (#238), cashier keeps the newer POS session (#239), Desktop heartbeat write throttle (M2-0A WP-A, #242), dormant same-terminal customer display (M2-0A WP-B, #245); cloud code only, no Desktop installer, no migration; supersedes ES-DINE-IN-TABLE-TRANSFER-01",
+  "industryScope": [
+    "COMMON"
+  ],
+  "industryScopeNote": "Shared cashier/Desktop runtime files only (13 product paths + lib/release/current-release.json). No category-specific page, no dine-in, tablet, printing or records change. Benchmark stores are acceptance samples only; V727 bench evidence is bench re-verification, not FIELD VERIFIED.",
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+  "sourceMainSha": "5427c3bc2c19c3728a4d6fee604910ca84d9927e",
+  "sourceMainShaMeaning": "the three-parent connect merge (main 3b1ac44b9 / source 64b7d9328 / projection f8002badf, tree == main) carried by PR #254; it becomes a main ancestor when #254 merges, which is when the validator can be run against real main",
+  "includedSourceCommits": [
+    "64b7d93286a3f9ecad590ead6947d81a5a1b2052"
+  ],
+  "sourcePullRequests": [
+    238,
+    239,
+    242,
+    245
+  ],
+  "governancePullRequestsNotDeployed": [
+    243,
+    244,
+    246
+  ],
+  "releaseSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+  "releaseTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+  "releaseFingerprint": "83f6e78aaa64afaa03f52a5796f29ad8d4f8430d0ca504459979f6830dd4dc91",
+  "releaseFingerprintMeaning": "scripts/lib/release-provenance.mjs fingerprintCommit(...).fingerprint of f8002badf; equals the fingerprint of its source commit 64b7d9328",
+  "paths": [
+    "app/api/desktop/display-config/route.ts",
+    "app/api/operator-boundary/route.ts",
+    "app/api/pos/session/current/route.ts",
+    "app/cashier/page.tsx",
+    "app/components/CloudDeferredSalesPanel.tsx",
+    "app/desktop/display/page.tsx",
+    "app/desktop/pos/operator-autoselect.ts",
+    "app/desktop/pos/page.tsx",
+    "lib/customer-display-products.ts",
+    "lib/customer-display-realtime-channel.ts",
+    "lib/desktop-activation/auth.ts",
+    "lib/merchant-config.ts",
+    "lib/v3-print-job-adapter.ts",
+    "lib/release/current-release.json"
+  ],
+  "candidateRebuild": {
+    "reason": "Production advanced from 8cedd77cd to 00089637e (ES-RECORDS-VOIDED-LINES-01, ES-DINE-IN-TABLE-TRANSFER-01) before the first connect merge landed; the 2026-12-25 candidates (source 6b001490d, projection 901aede61, connect d573f3704) and authorization FA-ES-A4-CLOUD-RELEASE-01-20261225 were superseded",
+    "productFilesByteIdenticalToPreviousSource": true,
+    "onlyDifference": "lib/release/current-release.json supersedes text (ES-RELEASE-MANAGEMENT-01-P2-CLOUD -> ES-DINE-IN-TABLE-TRANSFER-01)",
+    "dependencyRecheck": "13/13 product paths have the same blob on Production 00089637e and 8cedd77cd (dependency-check.md)"
+  },
+  "founderAuthorization": {
+    "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261226",
+    "approvedBy": "Founder",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-26T10:19:24Z",
+    "approvedAtMeaning": "Agent recording time of the Founder reply '批准重签' received in the coordination conversation after the 版本 B text was presented in full; not a Founder signature",
+    "includedSourceCommits": [
+      "64b7d93286a3f9ecad590ead6947d81a5a1b2052"
+    ],
+    "textFile": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/founder-authorization.txt",
+    "textSha256": "c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7",
+    "authorizedCandidateSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+    "authorizedCandidateTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+    "authorizedProductionSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "authorizedTrustedMain": "3b1ac44b9124ea1a89e0f5765263a0759c48ada4",
+    "scope": "SELECTIVE release of projection f8002badf to Production: connect merge of PR #254 by jasonmino-ops, validator on real main, control commit, fast-forward push of f8002badf to release, post-release smoke and read-only checks, backfill PR. Known limitation R-1-prime accepted; V727 bench evidence of 2026-12-25 (same-content candidate 901aede61) carried over. Parallel-release constraint: other Production releases queue behind A4 until its backfill lands. Not authorized: Desktop release, store upgrades, database migration, Production data/config/trust changes, Diamond operations, PR #103 content, prisma/seed.ts or package.json changes.",
+    "supersedes": {
+      "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261225",
+      "approvedAt": "2026-12-25T16:17:26Z",
+      "textFile": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/founder-authorization-20261225T161726Z-superseded.txt",
+      "textSha256": "475014f55a9363a7e890f008e8db045ede4fae9fbb39b21a7880e5c22e1643bc",
+      "reason": "baseline Production 8cedd77cd advanced before execution"
+    }
+  },
+  "deploymentId": "PENDING",
+  "productionSha": "PENDING",
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L3",
+  "deployOrder": "DEPLOY_ONLY",
+  "rollback": {
+    "sha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "deploymentId": "dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed",
+    "note": "Vercel rollback to the current Production deployment (ES-DINE-IN-TABLE-TRANSFER-01); no migration, no data backfill"
+  },
+  "knownLimitations": [
+    {
+      "id": "R-1-prime",
+      "summary": "At a cold start with a staff account already signed in, choosing STAFF in the operator dialog shows STAFF but the sale is attributed to the owner; reproduced on the V727 bench on 2026-12-25; accepted by the Founder for A4, fix as a separate task before the staff PIN work"
+    }
+  ],
+  "deviceEvidence": {
+    "file": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/device-evidence-results.md",
+    "candidate": "901aede6170cdbf997320494e024814e39a06973",
+    "sameProductBytesAs": "f8002badfb03699a5719b22d9c03a609cf406f18",
+    "result": "bench re-verification PASS for #238/#239/#242/#245; R-1-prime reproduced",
+    "fieldVerified": false
+  },
+  "preReleaseRehearsal": {
+    "validator": "PASS (trusted ref 5427c3bc2, production 00089637e, release f8002badf)",
+    "lineageGateOnProduction": "PASS",
+    "governanceTests": "30/30",
+    "candidateBuild": "npm ci exit 0, next build exit 0 (validator-rehearsal.log)"
+  },
+  "evidence": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/",
+  "status": "PENDING"
+}

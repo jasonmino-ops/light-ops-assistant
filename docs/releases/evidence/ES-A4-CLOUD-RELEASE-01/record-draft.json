@@ -1,0 +1,166 @@
+{
+  "releaseId": "ES-A4-CLOUD-RELEASE-01",
+  "taskIds": [
+    "ES-DESKTOP-OPERATOR-AUTOSELECT-02",
+    "ES-DESKTOP-POS-SESSION-CLEAR-01",
+    "ES-LOCAL-FIRST-M2-0A-WPA",
+    "ES-LOCAL-FIRST-M2-0A-WPB"
+  ],
+  "releaseMode": "SELECTIVE",
+  "summary": "Cloud release of PR 238 (operator auto-select), 239 (keep newer POS session), 242 (WP-A heartbeat throttling), 245 (WP-B dormant same-terminal customer display). Cloud code only; no Desktop installer.",
+  "industryScope": [
+    "COMMON"
+  ],
+  "deliveryClass": "WEB",
+  "changeType": "UPDATE",
+  "baseProductionSha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+  "sourceMainSha": "5427c3bc2c19c3728a4d6fee604910ca84d9927e",
+  "sourceMainShaMeaning": "main at preparation time; must be re-read and the rehearsal re-run at authorization time",
+  "sourcePullRequests": [
+    238,
+    239,
+    242,
+    245
+  ],
+  "candidates": {
+    "SELECTIVE": {
+      "exactReleaseSourceRehearsal": "458e333a7cb6212a7336c54e778118214538866d",
+      "projectionRehearsal": "b4f51dff308fb5f47b4c38c95e5f135336e32fc4",
+      "releaseTree": "6a212e102991e8dd0147846eb526636871a56b5e",
+      "productPaths": "13 + lib/release/current-release.json at execution time",
+      "note": "source commit must be connected to main (3-parent no-content merge) before validation; rehearsal commits are local only",
+      "connectMergeRehearsal": "50792c8fa41e461ece53862819d64762666b310a"
+    },
+    "NORMAL": {
+      "candidateRehearsal": "8eda76f93fff21e01b2fd3dbf2c9928acd27e899",
+      "parents": [
+        "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+        "85e321837df66610fc10e9ee99f4641b1c52137c"
+      ],
+      "releaseTree": "9cec6d27440b20c6209411cf9ee65a838ca9dc38",
+      "treeEqualsMain": true,
+      "extraRuntimeFilesBeyondPRs": [
+        "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts",
+        "app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts",
+        "lib/v3-legacy-seven/clean-start.ts",
+        "package.json (test:smoke:prod script only)",
+        "prisma/seed.ts"
+      ],
+      "controllerConflict": "precedent NORMAL controllers assert `git diff --name-only base main -- prisma` is empty; prisma/seed.ts differs, so the assertion would have to be narrowed to schema.prisma + migrations (deviation from precedent, Founder must know)"
+    }
+  },
+  "includedSourceCommits": [
+    "64b7d93286a3f9ecad590ead6947d81a5a1b2052"
+  ],
+  "releaseSha": "f8002badfb03699a5719b22d9c03a609cf406f18",
+  "releaseTree": "70ead8e8cb4982c40d127e9d4e21561027b2de0b",
+  "founderAuthorization": {
+    "status": "REISSUED_AND_APPROVED",
+    "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261226",
+    "approvedAt": "2026-12-26T10:19:24Z",
+    "textFile": "founder-authorization.txt",
+    "textSha256": "c91effde31a00d861e03de0a537d58a6b7f10bd53f7355979d0574946c6dd5b7",
+    "previous": {
+      "authorizationId": "FA-ES-A4-CLOUD-RELEASE-01-20261225",
+      "approvedAt": "2026-12-25T16:17:26Z",
+      "supersededReason": "baseline Production advanced before execution",
+      "textFile": "founder-authorization-20261225T161726Z-superseded.txt"
+    }
+  },
+  "deploymentId": null,
+  "productionSha": null,
+  "migrationCount": 0,
+  "migrationAuthorized": false,
+  "releaseExecutionAuthorized": true,
+  "terminalMutationAuthorized": false,
+  "riskLevel": "L3",
+  "deployOrder": "DEPLOY_ONLY",
+  "rollback": {
+    "sha": "00089637ecc2349ed250d6f7b19fa792e3fdd1ba",
+    "note": "Vercel rollback to dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed (00089637e); no migration, no data backfill"
+  },
+  "knownGaps": [
+    "No Windows real-device evidence for #238 + #239 together after the merge (only a macOS Electron run)",
+    "R-1' open: choosing STAFF at startup still records transactions under the owner",
+    "Pre-release device check needs a Vercel Preview of the candidate or a bench Desktop pointed at one (ESHOP_DESKTOP_BASE_URL)",
+    "R-1 prime reproduced on V727 2026-12-25: cold start with a signed-in staff account, choosing STAFF shows STAFF but the sale is attributed to OWNER; accepted by the Founder as a known limitation for A4, fix as a separate task before staff PIN"
+  ],
+  "evidence": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/",
+  "status": "AUTHORIZED_PENDING_CONNECT_MERGE",
+  "currentReleaseManifest": {
+    "path": "lib/release/current-release.json",
+    "mustTravelWithRelease": true,
+    "proposed": "docs/releases/evidence/ES-A4-CLOUD-RELEASE-01/current-release.proposed.json",
+    "notApplied": true
+  },
+  "productionBaseline": {
+    "checkedAt": "2026-12-25T01:30:38Z",
+    "endpoint": "https://elifekh.com/api/version",
+    "releaseId": "ES-RELEASE-MANAGEMENT-01-P2-CLOUD",
+    "webSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "webRef": "release",
+    "environment": "production"
+  },
+  "rehearsal": {
+    "selectiveValidator": "PASS",
+    "normalValidator": "PASS",
+    "lineageGateOnProduction": "PASS",
+    "governanceTests": "30/30",
+    "dependencyCheck": "13/13",
+    "builds": "both candidate trees exit 0",
+    "dbBoundTests": "config-runtime PASS, desktop-activation-runtime PASS (throwaway PostgreSQL, CI dummy secrets)"
+  },
+  "recommendedMode": "SELECTIVE",
+  "founderDecisionsPending": [
+    "namedAuthorization"
+  ],
+  "founderDecisions": {
+    "decidedAt": "2026-12-25",
+    "mode": "SELECTIVE",
+    "r1PrimeGap": "ship with A4; register as known limitation; fix as a separate task before staff PIN",
+    "windowsCombinedEvidenceGap": "closed 2026-12-25 by V727 bench evidence (device-evidence-results.md)",
+    "connectPrAccount": "jasonmino-ops creates and merges (P2-CLOUD precedent; controller pins author == merger)",
+    "namedAuthorization": "PENDING until candidates are rebuilt on the current main and device evidence is collected"
+  },
+  "trustedMainAtDecision": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
+  "candidatesRebuilt": {
+    "trustedMain": "13177f3a7646b0941159004cc9fe7b10f39d15b2",
+    "baseProductionSha": "8cedd77cd29b4ecffba6faaf0d549e15e13da4bd",
+    "sourceCommit": "6b001490d04385440163cd915f55c2ad706ad70b",
+    "releaseCandidate": "901aede6170cdbf997320494e024814e39a06973",
+    "releaseTree": "666b566891aa0ace1a737e73a5bb2cbc7c22704d",
+    "connectRehearsal": "d573f3704fbf9e429c794b0b52a0e35988bf645b",
+    "rehearsal": {
+      "selectiveValidator": "PASS",
+      "lineageGateProduction": "PASS",
+      "governanceTests": "30/30",
+      "candidateBuild": "exit 0"
+    },
+    "localBranches": [
+      "tmp/a4b-source",
+      "tmp/a4b-candidate",
+      "tmp/a4b-connect"
+    ],
+    "pushed": false
+  },
+  "deviceEvidence": {
+    "collectedAt": "2026-12-25",
+    "bench": "V727 (non-business Windows bench), Desktop 0.4.0-rc.2, isolated profile and disposable database",
+    "candidate": "901aede6170cdbf997320494e024814e39a06973",
+    "result": "bench re-verification PASS for #238/#239/#242/#245; R-1 prime reproduced and registered as known limitation",
+    "file": "device-evidence-results.md",
+    "fieldVerified": false
+  },
+  "candidatesRebuilt2": {
+    "reason": "Production advanced to 00089637e (ES-RECORDS-VOIDED-LINES-01, ES-DINE-IN-TABLE-TRANSFER-01) before the connect PR merged",
+    "trustedMain": "3b1ac44b9124ea1a89e0f5765263a0759c48ada4",
+    "source": "64b7d93286a3f9ecad590ead6947d81a5a1b2052",
+    "projection": "f8002badfb03699a5719b22d9c03a609cf406f18",
+    "connect": "5427c3bc2c19c3728a4d6fee604910ca84d9927e",
+    "productFilesByteIdenticalToPreviousSource": true,
+    "validator": "PASS",
+    "lineageGate": "PASS",
+    "governanceTests": "30/30"
+  },
+  "formalRecord": "docs/releases/ES-A4-CLOUD-RELEASE-01.json"
+}

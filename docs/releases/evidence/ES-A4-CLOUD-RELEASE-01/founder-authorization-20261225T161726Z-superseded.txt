@@ -1,0 +1,12 @@
+Founder 发布授权 — ES-A4-CLOUD-RELEASE-01
+授权 ID：FA-ES-A4-CLOUD-RELEASE-01-20261225
+发布模式：SELECTIVE（精确投影）
+基线 Production：8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+可信 main：13177f3a7646b0941159004cc9fe7b10f39d15b2
+来源提交：6b001490d04385440163cd915f55c2ad706ad70b
+候选（release 目标）：901aede6170cdbf997320494e024814e39a06973
+连接合并：三父（13177f3a7 / 6b001490d / 901aede61），由 jasonmino-ops 以 merge commit PR 进入 main
+包含：#239、#238、#242、#245 云端运行时文件 + lib/release/current-release.json；无 Desktop 安装包、无迁移、不含 PR #103 / prisma/seed.ts / package.json
+已知缺口接受：R-1′ 随 A4 发布登记为已知限制；Windows 组合证据以 V727 台架复验补齐
+排除：不授权 Desktop 发布、门店升级、数据库迁移、生产数据/配置/信任变更、Diamond 操作
+授权人：Founder   批复：“批准授权”（主协调会话聊天原话）   时间：2026-12-25T16:17:26Z

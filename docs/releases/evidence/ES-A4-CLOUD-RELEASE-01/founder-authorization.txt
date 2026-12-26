@@ -1,0 +1,17 @@
+Founder 发布授权 — ES-A4-CLOUD-RELEASE-01（重签）
+授权 ID：FA-ES-A4-CLOUD-RELEASE-01-20261226
+发布模式：SELECTIVE（精确投影）
+基线 Production：00089637ecc2349ed250d6f7b19fa792e3fdd1ba（ES-DINE-IN-TABLE-TRANSFER-01，Vercel dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed）
+可信 main：3b1ac44b9124ea1a89e0f5765263a0759c48ada4
+来源提交：64b7d93286a3f9ecad590ead6947d81a5a1b2052（父提交 = 基线 Production；内容 = 13 个产品文件 + lib/release/current-release.json，与 2026-12-25 版本 A 的来源 6b001490d 逐文件字节相同，仅 current-release.json 的 supersedes 文本不同）
+候选（release 目标）：f8002badfb03699a5719b22d9c03a609cf406f18（= git cherry-pick -x 64b7d9328 到基线 Production）
+连接合并：5427c3bc2c19c3728a4d6fee604910ca84d9927e（三父 3b1ac44b9 / 64b7d9328 / f8002badf，无内容变化；由 jasonmino-ops 以 merge commit PR #254 进入 main）
+包含 PR：#239、#238、#242、#245 的云端运行时文件；#243 / #244 / #246 为治理登记，不进入部署
+发布内容：收银台启动免选操作员；收银页保留较新 POS 会话；Desktop 心跳写入节流（M2-0A WP-A）；休眠态同机客显（M2-0A WP-B）。仅云端代码，无 Desktop 安装包，无数据库迁移。
+完成标准：GET /api/version webSha == f8002badfb03699a5719b22d9c03a609cf406f18，webRef release，environment production，releaseId ES-A4-CLOUD-RELEASE-01；npm run test:smoke:prod 通过；标杆门店只读核验无回归；V727 台架四场景复验记录（采集于同内容候选 901aede61）归档。
+回滚：Vercel 回滚至 dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed（00089637e）；无迁移、无数据回填。
+回填：记录 deploymentId / productionSha / releaseExecution / postRelease，PR 到 main；同一 PR 把 main 的 lib/release/current-release.json 同步为 A4 内容。
+排除：本次不授权 Desktop 发布、门店升级、数据库迁移、生产数据 / 配置 / 信任变更、Diamond 操作；不授权 PR #103 内容及 prisma/seed.ts、package.json 变更进入 Production。
+已知缺口接受：R-1′ 接受（随 A4 发布，登记为已知限制，修复另立任务并排在员工 PIN 之前）；Windows 组合证据：V727 台架复验已于 2026-12-25 在同内容候选上完成，沿用。
+并行发布约束：自本授权起至 A4 回填完成，其它生产发布排在 A4 之后，避免基线再次失效。
+授权人：Founder   批复：“批准重签”（主协调会话聊天原话）   时间：2026-12-26T10:19:24Z

@@ -1,0 +1,30 @@
+# 候选构建与测试（本地，2026-12-25T01:30:38Z）
+# 工作树 .claude/worktrees/es-a4-release-prep @ main 85e321837（= NORMAL 候选树）；SELECTIVE 来源树 458e333a7 另行检出构建。
+# 数据库用例使用一次性 PostgreSQL 18（127.0.0.1:54329，库 eshop_a4_test，`prisma db push` 建表，pg_stat_statements 扩展），
+# 密钥使用 .github/workflows/cloud-ci.yml 中的 CI 哑值（DESKTOP_DEVICE_TOKEN_SECRET / DESKTOP_ACTIVATION_PIN_SECRET / AUTH_SECRET），从未加载仓库 .env。
+
+npm run build（main 树 = NORMAL 候选树）                exit 0  Next 15，225 个静态页
+npm run build（SELECTIVE 来源树 458e333a7）            exit 0  Compiled successfully
+npx tsc --noEmit（main 树）                              exit 0
+
+离线用例（npx tsx）
+  tests/desktop-operator-boundary-static.test.ts          exit 0   (#238)
+  tests/v3-print-job-adapter.test.ts                      exit 0   (#242)
+  tests/customer-display-realtime-channel.test.ts         exit 0   (#245)
+  tests/customer-display-session-current-static.test.ts   exit 0   (#245)
+  tests/customer-display-cart-sync-static.test.ts         exit 0   (#245)
+  tests/customer-display-adapter.test.ts                  exit 0   (#245)
+  tests/cashier-realtime-integration.test.ts              exit 0   (#239/#245)
+  tests/desktop-activation-security-static.test.ts        exit 0   (#242)
+  tests/desktop-activation-concurrency-static.test.ts     exit 0   (#242)
+  node --test scripts/test/fnb-frozen-continuity.test.cjs  6 pass / 0 fail
+
+数据库用例（一次性库）
+  tests/customer-display-local-first/config-runtime.test.ts   exit 0   (#245)
+  tests/desktop-activation-runtime.test.ts                    exit 0   "desktop activation runtime database tests passed" (#242)
+
+未运行
+  tests/native-inventory-electron.test.ts  需隔离服务器 + 编译后的 Desktop + Telegram 测试凭据；cloud CI 亦不运行。
+  Playwright 浏览器回归  本次未跑；四个 PR 各自的 cloud CI 已在合并前通过（Scope Guard + cloud）。
+
+说明：以上为准备阶段证据，Founder 授权时若 main 已前进，须以授权时的 main 重新构建与重跑。
