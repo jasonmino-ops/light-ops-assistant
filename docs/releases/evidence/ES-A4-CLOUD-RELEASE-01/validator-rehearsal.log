@@ -105,3 +105,12 @@ RESULT:
 BLOCKED
 REASON:
 WORKING_TREE_DIRTY
+
+## 2026-12-26 候选 R2 构建（f8002badfb03699a5719b22d9c03a609cf406f18，独立工作树，占位 DATABASE_URL / DIRECT_URL，无网络数据库）
+
+HEAD=f8002badfb03699a5719b22d9c03a609cf406f18
+npm ci exit=0
+build exit=0
+/api/version route emitted
+
+首次尝试在 env -i 下未设 DATABASE_URL，prisma.config.ts 的 env("DATABASE_URL") 使 prisma generate 失败并连带类型错误；属环境问题，带占位地址重跑后通过。
