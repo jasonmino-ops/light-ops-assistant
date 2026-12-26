@@ -58,3 +58,24 @@ export async function findKhqrConfigVersion(
   })
   return tenantConfig ? khqrConfigVersion(tenantConfig) : null
 }
+
+/**
+ * Same-terminal customer display (B+): effective static KHQR version and image,
+ * built only on the two helpers above so the lookup order and version format
+ * (`${id}:${updatedAt.getTime()}`) stay identical to /api/pos/session/current.
+ * With a known version, a match is answered from the lightweight version query
+ * without reading the inline image column.
+ */
+export async function readStaticKhqrDisplay(
+  tenantId: string,
+  storeId: string,
+  knownVersion?: string,
+): Promise<{ version: string | null; image: string | null; unchanged: boolean }> {
+  if (knownVersion !== undefined) {
+    const version = await findKhqrConfigVersion(tenantId, storeId)
+    if (version === null) return { version: null, image: null, unchanged: false }
+    if (version === knownVersion) return { version, image: null, unchanged: true }
+  }
+  const config = await findKhqrConfig(tenantId, storeId)
+  return { version: config ? khqrConfigVersion(config) : null, image: config?.khqrImageUrl ?? null, unchanged: false }
+}
