@@ -104,12 +104,17 @@
   },
   "testEvidence": "Main side: contract 28/28, transfer DB subset 5/5, Playwright transfer 2/2, retail and dine-in Playwright regressions 92 passed / 6 skipped, proof unit 6/6, tsc --noEmit PASS.",
   "versionPolicyNote": "lib/release/current-release.json is not in this release diff (exact single cherry-pick); per ES-RELEASE-VERSION-POLICY-01 §3.5 the releaseId/summary sync is a post-release step carried on main.",
-  "status": "RELEASED_TO_PRODUCTION_LINEAGE_CONTENT_SUBSET_FIELD_PENDING",
+  "status": "RELEASED_TO_PRODUCTION_FIELD_VERIFIED_CLOSURE_HOLD",
   "evidence": "docs/releases/evidence/ES-DINE-IN-TABLE-TRANSFER-01/",
   "evidenceNote": "SHA-256 of every evidence file is bound in the protected release App manifest on codex/release-validator-control, not in this record, to avoid self-reference.",
   "fieldVerified": {
-    "status": "NO",
-    "pending": "大东北 store check on Production Desktop: open a meal, move it hall→hall, hall→room and room→hall; the bill, kitchen notices and /records label follow the new table; an occupied table is refused."
+    "status": "YES",
+    "confirmedBy": "Founder",
+    "confirmedAt": "2026-12-26",
+    "environment": "Production elifekh.com (release 00089637e), Desktop dine-in at 大东北",
+    "scope": "Aggregate Founder confirmation 「转台功能已验收合格」 of the table transfer delivered in this release. The planned checklist was: open a meal, move it hall→hall, hall→room and room→hall; the bill, kitchen notices and /records label follow the new table; an occupied table is refused.",
+    "notSupplied": "Which checklist items were exercised, per-item logs, screenshots and exact test times were not supplied.",
+    "receipt": "docs/releases/evidence/ES-DINE-IN-TABLE-TRANSFER-01/founder-field-acceptance.txt"
   },
   "control": "6b60ab6add83011819df51900e3381899cfcae4b",
   "controlBase": "0a3bcf071ae9444dcc0fd0d58924ff7adb5bc82b",
@@ -154,6 +159,7 @@
     "smoke": "READ_ONLY_HTTP_MATRIX",
     "detail": "post-release-smoke-00089637e.log: /api/version 200 no-store webSha 00089637e; merchant pages 200 with the same byte sizes as pre-release except /desktop/dine-in (16434B -> 16433B, page shell); /api/records, /api/orders/[orderNo], /api/sales/lookup 401 MISSING_CONTEXT anonymously; anonymous POST /api/dine-in/sessions/NONE/transfer now 400 MISSING_STORE_CODE (404 before the release); /dine-in 404 as before",
     "lineage": "check-release-lineage.sh 00089637e on clean origin/main c19d35597: STRICT diverged (Production not an ancestor of main), CONTENT_SUBSET PASS, Safe Development Base YES (post-release-lineage-00089637e.log); main<-release connect merge not performed (needs a separate Founder decision, as for #259)",
-    "fieldVerified": "NO (pending 大东北 store check on Production Desktop: hall->hall, hall->room, room->hall transfer of an open meal; bill, kitchen notices and /records label follow the new table; occupied table refused)"
-  }
+    "fieldVerified": "YES (Founder, 2026-12-26: 「转台功能已验收合格」; see fieldVerified)"
+  },
+  "closureHold": "FINAL FROZEN and CLOSED not registered: release lineage is CONTENT_SUBSET (STRICT diverged until a Founder-approved main<-release connect merge), and the main frozen reader stays BLOCKED by the ES-RECORDS-VOIDED-LINES-01 records successor gap."
 }
