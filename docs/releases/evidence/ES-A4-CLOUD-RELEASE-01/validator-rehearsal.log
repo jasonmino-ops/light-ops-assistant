@@ -1,0 +1,107 @@
+# 验证器与门禁演练日志（本地，2026-12-25T01:28:24Z）
+# 演练提交均为本地 tmp/* 分支，不代表授权；验证器只读 git 对象，不访问网络。
+
+## SELECTIVE：scripts/check-selective-release.sh --record <scratch record> --production 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd --trusted-ref tmp/a4-selective-connect --release-ref b4f51dff308fb5f47b4c38c95e5f135336e32fc4
+## （scratch record：releaseId ES-A4-CLOUD-RELEASE-01-REHEARSAL，founderAuthorization 为占位 REHEARSAL-ONLY，不入库）
+AUTHORIZED_SELECTIVE_RELEASE: PASS
+Production SHA: 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+Trusted main: 50792c8fa41e461ece53862819d64762666b310a
+Release SHA: b4f51dff308fb5f47b4c38c95e5f135336e32fc4
+Included mappings: 458e333a7cb6212a7336c54e778118214538866d->b4f51dff308fb5f47b4c38c95e5f135336e32fc4
+INFORMATIONAL OVERLAP REPORT: 3ff6566463fd5032a0fe6d66070d155855f6abb8:app/api/desktop/display-config/route.ts,37f483560ba5377f72d9cbe859d134bc47627bf0:app/api/operator-boundary/route.ts,8d9 …（已截断，均为 release..main 区间已随早先投影进入 Production 或为中间提交，见 dependency-check.md）
+exit 0
+
+## NORMAL：scripts/check-selective-release.sh --mode normal --release-base 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd --approved-main 85e321837df66610fc10e9ee99f4641b1c52137c --result 8eda76f93fff21e01b2fd3dbf2c9928acd27e899
+NORMAL_RELEASE_TREE_EQUALITY: PASS
+Release base: 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+Approved main: 85e321837df66610fc10e9ee99f4641b1c52137c
+Result: 8eda76f93fff21e01b2fd3dbf2c9928acd27e899
+exit 0
+
+## 血统门：scripts/check-release-lineage.sh 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd（干净演练树）
+E-Shop Release Lineage Gate Production SHA: 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd origin/main: 85e321837df66610fc10e9ee99f4641b1c52137c Lineage Mode: STRICT Production ancestor of origin/main: YES Working tree: CLEAN Safe Development Base: YES RESULT: PASS REASON: NONE 
+exit 0
+
+## 治理测试：node --test scripts/test/selective-release-governance.test.mjs（干净演练树）
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+ℹ skipped 0
+exit 0
+
+## 连接合并演练（SELECTIVE 必需）
+connect 50792c8fa41e461ece53862819d64762666b310a  parents: 85e321837 458e333a7 b4f51dff3  tree==main: YES
+
+## Production 基线（公开只读 GET https://elifekh.com/api/version）
+releaseId ES-RELEASE-MANAGEMENT-01-P2-CLOUD  webSha 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd  webRef release  environment production  components.desktop.rc null
+
+======== 2026-12-25 重建后复跑（可信 main 13177f3a7；scratch record releaseId ES-A4-CLOUD-RELEASE-01-REHEARSAL，founderAuthorization 占位 REHEARSAL-ONLY，不入库） ========
+## SELECTIVE：scripts/check-selective-release.sh --record <scratch record> --production 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd --trusted-ref tmp/a4b-connect --release-ref 901aede6170cdbf997320494e024814e39a06973
+AUTHORIZED_SELECTIVE_RELEASE: PASS
+Production SHA: 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd
+Trusted main: d573f3704fbf9e429c794b0b52a0e35988bf645b
+Release SHA: 901aede6170cdbf997320494e024814e39a06973
+Included mappings: 6b001490d04385440163cd915f55c2ad706ad70b->901aede6170cdbf997320494e024814e39a06973
+（INFORMATIONAL OVERLAP REPORT 列出历史 Production 提交触及同一文件，仅供参考）
+## 血统门：scripts/check-release-lineage.sh 8cedd77cd29b4ecffba6faaf0d549e15e13da4bd（干净树 tmp/a4b-connect）
+RESULT: PASS  REASON: NONE
+## 治理测试与候选树构建：见 a4b-build.log 摘要（追加于下）
+## 治理测试：node --test scripts/test/selective-release-governance.test.mjs（干净树 tmp/a4b-connect，2026-12-25T15:40Z）
+tests 30  pass 30  fail 0
+## 候选树构建：tmp/a4b-candidate = 901aede61（树 666b56689），npm ci（559 packages）+ npm run build（Next 15，dummy DATABASE_URL/DIRECT_URL，未加载仓库 .env）
+build exit=0；.next/server/app/api/version/route.js 存在；工作树干净
+
+## 2026-12-26 二次重建演练（Production 00089637ecc2349ed250d6f7b19fa792e3fdd1ba，trusted ref = C2 5427c3bc2c19c3728a4d6fee604910ca84d9927e，release ref = R2 f8002badfb03699a5719b22d9c03a609cf406f18）
+
+=== validator (trusted ref = C2, production = 00089637ecc2349ed250d6f7b19fa792e3fdd1ba, release = R2) ===
+AUTHORIZED_SELECTIVE_RELEASE: PASS
+Production SHA: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+Trusted main: 5427c3bc2c19c3728a4d6fee604910ca84d9927e
+Release SHA: f8002badfb03699a5719b22d9c03a609cf406f18
+Included mappings: 64b7d93286a3f9ecad590ead6947d81a5a1b2052->f8002badfb03699a5719b22d9c03a609cf406f18
+validator exit=0
+=== lineage gate (00089637ecc2349ed250d6f7b19fa792e3fdd1ba) ===
+REASON:
+CONTENT_SUBSET_PROVENANCE
+CONTENT_SUBSET: PASS
+MAPPINGS: 00089637ecc2349ed250d6f7b19fa792e3fdd1ba->1b052a6982c55b62801c726c05beb3cdd08d2bf7
+lineage exit=0
+=== governance tests ===
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+=== R2 vs main deployment-relevant delta (excluding desktop/docs/tests/scripts/.github/AGENTS/CLAUDE/playwright) ===
+app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/finalization.ts
+app/api/ops/tenants/[tenantId]/stores/[storeId]/v3-print-control-plane/route.ts
+"docs/releases/ES-RELEASE-MANAGEMENT-01/06-P1-\344\273\273\345\212\241\347\212\266\346\200\201\344\270\216\350\257\201\346\215\256.md"
+"docs/releases/ES-RELEASE-MANAGEMENT-01/07-\345\217\221\345\270\203\346\234\272\345\210\266\344\274\230\345\214\226\350\276\223\345\205\245.md"
+"docs/releases/ES-RELEASE-MANAGEMENT-01/08-P2-\345\274\200\347\272\277\344\270\216Preflight.md"
+"docs/releases/ES-RELEASE-MANAGEMENT-01/09-P2-\344\273\273\345\212\241\347\212\266\346\200\201\344\270\216\350\257\201\346\215\256.md"
+"docs/releases/ES-RELEASE-MANAGEMENT-01/10-Desktop\344\272\244\344\273\230\347\272\277\346\224\266\346\225\233\345\207\206\345\244\207.md"
+"docs/releases/ES-RELEASE-MANAGEMENT-01/11-P2-\347\247\273\344\272\244Desktop\344\270\273\347\272\277.md"
+lib/release/current-release.json
+lib/v3-legacy-seven/clean-start.ts
+package.json
+prisma/seed.ts
+=== prisma delta R2 vs main (expect none) ===
+(done)
+=== dependency check: Production(00089637e) blob vs old Production(8cedd77cd) blob, 13 paths ===
+
+完整血统门输出：
+E-Shop Release Lineage Gate
+Production SHA:
+00089637ecc2349ed250d6f7b19fa792e3fdd1ba
+origin/main:
+3b1ac44b9124ea1a89e0f5765263a0759c48ada4
+Lineage Mode:
+STRICT
+Production ancestor of origin/main:
+NO
+Working tree:
+DIRTY
+Safe Development Base:
+NO
+RESULT:
+BLOCKED
+REASON:
+WORKING_TREE_DIRTY
