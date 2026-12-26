@@ -24,3 +24,9 @@ This is a selective release of the reviewed release-projection source commit 1b0
 | release-result.json | Vercel deployment dpl_UNPb1topeQzcjVqZMRfxCR3Pb3Ed READY, and `/api/version` webSha 00089637e on elifekh.com and www. |
 | post-release-smoke-00089637e.log | Anonymous, read-only HTTP checks after the release. The transfer route is now gated (400 MISSING_STORE_CODE). |
 | post-release-lineage-00089637e.log | `check-release-lineage.sh 00089637e` gives CONTENT_SUBSET PASS. STRICT diverges until a main←release connect merge, which needs a separate Founder decision. |
+
+## FIELD
+
+| File | What it proves |
+|---|---|
+| founder-field-acceptance.txt | The Founder confirmed on 2026-12-26 that the table transfer passed store acceptance. It is one aggregate confirmation with no per-item detail. |
